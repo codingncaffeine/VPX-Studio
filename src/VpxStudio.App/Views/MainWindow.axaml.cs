@@ -8,6 +8,18 @@ namespace VpxStudio.App.Views;
 
 public partial class MainWindow : Window
 {
+    static MainWindow()
+    {
+        // A question that appears under the button just pressed is scrolled into view, so it is never asked off screen.
+        IsVisibleProperty.Changed.AddClassHandler<StackPanel>((panel, change) =>
+        {
+            if (change.NewValue is true && panel.Classes.Contains("reveal"))
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(panel.BringIntoView, Avalonia.Threading.DispatcherPriority.Loaded);
+            }
+        });
+    }
+
     public MainWindow()
     {
         InitializeComponent();

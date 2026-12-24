@@ -26,6 +26,8 @@ Downloading from the member sites is new and has had little testing against the 
 
 The grid marks the tables you already have, and the My tables switch shows only those. Point VPX Studio at your Visual Pinball program in Settings, and the launch button starts a table.
 
+A table you no longer want can be removed from the same place. VPX Studio tells you exactly what goes with it, asks first, and moves it to the trash, so it can still be brought back.
+
 ### The right ROM
 
 A table only starts with the ROM its script asks for, and a game often has several. VPX Studio reads that name out of each table file you have. It shows it beside the table, says whether the ROM is in the table's folder, and marks that ROM in the list so you download the right one.

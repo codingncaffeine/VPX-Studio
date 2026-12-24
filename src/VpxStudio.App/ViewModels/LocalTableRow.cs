@@ -19,6 +19,14 @@ public sealed partial class LocalTableRow : ObservableObject
         PlayCommand = new AsyncRelayCommand(PlayAsync);
         FixCommand = new AsyncRelayCommand(() => _services.OpenSettings(SettingsTab.VisualPinball));
         ShowFolderCommand = new AsyncRelayCommand(() => _services.ShowFolder(_table.Folder));
+        AskRemoveCommand = new AsyncRelayCommand(AskRemoveAsync);
+        ConfirmRemoveCommand = new AsyncRelayCommand(() => RemoveAsync(forGood: !_services.TrashAvailable));
+        DeleteForGoodCommand = new AsyncRelayCommand(() => RemoveAsync(forGood: true));
+        KeepCommand = new RelayCommand(() =>
+        {
+            IsConfirmingRemove = false;
+            CanDeleteForGood = false;
+        });
     }
 
     public string TablePath => _table.TablePath;
@@ -56,6 +64,22 @@ public sealed partial class LocalTableRow : ObservableObject
     public IAsyncRelayCommand PlayCommand { get; }
     public IAsyncRelayCommand FixCommand { get; }
     public IAsyncRelayCommand ShowFolderCommand { get; }
+    public IAsyncRelayCommand AskRemoveCommand { get; }
+    public IAsyncRelayCommand ConfirmRemoveCommand { get; }
+    public IAsyncRelayCommand DeleteForGoodCommand { get; }
+    public IRelayCommand KeepCommand { get; }
+
+    /// <summary>True while the row asks whether the table should really go.</summary>
+    [ObservableProperty]
+    public partial bool IsConfirmingRemove { get; set; }
+
+    /// <summary>What exactly would be removed, in words.</summary>
+    [ObservableProperty]
+    public partial string? RemovePrompt { get; set; }
+
+    /// <summary>True after the trash refused the table, when deleting it for good is the only way left.</summary>
+    [ObservableProperty]
+    public partial bool CanDeleteForGood { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
@@ -69,6 +93,88 @@ public sealed partial class LocalTableRow : ObservableObject
     /// <summary>True when the settings need the Visual Pinball program before anything can be played.</summary>
     [ObservableProperty]
     public partial bool NeedsProgram { get; set; }
+
+    private RemovalPlan? _removal;
+
+    /// <summary>Works out what removing the table takes away and asks, in those words, whether to go ahead.</summary>
+    private async Task AskRemoveAsync()
+    {
+        IsError = false;
+        NeedsProgram = false;
+        CanDeleteForGood = false;
+        var root = _services.Settings.Read(settings => settings.TablesFolder);
+        try
+        {
+            if (string.IsNullOrWhiteSpace(root))
+            {
+                throw new InvalidOperationException("This table is not in your Tables folder anymore.");
+            }
+
+            var plan = await Task.Run(() => TableRemoval.Plan(root, _table));
+            _removal = plan;
+            var where = _services.TrashAvailable ? "to the trash" : "for good: this system has no trash VPX Studio can use";
+            var amount = $"{plan.Files} {(plan.Files == 1 ? "file" : "files")}, {Size(plan.Bytes)}";
+            RemovePrompt = plan.WholeFolder
+                ? $"Remove this table? The whole folder \"{Path.GetFileName(plan.Folder)}\" goes {where} ({amount}): the table, the ROMs in it, and your settings and scores for it."
+                : $"Remove this table? Its file and the files named after it go {where} ({amount}). The folder holds other tables, so its ROMs and everything else stay.";
+            Status = null;
+            IsConfirmingRemove = true;
+        }
+        catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            IsError = true;
+            Status = error is InvalidOperationException ? error.Message : $"The table's folder could not be read: {error.Message}";
+        }
+    }
+
+    private async Task RemoveAsync(bool forGood)
+    {
+        var root = _services.Settings.Read(settings => settings.TablesFolder);
+        if (_removal is not { } plan || string.IsNullOrWhiteSpace(root))
+        {
+            return;
+        }
+
+        IsConfirmingRemove = false;
+        CanDeleteForGood = false;
+        IsError = false;
+        if (!_services.TryBeginPlaying())
+        {
+            IsError = true;
+            Status = "Visual Pinball is running. Close it before removing a table.";
+            return;
+        }
+
+        try
+        {
+            Status = "Removing…";
+            var stuck = await Task.Run(() => TableRemoval.RemoveAsync(root, plan, forGood ? TableRemoval.DeleteForGoodAsync : _services.MoveToTrash));
+            if (stuck is null)
+            {
+                Status = null;
+                await _services.RefreshLibrary();
+                return;
+            }
+
+            IsError = true;
+            Status = forGood
+                ? $"\"{Path.GetFileName(stuck)}\" could not be deleted. It may be open in another program."
+                : $"\"{Path.GetFileName(stuck)}\" could not be moved to the trash. Nothing else was removed.";
+            CanDeleteForGood = !forGood;
+            await _services.RefreshLibrary();
+        }
+        finally
+        {
+            _services.EndPlaying();
+        }
+    }
+
+    private static string Size(long bytes) => bytes switch
+    {
+        >= 1024L * 1024 * 1024 => $"{bytes / (1024.0 * 1024 * 1024):0.0} GB",
+        >= 1024 * 1024 => $"{bytes / (1024.0 * 1024):0} MB",
+        _ => $"{Math.Max(1, bytes / 1024)} KB",
+    };
 
     private async Task PlayAsync()
     {

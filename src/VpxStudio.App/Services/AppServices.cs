@@ -67,6 +67,12 @@ public sealed class AppServices
     /// <summary>Starts Visual Pinball on a table and waits for it to close. Tests put a stand-in here.</summary>
     public Func<string, string, Task<int>> PlayTable { get; set; } = (program, table) => TableLauncher.PlayAsync(program, table);
 
+    /// <summary>True when removed tables can go to the system's trash. Read once, off the window's thread.</summary>
+    public bool TrashAvailable { get; set; } = Trash.IsAvailable();
+
+    /// <summary>Moves a file or folder to the trash; false when the system would not take it. Tests put a stand-in here.</summary>
+    public Func<string, Task<bool>> MoveToTrash { get; set; } = Trash.MoveAsync;
+
     /// <summary>Only one table plays at a time. False when one already is.</summary>
     public bool TryBeginPlaying() => Interlocked.CompareExchange(ref _playing, 1, 0) == 0;
 

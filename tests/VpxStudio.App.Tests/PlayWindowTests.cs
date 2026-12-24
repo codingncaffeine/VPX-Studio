@@ -243,3 +243,136 @@ public sealed class RomHintWindowTests
         Assert.Equal("Your table asks for this ROM.", detail.Shown<TextBlock>("note").Single().Text);
     });
 }
+
+public sealed class RemoveTableWindowTests
+{
+    private static ScrollViewer OpenThird(MainWindow window)
+    {
+        Assert.True(Ui.PumpUntil(() => (window.FindControl<ToggleButton>("MineToggle")!.Content as string)?.StartsWith("My tables (", StringComparison.Ordinal) == true));
+        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count >= 1));
+        return detail;
+    }
+
+    private static Button? Button(ScrollViewer detail, string text) =>
+        detail.Shown<Button>().FirstOrDefault(button => button.Content as string == text);
+
+    [Fact]
+    public Task RemovingATableAsksFirstSaysWhatGoesAndPutsItInTheTrash() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var table = rig.AddTable("third one", "Sample Table 0003 (Eastwick 1973).vpx");
+        File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(table)!, "pinmame", "roms")).FullName, "sample_3.zip"), new byte[2048]);
+        rig.AddTable("ninth", "Sample Table 0009 (Eastwick 1979).vpx");
+        var window = rig.OpenMain();
+        var detail = OpenThird(window);
+
+        Ui.Click(window, Button(detail, "Remove")!);
+        Assert.True(Ui.PumpUntil(() => Button(detail, "Remove it") is not null));
+        Assert.Contains(
+            "Remove this table? The whole folder \"third one\" goes to the trash (2 files, 2 KB): the table, the ROMs in it, and your settings and scores for it.",
+            detail.ShownTexts());
+        Assert.Null(Button(detail, "Remove"));
+
+        // Keeping it changes nothing.
+        Ui.Click(window, Button(detail, "Keep it")!);
+        Assert.True(Ui.PumpUntil(() => Button(detail, "Remove it") is null && Button(detail, "Remove") is not null));
+        Assert.Equal(3, rig.Installed().Count());
+        Assert.Empty(rig.Trashed());
+
+        Ui.Click(window, Button(detail, "Remove")!);
+        Assert.True(Ui.PumpUntil(() => Button(detail, "Remove it") is not null));
+        Ui.Click(window, Button(detail, "Remove it")!);
+
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 0), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal(["ninth/Sample Table 0009 (Eastwick 1979).vpx"], rig.Installed());
+        Assert.Equal(["third one/Sample Table 0003 (Eastwick 1973).vpx", "third one/pinmame/roms/sample_3.zip"], rig.Trashed());
+        Assert.Equal("My tables (1)", window.FindControl<ToggleButton>("MineToggle")!.Content as string);
+        Assert.Empty(BrowseWindowTests.Cards(window)[2].Shown<Border>("badge"));
+        Assert.DoesNotContain("ON THIS COMPUTER", detail.ShownTexts());
+    });
+
+    [Fact]
+    public Task OneOfTwoTablesInAFolderGoesAloneAndTheRowSaysSo() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973) v1.vpx");
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973) v2.vpx");
+        File.WriteAllText(Path.Combine(rig.Tables, "third", "Sample Table 0003 (Eastwick 1973) v1.directb2s"), "backglass");
+        var window = rig.OpenMain();
+        var detail = OpenThird(window);
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 2));
+
+        Ui.Click(window, Button(detail, "Remove")!);
+        Assert.True(Ui.PumpUntil(() => Button(detail, "Remove it") is not null));
+        Assert.Contains(
+            "Remove this table? Its file and the files named after it go to the trash (2 files, 1 KB). The folder holds other tables, so its ROMs and everything else stay.",
+            detail.ShownTexts());
+        Ui.Click(window, Button(detail, "Remove it")!);
+
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal(["third/Sample Table 0003 (Eastwick 1973) v2.vpx"], rig.Installed());
+        Assert.Equal("My tables (1)", window.FindControl<ToggleButton>("MineToggle")!.Content as string);
+    });
+
+    [Fact]
+    public Task WhenTheTrashRefusesNothingIsDeletedUnlessTheUserSaysForGood() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30))) { TrashRefuses = true };
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx");
+        var window = rig.OpenMain();
+        var detail = OpenThird(window);
+
+        Ui.Click(window, Button(detail, "Remove")!);
+        Assert.True(Ui.PumpUntil(() => Button(detail, "Remove it") is not null));
+        Ui.Click(window, Button(detail, "Remove it")!);
+
+        Assert.True(
+            Ui.PumpUntil(() => detail.ShownTexts().Contains("\"third\" could not be moved to the trash. Nothing else was removed.")),
+            string.Join(" | ", detail.ShownTexts()));
+        Assert.Single(rig.Installed());
+
+        Ui.Click(window, Button(detail, "Delete it for good instead")!);
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 0), string.Join(" | ", detail.ShownTexts()));
+        Assert.Empty(rig.Installed());
+        Assert.Empty(rig.Trashed());
+    });
+
+    [Fact]
+    public Task WithoutATrashThePromptSaysTheTableIsDeletedForGood() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.Services.TrashAvailable = false;
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx");
+        var window = rig.OpenMain();
+        var detail = OpenThird(window);
+
+        Ui.Click(window, Button(detail, "Remove")!);
+        Assert.True(Ui.PumpUntil(() => Button(detail, "Remove it") is not null));
+        Assert.Contains(detail.ShownTexts(), text => text?.Contains("goes for good: this system has no trash VPX Studio can use", StringComparison.Ordinal) == true);
+
+        Ui.Click(window, Button(detail, "Remove it")!);
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 0));
+        Assert.Empty(rig.Installed());
+    });
+
+    [Fact]
+    public Task ATableThatIsBeingPlayedIsNotRemoved() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx");
+        var window = rig.OpenMain();
+        var detail = OpenThird(window);
+        Ui.Click(window, detail.Shown<Button>("launch").Single());
+        Assert.True(Ui.PumpUntil(() => rig.Played.Count == 1));
+
+        Ui.Click(window, Button(detail, "Remove")!);
+        Assert.True(Ui.PumpUntil(() => Button(detail, "Remove it") is not null));
+        Ui.Click(window, Button(detail, "Remove it")!);
+
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Visual Pinball is running. Close it before removing a table.")), string.Join(" | ", detail.ShownTexts()));
+        Assert.Single(rig.Installed());
+        rig.Playing.SetResult(0);
+    });
+}

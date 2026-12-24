@@ -58,6 +58,29 @@ internal sealed class Rig : IDisposable
         };
         Services.Vpx.InstallFolder = Path.Combine(_root, "new install");
         Directory.CreateDirectory(Downloads);
+
+        // The trash is a folder of the test's own: nothing here reaches the desktop's.
+        Services.TrashAvailable = true;
+        Services.MoveToTrash = path =>
+        {
+            if (TrashRefuses)
+            {
+                return Task.FromResult(false);
+            }
+
+            Directory.CreateDirectory(TrashFolder);
+            var to = Path.Combine(TrashFolder, Path.GetFileName(path));
+            if (Directory.Exists(path))
+            {
+                Directory.Move(path, to);
+            }
+            else
+            {
+                File.Move(path, to);
+            }
+
+            return Task.FromResult(true);
+        };
         Services.DownloadsFolder = () => Downloads;
         Services.HandoffInterval = TimeSpan.FromMilliseconds(40);
     }
@@ -89,6 +112,16 @@ internal sealed class Rig : IDisposable
     }
 
     public string Tables => Path.Combine(_root, "Tables");
+
+    /// <summary>Where "trashed" tables end up in a test.</summary>
+    public string TrashFolder => Path.Combine(_root, "Trash");
+
+    /// <summary>When set, the trash takes nothing.</summary>
+    public bool TrashRefuses { get; set; }
+
+    public IEnumerable<string> Trashed() => Directory.Exists(TrashFolder)
+        ? Directory.EnumerateFiles(TrashFolder, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(TrashFolder, path).Replace('\\', '/')).Order(StringComparer.Ordinal)
+        : [];
 
     /// <summary>Stands in for the folder the user's browser saves to.</summary>
     public string Downloads => Path.Combine(_root, "Downloads");
@@ -421,6 +454,15 @@ public sealed class BrowseWindowTests
             Ui.PumpUntil(() => Cards(window).Take(10).All(card => card.All<Image>().Single().Source is not null)
                 && window.FindControl<Image>("DetailPreview")!.Source is not null, 30);
             Save(window, Path.Combine(shots, "browse.png"));
+
+            // The question a table's row asks before it is removed.
+            if (window.FindControl<ScrollViewer>("DetailScroll")!.Shown<Button>("link").FirstOrDefault(button => button.Content as string == "Remove") is { } remove)
+            {
+                Ui.Click(window, remove);
+                Ui.PumpUntil(() => window.FindControl<ScrollViewer>("DetailScroll")!.Shown<Button>("accent").Any(button => button.Content as string == "Remove it"));
+                Save(window, Path.Combine(shots, "remove.png"));
+                Ui.Click(window, window.FindControl<ScrollViewer>("DetailScroll")!.Shown<Button>("link").First(button => button.Content as string == "Keep it"));
+            }
 
             // A download with no login saved: the stand-in site is never reached, the row says what is missing.
             var detail = window.FindControl<ScrollViewer>("DetailScroll")!;

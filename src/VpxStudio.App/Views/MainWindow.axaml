@@ -154,7 +154,17 @@
                               <Button Classes="link" Content="Choose your Visual Pinball program" Command="{Binding FixCommand}"
                                       IsVisible="{Binding NeedsProgram}" />
                               <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}" />
+                              <Button Classes="link" Content="Remove" Command="{Binding AskRemoveCommand}" IsVisible="{Binding !IsConfirmingRemove}" />
                             </StackPanel>
+                            <StackPanel Classes="reveal" IsVisible="{Binding IsConfirmingRemove}" Spacing="6" Margin="0,4,0,0">
+                              <TextBlock Classes="status" Text="{Binding RemovePrompt}" TextWrapping="Wrap" />
+                              <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Classes="accent small" Content="Remove it" Command="{Binding ConfirmRemoveCommand}" />
+                                <Button Classes="link" Content="Keep it" Command="{Binding KeepCommand}" />
+                              </StackPanel>
+                            </StackPanel>
+                            <Button Classes="link" Content="Delete it for good instead" Command="{Binding DeleteForGoodCommand}"
+                                    IsVisible="{Binding CanDeleteForGood}" HorizontalAlignment="Left" />
                           </StackPanel>
                         </Grid>
                       </Border>
@@ -192,7 +202,7 @@
                                 <TextBlock Classes="status" Classes.error="{Binding IsError}" Classes.done="{Binding IsDone}"
                                            Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" Margin="0,2,0,0" />
 
-                                <StackPanel IsVisible="{Binding IsChoosing}" Spacing="6">
+                                <StackPanel Classes="reveal" IsVisible="{Binding IsChoosing}" Spacing="6">
                                   <ItemsControl ItemsSource="{Binding Choices}">
                                     <ItemsControl.ItemTemplate>
                                       <DataTemplate x:DataType="vm:FileChoice">
@@ -210,7 +220,7 @@
 
                                 <Button Classes="link" Content="{Binding FixText}" Command="{Binding FixCommand}"
                                         IsVisible="{Binding HasFix}" Margin="0,2,0,0" />
-                                <StackPanel IsVisible="{Binding HasFound}" Spacing="6">
+                                <StackPanel Classes="reveal" IsVisible="{Binding HasFound}" Spacing="6">
                                   <TextBlock Classes="status" Text="{Binding FoundText}" TextWrapping="Wrap" />
                                   <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button Classes="accent small" Content="Install it" Command="{Binding InstallFoundCommand}" />
