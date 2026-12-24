@@ -49,6 +49,22 @@ public sealed class TableMatcher
             .ToList();
     }
 
+    /// <summary>
+    /// The game a table is, when that can be said for sure: the one its information file names, else the best
+    /// match by name and ROM when that match is a confident one. Null when the table is anybody's guess.
+    /// </summary>
+    public CatalogGame? GameOf(LocalTable table)
+    {
+        // What the information file says was chosen by the user (the app writes it on install); a table's own
+        // file name can belong to another game altogether, as a retheme's does.
+        if (table.GameId is { } id && _catalog.Find(id) is { } named)
+        {
+            return named;
+        }
+
+        return Match(table, 1).FirstOrDefault() is { Confidence: MatchConfidence.High } match ? match.Game : null;
+    }
+
     /// <summary>The best candidates, strongest first. Empty when nothing resembles the table.</summary>
     public IReadOnlyList<TableMatch> Match(LocalTable table, int limit = 3)
     {

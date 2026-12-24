@@ -43,15 +43,15 @@ public sealed class LocalLibrary
         var games = new Dictionary<string, CatalogGame>(StringComparer.Ordinal);
         foreach (var table in TableScanner.Scan(tablesFolder))
         {
-            if (matcher.Match(table, 1).FirstOrDefault() is { Confidence: MatchConfidence.High } match)
+            if (matcher.GameOf(table) is { } game)
             {
-                if (!byGame.TryGetValue(match.Game.Id, out var tables))
+                if (!byGame.TryGetValue(game.Id, out var tables))
                 {
-                    byGame[match.Game.Id] = tables = [];
+                    byGame[game.Id] = tables = [];
                 }
 
                 tables.Add(table);
-                games[table.TablePath] = match.Game;
+                games[table.TablePath] = game;
             }
             else
             {

@@ -116,6 +116,26 @@ public sealed class PlayWindowTests
     });
 
     [Fact]
+    public Task ADownloadedTableWhoseFileCarriesAnotherGamesNameStillBelongsToTheGameItWasDownloadedFor() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.Sites[SiteId.VpUniverse].Files[3] = [("retheme.zip", StandInSite.Zip(("Sample Table 0009 (Eastwick 1979) 1.02.vpx", StandInSite.Bytes("table"))))];
+        rig.LogIn(KnownSites.VpUniverse);
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count > 8));
+        var detail = OpenTable(window, 2);
+
+        Ui.Click(window, detail.Shown<Button>("accent").First(button => button.Content as string == "Download"));
+
+        // The play button is on the page the table was downloaded from, and the badge on that game's card.
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains("Sample Table 0009 (Eastwick 1979) 1.02", detail.ShownTexts());
+        Assert.Single(BrowseWindowTests.Cards(window)[2].Shown<Border>("badge"));
+        Assert.Empty(BrowseWindowTests.Cards(window)[8].Shown<Border>("badge"));
+        Assert.Equal("My tables (1)", window.FindControl<ToggleButton>("MineToggle")!.Content as string);
+    });
+
+    [Fact]
     public Task TheVisualPinballTabShowsTheProgramAndSaysWhenATypedOneCannotBeRun() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(1)));
@@ -572,5 +592,49 @@ public sealed class EmulatorRomListWindowTests
             detail.ShownTexts());
         Assert.Equal(["newer_117.zip"], RomFiles(detail));
         Assert.Equal("Your table asks for this ROM, and you have it.", detail.Shown<TextBlock>("note").Single().Text);
+    });
+
+    [Fact]
+    public Task ATableThatRunsItselfSaysItNeedsNoRomAndOneThatChoosesItsRomSaysSo() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, withRoms: false)));
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", "Const cGameName = \"sample\"\r\nFlexDMD.GameName = cGameName\r\n");
+        var chooser = rig.AddTable(
+            "fifth",
+            "Sample Table 0005 (Eastwick 1975).vpx",
+            "LoadVPM \"1\", \"de.vbs\", 3\r\ncGameName = Array(RomSet1, RomSet2)(Choice)\r\nConst RomSet1 = \"smpl5_303\"\r\n");
+        File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(chooser)!, "pinmame", "roms")).FullName, "smpl5_303.zip"), []);
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (2)"));
+
+        var detail = Open(window, 2);
+        Assert.Contains("Needs no ROM. Its script runs the game itself, without an emulator.", detail.ShownTexts());
+        Assert.DoesNotContain("ROMS", detail.ShownTexts());
+
+        Ui.Click(window, BrowseWindowTests.Cards(window)[4]);
+        Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("DetailTitle")!.Text == "Sample Table 0005"));
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains(
+            "Uses a ROM, but its script picks the name from the table's own options, so it cannot be read here. Its folder has smpl5_303.zip.")),
+            string.Join(" | ", detail.ShownTexts()));
+    });
+
+    [Fact]
+    public Task ADownloadedTableThatNeedsNoRomSaysSoStraightAway() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, withRoms: false)));
+        rig.Sites[SiteId.VpUniverse].Files[3] =
+        [
+            ("table.zip", StandInSite.Zip(("Sample Table 0003 (Eastwick 1973).vpx", TableFile.Bytes("Const cGameName = \"sample\"\r\nFlexDMD.GameName = cGameName\r\n")))),
+        ];
+        rig.LogIn(KnownSites.VpUniverse);
+        var window = rig.OpenMain();
+        var detail = Open(window, 2);
+
+        Ui.Click(window, detail.Shown<Button>("accent").First(button => button.Content as string == "Download"));
+
+        Assert.True(
+            Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"Sample Table 0003 (Eastwick 1973)\". It needs no ROM.")),
+            string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains("Needs no ROM. Its script runs the game itself, without an emulator.", detail.ShownTexts());
     });
 }

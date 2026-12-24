@@ -80,6 +80,23 @@ public static class TableInfoFile
     }
 
     /// <summary>
+    /// The game the table's information file says it is, by the table list's id for it, or null when the file
+    /// does not say. The app writes it when it installs a table, so it is what the user chose, whatever the
+    /// table's own file happens to be called.
+    /// </summary>
+    public static string? ReadGameId(string tablePath)
+    {
+        try
+        {
+            return Load(PathFor(tablePath)) is { } info && info["Info"] is JsonObject about && Text(about, "VPSId") is { Length: > 0 } id ? id : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Makes the table's information file if it has none, with what the list says about the game. From then on
     /// Visual Pinball records every play of the table in it. An existing file is never replaced.
     /// </summary>

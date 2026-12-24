@@ -178,14 +178,12 @@ public sealed partial class FileRow : ObservableObject
             _folder = report.Folder;
 
             // A table says in its script which ROM it wants; telling the user now saves a wrong download.
+            var tables = report.Installed.Where(path => path.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase)).ToList();
             var roms = kind == InstallKind.Table
-                ? await Task.Run(() => report.Installed
-                    .Where(path => path.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase))
-                    .Select(VpxStudio.Core.Library.VpxFile.RequiredRom)
-                    .OfType<string>()
-                    .Distinct()
-                    .ToList())
+                ? await Task.Run(() => tables.Select(VpxStudio.Core.Library.VpxFile.RequiredRom).OfType<string>().Distinct().ToList())
                 : [];
+            var needsNone = kind == InstallKind.Table && tables.Count > 0 && await Task.Run(() => tables.All(path =>
+                VpxStudio.Core.Library.VpxFile.HasScript(path) && VpxStudio.Core.Library.VpxFile.Emulator(path) is null));
             await _services.RefreshLibrary();
             IsDone = true;
             Status = $"Installed in \"{Path.GetFileName(report.Folder)}\""
@@ -195,7 +193,8 @@ public sealed partial class FileRow : ObservableObject
                     1 => ". One file of your own was kept as it was.",
                     var kept => $". {kept} files of your own were kept as they were.",
                 })
-                + (roms.Count > 0 ? $" It asks for the ROM file {string.Join(" or ", roms.Select(rom => rom + ".zip"))}." : "");
+                + (roms.Count > 0 ? $" It asks for the ROM file {string.Join(" or ", roms.Select(rom => rom + ".zip"))}." : "")
+                + (needsNone ? " It needs no ROM." : "");
         }
         catch (OperationCanceledException)
         {

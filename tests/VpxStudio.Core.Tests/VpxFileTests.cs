@@ -115,6 +115,9 @@ public sealed class VpxFileTests : IDisposable
         var tables = TableScanner.Scan(Path.Combine(_root, "Tables"));
 
         Assert.Equal(["comet_l4", null, "comet2_a1"], tables.Select(table => table.RequiredRom));
+        Assert.Equal(["VPinMAME", null, "VPinMAME"], tables.Select(table => table.Emulator));
+        Assert.All(tables, table => Assert.True(table.ScriptRead));
+        Assert.False(VpxFile.HasScript(Table("empty script.vpx", null)));
         Assert.Equal([true, false, false], tables.Select(table => table.HasRequiredRom));
 
         // The ROM a table asks for says which game it is, even before that ROM is in its folder.

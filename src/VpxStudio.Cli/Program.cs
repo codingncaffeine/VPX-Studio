@@ -106,6 +106,12 @@ int sure = 0, review = 0, none = 0, wheels = 0;
 foreach (var table in tables)
 {
     var best = matcher.Match(table, 1).FirstOrDefault();
+    if (table.GameId is { } named && catalog.Find(named) is { } chosen && chosen.Id != best?.Game.Id)
+    {
+        // The table's information file names its game: that is what the user chose, whatever the file is called.
+        best = new TableMatch(chosen, 1, true, true, false);
+    }
+
     var mark = best?.Confidence switch { MatchConfidence.High => "ok    ", MatchConfidence.NeedsReview => "review", _ => "none  " };
     _ = best?.Confidence switch { MatchConfidence.High => sure++, MatchConfidence.NeedsReview => review++, _ => none++ };
     var wheel = best is not null && media.Find(best.Game.Id, "wheel") is not null;

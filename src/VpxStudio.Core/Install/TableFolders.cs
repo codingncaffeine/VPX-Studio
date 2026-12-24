@@ -15,8 +15,7 @@ public static class TableFolders
     {
         foreach (var table in TableScanner.Scan(tablesRoot))
         {
-            if (matcher.Compare(table, game).Confidence == MatchConfidence.High
-                && matcher.Match(table, 1).FirstOrDefault()?.Game.Id == game.Id)
+            if (matcher.GameOf(table)?.Id == game.Id)
             {
                 return table.Folder;
             }

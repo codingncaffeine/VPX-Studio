@@ -17,7 +17,7 @@ public static partial class VpxFile
     private const uint MaxRegular = 0xFFFFFFFA;
     private const int MaxScriptBytes = 32 * 1024 * 1024;
 
-    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Rom, string? Emulator)> Known = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Rom, string? Emulator, bool HasScript)> Known = new(StringComparer.Ordinal);
 
     /// <summary>The script names its ROM in a line like: Const cGameName = "abc_123"</summary>
     [GeneratedRegex(@"\bcGameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
@@ -39,30 +39,33 @@ public static partial class VpxFile
     /// </summary>
     public static string? Emulator(string tablePath) => Describe(tablePath).Emulator;
 
-    private static (string? Rom, string? Emulator) Describe(string tablePath)
+    /// <summary>True when the table's script could be read, so that "it names no ROM" is a finding and not a blank.</summary>
+    public static bool HasScript(string tablePath) => Describe(tablePath).HasScript;
+
+    private static (string? Rom, string? Emulator, bool HasScript) Describe(string tablePath)
     {
         try
         {
             var info = new FileInfo(tablePath);
             if (!info.Exists)
             {
-                return (null, null);
+                return (null, null, false);
             }
 
             if (Known.TryGetValue(tablePath, out var known) && known.Length == info.Length && known.Written == info.LastWriteTimeUtc)
             {
-                return (known.Rom, known.Emulator);
+                return (known.Rom, known.Emulator, known.HasScript);
             }
 
             var script = ReadScript(tablePath);
             var rom = script is null ? null : RomIn(script);
             var emulator = script is null ? null : EmulatorIn(script);
-            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, rom, emulator);
-            return (rom, emulator);
+            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, rom, emulator, script is not null);
+            return (rom, emulator, script is not null);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return (null, null);
+            return (null, null, false);
         }
     }
 

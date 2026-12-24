@@ -47,6 +47,34 @@ public sealed class PlayTests : IDisposable
     }
 
     [Fact]
+    public async Task ATableBelongsToTheGameItsInformationFileNamesWhateverItsFileIsCalled()
+    {
+        var catalog = await Sample.CatalogAsync();
+        var matcher = new TableMatcher(catalog);
+        var tables = Path.Combine(_root, "Tables");
+
+        // A retheme: installed for one game, but its file carries another game's name.
+        var retheme = File_(Path.Combine("Tables", "Orchard Fever (Original 2020)", "Comet Chasers (Northwind 1987) retheme.vpx"));
+        File_(Path.Combine("Tables", "Orchard Fever (Original 2020)", "Comet Chasers (Northwind 1987) retheme.info"), """{ "Info": { "Title": "Orchard Fever", "VPSId": "g-orchard" } }""");
+        var plain = File_(Path.Combine("Tables", "comet", "Comet Chasers (Northwind 1987).vpx"));
+        var stale = File_(Path.Combine("Tables", "old", "Comet Chasers II The Return (Northwind 1991).vpx"));
+        File_(Path.Combine("Tables", "old", "Comet Chasers II The Return (Northwind 1991).info"), """{ "Info": { "VPSId": "an id the list no longer has" } }""");
+
+        var library = LocalLibrary.Scan(tables, matcher);
+
+        Assert.Equal([retheme], library.For("g-orchard").Select(table => table.TablePath));
+        Assert.Equal([plain], library.For("g-comet").Select(table => table.TablePath));
+        Assert.Equal("g-orchard", library.GameOf(retheme)!.Id);
+
+        // An id the list does not know falls back to the name.
+        Assert.Equal([stale], library.For("g-comet2").Select(table => table.TablePath));
+
+        // The next download for each game lands in the folder its table is already in.
+        Assert.Equal(Path.Combine(tables, "Orchard Fever (Original 2020)"), VpxStudio.Core.Install.TableFolders.Resolve(tables, catalog.Find("g-orchard")!, matcher));
+        Assert.Equal(Path.Combine(tables, "comet"), VpxStudio.Core.Install.TableFolders.Resolve(tables, catalog.Find("g-comet")!, matcher));
+    }
+
+    [Fact]
     public void TheProgramIsFoundBesideTheTablesFolder()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Programs are told apart by their permissions here.");

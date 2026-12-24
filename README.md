@@ -32,7 +32,7 @@ A table you no longer want can be removed from the same place. VPX Studio tells 
 
 ### The right ROM
 
-A table only starts with the ROM its script asks for, and a game often has several. VPX Studio reads that name out of each table file you have. It shows the exact file name, such as `comet_l4.zip`, beside the table, says whether that file is in the table's folder, and marks that ROM in the list so you download the right one. A file you downloaded under another name can be renamed to it.
+A table only starts with the ROM its script asks for, and a game often has several. VPX Studio reads that name out of each table file you have. It shows the exact file name, such as `comet_l4.zip`, beside the table, says whether that file is in the table's folder, and marks that ROM in the list so you download the right one. A file you downloaded under another name can be renamed to it. A table whose script runs the game itself, with no emulator, is said to need no ROM.
 
 The table list has no download for some ROMs. Those are named all the same: Visual Pinball ships the emulator's own list of every ROM it knows, and VPX Studio uses it to show a machine's ROM file names, and what version each one is, even when there is nothing to link to.
 

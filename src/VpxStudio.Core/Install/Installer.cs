@@ -178,6 +178,69 @@ public static class Installer
             written += Write(source, destination, MaxBytes - written, cancel);
             installed.Add(destination);
         });
+        UnpackMusic(target, installed, MaxBytes - written, cancel);
+    }
+
+    /// <summary>
+    /// Unpacks an archive called "Music" that came inside a download into the table's music folder, where the
+    /// table's script looks for its tracks, and removes the archive. One that cannot be read is left as it is.
+    /// </summary>
+    private static void UnpackMusic(InstallTarget target, List<string> installed, long budget, CancellationToken cancel)
+    {
+        foreach (var nested in installed.Where(IsMusicArchive).ToList())
+        {
+            var tracks = new List<string>();
+            try
+            {
+                using (var archive = ArchiveFactory.Open(nested, new ReaderOptions()))
+                {
+                    var files = archive.Entries.Where(entry => !entry.IsDirectory && entry.LinkTarget is null && !entry.IsEncrypted)
+                        .Select(entry => (Key: entry.Key ?? "", Segments: SafeSegments(entry.Key)))
+                        .Where(item => item.Segments is { Length: > 0 } && item.Segments[0] != "__MACOSX" && !Junk.Contains(item.Segments[^1]))
+                        .ToList();
+                    if (files.Count == 0 || files.Count > MaxFiles)
+                    {
+                        continue;
+                    }
+
+                    // The tracks may sit in a folder of their own inside the archive; the music folder takes its place.
+                    var wrapped = files.All(item => item.Segments!.Length > 1)
+                        && files.Select(item => item.Segments![0]).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1;
+                    var plan = files.ToDictionary(
+                        item => item.Key,
+                        item => Inside(target.TableFolder, Path.Combine([target.TableFolder, "music", .. wrapped ? item.Segments![1..] : item.Segments!])),
+                        StringComparer.Ordinal);
+                    long written = 0;
+                    ForEachFile(archive, cancel, (key, open) =>
+                    {
+                        if (plan.TryGetValue(key, out var destination))
+                        {
+                            using var source = open();
+                            written += Write(source, destination, budget - written, cancel);
+                            tracks.Add(destination);
+                        }
+                    });
+                }
+
+                File.Delete(nested);
+                installed.Remove(nested);
+                installed.AddRange(tracks);
+            }
+            catch (Exception error) when (error is SharpCompress.Common.SharpCompressException or InvalidDataException or InvalidOperationException or NotSupportedException or IOException)
+            {
+                // The archive stays where it is, for the user to unpack by hand.
+            }
+        }
+    }
+
+    private static bool IsMusicArchive(string path)
+    {
+        var name = Path.GetFileNameWithoutExtension(path);
+        return IsArchive(path)
+            && (name.Equals("music", StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith("music ", StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith("music_", StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith("music-", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

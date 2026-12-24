@@ -104,6 +104,39 @@ public sealed class InstallTests : IDisposable
         Assert.Equal("backglass", File.ReadAllText(Path.Combine(target.TableFolder, "Comet Chasers 2.0.directb2s")));
     }
 
+    [Theory]
+    [InlineData("Music.zip", "")]
+    [InlineData("music files.zip", "Music/")]
+    [InlineData("Extras/MUSIC.zip", "Tracks/")]
+    public async Task AMusicArchiveInsideADownloadIsUnpackedIntoTheMusicFolder(string nestedName, string folderInside)
+    {
+        var music = StandInSite.Zip(
+            (folderInside + "Comet - 0.mp3", StandInSite.Bytes("zero")),
+            (folderInside + "Comet - 1.mp3", StandInSite.Bytes("one")),
+            ("__MACOSX/._Comet - 0.mp3", StandInSite.Bytes("junk")));
+        var archive = Download("table.zip", StandInSite.Zip(("Comet Chasers.vpx", StandInSite.Bytes("table")), (nestedName, music)));
+
+        var report = await Installer.InstallAsync(archive, InstallKind.Table, Target, Cancel);
+
+        Assert.Equal(["Comet Chasers.vpx", "music/Comet - 0.mp3", "music/Comet - 1.mp3"], FilesUnder(Target.TableFolder));
+        Assert.Equal("one", File.ReadAllText(Path.Combine(Target.TableFolder, "music", "Comet - 1.mp3")));
+        Assert.Equal(3, report.Installed.Count);
+        Assert.All(report.Installed, path => Assert.True(File.Exists(path), path));
+    }
+
+    [Fact]
+    public async Task AMusicArchiveThatCannotBeReadIsLeftForTheUserAndOtherArchivesAreLeftAlone()
+    {
+        var archive = Download("table.zip", StandInSite.Zip(
+            ("Comet Chasers.vpx", StandInSite.Bytes("table")),
+            ("Music.zip", StandInSite.Bytes("PK but not really an archive")),
+            ("Musical Extras.zip", StandInSite.Zip(("a.txt", StandInSite.Bytes("a"))))));
+
+        await Installer.InstallAsync(archive, InstallKind.Table, Target, Cancel);
+
+        Assert.Equal(["Comet Chasers.vpx", "Music.zip", "Musical Extras.zip"], FilesUnder(Target.TableFolder));
+    }
+
     [Fact]
     public async Task SeveralBackglassesKeepTheirOwnNames()
     {

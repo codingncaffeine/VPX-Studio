@@ -56,8 +56,12 @@ public sealed partial class LocalTableRow : ObservableObject
     {
         if (table.RequiredRom is not { } rom)
         {
-            RomText = null;
+            // No name is an answer too, when the script was read: the table needs no ROM, or chooses one itself.
             RomMissing = false;
+            RomText = !table.ScriptRead ? null
+                : table.Emulator is null ? "Needs no ROM. Its script runs the game itself, without an emulator."
+                : "Uses a ROM, but its script picks the name from the table's own options, so it cannot be read here."
+                  + (table.RomNames.Count > 0 ? $" Its folder has {string.Join(", ", table.RomNames.Select(name => name + ".zip"))}." : "");
             return;
         }
 
