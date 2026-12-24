@@ -31,7 +31,13 @@ public sealed partial class LocalTableRow : ObservableObject
 
     public string TablePath => _table.TablePath;
     public string Name => _table.Name;
-    public string Folder => "In \"" + Path.GetFileName(_table.Folder) + "\"";
+    /// <summary>Where the table is, and whether it has a backglass beside it.</summary>
+    [ObservableProperty]
+    public partial string Folder { get; set; } = "";
+
+    /// <summary>Says where the table is and whether it has a backglass. Called again when the folder has been read again.</summary>
+    public void ShowFiles(LocalTable table) =>
+        Folder = $"In \"{Path.GetFileName(table.Folder)}\"" + (table.HasBackglass ? ", with a backglass" : ", no backglass yet");
 
     /// <summary>When the table was last played, for how long in all, and how many times.</summary>
     [ObservableProperty]

@@ -7,6 +7,7 @@ public enum InstallKind
 {
     Table,
     Rom,
+    Backglass,
 }
 
 /// <summary>Where a download goes: the table's folder, and the ROM names the game is known to use.</summary>
@@ -42,6 +43,9 @@ public sealed record InstallReport(string Folder, IReadOnlyList<string> Installe
 {
     /// <summary>Scripts in the download that Visual Pinball ships itself, and that were therefore left out.</summary>
     public IReadOnlyList<string> LeftOut { get; init; } = [];
+
+    /// <summary>More to tell the user about what was done, in a sentence or two. Null when there is nothing to add.</summary>
+    public string? Remark { get; init; }
 }
 
 public sealed class InstallException(string message) : Exception(message);
@@ -73,11 +77,16 @@ public static class Installer
         var installed = new List<string>();
         var kept = new List<string>();
         var leftOut = new List<string>();
+        string? remark = null;
         try
         {
             if (kind == InstallKind.Rom)
             {
                 InstallRom(file, target, installed, cancel);
+            }
+            else if (kind == InstallKind.Backglass)
+            {
+                remark = InstallBackglass(file, target, installed, kept, cancel);
             }
             else if (IsArchive(file))
             {
@@ -99,7 +108,7 @@ public static class Installer
             throw new InstallException("The download had nothing in it to install.");
         }
 
-        return new InstallReport(target.TableFolder, installed, kept) { LeftOut = leftOut };
+        return new InstallReport(target.TableFolder, installed, kept) { LeftOut = leftOut, Remark = remark };
     }
 
     private static void ExtractTable(string file, InstallTarget target, List<string> installed, List<string> kept, List<string> leftOut, CancellationToken cancel)
@@ -272,6 +281,102 @@ public static class Installer
                 visit(key, entry.OpenEntryStream);
             }
         }
+    }
+
+    /// <summary>
+    /// Installs a backglass under the name Visual Pinball looks for: the table file's name when the folder holds
+    /// one table, the folder's name otherwise (which every table in the folder shares, and which a table added
+    /// later will find). A backglass already there under that name is kept beside the new one. When a download
+    /// has several, the first becomes the table's and the others are put beside it under their own names.
+    /// </summary>
+    private static string? InstallBackglass(string file, InstallTarget target, List<string> installed, List<string> kept, CancellationToken cancel)
+    {
+        const string Extension = ".directb2s";
+        var folder = Path.GetFullPath(target.TableFolder).TrimEnd(Path.DirectorySeparatorChar);
+        var tables = Directory.Exists(folder)
+            ? Directory.GetFiles(folder, "*.vpx", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive })
+            : [];
+        var name = tables.Length == 1 ? Path.GetFileNameWithoutExtension(tables[0]) : Path.GetFileName(folder);
+        var active = Path.Combine(folder, name + Extension);
+        var count = 0;
+        string? previous = null;
+
+        void Take(string ownName, Func<Stream> open)
+        {
+            cancel.ThrowIfCancellationRequested();
+            string destination;
+            if (count++ == 0)
+            {
+                destination = active;
+                if (File.Exists(active))
+                {
+                    previous = Path.Combine(folder, name + " (previous)" + Extension);
+                    File.Move(active, previous, overwrite: true);
+                    kept.Add(previous);
+                }
+            }
+            else
+            {
+                destination = Inside(folder, Path.Combine(folder, ownName));
+                if (destination.Equals(active, StringComparison.OrdinalIgnoreCase) || installed.Contains(destination, StringComparer.OrdinalIgnoreCase))
+                {
+                    destination = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(ownName)} ({count}){Extension}");
+                }
+            }
+
+            using var source = open();
+            Write(source, destination, MaxBytes, cancel);
+            installed.Add(destination);
+        }
+
+        if (Path.GetExtension(file).Equals(Extension, StringComparison.OrdinalIgnoreCase))
+        {
+            Take(Path.GetFileName(file), () => File.OpenRead(file));
+        }
+        else if (IsArchive(file))
+        {
+            using var archive = ArchiveFactory.Open(file, new ReaderOptions());
+            if (archive.Entries.Any(entry => entry.IsEncrypted))
+            {
+                throw new InstallException("The download is protected by a password. Unpack it yourself with the password its author gives.");
+            }
+
+            // Sorted by name, so the same download always makes the same one the table's.
+            var wanted = archive.Entries
+                .Where(entry => !entry.IsDirectory && entry.LinkTarget is null)
+                .Select(entry => (Key: entry.Key ?? "", Segments: SafeSegments(entry.Key)))
+                .Where(item => item.Segments is { Length: > 0 } && item.Segments[0] != "__MACOSX"
+                    && Path.GetExtension(item.Segments[^1]).Equals(Extension, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(item => item.Segments![^1], StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var streams = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            ForEachFile(archive, cancel, (key, open) =>
+            {
+                if (wanted.Any(item => item.Key == key))
+                {
+                    using var source = open();
+                    using var copy = new MemoryStream();
+                    source.CopyTo(copy);
+                    streams[key] = copy.ToArray();
+                }
+            });
+            foreach (var item in wanted.Where(item => streams.ContainsKey(item.Key)))
+            {
+                Take(item.Segments![^1], () => new MemoryStream(streams[item.Key]));
+            }
+        }
+
+        if (count == 0)
+        {
+            throw new InstallException("The download has no backglass in it.");
+        }
+
+        return string.Join(' ', new[]
+        {
+            $"The table's backglass is now \"{Path.GetFileName(active)}\".",
+            previous is null ? null : $"The one before is kept as \"{Path.GetFileName(previous)}\".",
+            count switch { 1 => null, 2 => "The other backglass in the download is beside it.", _ => $"The other {count - 1} backglasses in the download are beside it." },
+        }.Where(part => part is not null));
     }
 
     private static void InstallRom(string file, InstallTarget target, List<string> installed, CancellationToken cancel)

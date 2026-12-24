@@ -58,7 +58,7 @@ public sealed partial class GameDetail : ObservableObject
                     : null,
             });
         Add(sections, "Backglasses", Newest(game.B2sFiles), file =>
-            new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Backglass", Details(file), file.PageUrl(), null));
+            new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Backglass", Details(file), file.PageUrl(), InstallKind.Backglass));
         Add(sections, RomsTitle, Newest(game.RomFiles), file =>
             new FileRow(services, game, file.RomName() is { } rom ? rom + ".zip" : "ROM", Details(file), file.PageUrl(), InstallKind.Rom, file.RomName()));
         _listedRoms = sections.FirstOrDefault(section => section.Title == RomsTitle)?.Files.Where(file => file.RomName is not null).ToList() ?? [];
@@ -105,6 +105,7 @@ public sealed partial class GameDetail : ObservableObject
             var row = known.TryGetValue(table.TablePath, out var kept) ? kept : new LocalTableRow(services, table);
             row.ShowRom(table, emulator);
             row.ShowStats(table);
+            row.ShowFiles(table);
             return row;
         }).ToList();
 

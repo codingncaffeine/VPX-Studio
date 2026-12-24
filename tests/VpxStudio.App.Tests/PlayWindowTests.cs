@@ -41,7 +41,7 @@ public sealed class PlayWindowTests
         var texts = detail.ShownTexts();
         Assert.Contains("ON THIS COMPUTER", texts);
         Assert.Contains("Sample Table 0003 (Eastwick 1973) v2", texts);
-        Assert.Contains("In \"third one\"", texts);
+        Assert.Contains("In \"third one\", no backglass yet", texts);
 
         Ui.Click(window, detail.Shown<Button>("launch").Single());
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Playing. Close Visual Pinball to come back here.")), string.Join(" | ", detail.ShownTexts()));
@@ -668,5 +668,34 @@ public sealed class EmulatorRomListWindowTests
             Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"Sample Table 0003 (Eastwick 1973)\". It needs no ROM.")),
             string.Join(" | ", detail.ShownTexts()));
         Assert.Contains("Needs no ROM. Its script runs the game itself, without an emulator.", detail.ShownTexts());
+    });
+}
+
+public sealed class BackglassWindowTests
+{
+    [Fact]
+    public Task ABackglassIsDownloadedAndNamedAfterTheTableItBelongsTo() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, withBackglass: true)));
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973) v2.vpx");
+        rig.Sites[SiteId.VpUniverse].Files[2003] = [("Sample BG.zip", StandInSite.Zip(("Sample Backglass by someone.directb2s", StandInSite.Bytes("backglass"))))];
+        rig.LogIn(KnownSites.VpUniverse);
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
+        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
+        Assert.Contains("In \"third\", no backglass yet", detail.ShownTexts());
+
+        // The buttons run tables, backglasses, ROMs: the second Download is the backglass's.
+        var downloads = detail.Shown<Button>("accent").Where(button => button.Content as string == "Download").ToList();
+        Assert.Equal(3, downloads.Count);
+        Ui.Click(window, downloads[1]);
+
+        Assert.True(
+            Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"third\". The table's backglass is now \"Sample Table 0003 (Eastwick 1973) v2.directb2s\".")),
+            string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal(["third/Sample Table 0003 (Eastwick 1973) v2.directb2s", "third/Sample Table 0003 (Eastwick 1973) v2.vpx"], rig.Installed());
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("In \"third\", with a backglass")), string.Join(" | ", detail.ShownTexts()));
     });
 }

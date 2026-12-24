@@ -239,7 +239,7 @@ internal sealed class Rig : IDisposable
     /// table, one a year from 1971. Each has a table on one member site, an older one on
     /// a site the app cannot sign in to, a backglass with no web link, and a ROM on another member site.
     /// </summary>
-    public static GameCatalog Catalog(int games, bool twoRoms = false, bool withRoms = true)
+    public static GameCatalog Catalog(int games, bool twoRoms = false, bool withRoms = true, bool withBackglass = false)
     {
         var json = new StringBuilder("[");
         for (var i = 1; i <= games; i++)
@@ -255,7 +255,8 @@ internal sealed class Rig : IDisposable
                       "urls": [ { "url": "https://vpuniverse.com/files/file/{{i}}-sample/" } ] },
                     { "id": "u{{i}}", "version": "0.9", "tableFormat": "VPX", "updatedAt": 5,
                       "urls": [ { "url": "https://tables.example/files/{{i}}" } ] } ],
-                  "b2sFiles": [ { "id": "b{{i}}", "version": "2.0", "updatedAt": 1, "urls": [ { "url": "ftp://files.example/{{i}}" } ] } ],
+                  "b2sFiles": [ {{(withBackglass ? $"{{ \"id\": \"c{i}\", \"version\": \"3.0\", \"updatedAt\": 9, \"urls\": [ {{ \"url\": \"https://vpuniverse.com/files/file/{i + 2000}-sample/\" }} ] }}," : "")}}
+                    { "id": "b{{i}}", "version": "2.0", "updatedAt": 1, "urls": [ { "url": "ftp://files.example/{{i}}" } ] } ],
                   "romFiles": {{(withRoms ? "" : "[], \"unused\": ")}}[ {{(twoRoms ? $"{{ \"id\": \"n{i}\", \"version\": \"sample_{i}_new\", \"updatedAt\": 9, \"urls\": [ {{ \"url\": \"https://www.vpforums.org/index.php?app=downloads&showfile={i + 1000}\" }} ] }}," : "")}}
                     { "id": "r{{i}}", "version": "sample_{{i}}", "updatedAt": 1,
                       "urls": [ { "url": "https://www.vpforums.org/index.php?app=downloads&showfile={{i}}" } ] } ]

@@ -12,6 +12,9 @@ public sealed record LocalTable(string TablePath, IReadOnlyList<string> RomNames
     /// <summary>The game the table's information file says it is, by the table list's id. Null when it does not say.</summary>
     public string? GameId { get; init; }
 
+    /// <summary>True when a backglass file sits beside the table under the table's name or its folder's.</summary>
+    public bool HasBackglass { get; init; }
+
     /// <summary>True when the table's script could be read.</summary>
     public bool ScriptRead { get; init; }
 
@@ -75,7 +78,7 @@ public static class TableScanner
                 var roms = RomNames(folder);
                 foreach (var file in files)
                 {
-                    tables.Add(new LocalTable(file, roms, HasMedia(folder, file, "Wheel"), HasInfo(folder, file)) { RequiredRom = VpxFile.RequiredRom(file), Emulator = VpxFile.Emulator(file), ScriptRead = VpxFile.HasScript(file), Stats = TableInfoFile.ReadStats(file), GameId = TableInfoFile.ReadGameId(file) });
+                    tables.Add(new LocalTable(file, roms, HasMedia(folder, file, "Wheel"), HasInfo(folder, file)) { RequiredRom = VpxFile.RequiredRom(file), Emulator = VpxFile.Emulator(file), ScriptRead = VpxFile.HasScript(file), Stats = TableInfoFile.ReadStats(file), GameId = TableInfoFile.ReadGameId(file), HasBackglass = HasBackglassFile(folder, file) });
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -109,6 +112,9 @@ public static class TableScanner
     /// <summary>A companion file is named after the table file or after the folder that holds it.</summary>
     private static IEnumerable<string> CompanionNames(string folder, string tableFile) =>
         new[] { Path.GetFileNameWithoutExtension(tableFile), Path.GetFileName(folder) }.Distinct(StringComparer.OrdinalIgnoreCase);
+
+    private static bool HasBackglassFile(string folder, string tableFile) =>
+        CompanionNames(folder, tableFile).Any(name => Directory.GetFiles(folder, name + ".directb2s", AnyCase).Length > 0);
 
     private static bool HasInfo(string folder, string tableFile) =>
         CompanionNames(folder, tableFile).Any(name => File.Exists(Path.Combine(folder, name + ".info")));

@@ -137,6 +137,82 @@ public sealed class InstallTests : IDisposable
         Assert.Equal(["Comet Chasers.vpx", "Music.zip", "Musical Extras.zip"], FilesUnder(Target.TableFolder));
     }
 
+    private void PutTable(params string[] names)
+    {
+        Directory.CreateDirectory(Target.TableFolder);
+        foreach (var name in names)
+        {
+            File.WriteAllText(Path.Combine(Target.TableFolder, name), "table");
+        }
+    }
+
+    [Fact]
+    public async Task ABackglassIsNamedAfterTheTableSoThatItIsFound()
+    {
+        PutTable("Comet Chasers 2.0 (mod).vpx");
+        var file = Download("Comet BG by somebody.directb2s", StandInSite.Bytes("backglass"));
+
+        var report = await Installer.InstallAsync(file, InstallKind.Backglass, Target, Cancel);
+
+        Assert.Equal(["Comet Chasers 2.0 (mod).directb2s", "Comet Chasers 2.0 (mod).vpx"], FilesUnder(Target.TableFolder));
+        Assert.Equal("backglass", File.ReadAllText(Path.Combine(Target.TableFolder, "Comet Chasers 2.0 (mod).directb2s")));
+        Assert.Equal("The table's backglass is now \"Comet Chasers 2.0 (mod).directb2s\".", report.Remark);
+    }
+
+    [Fact]
+    public async Task WithSeveralTablesOrNoneYetTheBackglassTakesTheFoldersName()
+    {
+        var archive = Download("backglass.zip", StandInSite.Zip(("Pack/Comet BG.directb2s", StandInSite.Bytes("backglass")), ("Pack/readme.txt", StandInSite.Bytes("notes"))));
+
+        // No table yet: a table added later finds the backglass by the folder's name.
+        await Installer.InstallAsync(archive, InstallKind.Backglass, Target, Cancel);
+        Assert.Equal(["Comet Chasers (Northwind 1987).directb2s"], FilesUnder(Target.TableFolder));
+
+        // Two tables share the one named after the folder; the one that was there is kept beside the new one.
+        PutTable("Comet Chasers 1.0.vpx", "Comet Chasers 2.0.vpx");
+        File.WriteAllText(Path.Combine(Target.TableFolder, "Comet Chasers (Northwind 1987).directb2s"), "the old one");
+        var report = await Installer.InstallAsync(archive, InstallKind.Backglass, Target, Cancel);
+
+        Assert.Equal(
+            ["Comet Chasers (Northwind 1987) (previous).directb2s", "Comet Chasers (Northwind 1987).directb2s", "Comet Chasers 1.0.vpx", "Comet Chasers 2.0.vpx"],
+            FilesUnder(Target.TableFolder));
+        Assert.Equal("the old one", File.ReadAllText(Path.Combine(Target.TableFolder, "Comet Chasers (Northwind 1987) (previous).directb2s")));
+        Assert.Equal("backglass", File.ReadAllText(Path.Combine(Target.TableFolder, "Comet Chasers (Northwind 1987).directb2s")));
+        Assert.Equal(
+            "The table's backglass is now \"Comet Chasers (Northwind 1987).directb2s\". The one before is kept as \"Comet Chasers (Northwind 1987) (previous).directb2s\".",
+            report.Remark);
+    }
+
+    [Fact]
+    public async Task WhenADownloadHasSeveralBackglassesTheFirstBecomesTheTablesAndTheOthersSitBesideIt()
+    {
+        PutTable("Comet.vpx");
+        var archive = Download("backglasses.zip", StandInSite.Zip(
+            ("Comet (3 screens).directb2s", StandInSite.Bytes("three")),
+            ("Comet (2 screens).directb2s", StandInSite.Bytes("two")),
+            ("Comet.directb2s", StandInSite.Bytes("plain"))));
+
+        var report = await Installer.InstallAsync(archive, InstallKind.Backglass, Target, Cancel);
+
+        Assert.Equal(["Comet (3 screens).directb2s", "Comet (3).directb2s", "Comet.directb2s", "Comet.vpx"], FilesUnder(Target.TableFolder));
+        Assert.Equal("two", File.ReadAllText(Path.Combine(Target.TableFolder, "Comet.directb2s")));
+        Assert.Equal("The table's backglass is now \"Comet.directb2s\". The other 2 backglasses in the download are beside it.", report.Remark);
+    }
+
+    [Fact]
+    public async Task ADownloadWithNoBackglassInItIsRefused()
+    {
+        PutTable("Comet.vpx");
+        File.WriteAllText(Path.Combine(Target.TableFolder, "Comet.directb2s"), "mine");
+        var archive = Download("pictures.zip", StandInSite.Zip(("preview.png", StandInSite.Bytes("picture"))));
+
+        var error = await Assert.ThrowsAsync<InstallException>(() => Installer.InstallAsync(archive, InstallKind.Backglass, Target, Cancel));
+
+        Assert.Equal("The download has no backglass in it.", error.Message);
+        Assert.Equal("mine", File.ReadAllText(Path.Combine(Target.TableFolder, "Comet.directb2s")));
+        await Assert.ThrowsAsync<InstallException>(() => Installer.InstallAsync(Download("notes.txt", StandInSite.Bytes("x")), InstallKind.Backglass, Target, Cancel));
+    }
+
     [Fact]
     public async Task SeveralBackglassesKeepTheirOwnNames()
     {

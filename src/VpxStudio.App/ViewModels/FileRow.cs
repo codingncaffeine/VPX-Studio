@@ -194,7 +194,8 @@ public sealed partial class FileRow : ObservableObject
                     var kept => $". {kept} files of your own were kept as they were.",
                 })
                 + (roms.Count > 0 ? $" It asks for the ROM file {string.Join(" or ", roms.Select(rom => rom + ".zip"))}." : "")
-                + (needsNone ? " It needs no ROM." : "");
+                + (needsNone ? " It needs no ROM." : "")
+                + (report.Remark is { } remark ? " " + remark : "");
         }
         catch (OperationCanceledException)
         {
@@ -279,7 +280,7 @@ public sealed partial class FileRow : ObservableObject
                 _folder = report.Folder;
                 await _services.RefreshLibrary();
                 IsDone = true;
-                Status = $"Installed in \"{Path.GetFileName(report.Folder)}\". The download is still in your Downloads folder.";
+                Status = $"Installed in \"{Path.GetFileName(report.Folder)}\"." + (report.Remark is { } remark ? " " + remark : "") + " The download is still in your Downloads folder.";
                 return;
             }
         }

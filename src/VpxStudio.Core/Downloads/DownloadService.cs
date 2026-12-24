@@ -172,6 +172,7 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
             var installed = new List<string>();
             var kept = new List<string>();
             var leftOut = new List<string>();
+            string? remark = null;
             foreach (var download in downloads.ToList())
             {
                 var name = download.FileName;
@@ -184,10 +185,11 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
                 installed.AddRange(report.Installed);
                 kept.AddRange(report.Kept);
                 leftOut.AddRange(report.LeftOut);
+                remark = report.Remark ?? remark;
                 File.Delete(path);
             }
 
-            return new InstallReport(target.TableFolder, WithInformationFiles(request, installed), kept) { LeftOut = leftOut };
+            return new InstallReport(target.TableFolder, WithInformationFiles(request, installed), kept) { LeftOut = leftOut, Remark = remark };
         }
         catch (AccountException error)
         {

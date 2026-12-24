@@ -18,6 +18,8 @@ Most tables and ROMs are shared on member sites. Add your own logins for VPUnive
 
 Some sites only let a real browser in. For those, the Download button opens the file's page in your browser instead, watches your Downloads folder, and offers to install the file when it arrives. VPForums works this way. The folder is the one your system has set as Downloads, and Settings lets you name another if your browser saves elsewhere.
 
+Backglasses download the same way. Visual Pinball 10.9 draws a backglass itself when its file sits beside the table under the table's name, so VPX Studio names it that way and keeps the one it replaces.
+
 Files are placed where Visual Pinball 10.9 looks for them, whatever folders the download's author used. A table gets a folder of its own under your Tables folder, its ROM goes into that folder's `pinmame/roms`, and music, backglasses and the rest go to their own places beside it. Settings and scores you already have in the folder are left alone, and old copies of the scripts that Visual Pinball ships itself are left out.
 
 Downloading from the member sites is new and has had little testing against the real sites, so expect rough edges. When a download does not work, the link beside it still opens the page in your browser.
