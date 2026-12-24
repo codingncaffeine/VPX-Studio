@@ -1,0 +1,234 @@
+using System.Collections.ObjectModel;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using VpxStudio.App.Services;
+using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Downloads;
+using VpxStudio.Core.Install;
+using VpxStudio.Core.Sites;
+
+namespace VpxStudio.App.ViewModels;
+
+/// <summary>One of several files a download page offers, for the user to tick.</summary>
+public sealed partial class FileChoice(RemoteFile file) : ObservableObject
+{
+    public RemoteFile File { get; } = file;
+    public string Label => File.Label;
+
+    [ObservableProperty]
+    public partial bool IsChecked { get; set; }
+}
+
+/// <summary>One file of the selected game: where it is offered, and, for the member sites, a download that installs it.</summary>
+public sealed partial class FileRow : ObservableObject
+{
+    private readonly AppServices _services;
+    private readonly CatalogGame _game;
+    private readonly InstallKind? _kind;
+    private readonly string? _romName;
+    private TaskCompletionSource<IReadOnlyList<RemoteFile>>? _choice;
+    private SettingsTab _fixTab;
+    private string? _folder;
+
+    /// <param name="kind">What the file installs as, or null for a file the app only links to.</param>
+    public FileRow(AppServices services, CatalogGame game, string title, string? details, string? url, InstallKind? kind, string? romName = null)
+    {
+        _services = services;
+        _game = game;
+        _kind = kind;
+        _romName = romName;
+        Title = title;
+        Details = details;
+
+        // The list comes from the internet: only ordinary web links are ever opened.
+        if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
+        {
+            Link = uri;
+            LinkText = "Open on " + (uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host);
+        }
+
+        CanDownload = kind is not null && DownloadService.CanDownload(Link);
+        OpenCommand = new AsyncRelayCommand(() => Link is null ? Task.CompletedTask : _services.OpenLink(Link));
+        DownloadCommand = new AsyncRelayCommand(DownloadAsync);
+        ConfirmChoicesCommand = new RelayCommand(() => _choice?.TrySetResult(Choices.Where(choice => choice.IsChecked).Select(choice => choice.File).ToList()));
+        CancelChoicesCommand = new RelayCommand(() => _choice?.TrySetResult([]));
+        FixCommand = new AsyncRelayCommand(() => _services.OpenSettings(_fixTab));
+        ShowFolderCommand = new AsyncRelayCommand(() => _folder is null ? Task.CompletedTask : _services.ShowFolder(_folder));
+    }
+
+    public string Title { get; }
+    public string? Details { get; }
+    public bool HasDetails => !string.IsNullOrEmpty(Details);
+    public Uri? Link { get; }
+    public string LinkText { get; } = "No working link listed";
+    public bool HasLink => Link is not null;
+
+    /// <summary>True when the file is on a site the app can sign in to.</summary>
+    public bool CanDownload { get; }
+
+    public IAsyncRelayCommand OpenCommand { get; }
+    public IAsyncRelayCommand DownloadCommand { get; }
+    public IRelayCommand ConfirmChoicesCommand { get; }
+    public IRelayCommand CancelChoicesCommand { get; }
+    public IAsyncRelayCommand FixCommand { get; }
+    public IAsyncRelayCommand ShowFolderCommand { get; }
+    public ObservableCollection<FileChoice> Choices { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    public partial string? Status { get; set; }
+
+    public bool HasStatus => !string.IsNullOrEmpty(Status);
+
+    [ObservableProperty]
+    public partial bool IsError { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsWorking { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsIndeterminate { get; set; }
+
+    [ObservableProperty]
+    public partial double Progress { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsChoosing { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsDone { get; set; }
+
+    /// <summary>What the button under a failed download says, when the settings can put it right.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFix))]
+    public partial string? FixText { get; set; }
+
+    public bool HasFix => !string.IsNullOrEmpty(FixText);
+
+    private async Task DownloadAsync()
+    {
+        if (Link is null || _kind is not { } kind)
+        {
+            return;
+        }
+
+        IsDone = false;
+        IsError = false;
+        FixText = null;
+        IsWorking = true;
+        IsIndeterminate = true;
+        Progress = 0;
+        Status = "Starting…";
+        var request = new DownloadRequest(_game, Link, kind, _romName);
+        var progress = new UiProgress(Show);
+        try
+        {
+            // The whole download runs on workers; only what it reports comes back to the window.
+            var report = await Task.Run(() => _services.Downloads.RunAsync(request, progress, ChooseAsync));
+            _folder = report.Folder;
+            IsDone = true;
+            Status = $"Installed in \"{Path.GetFileName(report.Folder)}\""
+                + (report.Kept.Count switch
+                {
+                    0 => ".",
+                    1 => ". One file of your own was kept as it was.",
+                    var kept => $". {kept} files of your own were kept as they were.",
+                });
+        }
+        catch (OperationCanceledException)
+        {
+            Status = null;
+        }
+        catch (DownloadException error)
+        {
+            IsError = true;
+            Status = error.Message;
+            (FixText, _fixTab) = error.Problem switch
+            {
+                DownloadProblem.NeedsLogin when error.Site is { } site => ($"Add your {site.Name} login", SettingsTab.Logins),
+                DownloadProblem.NoTablesFolder => ("Choose your Tables folder", SettingsTab.Folders),
+                _ => (null, SettingsTab.Logins),
+            };
+        }
+        finally
+        {
+            progress.Stop();
+            IsWorking = false;
+            IsChoosing = false;
+            Choices.Clear();
+        }
+    }
+
+    private void Show(DownloadStage stage)
+    {
+        switch (stage)
+        {
+            case DownloadStage.SigningIn signingIn:
+                IsIndeterminate = true;
+                Status = $"Signing in to {signingIn.Site.Name}…";
+                break;
+            case DownloadStage.Finding:
+                IsIndeterminate = true;
+                Status = "Finding the file…";
+                break;
+            case DownloadStage.Downloading downloading:
+                IsIndeterminate = downloading.Total is not > 0;
+                Progress = downloading.Total is > 0 ? (double)downloading.Received / downloading.Total.Value : 0;
+                Status = downloading.Total is > 0
+                    ? $"Downloading {downloading.FileName}: {Megabytes(downloading.Received)} of {Megabytes(downloading.Total.Value)} MB"
+                    : $"Downloading {downloading.FileName}: {Megabytes(downloading.Received)} MB";
+                break;
+            case DownloadStage.Installing installing:
+                IsIndeterminate = true;
+                Status = $"Installing {installing.FileName}…";
+                break;
+        }
+    }
+
+    /// <summary>Asks which of several files to install. Called from a worker; the question is put on the window's thread.</summary>
+    private async Task<IReadOnlyList<RemoteFile>> ChooseAsync(IReadOnlyList<RemoteFile> files)
+    {
+        var choice = new TaskCompletionSource<IReadOnlyList<RemoteFile>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            _choice = choice;
+            Choices.Clear();
+            foreach (var file in files)
+            {
+                Choices.Add(new FileChoice(file));
+            }
+
+            IsWorking = false;
+            IsChoosing = true;
+            Status = "This page offers several files. Tick the ones to install.";
+        });
+
+        var picked = await choice.Task.ConfigureAwait(false);
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            IsChoosing = false;
+            IsWorking = picked.Count > 0;
+            IsIndeterminate = true;
+        });
+        return picked;
+    }
+
+    private static string Megabytes(long bytes) => (bytes / 1048576.0).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture);
+
+    /// <summary>Brings a download's reports to the window's thread, and drops any that arrive after it has ended.</summary>
+    private sealed class UiProgress(Action<DownloadStage> show) : IProgress<DownloadStage>
+    {
+        private volatile bool _stopped;
+
+        public void Report(DownloadStage value) => Dispatcher.UIThread.Post(() =>
+        {
+            if (!_stopped)
+            {
+                show(value);
+            }
+        });
+
+        public void Stop() => _stopped = true;
+    }
+}

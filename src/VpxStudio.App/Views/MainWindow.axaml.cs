@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+using VpxStudio.App.Services;
 using VpxStudio.App.ViewModels;
 
 namespace VpxStudio.App.Views;
@@ -25,7 +27,10 @@ public partial class MainWindow : Window
         base.OnDataContextChanged(e);
         if (DataContext is MainViewModel viewModel)
         {
-            viewModel.OpenLink = async uri => await Launcher.LaunchUriAsync(uri);
+            var services = viewModel.Services;
+            services.OpenLink = async uri => await Launcher.LaunchUriAsync(uri);
+            services.ShowFolder = async folder => await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));
+            services.OpenSettings = tab => new SettingsWindow { DataContext = new SettingsViewModel(services, tab) }.ShowDialog(this);
             if (GridScroll.Bounds.Width > 0)
             {
                 viewModel.SetGridWidth(GridScroll.Bounds.Width);

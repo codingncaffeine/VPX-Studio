@@ -1,0 +1,189 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using VpxStudio.App.Services;
+using VpxStudio.Core.Sites;
+
+namespace VpxStudio.App.ViewModels;
+
+/// <summary>The login for one member site: the name, a password to try, and what the site said.</summary>
+public sealed partial class LoginViewModel : ObservableObject
+{
+    private readonly SiteAccounts _accounts;
+    private readonly SiteInfo _site;
+
+    public LoginViewModel(SiteInfo site, SiteAccounts accounts)
+    {
+        _site = site;
+        _accounts = accounts;
+        Username = accounts.Username(site) ?? "";
+        IsSaved = Username.Length > 0;
+        Status = IsSaved ? (accounts.IsSignedIn(site) ? "Signed in." : "Login saved.") : "Not set up.";
+        SignInCommand = new AsyncRelayCommand(SignInAsync);
+        RemoveCommand = new AsyncRelayCommand(RemoveAsync);
+    }
+
+    public string SiteName => _site.Name;
+    public string Address => _site.Host;
+    public IAsyncRelayCommand SignInCommand { get; }
+    public IAsyncRelayCommand RemoveCommand { get; }
+
+    [ObservableProperty]
+    public partial string Username { get; set; }
+
+    [ObservableProperty]
+    public partial string Password { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string Status { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsError { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsBusy { get; set; }
+
+    /// <summary>True when a login for the site is kept, so the password box can say it need not be typed again.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PasswordHint))]
+    public partial bool IsSaved { get; set; }
+
+    public string PasswordHint => IsSaved ? "Saved. Type a new one to change it." : "Password";
+
+    private async Task SignInAsync()
+    {
+        IsBusy = true;
+        IsError = false;
+        Status = $"Signing in to {_site.Name}…";
+        var (username, password) = (Username, Password);
+        try
+        {
+            SignInResult result;
+            if (password.Length == 0 && IsSaved)
+            {
+                // Nothing new was typed: check the login that is already kept.
+                try
+                {
+                    await Task.Run(() => _accounts.SignedInAsync(_site, again: true));
+                    result = new SignInResult(SignInOutcome.SignedIn);
+                }
+                catch (AccountException error)
+                {
+                    result = new SignInResult(SignInOutcome.Refused, error.Message);
+                }
+            }
+            else
+            {
+                result = await Task.Run(() => _accounts.SaveAndSignInAsync(_site, username, password));
+            }
+
+            IsError = !result.Ok;
+            if (result.Ok)
+            {
+                Password = "";
+                IsSaved = true;
+                Status = "Signed in. Your login is saved.";
+            }
+            else
+            {
+                Status = result.Message ?? $"{_site.Name} did not accept that login.";
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task RemoveAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            await Task.Run(() => _accounts.RemoveAsync(_site));
+            Username = "";
+            Password = "";
+            IsSaved = false;
+            IsError = false;
+            Status = "Login removed.";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+}
+
+/// <summary>The settings window: the logins for the member sites and the folder downloads are installed into.</summary>
+public sealed partial class SettingsViewModel : ObservableObject
+{
+    private readonly AppServices _services;
+    private int _folderCheck;
+
+    public SettingsViewModel(AppServices services, SettingsTab tab = SettingsTab.Logins)
+    {
+        _services = services;
+        SelectedTab = (int)tab;
+        Logins = KnownSites.All.Select(site => new LoginViewModel(site, services.Accounts)).ToList();
+        SecretsNote = services.Accounts.Secrets.Remembers
+            ? $"Your passwords are kept in {services.Accounts.Secrets.Description}, not in a file of VPX Studio's."
+            : "No system password store was found, so passwords are only remembered until VPX Studio closes. On Linux, install libsecret (secret-tool) and run a keyring to have them kept.";
+        TablesFolder = services.Settings.Read(settings => settings.TablesFolder) ?? "";
+        BrowseCommand = new AsyncRelayCommand(async () =>
+        {
+            if (await PickFolder() is { Length: > 0 } picked)
+            {
+                TablesFolder = picked;
+            }
+        });
+        _ = CheckFolderAsync(TablesFolder, save: false);
+    }
+
+    public IReadOnlyList<LoginViewModel> Logins { get; }
+    public string SecretsNote { get; }
+    public IAsyncRelayCommand BrowseCommand { get; }
+
+    /// <summary>Asks the user for a folder. The window sets it.</summary>
+    public Func<Task<string?>> PickFolder { get; set; } = () => Task.FromResult<string?>(null);
+
+    [ObservableProperty]
+    public partial int SelectedTab { get; set; }
+
+    [ObservableProperty]
+    public partial string TablesFolder { get; set; }
+
+    [ObservableProperty]
+    public partial string FolderNote { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool FolderIsMissing { get; set; }
+
+    partial void OnTablesFolderChanged(string value) => _ = CheckFolderAsync(value, save: true);
+
+    /// <summary>Looks at the folder and keeps the setting, both on a worker.</summary>
+    private async Task CheckFolderAsync(string folder, bool save)
+    {
+        var check = ++_folderCheck;
+        folder = folder.Trim();
+        var exists = await Task.Run(() =>
+        {
+            if (save)
+            {
+                _services.Settings.Update(settings => settings.TablesFolder = folder.Length > 0 ? folder : null);
+            }
+
+            return folder.Length > 0 && Directory.Exists(folder);
+        });
+
+        if (check != _folderCheck)
+        {
+            return;
+        }
+
+        FolderIsMissing = !exists;
+        FolderNote = folder.Length == 0
+            ? "Choose the Tables folder of your Visual Pinball install."
+            : exists
+                ? "Downloads are installed here, each table in a folder of its own."
+                : "This folder does not exist.";
+    }
+}

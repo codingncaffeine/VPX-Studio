@@ -109,6 +109,8 @@ internal static class Ui
     /// <summary>Clicks the middle of a control the way a mouse would.</summary>
     public static void Click(Window window, Control control)
     {
+        control.BringIntoView();
+        Pump(0.05);
         var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)
             ?? throw new InvalidOperationException("The control is not in the window.");
         window.MouseMove(point);
@@ -116,6 +118,21 @@ internal static class Ui
         window.MouseUp(point, MouseButton.Left);
         Pump(0.05);
     }
+
+    /// <summary>Waits for work running off the window's thread, keeping the window alive meanwhile.</summary>
+    public static T Wait<T>(Task<T> task, double seconds = 10)
+    {
+        Assert.True(PumpUntil(() => task.IsCompleted, seconds), "The work did not finish in time.");
+        return task.GetAwaiter().GetResult();
+    }
+
+    /// <summary>The controls of a kind that the user can see.</summary>
+    public static List<T> Shown<T>(this Visual root, string? withClass = null)
+        where T : Control =>
+        root.All<T>(withClass).Where(control => control.IsEffectivelyVisible).ToList();
+
+    public static List<string?> ShownTexts(this Visual root) =>
+        root.Shown<TextBlock>().Select(text => text.Text).ToList();
 
     public static IEnumerable<T> All<T>(this Visual root, string? withClass = null)
         where T : Control =>

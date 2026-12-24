@@ -13,6 +13,13 @@ jobs=$(( $(nproc --all) / 4 )); [ "$jobs" -ge 1 ] || jobs=1
 nice -n 10 dotnet publish "$root/src/VpxStudio.App/VpxStudio.App.csproj" -c Release -o "$out" -m:"$jobs" -v q --nologo \
     --use-current-runtime --self-contained false
 
+# A running copy keeps its files: the new build waits beside it until that copy is closed.
+for exe in /proc/[0-9]*/exe; do
+    case "$(readlink "$exe" 2>/dev/null || true)" in
+        "$root/bin/vpxstudio-dev/"*) echo "!! bin/vpxstudio-dev is running. Close it and run this again; the new build waits in $out" >&2; exit 5 ;;
+    esac
+done
+
 # The folder is swapped in one move, so bin/vpxstudio-dev is never half old and half new.
 rm -rf "$root/bin/vpxstudio-dev.old"
 [ -d "$root/bin/vpxstudio-dev" ] && mv "$root/bin/vpxstudio-dev" "$root/bin/vpxstudio-dev.old"

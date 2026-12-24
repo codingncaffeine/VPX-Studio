@@ -16,6 +16,8 @@
   <Color x:Key="AccentHoverColor">#EB5555</Color>
   <Color x:Key="AccentPressedColor">#C02020</Color>
   <Color x:Key="SurfaceHoverColor">#2E2E32</Color>
+  <Color x:Key="SuccessColor">#28C840</Color>
+  <Color x:Key="WarningColor">#FFB347</Color>
 
   <SolidColorBrush x:Key="BgPrimaryBrush" Color="{StaticResource BgPrimaryColor}" />
   <SolidColorBrush x:Key="BgSecondaryBrush" Color="{StaticResource BgSecondaryColor}" />
@@ -31,4 +33,6 @@
   <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}" />
   <SolidColorBrush x:Key="AccentPressedBrush" Color="{StaticResource AccentPressedColor}" />
   <SolidColorBrush x:Key="SurfaceHoverBrush" Color="{StaticResource SurfaceHoverColor}" />
+  <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+  <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
 </ResourceDictionary>

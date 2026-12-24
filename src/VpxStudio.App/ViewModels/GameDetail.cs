@@ -2,38 +2,11 @@ using System.Globalization;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
 using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Install;
 
 namespace VpxStudio.App.ViewModels;
-
-/// <summary>One downloadable file of the selected game, with the page it is offered on.</summary>
-public sealed class FileRow
-{
-    public FileRow(string title, string? details, string? url, Func<Uri, Task> open)
-    {
-        Title = title;
-        Details = details;
-
-        // The list comes from the internet: only ordinary web links are ever opened.
-        if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
-        {
-            Link = uri;
-            LinkText = "Open on " + (uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host);
-        }
-
-        OpenCommand = new AsyncRelayCommand(() => Link is null ? Task.CompletedTask : open(Link));
-    }
-
-    public string Title { get; }
-    public string? Details { get; }
-    public bool HasDetails => !string.IsNullOrEmpty(Details);
-    public Uri? Link { get; }
-    public string LinkText { get; } = "No working link listed";
-    public bool HasLink => Link is not null;
-    public IAsyncRelayCommand OpenCommand { get; }
-}
 
 public sealed record FileSection(string Title, IReadOnlyList<FileRow> Files);
 
@@ -42,7 +15,7 @@ public sealed partial class GameDetail : ObservableObject
 {
     private const int PreviewWidth = 640;
 
-    public GameDetail(CatalogGame game, Thumbnails thumbnails, Func<Uri, Task> open)
+    public GameDetail(CatalogGame game, AppServices services)
     {
         Game = game;
         Title = game.Name;
@@ -56,9 +29,12 @@ public sealed partial class GameDetail : ObservableObject
         Designers = game.Designers is { Count: > 0 } designers ? "Designed by " + string.Join(", ", designers) : null;
 
         var sections = new List<FileSection>();
-        Add(sections, "Tables", game.VpxTables(), file => file.Version is { Length: > 0 } version ? "Version " + version : "Table", open);
-        Add(sections, "Backglasses", Newest(game.B2sFiles), file => file.Version is { Length: > 0 } version ? "Version " + version : "Backglass", open);
-        Add(sections, "ROMs", Newest(game.RomFiles), file => file.Version is { Length: > 0 } rom ? rom : "ROM", open);
+        Add(sections, "Tables", game.VpxTables(), file =>
+            new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Table", Details(file), file.PageUrl(), InstallKind.Table));
+        Add(sections, "Backglasses", Newest(game.B2sFiles), file =>
+            new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Backglass", Details(file), file.PageUrl(), null));
+        Add(sections, "ROMs", Newest(game.RomFiles), file =>
+            new FileRow(services, game, file.Version is { Length: > 0 } rom ? rom : "ROM", Details(file), file.PageUrl(), InstallKind.Rom, file.Version?.Trim().ToLowerInvariant()));
         Sections = sections;
 
         if (game.PreviewUrl() is { } url)
@@ -66,7 +42,7 @@ public sealed partial class GameDetail : ObservableObject
             IsLoadingPreview = true;
             _ = Task.Run(async () =>
             {
-                var bitmap = await thumbnails.DecodeAsync(url, PreviewWidth).ConfigureAwait(false);
+                var bitmap = await services.Thumbnails.DecodeAsync(url, PreviewWidth).ConfigureAwait(false);
                 Dispatcher.UIThread.Post(() =>
                 {
                     Preview = bitmap;
@@ -92,14 +68,12 @@ public sealed partial class GameDetail : ObservableObject
     private static IReadOnlyList<CatalogFile> Newest(List<CatalogFile>? files) =>
         (files ?? []).OrderByDescending(file => file.UpdatedAt).ToList();
 
-    private static void Add(List<FileSection> sections, string title, IReadOnlyList<CatalogFile> files, Func<CatalogFile, string> name, Func<Uri, Task> open)
+    private static void Add(List<FileSection> sections, string title, IReadOnlyList<CatalogFile> files, Func<CatalogFile, FileRow> row)
     {
-        if (files.Count == 0)
+        if (files.Count > 0)
         {
-            return;
+            sections.Add(new FileSection(title, files.Select(row).ToList()));
         }
-
-        sections.Add(new FileSection(title, files.Select(file => new FileRow(name(file), Details(file), file.PageUrl(), open)).ToList()));
     }
 
     private static string? Details(CatalogFile file)

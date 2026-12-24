@@ -1,0 +1,174 @@
+using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Install;
+using VpxStudio.Core.Library;
+using VpxStudio.Core.Settings;
+using VpxStudio.Core.Sites;
+
+namespace VpxStudio.Core.Downloads;
+
+public sealed record DownloadRequest(CatalogGame Game, Uri Page, InstallKind Kind, string? RomName = null);
+
+/// <summary>Where a download has got to, for the window to show.</summary>
+public abstract record DownloadStage
+{
+    public sealed record SigningIn(SiteInfo Site) : DownloadStage;
+
+    public sealed record Finding : DownloadStage;
+
+    public sealed record Downloading(string FileName, long Received, long? Total) : DownloadStage;
+
+    public sealed record Installing(string FileName) : DownloadStage;
+}
+
+public enum DownloadProblem
+{
+    /// <summary>No Tables folder is set, or the one set is gone.</summary>
+    NoTablesFolder,
+
+    /// <summary>No login is saved for the site, or the site turned it down.</summary>
+    NeedsLogin,
+
+    /// <summary>The site, the download or the install failed; the message says how.</summary>
+    Failed,
+}
+
+public sealed class DownloadException(DownloadProblem problem, string message, SiteInfo? site = null) : Exception(message)
+{
+    public DownloadProblem Problem { get; } = problem;
+    public SiteInfo? Site { get; } = site;
+}
+
+/// <summary>Takes a file from its page on a member site to its place under the Tables folder.</summary>
+public sealed class DownloadService(SiteAccounts accounts, SettingsStore settings, Func<TableMatcher?> matcher, string workFolder)
+{
+    /// <summary>True when the link is on a site the app can sign in to.</summary>
+    public static bool CanDownload(Uri? page) => page is not null && KnownSites.ForUrl(page) is not null;
+
+    /// <param name="choose">Asked when the page offers several files; returns the ones to install (none cancels).</param>
+    public async Task<InstallReport> RunAsync(
+        DownloadRequest request,
+        IProgress<DownloadStage>? progress,
+        Func<IReadOnlyList<RemoteFile>, Task<IReadOnlyList<RemoteFile>>> choose,
+        CancellationToken cancel = default)
+    {
+        var tables = settings.Read(current => current.TablesFolder);
+        if (string.IsNullOrWhiteSpace(tables) || !Directory.Exists(tables))
+        {
+            throw new DownloadException(DownloadProblem.NoTablesFolder, "Choose your Tables folder first, so VPX Studio knows where to install.");
+        }
+
+        var site = KnownSites.ForUrl(request.Page)
+            ?? throw new DownloadException(DownloadProblem.Failed, "VPX Studio cannot download from this site. Open the page in your browser instead.");
+        var work = Path.Combine(workFolder, Guid.NewGuid().ToString("N"));
+        var downloads = new List<OpenDownload>();
+        try
+        {
+            if (!accounts.IsSignedIn(site))
+            {
+                progress?.Report(new DownloadStage.SigningIn(site));
+            }
+
+            var session = await accounts.SignedInAsync(site, cancel: cancel).ConfigureAwait(false);
+            progress?.Report(new DownloadStage.Finding());
+            Resolution resolution;
+            try
+            {
+                resolution = await session.ResolveAsync(request.Page, cancel).ConfigureAwait(false);
+            }
+            catch (SiteException error) when (error.Problem == SiteProblem.NotSignedIn)
+            {
+                // The site has ended the visit since we signed in: sign in once more and ask again.
+                session = await accounts.SignedInAsync(site, again: true, cancel).ConfigureAwait(false);
+                resolution = await session.ResolveAsync(request.Page, cancel).ConfigureAwait(false);
+            }
+
+            if (resolution.File is { } single)
+            {
+                downloads.Add(single);
+            }
+            else
+            {
+                var picked = await choose(resolution.Choices).ConfigureAwait(false);
+                if (picked.Count == 0)
+                {
+                    throw new OperationCanceledException();
+                }
+
+                foreach (var file in picked)
+                {
+                    var next = await session.ResolveAsync(file.Uri, cancel).ConfigureAwait(false);
+                    downloads.Add(next.File ?? throw new DownloadException(
+                        DownloadProblem.Failed,
+                        $"VPX Studio could not get \"{file.Label}\" from {site.Name}. Open the page in your browser instead.",
+                        site));
+                }
+            }
+
+            var target = await Task.Run(
+                () =>
+                {
+                    var folder = matcher() is { } known
+                        ? TableFolders.Resolve(tables, request.Game, known)
+                        : Path.Combine(tables, TableFolders.StandardName(request.Game));
+                    return new InstallTarget(folder, request.Game.RomNames.ToList(), request.RomName);
+                },
+                cancel).ConfigureAwait(false);
+
+            var installed = new List<string>();
+            var kept = new List<string>();
+            foreach (var download in downloads.ToList())
+            {
+                var name = download.FileName;
+                var transfer = new Progress<TransferProgress>(state => progress?.Report(new DownloadStage.Downloading(name, state.Received, state.Total)));
+                progress?.Report(new DownloadStage.Downloading(name, 0, download.Length));
+                downloads.Remove(download);
+                var path = await SiteSession.SaveAsync(download, work, transfer, cancel).ConfigureAwait(false);
+                progress?.Report(new DownloadStage.Installing(name));
+                var report = await Installer.InstallAsync(path, request.Kind, target, cancel).ConfigureAwait(false);
+                installed.AddRange(report.Installed);
+                kept.AddRange(report.Kept);
+                File.Delete(path);
+            }
+
+            return new InstallReport(target.TableFolder, installed, kept);
+        }
+        catch (AccountException error)
+        {
+            throw new DownloadException(
+                error.Problem is AccountProblem.NoLogin or AccountProblem.Refused ? DownloadProblem.NeedsLogin : DownloadProblem.Failed,
+                error.Message,
+                error.Site);
+        }
+        catch (SiteException error)
+        {
+            throw new DownloadException(error.Problem == SiteProblem.NotSignedIn ? DownloadProblem.NeedsLogin : DownloadProblem.Failed, error.Message, site);
+        }
+        catch (InstallException error)
+        {
+            throw new DownloadException(DownloadProblem.Failed, error.Message, site);
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or UnauthorizedAccessException || (error is TaskCanceledException && !cancel.IsCancellationRequested))
+        {
+            throw new DownloadException(DownloadProblem.Failed, $"The download did not finish: {error.Message}", site);
+        }
+        finally
+        {
+            foreach (var download in downloads)
+            {
+                download.Dispose();
+            }
+
+            try
+            {
+                if (Directory.Exists(work))
+                {
+                    Directory.Delete(work, recursive: true);
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // Leftovers in the cache are cleared the next time the folder is used.
+            }
+        }
+    }
+}

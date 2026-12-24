@@ -72,6 +72,21 @@ public sealed class TableMatcher
             .ToList();
     }
 
+    /// <summary>How well one particular game fits a table, whatever the other games look like.</summary>
+    public TableMatch Compare(LocalTable table, CatalogGame game)
+    {
+        var parsed = TableNameParser.Parse(table.Name);
+        var words = NameNormalizer.Words(parsed.Title);
+        var maker = parsed.Manufacturer is null ? "" : NameNormalizer.Normalize(parsed.Manufacturer);
+        var gameMaker = NameNormalizer.Normalize(game.Manufacturer);
+        return new TableMatch(
+            game,
+            Similarity(string.Join(' ', words), words, NameNormalizer.Normalize(game.Name), NameNormalizer.Words(game.Name)),
+            parsed.Year is { } year && year == game.Year,
+            maker.Length > 0 && gameMaker.Length > 0 && (gameMaker.Contains(maker, StringComparison.Ordinal) || maker.Contains(gameMaker, StringComparison.Ordinal)),
+            table.RomNames.Any(rom => game.RomNames.Contains(rom, StringComparer.OrdinalIgnoreCase)));
+    }
+
     /// <summary>
     /// How alike two normalized titles are, from 0 to 1: the better of their edit distance and their shared words,
     /// so a shortened title still finds its full one.

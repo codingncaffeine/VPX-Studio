@@ -1,0 +1,223 @@
+using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Install;
+using VpxStudio.Core.Library;
+using VpxStudio.Core.Settings;
+using VpxStudio.Tests.Shared;
+
+namespace VpxStudio.Core.Tests;
+
+public sealed class InstallTests : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("vpxstudio-test-").FullName;
+
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    private string Tables => Path.Combine(_root, "Tables");
+
+    private InstallTarget Target => new(Path.Combine(Tables, "Comet Chasers (Northwind 1987)"), ["comet_l4", "comet_l3"], "comet_l4");
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    private string Download(string name, byte[] bytes)
+    {
+        var path = Path.Combine(_root, "work", name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, bytes);
+        return path;
+    }
+
+    private IEnumerable<string> FilesUnder(string folder) =>
+        Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(folder, path).Replace('\\', '/')).Order(StringComparer.Ordinal);
+
+    [Fact]
+    public async Task ATableArchiveIsUnpackedIntoTheTablesFolderWithItsRomInTheRomFolder()
+    {
+        var archive = Download("Comet Chasers 2.0.zip", StandInSite.Zip(
+            ("Comet Chasers 2.0/Comet Chasers (Northwind 1987) 2.0.vpx", StandInSite.Bytes("table")),
+            ("Comet Chasers 2.0/Comet Chasers (Northwind 1987).directb2s", StandInSite.Bytes("backglass")),
+            ("Comet Chasers 2.0/music/theme.ogg", StandInSite.Bytes("music")),
+            ("Comet Chasers 2.0/Comet_L4.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip")))),
+            ("Comet Chasers 2.0/extras.zip", StandInSite.Bytes("not a rom")),
+            ("Comet Chasers 2.0/.DS_Store", StandInSite.Bytes("junk")),
+            ("__MACOSX/Comet Chasers 2.0/._table", StandInSite.Bytes("junk"))));
+
+        var report = await Installer.InstallAsync(archive, InstallKind.Table, Target, Cancel);
+
+        Assert.Equal(Target.TableFolder, report.Folder);
+        Assert.Equal(
+            [
+                "Comet Chasers (Northwind 1987) 2.0.vpx",
+                "Comet Chasers (Northwind 1987).directb2s",
+                "extras.zip",
+                "music/theme.ogg",
+                "pinmame/roms/comet_l4.zip",
+            ],
+            FilesUnder(Target.TableFolder));
+        Assert.Equal("table", File.ReadAllText(Path.Combine(Target.TableFolder, "Comet Chasers (Northwind 1987) 2.0.vpx")));
+        Assert.Equal(5, report.Installed.Count);
+        Assert.Empty(report.Kept);
+    }
+
+    [Fact]
+    public async Task AnArchiveThatTriesToWriteOutsideTheFolderOnlyGetsItsHonestFilesInstalled()
+    {
+        var archive = Download("table.zip", StandInSite.Zip(
+            ("table.vpx", StandInSite.Bytes("table")),
+            ("../../escaped.txt", StandInSite.Bytes("bad")),
+            ("/etc/escaped.txt", StandInSite.Bytes("bad")),
+            ("notes/../../escaped.txt", StandInSite.Bytes("bad")),
+            ("C:\\escaped.txt", StandInSite.Bytes("bad"))));
+
+        await Installer.InstallAsync(archive, InstallKind.Table, Target, Cancel);
+
+        Assert.Equal(["table.vpx"], FilesUnder(Target.TableFolder));
+        Assert.DoesNotContain(Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories), path => path.Contains("escaped", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ACompanionFolderAtTheTopOfAnArchiveIsKeptAsAFolder()
+    {
+        var archive = Download("music.zip", StandInSite.Zip(("music/one.ogg", StandInSite.Bytes("1")), ("music/two.ogg", StandInSite.Bytes("2"))));
+
+        await Installer.InstallAsync(archive, InstallKind.Table, Target, Cancel);
+
+        Assert.Equal(["music/one.ogg", "music/two.ogg"], FilesUnder(Target.TableFolder));
+    }
+
+    [Fact]
+    public async Task TheUsersSettingsAndScoresAreNeverReplaced()
+    {
+        Directory.CreateDirectory(Path.Combine(Target.TableFolder, "user"));
+        File.WriteAllText(Path.Combine(Target.TableFolder, "table.ini"), "mine");
+        File.WriteAllText(Path.Combine(Target.TableFolder, "user", "VPReg.ini"), "my scores");
+        File.WriteAllText(Path.Combine(Target.TableFolder, "table.vpx"), "old table");
+        var archive = Download("table.zip", StandInSite.Zip(
+            ("table.vpx", StandInSite.Bytes("new table")),
+            ("table.ini", StandInSite.Bytes("theirs")),
+            ("user/VPReg.ini", StandInSite.Bytes("their scores")),
+            ("other.ini", StandInSite.Bytes("new settings"))));
+
+        var report = await Installer.InstallAsync(archive, InstallKind.Table, Target, Cancel);
+
+        Assert.Equal("mine", File.ReadAllText(Path.Combine(Target.TableFolder, "table.ini")));
+        Assert.Equal("my scores", File.ReadAllText(Path.Combine(Target.TableFolder, "user", "VPReg.ini")));
+        Assert.Equal("new table", File.ReadAllText(Path.Combine(Target.TableFolder, "table.vpx")));
+        Assert.Equal("new settings", File.ReadAllText(Path.Combine(Target.TableFolder, "other.ini")));
+        Assert.Equal(2, report.Kept.Count);
+        Assert.Equal(2, report.Installed.Count);
+    }
+
+    [Fact]
+    public async Task ATableThatIsNotAnArchiveIsCopiedAsItIs()
+    {
+        var file = Download("Comet Chasers (Northwind 1987) 2.0.vpx", StandInSite.Bytes("table"));
+
+        await Installer.InstallAsync(file, InstallKind.Table, Target, Cancel);
+
+        Assert.Equal(["Comet Chasers (Northwind 1987) 2.0.vpx"], FilesUnder(Target.TableFolder));
+    }
+
+    [Theory]
+    [InlineData("comet_l3.zip", "comet_l3.zip")]
+    [InlineData("COMET_L3.ZIP", "comet_l3.zip")]
+    [InlineData("Comet Chasers ROM (L-4).zip", "comet_l4.zip")]
+    public async Task ARomIsKeptZippedUnderItsRomName(string downloaded, string installed)
+    {
+        var rom = Download(downloaded, StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip")), ("readme.txt", StandInSite.Bytes("notes"))));
+
+        var report = await Installer.InstallAsync(rom, InstallKind.Rom, Target, Cancel);
+
+        Assert.Equal(["pinmame/roms/" + installed], FilesUnder(Target.TableFolder));
+        Assert.Equal(File.ReadAllBytes(rom), File.ReadAllBytes(report.Installed[0]));
+    }
+
+    [Fact]
+    public async Task ADownloadThatWrapsRomArchivesHasEachOneTakenOut()
+    {
+        var inner = StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip")));
+        var rom = Download("Comet Chasers ROMs.zip", StandInSite.Zip(("roms/Comet_L4.zip", inner), ("roms/comet_l3.zip", inner), ("readme.txt", StandInSite.Bytes("notes"))));
+
+        await Installer.InstallAsync(rom, InstallKind.Rom, Target, Cancel);
+
+        Assert.Equal(["pinmame/roms/comet_l3.zip", "pinmame/roms/comet_l4.zip"], FilesUnder(Target.TableFolder));
+        Assert.Equal(inner, File.ReadAllBytes(Path.Combine(Target.RomFolder, "comet_l4.zip")));
+    }
+
+    [Fact]
+    public async Task ARomDownloadThatIsNotAnArchiveIsRefused()
+    {
+        var file = Download("comet_l4.bin", StandInSite.Bytes("not an archive"));
+
+        var error = await Assert.ThrowsAsync<InstallException>(() => Installer.InstallAsync(file, InstallKind.Rom, Target, Cancel));
+
+        Assert.Equal("The download is not a ROM archive Visual Pinball can use.", error.Message);
+        Assert.False(Directory.Exists(Target.TableFolder));
+    }
+
+    [Fact]
+    public async Task ADamagedArchiveIsReportedAndLeavesNothingHalfWritten()
+    {
+        var file = Download("table.zip", StandInSite.Bytes("PK this is not really a zip"));
+
+        await Assert.ThrowsAsync<InstallException>(() => Installer.InstallAsync(file, InstallKind.Table, Target, Cancel));
+
+        Assert.False(Directory.Exists(Target.TableFolder) && Directory.EnumerateFiles(Target.TableFolder, "*", SearchOption.AllDirectories).Any());
+    }
+
+    [Fact]
+    public async Task AGamesFilesGoToTheFolderTheUserAlreadyHasForIt()
+    {
+        var catalog = await Sample.CatalogAsync();
+        var matcher = new TableMatcher(catalog);
+        Directory.CreateDirectory(Path.Combine(Tables, "comet"));
+        File.WriteAllBytes(Path.Combine(Tables, "comet", "Comet Chasers (Northwind 1987) v1.vpx"), []);
+        Directory.CreateDirectory(Path.Combine(Tables, "the sequel"));
+        File.WriteAllBytes(Path.Combine(Tables, "the sequel", "Comet Chasers II The Return (Northwind 1991).vpx"), []);
+
+        Assert.Equal(Path.Combine(Tables, "comet"), TableFolders.Resolve(Tables, catalog.Find("g-comet")!, matcher));
+        Assert.Equal(Path.Combine(Tables, "the sequel"), TableFolders.Resolve(Tables, catalog.Find("g-comet2")!, matcher));
+        Assert.Equal(Path.Combine(Tables, "Orchard Fever (Original 2020)"), TableFolders.Resolve(Tables, catalog.Find("g-orchard")!, matcher));
+    }
+
+    [Fact]
+    public void ANewFolderIsNamedAfterTheGameWithoutCharactersAFolderCannotHold()
+    {
+        Assert.Equal("AB CD Live (Northwind 2013)", TableFolders.StandardName(new CatalogGame { Id = "x", Name = "AB/CD: Live?", Manufacturer = "Northwind", Year = 2013 }));
+        Assert.Equal("Plain", TableFolders.StandardName(new CatalogGame { Id = "x", Name = "Plain...", Manufacturer = "", Year = 0 }));
+    }
+
+    [Fact]
+    public void SettingsSurviveARestartAndABrokenFileGivesTheDefaults()
+    {
+        var path = Path.Combine(_root, "config", "settings.json");
+        var store = SettingsStore.Load(path);
+        store.Update(settings =>
+        {
+            settings.TablesFolder = "/somewhere/Tables";
+            settings.Usernames["vpuniverse"] = "member";
+        });
+
+        var again = SettingsStore.Load(path);
+        Assert.Equal("/somewhere/Tables", again.Current.TablesFolder);
+        Assert.Equal("member", again.Current.Usernames["vpuniverse"]);
+        Assert.DoesNotContain("secret", File.ReadAllText(path));
+
+        File.WriteAllText(path, "{ not json");
+        Assert.Null(SettingsStore.Load(path).Current.TablesFolder);
+    }
+
+    [Fact]
+    public void TheTablesFolderIsReadFromTheNewestVisualPinballSettings()
+    {
+        var older = Directory.CreateDirectory(Path.Combine(_root, "old tables")).FullName;
+        var newer = Directory.CreateDirectory(Path.Combine(_root, "new tables")).FullName;
+        var settings = Path.Combine(_root, "VPinballX");
+        Directory.CreateDirectory(Path.Combine(settings, "10.9"));
+        Directory.CreateDirectory(Path.Combine(settings, "10.10"));
+        File.WriteAllText(Path.Combine(settings, "10.9", "VPinballX.ini"), $"[Frontend]\nTableFolders = {older}\n");
+        File.WriteAllText(Path.Combine(settings, "10.10", "VPinballX.ini"), $"[Player]\nTableFolders = /wrong/section\n\n[Frontend]\n; TableFolders = /commented/out\nTableFolders = /gone/away;{newer}\nTheme = \n");
+
+        Assert.Equal(newer, VpxInstall.DetectTablesFolder(settings));
+        Assert.Null(VpxInstall.DetectTablesFolder(Path.Combine(_root, "missing")));
+    }
+}

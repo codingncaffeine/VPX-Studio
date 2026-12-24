@@ -1,0 +1,69 @@
+using System.Text.Json;
+
+namespace VpxStudio.Core.Settings;
+
+/// <summary>What the user has set. Passwords are never in here; see <see cref="ISecretStore"/>.</summary>
+public sealed class AppSettings
+{
+    /// <summary>The Tables folder downloads are installed into.</summary>
+    public string? TablesFolder { get; set; }
+
+    /// <summary>The member name for each site, by the site's key.</summary>
+    public Dictionary<string, string> Usernames { get; set; } = new(StringComparer.Ordinal);
+}
+
+/// <summary>Keeps the settings in a small file. Reads and writes touch the disk: call them from a worker.</summary>
+public sealed class SettingsStore
+{
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    private readonly string _path;
+    private readonly Lock _gate = new();
+
+    private SettingsStore(string path, AppSettings current)
+    {
+        _path = path;
+        Current = current;
+    }
+
+    public AppSettings Current { get; }
+
+    /// <summary>Loads the file. A missing or unreadable file gives the defaults: settings are never a reason not to start.</summary>
+    public static SettingsStore Load(string path)
+    {
+        try
+        {
+            if (File.Exists(path) && JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Options) is { } loaded)
+            {
+                loaded.Usernames = new Dictionary<string, string>(loaded.Usernames ?? [], StringComparer.Ordinal);
+                return new SettingsStore(path, loaded);
+            }
+        }
+        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
+        {
+        }
+
+        return new SettingsStore(path, new AppSettings());
+    }
+
+    /// <summary>Changes the settings and writes them out, one change at a time.</summary>
+    public void Update(Action<AppSettings> change)
+    {
+        lock (_gate)
+        {
+            change(Current);
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_path))!);
+            var part = _path + ".part";
+            File.WriteAllText(part, JsonSerializer.Serialize(Current, Options));
+            File.Move(part, _path, overwrite: true);
+        }
+    }
+
+    public T Read<T>(Func<AppSettings, T> read)
+    {
+        lock (_gate)
+        {
+            return read(Current);
+        }
+    }
+}

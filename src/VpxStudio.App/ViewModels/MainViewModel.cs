@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
 using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Library;
 
 namespace VpxStudio.App.ViewModels;
 
@@ -14,8 +15,7 @@ public sealed partial class MainViewModel : ObservableObject
     public const double CardGap = 16;
     public const double GridPadding = 24;
 
-    private readonly Func<CancellationToken, Task<GameCatalog>> _loadCatalog;
-    private readonly Thumbnails _thumbnails;
+    private readonly AppServices _services;
     private readonly Dictionary<string, GameCard> _cards = new(StringComparer.Ordinal);
     private CatalogSearch? _search;
     private IReadOnlyList<CatalogGame> _results = [];
@@ -23,15 +23,16 @@ public sealed partial class MainViewModel : ObservableObject
     private int _columns = 5;
     private int _searchVersion;
 
-    public MainViewModel(Func<CancellationToken, Task<GameCatalog>> loadCatalog, Thumbnails thumbnails)
+    public MainViewModel(AppServices services)
     {
-        _loadCatalog = loadCatalog;
-        _thumbnails = thumbnails;
+        _services = services;
         RetryCommand = new AsyncRelayCommand(LoadAsync);
+        SettingsCommand = new AsyncRelayCommand(() => _services.OpenSettings(SettingsTab.Logins));
     }
 
-    /// <summary>Opens a web page in the user's browser. The window sets it.</summary>
-    public Func<Uri, Task> OpenLink { get; set; } = _ => Task.CompletedTask;
+    public AppServices Services => _services;
+
+    public IAsyncRelayCommand SettingsCommand { get; }
 
     public IAsyncRelayCommand RetryCommand { get; }
 
@@ -75,10 +76,12 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _search = await Task.Run(async () =>
             {
-                var all = await _loadCatalog(CancellationToken.None).ConfigureAwait(false);
+                var all = await _services.LoadCatalog(CancellationToken.None).ConfigureAwait(false);
 
                 // Only games that have a table for Visual Pinball X are listed.
-                return new CatalogSearch(new GameCatalog(all.Games.Where(game => game.VpxTables().Count > 0).ToList()));
+                var listed = new GameCatalog(all.Games.Where(game => game.VpxTables().Count > 0).ToList());
+                _services.Matcher = new TableMatcher(listed);
+                return new CatalogSearch(listed);
             });
             await ApplyQueryAsync();
         }
@@ -113,7 +116,7 @@ public sealed partial class MainViewModel : ObservableObject
         _selectedCard?.IsSelected = false;
         _selectedCard = card;
         card.IsSelected = true;
-        Selected = new GameDetail(card.Game, _thumbnails, uri => OpenLink(uri));
+        Selected = new GameDetail(card.Game, _services);
     }
 
     partial void OnQueryChanged(string value) => _ = ApplyQueryAsync();
@@ -148,7 +151,7 @@ public sealed partial class MainViewModel : ObservableObject
                 var game = _results[i];
                 if (!_cards.TryGetValue(game.Id, out var card))
                 {
-                    _cards[game.Id] = card = new GameCard(game, _thumbnails, Select);
+                    _cards[game.Id] = card = new GameCard(game, _services.Thumbnails, Select);
                 }
 
                 cards.Add(card);

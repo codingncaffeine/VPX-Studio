@@ -20,6 +20,8 @@
   <PropertyGroup>
     <AvaloniaVersion>12.2.2</AvaloniaVersion>
     <MvvmToolkitVersion>8.4.2</MvvmToolkitVersion>
+    <!-- MIT: opens the RAR and 7z archives many tables are shared in. -->
+    <SharpCompressVersion>1.0.0</SharpCompressVersion>
     <TestSdkVersion>18.13.0</TestSdkVersion>
     <XunitVersion>3.2.2</XunitVersion>
     <XunitRunnerVersion>3.1.5</XunitRunnerVersion>

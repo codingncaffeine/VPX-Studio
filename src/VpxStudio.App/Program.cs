@@ -1,4 +1,9 @@
 using Avalonia;
+using VpxStudio.App.Services;
+using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Net;
+using VpxStudio.Core.Settings;
+using VpxStudio.Core.Sites;
 
 namespace VpxStudio.App;
 
@@ -13,6 +18,8 @@ internal static class Program
             return 0;
         }
 
+        // Everything that touches the disk at startup happens here, before the window's thread exists.
+        App.Services = BuildServices(AppPaths.ForCurrentUser());
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
@@ -21,4 +28,25 @@ internal static class Program
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace();
+
+    internal static AppServices BuildServices(AppPaths paths)
+    {
+        var settings = SettingsStore.Load(paths.SettingsFile);
+        if (settings.Current.TablesFolder is null && !paths.Isolated && VpxInstall.DetectTablesFolder() is { } found)
+        {
+            settings.Update(current => current.TablesFolder = found);
+        }
+
+        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(SiteHttp.UserAgent);
+
+        // A profile set aside for a test run never reaches into the desktop's password store.
+        ISecretStore secrets = paths.Isolated ? new InMemorySecretStore() : SecretStores.ForThisSystem();
+        return new AppServices(
+            cancel => CatalogLoader.LoadGamesAsync(http, paths.Cache, cancel),
+            new Thumbnails(new ImageCache(http, paths.Previews)),
+            settings,
+            new SiteAccounts(settings, secrets, logFolder: paths.Logs),
+            paths.Work);
+    }
 }

@@ -1,0 +1,332 @@
+using SharpCompress.Archives;
+using SharpCompress.Readers;
+
+namespace VpxStudio.Core.Install;
+
+public enum InstallKind
+{
+    Table,
+    Rom,
+}
+
+/// <summary>Where a download goes: the table's folder, and the ROM names the game is known to use.</summary>
+public sealed record InstallTarget(string TableFolder, IReadOnlyCollection<string> RomNames, string? ExpectedRom = null)
+{
+    public string RomFolder => Path.Combine(TableFolder, "pinmame", "roms");
+}
+
+/// <summary>What an install wrote, and which of the user's own files it left alone.</summary>
+public sealed record InstallReport(string Folder, IReadOnlyList<string> Installed, IReadOnlyList<string> Kept);
+
+public sealed class InstallException(string message) : Exception(message);
+
+/// <summary>
+/// Puts a downloaded file where Visual Pinball looks for it. Archives come from the internet, so every
+/// name in them is checked: nothing is ever written outside the table's folder.
+/// </summary>
+public static class Installer
+{
+    /// <summary>An archive that would unpack to more than this is refused.</summary>
+    internal const long MaxBytes = 64L * 1024 * 1024 * 1024;
+    internal const int MaxFiles = 50_000;
+
+    private static readonly string[] ArchiveExtensions = [".zip", ".rar", ".7z"];
+
+    private static readonly HashSet<string> CompanionFolders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "altsound", "cache", "medias", "music", "pinmame", "pupvideos", "scripts", "serum", "user", "vni",
+    };
+
+    private static readonly HashSet<string> Junk = new(StringComparer.OrdinalIgnoreCase) { ".DS_Store", "Thumbs.db", "desktop.ini" };
+
+    public static Task<InstallReport> InstallAsync(string file, InstallKind kind, InstallTarget target, CancellationToken cancel = default) =>
+        Task.Run(() => Install(file, kind, target, cancel), cancel);
+
+    private static InstallReport Install(string file, InstallKind kind, InstallTarget target, CancellationToken cancel)
+    {
+        var installed = new List<string>();
+        var kept = new List<string>();
+        try
+        {
+            if (kind == InstallKind.Rom)
+            {
+                InstallRom(file, target, installed, cancel);
+            }
+            else if (IsArchive(file))
+            {
+                ExtractTable(file, target, installed, kept, cancel);
+            }
+            else
+            {
+                var name = SafeSegments(Path.GetFileName(file)) is [var single] ? single : throw new InstallException("The download has no usable file name.");
+                CopyInto(file, Path.Combine(target.TableFolder, name), target, installed, kept);
+            }
+        }
+        catch (Exception error) when (error is SharpCompress.Common.SharpCompressException or InvalidDataException or InvalidOperationException or NotSupportedException)
+        {
+            throw new InstallException($"The download could not be unpacked: {error.Message}");
+        }
+
+        if (installed.Count == 0 && kept.Count == 0)
+        {
+            throw new InstallException("The download had nothing in it to install.");
+        }
+
+        return new InstallReport(target.TableFolder, installed, kept);
+    }
+
+    private static void ExtractTable(string file, InstallTarget target, List<string> installed, List<string> kept, CancellationToken cancel)
+    {
+        using var archive = ArchiveFactory.Open(file, new ReaderOptions());
+        var entries = archive.Entries.Where(entry => !entry.IsDirectory && entry.LinkTarget is null).ToList();
+        if (entries.Any(entry => entry.IsEncrypted))
+        {
+            throw new InstallException("The download is protected by a password. Unpack it yourself with the password its author gives.");
+        }
+
+        if (entries.Count > MaxFiles || entries.Sum(entry => Math.Max(0, entry.Size)) > MaxBytes)
+        {
+            throw new InstallException("The download is too large to be a table.");
+        }
+
+        var paths = entries
+            .Select(entry => (Key: entry.Key ?? "", Segments: SafeSegments(entry.Key)))
+            .Where(item => item.Segments is { Length: > 0 } && item.Segments[0] != "__MACOSX" && !Junk.Contains(item.Segments[^1]))
+            .ToList();
+
+        // Many archives wrap everything in one folder; the table's own folder takes its place.
+        var wrapped = paths.Count > 0
+            && paths.All(item => item.Segments!.Length > 1)
+            && paths.Select(item => item.Segments![0]).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1
+            && !CompanionFolders.Contains(paths[0].Segments![0]);
+
+        var plan = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (key, segments) in paths)
+        {
+            var relative = wrapped ? segments![1..] : segments!;
+            var name = relative[^1];
+            var isRom = Path.GetExtension(name).Equals(".zip", StringComparison.OrdinalIgnoreCase)
+                && target.RomNames.Contains(Path.GetFileNameWithoutExtension(name), StringComparer.OrdinalIgnoreCase);
+            plan[key] = isRom
+                ? Path.Combine(target.RomFolder, name.ToLowerInvariant())
+                : Inside(target.TableFolder, Path.Combine([target.TableFolder, .. relative]));
+        }
+
+        long written = 0;
+        ForEachFile(archive, cancel, (key, open) =>
+        {
+            if (!plan.TryGetValue(key, out var destination))
+            {
+                return;
+            }
+
+            if (IsUsersOwn(target, destination) && File.Exists(destination))
+            {
+                kept.Add(destination);
+                return;
+            }
+
+            using var source = open();
+            written += Write(source, destination, MaxBytes - written, cancel);
+            installed.Add(destination);
+        });
+    }
+
+    /// <summary>
+    /// Visits every file in an archive. Archives packed as one stream are read front to back, which is the
+    /// only quick way through them; the others are read file by file.
+    /// </summary>
+    private static void ForEachFile(IArchive archive, CancellationToken cancel, Action<string, Func<Stream>> visit)
+    {
+        if (archive.IsSolid || archive.Type == SharpCompress.Common.ArchiveType.SevenZip)
+        {
+            using var reader = archive.ExtractAllEntries();
+            while (reader.MoveToNextEntry())
+            {
+                cancel.ThrowIfCancellationRequested();
+                if (!reader.Entry.IsDirectory && reader.Entry.LinkTarget is null && reader.Entry.Key is { } key)
+                {
+                    visit(key, reader.OpenEntryStream);
+                }
+            }
+
+            return;
+        }
+
+        foreach (var entry in archive.Entries)
+        {
+            cancel.ThrowIfCancellationRequested();
+            if (!entry.IsDirectory && entry.LinkTarget is null && entry.Key is { } key)
+            {
+                visit(key, entry.OpenEntryStream);
+            }
+        }
+    }
+
+    private static void InstallRom(string file, InstallTarget target, List<string> installed, CancellationToken cancel)
+    {
+        if (!IsArchive(file) && !StartsLikeZip(file))
+        {
+            throw new InstallException("The download is not a ROM archive Visual Pinball can use.");
+        }
+
+        var inner = new List<string>();
+        using (var archive = ArchiveFactory.Open(file, new ReaderOptions()))
+        {
+            if (archive.Entries.Any(entry => entry.IsEncrypted))
+            {
+                throw new InstallException("The download is protected by a password. Unpack it yourself with the password its author gives.");
+            }
+
+            // A download that holds ROM archives is a wrapper around them: each one is taken out as it is.
+            long written = 0;
+            ForEachFile(archive, cancel, (key, open) =>
+            {
+                var segments = SafeSegments(key);
+                if (segments is not { Length: > 0 } || segments[0] == "__MACOSX" || !Path.GetExtension(segments[^1]).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                var destination = Path.Combine(target.RomFolder, segments[^1].ToLowerInvariant());
+                using var source = open();
+                written += Write(source, destination, MaxBytes - written, cancel);
+                inner.Add(destination);
+            });
+        }
+
+        if (inner.Count > 0)
+        {
+            installed.AddRange(inner);
+            return;
+        }
+
+        if (!StartsLikeZip(file))
+        {
+            throw new InstallException("The download is not a ROM archive Visual Pinball can use.");
+        }
+
+        // The download is the ROM itself. Visual Pinball finds it by its file name, which is the ROM's name.
+        var own = Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
+        var name = LooksLikeRomName(own) ? own : target.ExpectedRom ?? target.RomNames.FirstOrDefault() ?? own;
+        if (SafeSegments(name + ".zip") is not [var safe])
+        {
+            throw new InstallException("The download has no usable file name.");
+        }
+
+        var path = Path.Combine(target.RomFolder, safe.ToLowerInvariant());
+        using var copy = File.OpenRead(file);
+        Write(copy, path, MaxBytes, cancel);
+        installed.Add(path);
+    }
+
+    private static void CopyInto(string file, string destination, InstallTarget target, List<string> installed, List<string> kept)
+    {
+        destination = Inside(target.TableFolder, destination);
+        if (IsUsersOwn(target, destination) && File.Exists(destination))
+        {
+            kept.Add(destination);
+            return;
+        }
+
+        using var source = File.OpenRead(file);
+        Write(source, destination, MaxBytes, CancellationToken.None);
+        installed.Add(destination);
+    }
+
+    /// <summary>Writes beside the destination and renames, so a failed install never leaves half a file under a real name.</summary>
+    private static long Write(Stream source, string destination, long budget, CancellationToken cancel)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+        var part = destination + ".part";
+        long written = 0;
+        try
+        {
+            using (var target = File.Create(part))
+            {
+                var buffer = new byte[128 * 1024];
+                int read;
+                while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    written += read;
+                    if (written > budget)
+                    {
+                        throw new InstallException("The download is too large to be a table.");
+                    }
+
+                    target.Write(buffer, 0, read);
+                }
+            }
+
+            File.Move(part, destination, overwrite: true);
+            return written;
+        }
+        finally
+        {
+            File.Delete(part);
+        }
+    }
+
+    /// <summary>The parts of a path from an archive, or null when the path is one no honest archive would hold.</summary>
+    internal static string[]? SafeSegments(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith('/') || path.StartsWith('\\'))
+        {
+            return null;
+        }
+
+        var segments = new List<string>();
+        foreach (var raw in path.Split('/', '\\'))
+        {
+            var segment = raw.TrimEnd(' ', '.');
+            if (raw is "" or ".")
+            {
+                continue;
+            }
+
+            if (raw == ".." || segment.Length == 0 || segment.Contains(':') || segment.Any(char.IsControl))
+            {
+                return null;
+            }
+
+            // Names Windows cannot hold are written with a harmless character in place of the bad one.
+            segments.Add(string.Concat(segment.Select(c => c is '<' or '>' or '"' or '|' or '?' or '*' ? '_' : c)));
+        }
+
+        return segments.Count > 0 ? [.. segments] : null;
+    }
+
+    /// <summary>The destination, after making sure it really is inside the folder.</summary>
+    private static string Inside(string folder, string destination)
+    {
+        var root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var full = Path.GetFullPath(destination);
+        return full.StartsWith(root, StringComparison.Ordinal)
+            ? full
+            : throw new InstallException("The download tried to write outside the table's folder, so it was not installed.");
+    }
+
+    /// <summary>Settings, scores and saved state are the user's: a download never replaces them.</summary>
+    private static bool IsUsersOwn(InstallTarget target, string destination)
+    {
+        var relative = Path.GetRelativePath(target.TableFolder, destination).Replace('\\', '/');
+        return relative.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)
+            || relative.StartsWith("user/", StringComparison.OrdinalIgnoreCase)
+            || relative.StartsWith("pinmame/nvram/", StringComparison.OrdinalIgnoreCase)
+            || relative.StartsWith("pinmame/cfg/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsArchive(string file) =>
+        ArchiveExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase);
+
+    private static bool StartsLikeZip(string file)
+    {
+        using var stream = File.OpenRead(file);
+        Span<byte> magic = stackalloc byte[2];
+        return stream.Read(magic) == 2 && magic[0] == 'P' && magic[1] == 'K';
+    }
+
+    private static bool LooksLikeRomName(string name) =>
+        name.Length is >= 2 and <= 24 && name.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c is '_' or '-');
+}

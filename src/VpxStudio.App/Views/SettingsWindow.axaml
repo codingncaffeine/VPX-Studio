@@ -1,0 +1,68 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VpxStudio.App.ViewModels"
+        x:Class="VpxStudio.App.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="Settings"
+        Width="620" Height="700" MinWidth="520" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgPrimaryBrush}">
+
+  <TabControl x:Name="Tabs" SelectedIndex="{Binding SelectedTab}" Margin="12,8,12,0" Padding="12,16,12,16">
+
+    <TabItem Header="Logins">
+      <ScrollViewer>
+        <StackPanel Spacing="12" Margin="0,0,14,0">
+          <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                     Text="Tables and ROMs are shared on member sites. Add your own login for each site you use, and VPX Studio can download from it for you." />
+
+          <ItemsControl ItemsSource="{Binding Logins}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LoginViewModel">
+                <Border Classes="panel" Margin="0,0,0,12">
+                  <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="{Binding SiteName}" FontSize="15" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" />
+                      <TextBlock Grid.Column="1" Text="{Binding Address}" FontSize="12" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource TextMutedBrush}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,12,*">
+                      <TextBox Grid.Column="0" Classes="field" Text="{Binding Username}" PlaceholderText="Member name" />
+                      <TextBox Grid.Column="2" Classes="field" Text="{Binding Password}" PasswordChar="•"
+                               PlaceholderText="{Binding PasswordHint}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,Auto,*">
+                      <Button Grid.Column="0" Classes="accent" Content="Sign in" Command="{Binding SignInCommand}" />
+                      <Button Grid.Column="1" Classes="link" Content="Remove" Command="{Binding RemoveCommand}"
+                              IsVisible="{Binding IsSaved}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}"
+                                 TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock x:Name="SecretsNote" Text="{Binding SecretsNote}" TextWrapping="Wrap" FontSize="12"
+                     Foreground="{DynamicResource TextSecondaryBrush}" />
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <TabItem Header="Folders">
+      <StackPanel Spacing="10">
+        <TextBlock Text="Tables folder" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <Grid ColumnDefinitions="*,8,Auto">
+          <TextBox Grid.Column="0" x:Name="TablesFolderBox" Classes="field" Text="{Binding TablesFolder}"
+                   PlaceholderText="The Tables folder of your Visual Pinball install" />
+          <Button Grid.Column="2" Classes="link" Content="Browse…" Command="{Binding BrowseCommand}" VerticalAlignment="Stretch" />
+        </Grid>
+        <TextBlock x:Name="FolderNote" Classes="status" Classes.error="{Binding FolderIsMissing}" Text="{Binding FolderNote}" TextWrapping="Wrap" />
+        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,8,0,0"
+                   Text="A table goes into the folder you already have for it, or into a new one named after the table. Its ROM goes into that folder's pinmame/roms. Your own settings and scores are never replaced." />
+      </StackPanel>
+    </TabItem>
+  </TabControl>
+</Window>

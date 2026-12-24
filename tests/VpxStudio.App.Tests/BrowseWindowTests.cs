@@ -10,31 +10,88 @@ using VpxStudio.App.ViewModels;
 using VpxStudio.App.Views;
 using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Net;
+using VpxStudio.Core.Settings;
+using VpxStudio.Core.Sites;
+using VpxStudio.Tests.Shared;
 
 namespace VpxStudio.App.Tests;
 
-public sealed class BrowseWindowTests : IDisposable
+/// <summary>The app with stand-ins for everything outside it: the picture host, the member sites, the password store.</summary>
+internal sealed class Rig : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("vpxstudio-uitest-").FullName;
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
-
-    /// <summary>A picture host: every address is the same small picture, except those with "missing" in them.</summary>
-    private sealed class PictureHost(byte[] png) : HttpMessageHandler
+    public Rig(Func<CancellationToken, Task<GameCatalog>> load, bool withTablesFolder = true)
     {
-        public int Requests;
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+        Directory.CreateDirectory(Tables);
+        Host = new PictureHost(Picture());
+        Settings = SettingsStore.Load(Path.Combine(_root, "config", "settings.json"));
+        if (withTablesFolder)
         {
-            Interlocked.Increment(ref Requests);
-            return Task.FromResult(request.RequestUri!.AbsolutePath.Contains("missing", StringComparison.Ordinal)
-                ? new HttpResponseMessage(HttpStatusCode.NotFound)
-                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(png) });
+            Settings.Update(settings => settings.TablesFolder = Tables);
         }
+
+        Services = new AppServices(
+            load,
+            new Thumbnails(new ImageCache(new HttpClient(Host), Path.Combine(_root, "previews"))),
+            Settings,
+            new SiteAccounts(Settings, new InMemorySecretStore(), site => Sites[site.Id], Path.Combine(_root, "logs")),
+            Path.Combine(_root, "work"));
     }
 
-    /// <summary>A made-up catalog: "Sample Table 0001" and so on, each with one table file and one ROM.</summary>
-    private static GameCatalog Catalog(int games)
+    public string Tables => Path.Combine(_root, "Tables");
+    public PictureHost Host { get; }
+    public SettingsStore Settings { get; }
+    public AppServices Services { get; }
+    public Dictionary<SiteId, StandInSite> Sites { get; } = KnownSites.All.ToDictionary(site => site.Id, site => new StandInSite(site));
+    public List<Uri> OpenedLinks { get; } = [];
+    public List<string> ShownFolders { get; } = [];
+    public List<SettingsTab> OpenedSettings { get; } = [];
+
+    /// <summary>Opens the main window and starts loading the list; what the window would hand to the desktop is noted instead.</summary>
+    public MainWindow OpenMain()
+    {
+        var viewModel = new MainViewModel(Services);
+        var window = Ui.Show(new MainWindow { DataContext = viewModel, Width = 1360, Height = 860 });
+        Services.OpenLink = uri =>
+        {
+            OpenedLinks.Add(uri);
+            return Task.CompletedTask;
+        };
+        Services.ShowFolder = folder =>
+        {
+            ShownFolders.Add(folder);
+            return Task.CompletedTask;
+        };
+        Services.OpenSettings = tab =>
+        {
+            OpenedSettings.Add(tab);
+            return Task.CompletedTask;
+        };
+        _ = viewModel.LoadAsync();
+        return window;
+    }
+
+    public SettingsWindow OpenSettings(SettingsTab tab = SettingsTab.Logins) =>
+        Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(Services, tab), Width = 620, Height = 640 });
+
+    public void LogIn(SiteInfo site) =>
+        Assert.True(Ui.Wait(Services.Accounts.SaveAndSignInAsync(site, StandInSite.Member, StandInSite.Password)).Ok);
+
+    public IEnumerable<string> Installed() =>
+        Directory.EnumerateFiles(Tables, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(Tables, path).Replace('\\', '/')).Order(StringComparer.Ordinal);
+
+    public void Dispose()
+    {
+        Services.Accounts.Dispose();
+        Directory.Delete(_root, recursive: true);
+    }
+
+    /// <summary>
+    /// A made-up catalog: "Sample Table 0001" and so on. Each has a table on one member site, an older one on
+    /// a site the app cannot sign in to, a backglass with no web link, and a ROM on another member site.
+    /// </summary>
+    public static GameCatalog Catalog(int games)
     {
         var json = new StringBuilder("[");
         for (var i = 1; i <= games; i++)
@@ -44,10 +101,15 @@ public sealed class BrowseWindowTests : IDisposable
                 {
                   "id": "g{{i}}", "name": "Sample Table {{i:0000}}", "manufacturer": "{{(i % 2 == 0 ? "Northwind" : "Eastwick")}}",
                   "year": {{1970 + (i % 50)}}, "type": "SS", "players": 4, "designers": ["Ada Fields"], "updatedAt": 1,
-                  "tableFiles": [ { "id": "t{{i}}", "version": "1.{{i}}", "tableFormat": "VPX", "authors": ["quillmaker"],
-                    "updatedAt": 1767225600000, "features": ["VR"], "imgUrl": "https://pictures.example/{{picture}}/{{i}}.png",
-                    "urls": [ { "url": "https://tables.example/files/{{i}}" } ] } ],
-                  "romFiles": [ { "id": "r{{i}}", "version": "sample_{{i}}", "updatedAt": 1, "urls": [ { "url": "ftp://roms.example/{{i}}" } ] } ]
+                  "tableFiles": [
+                    { "id": "t{{i}}", "version": "1.{{i}}", "tableFormat": "VPX", "authors": ["quillmaker"],
+                      "updatedAt": 1767225600000, "features": ["VR"], "imgUrl": "https://pictures.example/{{picture}}/{{i}}.png",
+                      "urls": [ { "url": "https://vpuniverse.com/files/file/{{i}}-sample/" } ] },
+                    { "id": "u{{i}}", "version": "0.9", "tableFormat": "VPX", "updatedAt": 5,
+                      "urls": [ { "url": "https://tables.example/files/{{i}}" } ] } ],
+                  "b2sFiles": [ { "id": "b{{i}}", "version": "2.0", "updatedAt": 1, "urls": [ { "url": "ftp://files.example/{{i}}" } ] } ],
+                  "romFiles": [ { "id": "r{{i}}", "version": "sample_{{i}}", "updatedAt": 1,
+                      "urls": [ { "url": "https://www.vpforums.org/index.php?app=downloads&showfile={{i}}" } ] } ]
                 }
                 """);
         }
@@ -69,45 +131,46 @@ public sealed class BrowseWindowTests : IDisposable
         return stream.ToArray();
     }
 
-    private (MainWindow Window, MainViewModel ViewModel, PictureHost Host, List<Uri> OpenedLinks) Open(
-        Func<CancellationToken, Task<GameCatalog>> load)
+    /// <summary>A picture host: every address is the same small picture, except those with "missing" in them.</summary>
+    public sealed class PictureHost(byte[] png) : HttpMessageHandler
     {
-        var host = new PictureHost(Picture());
-        var thumbnails = new Thumbnails(new ImageCache(new HttpClient(host), Path.Combine(_root, "previews")));
-        var viewModel = new MainViewModel(load, thumbnails);
-        var window = Ui.Show(new MainWindow { DataContext = viewModel, Width = 1360, Height = 860 });
-        var opened = new List<Uri>();
-        viewModel.OpenLink = uri =>
-        {
-            opened.Add(uri);
-            return Task.CompletedTask;
-        };
-        _ = viewModel.LoadAsync();
-        return (window, viewModel, host, opened);
-    }
+        public int Requests;
 
-    private static List<Button> Cards(MainWindow window) => window.All<Button>("card").ToList();
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+        {
+            Interlocked.Increment(ref Requests);
+            return Task.FromResult(request.RequestUri!.AbsolutePath.Contains("missing", StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.NotFound)
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(png) });
+        }
+    }
+}
+
+public sealed class BrowseWindowTests
+{
+    internal static List<Button> Cards(MainWindow window) => window.All<Button>("card").ToList();
 
     private static string Text(MainWindow window, string name) => window.FindControl<TextBlock>(name)!.Text ?? "";
 
     [Fact]
     public Task TheGridShowsTheTablesWithTheirPicturesAndOnlyBuildsWhatIsOnScreen() => Ui.Run(() =>
     {
-        var (window, viewModel, host, _) = Open(_ => Task.FromResult(Catalog(600)));
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(600)));
+        var window = rig.OpenMain();
 
         Assert.True(Ui.PumpUntil(() => Cards(window).Count > 0), "No cards appeared.");
         Assert.Equal("600 tables", Text(window, "ResultCount"));
         Assert.False(window.FindControl<TextBlock>("LoadingText")!.IsVisible);
 
         // 1360 wide, less the 400 wide detail pane and the grid's padding, fits five cards to a row.
-        Assert.Equal(120, viewModel.Rows.Count);
+        Assert.Equal(120, ((MainViewModel)window.DataContext!).Rows.Count);
         var cards = Cards(window);
         Assert.Equal("Sample Table 0001", cards[0].All<TextBlock>().First(text => text.FontSize == 13 && text.IsVisible).Text);
         Assert.InRange(cards.Count, 10, 40);
 
         // The cards on screen get their pictures; the hundreds below them are not fetched.
         Assert.True(Ui.PumpUntil(() => cards[0].All<Image>().Single().Source is not null), "The first card has no picture.");
-        Assert.InRange(host.Requests, 10, 60);
+        Assert.InRange(rig.Host.Requests, 10, 60);
 
         // The one game whose picture cannot be had shows its name in the picture's place.
         Assert.True(Ui.PumpUntil(() => cards[1].All<TextBlock>().First().IsVisible), "The card without a picture shows no name.");
@@ -117,7 +180,8 @@ public sealed class BrowseWindowTests : IDisposable
     [Fact]
     public Task TypingInTheSearchBoxNarrowsTheGrid() => Ui.Run(() =>
     {
-        var (window, _, _, _) = Open(_ => Task.FromResult(Catalog(200)));
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(200)));
+        var window = rig.OpenMain();
         Assert.True(Ui.PumpUntil(() => Cards(window).Count > 0));
 
         var search = window.FindControl<TextBox>("SearchBox")!;
@@ -132,16 +196,17 @@ public sealed class BrowseWindowTests : IDisposable
 
         search.Text = "zebra";
         Assert.True(Ui.PumpUntil(() => Text(window, "ResultCount") == "0 tables"));
-        Assert.True(Ui.PumpUntil(() => window.All<TextBlock>().Any(text => text.Text == "No tables match your search" && text.IsEffectivelyVisible)));
+        Assert.True(Ui.PumpUntil(() => window.ShownTexts().Contains("No tables match your search")));
         Assert.Empty(Cards(window));
     });
 
     [Fact]
     public Task ClickingACardShowsItsPictureAndFilesAndALinkOpensItsPage() => Ui.Run(() =>
     {
-        var (window, _, _, opened) = Open(_ => Task.FromResult(Catalog(30)));
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = rig.OpenMain();
         Assert.True(Ui.PumpUntil(() => Cards(window).Count > 0));
-        Assert.Contains(window.All<TextBlock>(), text => text.Text == "Pick a table" && text.IsEffectivelyVisible);
+        Assert.Contains("Pick a table", window.ShownTexts());
 
         var card = Cards(window)[2];
         Ui.Click(window, card);
@@ -151,79 +216,135 @@ public sealed class BrowseWindowTests : IDisposable
         Assert.Contains("selected", card.Classes);
         Assert.True(Ui.PumpUntil(() => window.FindControl<Image>("DetailPreview")!.Source is not null), "The large picture did not load.");
 
-        var texts = window.FindControl<ScrollViewer>("DetailScroll")!.All<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text).ToList();
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        var texts = detail.ShownTexts();
         Assert.Contains("Eastwick · 1973 · Solid state · 4 players", texts);
         Assert.Contains("Designed by Ada Fields", texts);
         Assert.Contains("TABLES", texts);
         Assert.Contains("Version 1.3", texts);
         Assert.Contains("by quillmaker · updated Jan 2026 · VR", texts);
+        Assert.Contains("BACKGLASSES", texts);
         Assert.Contains("ROMS", texts);
         Assert.Contains("sample_3", texts);
 
-        // The ROM's address is not a web page, so it is listed without a button.
-        var links = window.All<Button>("link").Where(button => button.IsEffectivelyVisible).ToList();
-        Assert.Equal(["Open on tables.example"], links.Select(button => button.Content as string));
+        // The backglass's address is not a web page, so it is listed without a button.
         Assert.Contains("No working link listed", texts);
+        var links = detail.Shown<Button>("link");
+        Assert.Equal(["Open on vpuniverse.com", "Open on tables.example", "Open on vpforums.org"], links.Select(button => button.Content as string));
 
-        Ui.Click(window, links[0]);
-        Assert.Equal([new Uri("https://tables.example/files/3")], opened);
+        // Only the files on member sites can be downloaded here.
+        Assert.Equal(2, detail.Shown<Button>("accent").Count(button => button.Content as string == "Download"));
+
+        Ui.Click(window, links[1]);
+        Assert.Equal([new Uri("https://tables.example/files/3")], rig.OpenedLinks);
     });
 
     [Fact]
     public Task WhenTheListCannotBeDownloadedTheWindowSaysSoAndTryAgainLoadsIt() => Ui.Run(() =>
     {
         var attempts = 0;
-        var (window, _, _, _) = Open(_ => ++attempts == 1
+        using var rig = new Rig(_ => ++attempts == 1
             ? Task.FromException<GameCatalog>(new HttpRequestException("offline"))
-            : Task.FromResult(Catalog(12)));
+            : Task.FromResult(Rig.Catalog(12)));
+        var window = rig.OpenMain();
 
         var error = window.FindControl<TextBlock>("ErrorText")!;
         Assert.True(Ui.PumpUntil(() => error.IsEffectivelyVisible), "No error is shown.");
         Assert.StartsWith("The table list could not be downloaded.", error.Text);
         Assert.Empty(Cards(window));
 
-        Ui.Click(window, window.All<Button>("accent").Single(button => button.IsEffectivelyVisible));
+        Ui.Click(window, window.Shown<Button>("accent").Single());
 
         Assert.True(Ui.PumpUntil(() => Cards(window).Count == 12), $"{Cards(window).Count} cards after trying again.");
         Assert.False(error.IsEffectivelyVisible);
     });
 
+    [Fact]
+    public Task TheSettingsButtonOpensTheSettings() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(3)));
+        var window = rig.OpenMain();
+
+        Ui.Click(window, window.FindControl<Button>("SettingsButton")!);
+
+        Assert.Equal([SettingsTab.Logins], rig.OpenedSettings);
+    });
+
     /// <summary>
-    /// Draws the window from a real copy of the table list and saves the picture, for looking at the design.
-    /// Runs only when asked: VPXSTUDIO_SHOT is the picture to write, VPXSTUDIO_SHOT_CATALOG the list to read,
-    /// VPXSTUDIO_SHOT_QUERY what to type into the search box (optional).
+    /// Draws the windows and saves the pictures, for looking at the design. Runs only when asked:
+    /// VPXSTUDIO_SHOT is the folder to write to, VPXSTUDIO_SHOT_CATALOG a real copy of the list to read,
+    /// VPXSTUDIO_SHOT_QUERY what to type into the search box (optional). Nothing is downloaded from a member site.
     /// </summary>
     [Fact]
-    public Task SavesAPictureOfTheWindowWhenAsked() => Ui.Run(() =>
+    public Task SavesPicturesOfTheWindowsWhenAsked() => Ui.Run(() =>
     {
-        var shot = Environment.GetEnvironmentVariable("VPXSTUDIO_SHOT");
+        var shots = Environment.GetEnvironmentVariable("VPXSTUDIO_SHOT");
         var catalog = Environment.GetEnvironmentVariable("VPXSTUDIO_SHOT_CATALOG");
-        if (string.IsNullOrEmpty(shot) || string.IsNullOrEmpty(catalog))
+        if (string.IsNullOrEmpty(shots) || string.IsNullOrEmpty(catalog))
         {
             return;
         }
 
-        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        var viewModel = new MainViewModel(cancel => GameCatalog.LoadAsync(catalog, cancel), new Thumbnails(new ImageCache(http, Path.Combine(_root, "previews"))));
-        var window = Ui.Show(new MainWindow { DataContext = viewModel, Width = 1360, Height = 860 });
-        _ = viewModel.LoadAsync();
-        Assert.True(Ui.PumpUntil(() => Cards(window).Count > 0, 20));
-
-        if (Environment.GetEnvironmentVariable("VPXSTUDIO_SHOT_QUERY") is { Length: > 0 } query)
+        Directory.CreateDirectory(shots);
+        var root = Directory.CreateTempSubdirectory("vpxstudio-shot-").FullName;
+        try
         {
-            window.KeyTextInput(query);
-            Ui.Pump(0.5);
-        }
+            var settings = SettingsStore.Load(Path.Combine(root, "settings.json"));
+            settings.Update(current => current.TablesFolder = root);
+            using var accounts = new SiteAccounts(settings, new InMemorySecretStore(), site => new StandInSite(site));
+            var services = new AppServices(
+                cancel => GameCatalog.LoadAsync(catalog, cancel),
+                new Thumbnails(new ImageCache(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, Path.Combine(root, "previews"))),
+                settings,
+                accounts,
+                Path.Combine(root, "work"));
+            var viewModel = new MainViewModel(services);
+            var window = Ui.Show(new MainWindow { DataContext = viewModel, Width = 1360, Height = 860 });
+            services.OpenSettings = _ => Task.CompletedTask;
+            _ = viewModel.LoadAsync();
+            Assert.True(Ui.PumpUntil(() => Cards(window).Count > 0, 20));
 
-        if (Cards(window).Count > 0)
+            if (Environment.GetEnvironmentVariable("VPXSTUDIO_SHOT_QUERY") is { Length: > 0 } query)
+            {
+                window.KeyTextInput(query);
+                Ui.Pump(0.5);
+            }
+
+            if (Cards(window).Count > 0)
+            {
+                Ui.Click(window, Cards(window)[0]);
+            }
+
+            Ui.PumpUntil(() => Cards(window).Take(10).All(card => card.All<Image>().Single().Source is not null)
+                && window.FindControl<Image>("DetailPreview")!.Source is not null, 30);
+            Save(window, Path.Combine(shots, "browse.png"));
+
+            // A download with no login saved: the stand-in site is never reached, the row says what is missing.
+            var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+            if (detail.Shown<Button>("accent").FirstOrDefault() is { } download)
+            {
+                Ui.Click(window, download);
+                Ui.PumpUntil(() => detail.Shown<Button>("link").Any(button => (button.Content as string)?.StartsWith("Add your", StringComparison.Ordinal) == true));
+                detail.Shown<Button>("link").First(button => (button.Content as string)?.StartsWith("Add your", StringComparison.Ordinal) == true).BringIntoView();
+                Save(window, Path.Combine(shots, "download.png"));
+            }
+
+            Ui.Wait(accounts.SaveAndSignInAsync(KnownSites.VpUniverse, StandInSite.Member, StandInSite.Password));
+            var logins = Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(services), Width = 620, Height = 700 });
+            Save(logins, Path.Combine(shots, "settings-logins.png"));
+            logins.Close();
+            Save(Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(services, SettingsTab.Folders), Width = 620, Height = 700 }), Path.Combine(shots, "settings-folders.png"));
+        }
+        finally
         {
-            Ui.Click(window, Cards(window)[0]);
+            Directory.Delete(root, recursive: true);
         }
+    });
 
-        Ui.PumpUntil(() => Cards(window).Take(10).All(card => card.All<Image>().Single().Source is not null)
-            && window.FindControl<Image>("DetailPreview")!.Source is not null, 30);
+    private static void Save(Window window, string path)
+    {
         Ui.Pump(0.4);
         using var frame = window.CaptureRenderedFrame();
-        frame?.Save(shot, new PngBitmapEncoderOptions());
-    });
+        frame?.Save(path, new PngBitmapEncoderOptions());
+    }
 }
