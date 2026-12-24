@@ -120,6 +120,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly AppServices _services;
     private int _folderCheck;
     private int _programCheck;
+    private int _downloadsCheck;
 
     public SettingsViewModel(AppServices services, SettingsTab tab = SettingsTab.Logins)
     {
@@ -147,6 +148,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         });
         _ = CheckFolderAsync(TablesFolder, save: false);
         _ = CheckProgramAsync(ProgramPath, save: false);
+        DownloadsFolder = services.Settings.Read(settings => settings.DownloadsFolder) ?? "";
+        BrowseDownloadsCommand = new AsyncRelayCommand(async () =>
+        {
+            if (await PickFolder() is { Length: > 0 } picked)
+            {
+                DownloadsFolder = picked;
+            }
+        });
+        _ = CheckDownloadsAsync(DownloadsFolder, save: false);
         Vpx = services.Vpx;
         Vpx.Installed += OnVpxInstalled;
         _ = Vpx.CheckAsync();
@@ -157,6 +167,46 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IAsyncRelayCommand BrowseCommand { get; }
 
     public IAsyncRelayCommand BrowseProgramCommand { get; }
+    public IAsyncRelayCommand BrowseDownloadsCommand { get; }
+
+    /// <summary>The folder watched for files the browser fetches. Empty means the system's own Downloads folder.</summary>
+    [ObservableProperty]
+    public partial string DownloadsFolder { get; set; }
+
+    [ObservableProperty]
+    public partial string DownloadsNote { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool DownloadsMissing { get; set; }
+
+    partial void OnDownloadsFolderChanged(string value) => _ = CheckDownloadsAsync(value, save: true);
+
+    private async Task CheckDownloadsAsync(string folder, bool save)
+    {
+        var check = ++_downloadsCheck;
+        folder = folder.Trim();
+        var (exists, detected) = await Task.Run(() =>
+        {
+            if (save)
+            {
+                _services.Settings.Update(settings => settings.DownloadsFolder = folder.Length > 0 ? folder : null);
+            }
+
+            return (folder.Length > 0 && Directory.Exists(folder), _services.DetectDownloadsFolder());
+        });
+
+        if (check != _downloadsCheck)
+        {
+            return;
+        }
+
+        DownloadsMissing = folder.Length > 0 && !exists;
+        DownloadsNote = folder.Length == 0
+            ? $"Left empty, VPX Studio watches your system's Downloads folder: {detected}"
+            : exists
+                ? "VPX Studio watches this folder when a site hands a download to your browser."
+                : "This folder does not exist.";
+    }
 
     /// <summary>The installed and newest Visual Pinball, with the update button.</summary>
     public VpxUpdateViewModel Vpx { get; }

@@ -5,7 +5,7 @@
         x:DataType="vm:SettingsViewModel"
         Title="Settings"
         Icon="/Assets/icon.png"
-        Width="620" Height="700" MinWidth="520" MinHeight="420"
+        Width="620" Height="760" MinWidth="520" MinHeight="420"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BgPrimaryBrush}">
 
@@ -45,6 +45,20 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+
+          <!-- Where the browser saves: the folder watched for sites that only let a browser in. -->
+          <Border Classes="panel">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Browser downloads" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+              <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="Some sites only let a real browser in. For those, VPX Studio opens the page in your browser and installs the file when it lands in this folder. Set it if your browser saves somewhere else." />
+              <Grid ColumnDefinitions="*,8,Auto">
+                <TextBox Grid.Column="0" x:Name="DownloadsBox" Classes="field" Text="{Binding DownloadsFolder}" PlaceholderText="Your system's Downloads folder" />
+                <Button Grid.Column="2" Classes="link" Content="Browse…" Command="{Binding BrowseDownloadsCommand}" VerticalAlignment="Stretch" />
+              </Grid>
+              <TextBlock x:Name="DownloadsNote" Classes="status" Classes.error="{Binding DownloadsMissing}" Text="{Binding DownloadsNote}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
 
           <TextBlock x:Name="SecretsNote" Text="{Binding SecretsNote}" TextWrapping="Wrap" FontSize="12"
                      Foreground="{DynamicResource TextSecondaryBrush}" />

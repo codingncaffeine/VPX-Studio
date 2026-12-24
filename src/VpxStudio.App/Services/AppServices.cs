@@ -107,8 +107,12 @@ public sealed class AppServices
     /// <summary>Opens the first-run window. The main window sets it.</summary>
     public Func<Task> OpenSetup { get; set; } = () => Task.CompletedTask;
 
-    /// <summary>The folder the user's browser saves downloads to.</summary>
-    public Func<string> DownloadsFolder { get; set; } = () => BrowserHandoff.DownloadsFolder();
+    /// <summary>The system's Downloads folder, wherever this system keeps it. Tests put a folder of their own here.</summary>
+    public Func<string> DetectDownloadsFolder { get; set; } = () => BrowserHandoff.DownloadsFolder();
+
+    /// <summary>The folder watched for files the browser fetches: the one chosen in the settings, else the system's.</summary>
+    public string DownloadsFolder() =>
+        Settings.Read(settings => settings.DownloadsFolder) is { Length: > 0 } chosen ? chosen : DetectDownloadsFolder();
 
     /// <summary>How long a file handed to the browser is waited for, and how often the folder is looked at.</summary>
     public TimeSpan HandoffPatience { get; set; } = TimeSpan.FromMinutes(20);

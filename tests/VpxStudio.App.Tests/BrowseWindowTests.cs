@@ -82,7 +82,7 @@ internal sealed class Rig : IDisposable
 
             return Task.FromResult(true);
         };
-        Services.DownloadsFolder = () => Downloads;
+        Services.DetectDownloadsFolder = () => Downloads;
         Services.HandoffInterval = TimeSpan.FromMilliseconds(40);
     }
 

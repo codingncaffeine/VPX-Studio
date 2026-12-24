@@ -9,7 +9,9 @@ namespace VpxStudio.App.Tests;
 
 public sealed class SettingsWindowTests
 {
-    private static List<Border> Panels(SettingsWindow window) => window.Shown<Border>("panel");
+    /// <summary>The panels that hold a site's login, in order. The tab has other panels too.</summary>
+    private static List<Border> Panels(SettingsWindow window) =>
+        window.Shown<Border>("panel").Where(panel => panel.Shown<Button>("accent").Any(button => button.Content as string == "Sign in")).ToList();
 
     private static void Type(SettingsWindow window, TextBox box, string text)
     {
@@ -120,6 +122,35 @@ public sealed class SettingsWindowTests
         Assert.True(Ui.PumpUntil(() => note.Text == "This folder does not exist."), note.Text);
         Assert.Contains("error", note.Classes);
         Assert.True(Ui.PumpUntil(() => rig.Settings.Read(settings => settings.TablesFolder) == Path.Combine(rig.Tables, "nowhere")));
+    });
+}
+
+public sealed class DownloadsFolderSettingTests
+{
+    [Fact]
+    public Task TheWatchedFolderIsTheSystemsUnlessAnotherIsChosen() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(1)));
+        var window = rig.OpenSettings();
+        var box = window.FindControl<TextBox>("DownloadsBox")!;
+        var note = window.FindControl<TextBlock>("DownloadsNote")!;
+
+        Assert.Equal("", box.Text);
+        Assert.True(Ui.PumpUntil(() => note.Text == $"Left empty, VPX Studio watches your system's Downloads folder: {rig.Downloads}"), note.Text);
+        Assert.Equal(rig.Downloads, rig.Services.DownloadsFolder());
+
+        var other = Directory.CreateDirectory(Path.Combine(rig.Tables, "..", "Saved by my browser")).FullName;
+        box.Focus();
+        Avalonia.Headless.HeadlessWindowExtensions.KeyTextInput(window, other);
+        Assert.True(Ui.PumpUntil(() => note.Text == "VPX Studio watches this folder when a site hands a download to your browser."), note.Text);
+        Assert.True(Ui.PumpUntil(() => rig.Services.DownloadsFolder() == other));
+
+        box.Text = Path.Combine(other, "missing");
+        Assert.True(Ui.PumpUntil(() => note.Text == "This folder does not exist."), note.Text);
+        Assert.Contains("error", note.Classes);
+
+        box.Text = "";
+        Assert.True(Ui.PumpUntil(() => rig.Services.DownloadsFolder() == rig.Downloads));
     });
 }
 

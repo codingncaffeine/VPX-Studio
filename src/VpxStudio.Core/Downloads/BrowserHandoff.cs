@@ -42,8 +42,31 @@ public static class BrowserHandoff
             }
         }
 
+        // Windows lets the Downloads folder be moved to another drive; it is asked where the folder is now.
+        if (OperatingSystem.IsWindows() && WindowsDownloads() is { Length: > 0 } known)
+        {
+            return known;
+        }
+
         return Path.Combine(home, "Downloads");
     }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static string? WindowsDownloads()
+    {
+        try
+        {
+            var downloads = new Guid("374DE290-123F-4565-9164-39C4925E467B");
+            return SHGetKnownFolderPath(ref downloads, 0, IntPtr.Zero, out var path) == 0 ? path : null;
+        }
+        catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int SHGetKnownFolderPath(ref Guid folder, uint flags, IntPtr token, [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] out string path);
 
     /// <summary>The files in the folder now, so that only ones that arrive later are noticed.</summary>
     public static IReadOnlySet<string> Snapshot(string folder)
