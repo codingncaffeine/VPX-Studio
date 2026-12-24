@@ -95,7 +95,8 @@ foreach (var table in tables)
     }
 
     var game = best is null ? "-" : $"{best.Game.Name} ({best.Game.Manufacturer} {best.Game.Year})  score {best.Score:0.00}{(best.RomAgrees ? " rom" : "")}{(wheel ? " wheel" : "")}";
-    Console.WriteLine($"{mark} {table.Name}\n         -> {game}");
+    var rom = table.RequiredRom is null ? "asks for no ROM by name" : $"asks for {table.RequiredRom} ({(table.HasRequiredRom ? "in its folder" : "NOT in its folder")})";
+    Console.WriteLine($"{mark} {table.Name}\n         -> {game}\n         {rom}");
 }
 
 Console.WriteLine($"\n{tables.Count} tables: {sure} matched, {review} to review, {none} unmatched; wheel art available for {wheels}.");

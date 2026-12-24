@@ -24,6 +24,35 @@ public sealed partial class LocalTableRow : ObservableObject
     public string TablePath => _table.TablePath;
     public string Name => _table.Name;
     public string Folder => "In \"" + Path.GetFileName(_table.Folder) + "\"";
+
+    /// <summary>What the table's own script says about its ROM, and whether that ROM is in the folder.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRomText))]
+    public partial string? RomText { get; set; }
+
+    public bool HasRomText => !string.IsNullOrEmpty(RomText);
+
+    /// <summary>True when the table asks for a ROM that is not in its folder.</summary>
+    [ObservableProperty]
+    public partial bool RomMissing { get; set; }
+
+    /// <summary>Says which ROM the table asks for. Called again when the folder has been read again.</summary>
+    public void ShowRom(LocalTable table, IReadOnlyCollection<string> listed)
+    {
+        if (table.RequiredRom is not { } rom)
+        {
+            RomText = null;
+            RomMissing = false;
+            return;
+        }
+
+        RomMissing = !table.HasRequiredRom;
+        RomText = table.HasRequiredRom
+            ? $"Asks for the ROM {rom}, which is in its folder."
+            : $"Asks for the ROM {rom}, which is not in its folder."
+              + (table.RomNames.Count > 0 ? $" The folder has {string.Join(", ", table.RomNames)}." : "")
+              + (listed.Contains(rom, StringComparer.OrdinalIgnoreCase) ? "" : " It is not among the ROMs listed below.");
+    }
     public IAsyncRelayCommand PlayCommand { get; }
     public IAsyncRelayCommand FixCommand { get; }
     public IAsyncRelayCommand ShowFolderCommand { get; }

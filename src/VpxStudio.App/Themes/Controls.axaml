@@ -88,6 +88,13 @@
   <Style Selector="TextBlock.status.done">
     <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
   </Style>
+  <Style Selector="TextBlock.status.wanted">
+    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.status.wanted.done">
+    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+  </Style>
   <Style Selector="TextBlock.status.error">
     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
   </Style>

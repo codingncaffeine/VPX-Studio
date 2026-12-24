@@ -3,6 +3,15 @@ namespace VpxStudio.Core.Library;
 /// <summary>One table file found on disk, with what sits beside it.</summary>
 public sealed record LocalTable(string TablePath, IReadOnlyList<string> RomNames, bool HasWheel, bool HasInfoFile)
 {
+    /// <summary>The ROM the table's own script asks for, in lower case. Null when it names none or was not read.</summary>
+    public string? RequiredRom { get; init; }
+
+    /// <summary>True when the table asks for a ROM and that ROM is in its folder.</summary>
+    public bool HasRequiredRom => RequiredRom is not null && RomNames.Contains(RequiredRom, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Every ROM name that says which game this is: the one the script asks for and the ones in the folder.</summary>
+    public IEnumerable<string> RomHints => RequiredRom is null ? RomNames : RomNames.Append(RequiredRom);
+
     public string Folder => Path.GetDirectoryName(TablePath)!;
     public string FileName => Path.GetFileName(TablePath);
     public string Name => Path.GetFileNameWithoutExtension(TablePath);
@@ -39,7 +48,7 @@ public static class TableScanner
             var roms = RomNames(folder);
             foreach (var file in files)
             {
-                tables.Add(new LocalTable(file, roms, HasMedia(folder, file, "Wheel"), HasInfo(folder, file)));
+                tables.Add(new LocalTable(file, roms, HasMedia(folder, file, "Wheel"), HasInfo(folder, file)) { RequiredRom = VpxFile.RequiredRom(file) });
             }
         }
 

@@ -39,6 +39,18 @@ public sealed class CatalogTests
     }
 
     [Theory]
+    [InlineData("comet_l4", "comet_l4")]
+    [InlineData(" Comet_L4.zip ", "comet_l4")]
+    [InlineData("comet_l4.", "comet_l4")]
+    [InlineData("comet_l4 (custom)", "comet_l4")]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void ARomEntrysNameIsReducedToTheNameTheEmulatorUses(string? listed, string? name)
+    {
+        Assert.Equal(name, new CatalogFile { Version = listed }.RomName());
+    }
+
+    [Theory]
     [InlineData("", 4)]
     [InlineData("comet", 2)]
     [InlineData("COMET return", 1)]

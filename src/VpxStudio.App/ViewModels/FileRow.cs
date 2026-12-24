@@ -65,6 +65,24 @@ public sealed partial class FileRow : ObservableObject
     }
 
     public string Title { get; }
+
+    /// <summary>For a ROM: its name, in lower case.</summary>
+    public string? RomName => _kind == InstallKind.Rom ? _romName : null;
+
+    /// <summary>What the user's own tables say about this file: "Your table asks for this ROM."</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNote))]
+    public partial string? Note { get; set; }
+
+    public bool HasNote => !string.IsNullOrEmpty(Note);
+
+    /// <summary>True when one of the user's tables asks for this ROM.</summary>
+    [ObservableProperty]
+    public partial bool IsWanted { get; set; }
+
+    /// <summary>True when the ROM is already in a table's folder.</summary>
+    [ObservableProperty]
+    public partial bool IsPresent { get; set; }
     public string? Details { get; }
     public bool HasDetails => !string.IsNullOrEmpty(Details);
     public Uri? Link { get; }
@@ -148,6 +166,16 @@ public sealed partial class FileRow : ObservableObject
             // The whole download runs on workers; only what it reports comes back to the window.
             var report = await Task.Run(() => _services.Downloads.RunAsync(request, progress, ChooseAsync));
             _folder = report.Folder;
+
+            // A table says in its script which ROM it wants; telling the user now saves a wrong download.
+            var roms = kind == InstallKind.Table
+                ? await Task.Run(() => report.Installed
+                    .Where(path => path.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase))
+                    .Select(VpxStudio.Core.Library.VpxFile.RequiredRom)
+                    .OfType<string>()
+                    .Distinct()
+                    .ToList())
+                : [];
             await _services.RefreshLibrary();
             IsDone = true;
             Status = $"Installed in \"{Path.GetFileName(report.Folder)}\""
@@ -156,7 +184,8 @@ public sealed partial class FileRow : ObservableObject
                     0 => ".",
                     1 => ". One file of your own was kept as it was.",
                     var kept => $". {kept} files of your own were kept as they were.",
-                });
+                })
+                + (roms.Count > 0 ? $" It asks for the ROM {string.Join(" or ", roms)}." : "");
         }
         catch (OperationCanceledException)
         {

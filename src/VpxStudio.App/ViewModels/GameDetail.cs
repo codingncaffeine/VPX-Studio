@@ -8,7 +8,7 @@ using VpxStudio.Core.Install;
 
 namespace VpxStudio.App.ViewModels;
 
-public sealed record FileSection(string Title, IReadOnlyList<FileRow> Files);
+public sealed record FileSection(string Title, System.Collections.ObjectModel.ObservableCollection<FileRow> Files);
 
 /// <summary>The selected game: a large picture, its facts and its files.</summary>
 public sealed partial class GameDetail : ObservableObject
@@ -34,7 +34,7 @@ public sealed partial class GameDetail : ObservableObject
         Add(sections, "Backglasses", Newest(game.B2sFiles), file =>
             new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Backglass", Details(file), file.PageUrl(), null));
         Add(sections, "ROMs", Newest(game.RomFiles), file =>
-            new FileRow(services, game, file.Version is { Length: > 0 } rom ? rom : "ROM", Details(file), file.PageUrl(), InstallKind.Rom, file.Version?.Trim().ToLowerInvariant()));
+            new FileRow(services, game, file.Version is { Length: > 0 } rom ? rom : "ROM", Details(file), file.PageUrl(), InstallKind.Rom, file.RomName()));
         Sections = sections;
         ShowInstalled(services, services.Library.For(game.Id));
 
@@ -71,7 +71,40 @@ public sealed partial class GameDetail : ObservableObject
     public void ShowInstalled(AppServices services, IReadOnlyList<VpxStudio.Core.Library.LocalTable> tables)
     {
         var known = Installed.ToDictionary(row => row.TablePath, StringComparer.Ordinal);
-        Installed = tables.Select(table => known.TryGetValue(table.TablePath, out var row) ? row : new LocalTableRow(services, table)).ToList();
+        var romRows = Sections.SelectMany(section => section.Files).Where(file => file.RomName is not null).ToList();
+        var listed = romRows.Select(file => file.RomName!).ToList();
+        Installed = tables.Select(table =>
+        {
+            var row = known.TryGetValue(table.TablePath, out var kept) ? kept : new LocalTableRow(services, table);
+            row.ShowRom(table, listed);
+            return row;
+        }).ToList();
+
+        // Each listed ROM says whether one of the user's tables asks for it and whether it is already there;
+        // the ones asked for come first.
+        var wanted = tables.Select(table => table.RequiredRom).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var present = tables.SelectMany(table => table.RomNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in romRows)
+        {
+            file.IsWanted = wanted.Contains(file.RomName!);
+            file.IsPresent = present.Contains(file.RomName!);
+            file.Note = (file.IsWanted, file.IsPresent) switch
+            {
+                (true, true) => "Your table asks for this ROM, and you have it.",
+                (true, false) => "Your table asks for this ROM.",
+                (false, true) => "This ROM is in your table's folder.",
+                _ => null,
+            };
+        }
+
+        foreach (var section in Sections)
+        {
+            var first = 0;
+            foreach (var file in section.Files.Where(file => file.IsWanted).ToList())
+            {
+                section.Files.Move(section.Files.IndexOf(file), first++);
+            }
+        }
     }
 
     [ObservableProperty]
@@ -87,7 +120,7 @@ public sealed partial class GameDetail : ObservableObject
     {
         if (files.Count > 0)
         {
-            sections.Add(new FileSection(title, files.Select(row).ToList()));
+            sections.Add(new FileSection(title, new System.Collections.ObjectModel.ObservableCollection<FileRow>(files.Select(row))));
         }
     }
 

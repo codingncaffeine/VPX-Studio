@@ -56,7 +56,7 @@ public sealed class TableMatcher
         var words = NameNormalizer.Words(parsed.Title);
         var name = string.Join(' ', words);
         var maker = parsed.Manufacturer is null ? "" : NameNormalizer.Normalize(parsed.Manufacturer);
-        var romGames = table.RomNames.SelectMany(_catalog.GamesWithRom).Select(game => game.Id).ToHashSet(StringComparer.Ordinal);
+        var romGames = table.RomHints.SelectMany(_catalog.GamesWithRom).Select(game => game.Id).ToHashSet(StringComparer.Ordinal);
 
         return _entries
             .Select(entry => new TableMatch(
@@ -84,7 +84,7 @@ public sealed class TableMatcher
             Similarity(string.Join(' ', words), words, NameNormalizer.Normalize(game.Name), NameNormalizer.Words(game.Name)),
             parsed.Year is { } year && year == game.Year,
             maker.Length > 0 && gameMaker.Length > 0 && (gameMaker.Contains(maker, StringComparison.Ordinal) || maker.Contains(gameMaker, StringComparison.Ordinal)),
-            table.RomNames.Any(rom => game.RomNames.Contains(rom, StringComparer.OrdinalIgnoreCase)));
+            table.RomHints.Any(rom => game.RomNames.Contains(rom, StringComparer.OrdinalIgnoreCase)));
     }
 
     /// <summary>

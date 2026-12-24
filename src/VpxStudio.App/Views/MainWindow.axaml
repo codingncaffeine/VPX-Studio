@@ -146,6 +146,8 @@
                                        Foreground="{DynamicResource TextPrimaryBrush}" />
                             <TextBlock Text="{Binding Folder}" FontSize="12" TextWrapping="Wrap"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Classes="status" Classes.error="{Binding RomMissing}" Text="{Binding RomText}"
+                                       IsVisible="{Binding HasRomText}" TextWrapping="Wrap" />
                             <TextBlock Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}"
                                        IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,3,0,0">
@@ -175,6 +177,8 @@
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{Binding Details}" IsVisible="{Binding HasDetails}" FontSize="12" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Classes="status note" Classes.wanted="{Binding IsWanted}" Classes.done="{Binding IsPresent}"
+                                           Text="{Binding Note}" IsVisible="{Binding HasNote}" TextWrapping="Wrap" />
                                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0" IsVisible="{Binding HasLink}">
                                   <Button Classes="accent small" Content="Download" Command="{Binding DownloadCommand}"
                                           IsVisible="{Binding CanDownload}" />

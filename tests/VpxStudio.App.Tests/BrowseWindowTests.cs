@@ -100,6 +100,14 @@ internal sealed class Rig : IDisposable
     /// <summary>Finish it to "close" the Visual Pinball the app started, with an exit code.</summary>
     public TaskCompletionSource<int> Playing { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    /// <summary>Puts a real table file in the Tables folder, with a script that asks for a ROM.</summary>
+    public string AddTable(string folder, string fileName, string script)
+    {
+        var path = Path.Combine(Tables, folder, fileName);
+        TableFile.Write(path, script);
+        return path;
+    }
+
     /// <summary>Puts a table file in the Tables folder, as if the user had installed it before.</summary>
     public string AddTable(string folder, string fileName)
     {
@@ -176,7 +184,7 @@ internal sealed class Rig : IDisposable
     /// A made-up catalog: "Sample Table 0001" and so on. Each has a table on one member site, an older one on
     /// a site the app cannot sign in to, a backglass with no web link, and a ROM on another member site.
     /// </summary>
-    public static GameCatalog Catalog(int games)
+    public static GameCatalog Catalog(int games, bool twoRoms = false)
     {
         var json = new StringBuilder("[");
         for (var i = 1; i <= games; i++)
@@ -193,7 +201,8 @@ internal sealed class Rig : IDisposable
                     { "id": "u{{i}}", "version": "0.9", "tableFormat": "VPX", "updatedAt": 5,
                       "urls": [ { "url": "https://tables.example/files/{{i}}" } ] } ],
                   "b2sFiles": [ { "id": "b{{i}}", "version": "2.0", "updatedAt": 1, "urls": [ { "url": "ftp://files.example/{{i}}" } ] } ],
-                  "romFiles": [ { "id": "r{{i}}", "version": "sample_{{i}}", "updatedAt": 1,
+                  "romFiles": [ {{(twoRoms ? $"{{ \"id\": \"n{i}\", \"version\": \"sample_{i}_new\", \"updatedAt\": 9, \"urls\": [ {{ \"url\": \"https://www.vpforums.org/index.php?app=downloads&showfile={i + 1000}\" }} ] }}," : "")}}
+                    { "id": "r{{i}}", "version": "sample_{{i}}", "updatedAt": 1,
                       "urls": [ { "url": "https://www.vpforums.org/index.php?app=downloads&showfile={{i}}" } ] } ]
                 }
                 """);

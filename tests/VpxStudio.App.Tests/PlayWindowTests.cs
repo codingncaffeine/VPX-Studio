@@ -160,3 +160,86 @@ public sealed class GridStabilityTests
         Assert.Equal("My tables (1)", window.FindControl<Avalonia.Controls.Primitives.ToggleButton>("MineToggle")!.Content as string);
     });
 }
+
+public sealed class RomHintWindowTests
+{
+    private static ScrollViewer OpenThird(Rig rig, MainWindow window)
+    {
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
+        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
+        return detail;
+    }
+
+    /// <summary>The titles of the ROM rows, top to bottom.</summary>
+    private static List<string?> RomTitles(ScrollViewer detail) =>
+        detail.ShownTexts().Where(text => text is "sample_3" or "sample_3_new").ToList();
+
+    [Fact]
+    public Task TheRomATableAsksForIsNamedMarkedInTheListAndPutFirst() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, twoRoms: true)));
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", TableFile.ScriptFor("Sample_3"));
+        rig.Sites[SiteId.VpForums].Files[3] = [("sample_3.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))))];
+        rig.LogIn(KnownSites.VpForums);
+        var window = rig.OpenMain();
+        var detail = OpenThird(rig, window);
+
+        Assert.Contains("Asks for the ROM sample_3, which is not in its folder.", detail.ShownTexts());
+        Assert.Contains("error", detail.Shown<TextBlock>("status").Single(text => text.Text!.StartsWith("Asks for", StringComparison.Ordinal)).Classes);
+
+        // The list has the newer ROM first; the one this table asks for is moved above it and says so.
+        Assert.Equal(["sample_3", "sample_3_new"], RomTitles(detail));
+        var note = detail.Shown<TextBlock>("note").Single();
+        Assert.Equal("Your table asks for this ROM.", note.Text);
+        Assert.Contains("wanted", note.Classes);
+
+        // Its Download button is the first of the two ROM buttons: the last two buttons are the ROMs'.
+        var downloads = detail.Shown<Button>("accent").Where(button => button.Content as string == "Download").ToList();
+        Ui.Click(window, downloads[^2]);
+
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Asks for the ROM sample_3, which is in its folder.")), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal("Your table asks for this ROM, and you have it.", detail.Shown<TextBlock>("note").Single().Text);
+        Assert.Equal(["third/Sample Table 0003 (Eastwick 1973).vpx", "third/pinmame/roms/sample_3.zip"], rig.Installed());
+    });
+
+    [Fact]
+    public Task ARomThatIsNotInTheListIsSaidToBeMissingFromIt() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var table = rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", TableFile.ScriptFor("sample_3_x9"));
+        File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(table)!, "pinmame", "roms")).FullName, "sample_3.zip"), []);
+        var window = rig.OpenMain();
+        var detail = OpenThird(rig, window);
+
+        Assert.Contains(
+            "Asks for the ROM sample_3_x9, which is not in its folder. The folder has sample_3. It is not among the ROMs listed below.",
+            detail.ShownTexts());
+        Assert.Equal("This ROM is in your table's folder.", detail.Shown<TextBlock>("note").Single().Text);
+    });
+
+    [Fact]
+    public Task ATableSaysWhichRomItAsksForAsSoonAsItIsDownloaded() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.Sites[SiteId.VpUniverse].Files[3] =
+        [
+            ("table.zip", StandInSite.Zip(("Sample Table 0003 (Eastwick 1973).vpx", TableFile.Bytes(TableFile.ScriptFor("sample_3"))))),
+        ];
+        rig.LogIn(KnownSites.VpUniverse);
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count > 2));
+        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("accent").Any(button => button.Content as string == "Download")));
+
+        Ui.Click(window, detail.Shown<Button>("accent").First(button => button.Content as string == "Download"));
+
+        Assert.True(
+            Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"Sample Table 0003 (Eastwick 1973)\". It asks for the ROM sample_3.")),
+            string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains("Asks for the ROM sample_3, which is not in its folder.", detail.ShownTexts());
+        Assert.Equal("Your table asks for this ROM.", detail.Shown<TextBlock>("note").Single().Text);
+    });
+}

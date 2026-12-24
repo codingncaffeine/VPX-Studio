@@ -57,7 +57,5 @@ public sealed class CatalogGame
     /// <summary>The ROM set names listed for this game, lower case.</summary>
     [JsonIgnore]
     public IEnumerable<string> RomNames =>
-        (RomFiles ?? [])
-            .Select(file => file.Version?.Trim().ToLowerInvariant())
-            .Where(name => !string.IsNullOrEmpty(name))!;
+        (RomFiles ?? []).Select(file => file.RomName()).OfType<string>();
 }

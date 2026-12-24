@@ -1,0 +1,345 @@
+using System.Buffers.Binary;
+using System.Collections.Concurrent;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace VpxStudio.Core.Library;
+
+/// <summary>
+/// Reads what is needed from a table file without running anything: the table's script, and from it the
+/// name of the ROM the table asks for. A table file is a compound file (the format old Office documents
+/// use) with the script inside its game data. Table files come from the internet, so every size and link
+/// in one is checked before it is followed.
+/// </summary>
+public static partial class VpxFile
+{
+    private const uint EndOfChain = 0xFFFFFFFE;
+    private const uint MaxRegular = 0xFFFFFFFA;
+    private const int MaxScriptBytes = 32 * 1024 * 1024;
+
+    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Rom)> Known = new(StringComparer.Ordinal);
+
+    /// <summary>The script names its ROM in a line like: Const cGameName = "abc_123"</summary>
+    [GeneratedRegex(@"\bcGameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
+    private static partial Regex NamedConstant();
+
+    /// <summary>Some scripts hand the name straight to the controller: .GameName = "abc_123"</summary>
+    [GeneratedRegex(@"\.GameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
+    private static partial Regex DirectAssignment();
+
+    /// <summary>
+    /// The ROM the table's script asks for, in lower case, or null when the table names none (a table with no
+    /// ROM, or a script that works the name out some other way). The answer is remembered until the file changes.
+    /// </summary>
+    public static string? RequiredRom(string tablePath)
+    {
+        try
+        {
+            var info = new FileInfo(tablePath);
+            if (!info.Exists)
+            {
+                return null;
+            }
+
+            if (Known.TryGetValue(tablePath, out var known) && known.Length == info.Length && known.Written == info.LastWriteTimeUtc)
+            {
+                return known.Rom;
+            }
+
+            var rom = ReadScript(tablePath) is { } script ? RomIn(script) : null;
+            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, rom);
+            return rom;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A script that emulates a real machine loads the emulator one of these ways.</summary>
+    [GeneratedRegex(@"VPinMAME\.Controller|\bLoadVPM(ALT)?\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Emulator();
+
+    /// <summary>
+    /// The ROM name a script asks for, ignoring lines that are commented out. A script that does not load the
+    /// emulator asks for none: original tables use the same name for other things, such as their score display.
+    /// </summary>
+    public static string? RomIn(string script)
+    {
+        if (!Emulator().Matches(script).Any(match => IsLive(script, match)))
+        {
+            return null;
+        }
+
+        foreach (var pattern in new[] { NamedConstant(), DirectAssignment() })
+        {
+            foreach (Match match in pattern.Matches(script))
+            {
+                if (IsLive(script, match))
+                {
+                    return match.Groups["rom"].Value.ToLowerInvariant();
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>False when an apostrophe earlier on the line makes the match a comment: authors leave other ROMs that way.</summary>
+    private static bool IsLive(string script, Match match)
+    {
+        var lineStart = script.LastIndexOfAny(['\n', '\r'], match.Index) + 1;
+        return !script.AsSpan(lineStart, match.Index - lineStart).Contains('\'');
+    }
+
+    /// <summary>The table's script, or null when the file is not a table this can read.</summary>
+    public static string? ReadScript(string tablePath)
+    {
+        try
+        {
+            using var file = File.OpenRead(tablePath);
+            return ReadStream(file, "GameData") is { } data && ScriptIn(data) is { } script ? Encoding.Latin1.GetString(script) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or EndOfStreamException
+            or ArgumentException or IndexOutOfRangeException or OverflowException)
+        {
+            // Whatever is wrong with the file, it is not a table whose script can be read.
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Finds the script in the game data, which is a run of records: a length, a four-letter tag, the data.
+    /// The script's record is the one tagged CODE, and its text follows with a length of its own.
+    /// </summary>
+    private static byte[]? ScriptIn(byte[] data)
+    {
+        var position = 0;
+        while (position + 8 <= data.Length)
+        {
+            var length = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(position));
+            if (length < 4 || length > data.Length - position - 4)
+            {
+                break;
+            }
+
+            if (data.AsSpan(position + 4, 4).SequenceEqual("CODE"u8))
+            {
+                return TextAt(data, position + 8);
+            }
+
+            position += 4 + length;
+        }
+
+        // A record this does not understand ended the walk: look for the tag itself.
+        var found = data.AsSpan().IndexOf("CODE"u8);
+        return found < 0 ? null : TextAt(data, found + 4);
+    }
+
+    private static byte[]? TextAt(byte[] data, int position)
+    {
+        if (position + 4 > data.Length)
+        {
+            return null;
+        }
+
+        var length = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(position));
+        return length <= 0 || length > data.Length - position - 4 ? null : data.AsSpan(position + 4, length).ToArray();
+    }
+
+    /// <summary>Reads one named stream out of a compound file.</summary>
+    private static byte[]? ReadStream(Stream file, string name)
+    {
+        var header = new byte[512];
+        file.ReadExactly(header);
+        if (!header.AsSpan(0, 8).SequenceEqual(new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 }))
+        {
+            return null;
+        }
+
+        var sectorShift = BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(30));
+        var miniShift = BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(32));
+        if (sectorShift is not (9 or 12) || miniShift != 6)
+        {
+            return null;
+        }
+
+        var sectorSize = 1 << sectorShift;
+        var sectors = (file.Length / sectorSize) + 1;
+        var fatSectorCount = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(44));
+        var directoryStart = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(48));
+        var miniCutoff = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(56));
+        var miniFatStart = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(60));
+        var difatStart = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(68));
+        if (fatSectorCount > sectors)
+        {
+            return null;
+        }
+
+        byte[] Sector(uint number)
+        {
+            if (number > MaxRegular || number >= sectors)
+            {
+                throw new InvalidDataException();
+            }
+
+            var sector = new byte[sectorSize];
+            file.Position = (number + 1L) * sectorSize;
+            file.ReadExactly(sector);
+            return sector;
+        }
+
+        // The table of which sector follows which is itself spread over sectors, listed in the header and beyond.
+        var fatSectors = new List<uint>();
+        for (var i = 0; i < 109 && fatSectors.Count < fatSectorCount; i++)
+        {
+            fatSectors.Add(BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(76 + (i * 4))));
+        }
+
+        for (var next = difatStart; next <= MaxRegular && fatSectors.Count < fatSectorCount;)
+        {
+            var more = Sector(next);
+            for (var i = 0; i < (sectorSize / 4) - 1 && fatSectors.Count < fatSectorCount; i++)
+            {
+                fatSectors.Add(BinaryPrimitives.ReadUInt32LittleEndian(more.AsSpan(i * 4)));
+            }
+
+            next = BinaryPrimitives.ReadUInt32LittleEndian(more.AsSpan(sectorSize - 4));
+        }
+
+        var fat = new uint[fatSectors.Count * (sectorSize / 4)];
+        for (var i = 0; i < fatSectors.Count; i++)
+        {
+            var sector = Sector(fatSectors[i]);
+            for (var j = 0; j < sectorSize / 4; j++)
+            {
+                fat[(i * (sectorSize / 4)) + j] = BinaryPrimitives.ReadUInt32LittleEndian(sector.AsSpan(j * 4));
+            }
+        }
+
+        byte[] Chain(uint start, long size)
+        {
+            if (size < 0 || size > MaxScriptBytes * 4L)
+            {
+                throw new InvalidDataException();
+            }
+
+            var result = new byte[size];
+            var written = 0L;
+            var steps = 0;
+            for (var next = start; written < size; next = fat[next])
+            {
+                if (next >= fat.Length || ++steps > fat.Length)
+                {
+                    throw new InvalidDataException();
+                }
+
+                var sector = Sector(next);
+                var take = (int)Math.Min(sectorSize, size - written);
+                sector.AsSpan(0, take).CopyTo(result.AsSpan((int)written));
+                written += take;
+            }
+
+            return result;
+        }
+
+        // The directory: one 128-byte entry per storage and stream.
+        var directory = new List<byte>();
+        var directorySteps = 0;
+        for (var next = directoryStart; next <= MaxRegular; next = fat[next])
+        {
+            if (next >= fat.Length || ++directorySteps > fat.Length)
+            {
+                return null;
+            }
+
+            directory.AddRange(Sector(next));
+        }
+
+        var entries = directory.ToArray();
+        (uint Start, long Size)? root = null;
+        (uint Start, long Size)? wanted = null;
+        for (var offset = 0; offset + 128 <= entries.Length; offset += 128)
+        {
+            var entry = entries.AsSpan(offset, 128);
+            var nameBytes = BinaryPrimitives.ReadUInt16LittleEndian(entry[64..]);
+            if (nameBytes is < 2 or > 64)
+            {
+                continue;
+            }
+
+            var entryName = Encoding.Unicode.GetString(entry[..(nameBytes - 2)]);
+            var type = entry[66];
+            var start = BinaryPrimitives.ReadUInt32LittleEndian(entry[116..]);
+            var size = (long)BinaryPrimitives.ReadUInt64LittleEndian(entry[120..]);
+            if (sectorShift == 9)
+            {
+                size &= 0xFFFFFFFF;
+            }
+
+            if (type == 5)
+            {
+                root = (start, size);
+            }
+            else if (type == 2 && wanted is null && entryName == name)
+            {
+                wanted = (start, size);
+            }
+        }
+
+        if (wanted is not { } stream || stream.Size <= 0 || stream.Size > MaxScriptBytes * 4L)
+        {
+            return null;
+        }
+
+        if (stream.Size >= miniCutoff)
+        {
+            return Chain(stream.Start, stream.Size);
+        }
+
+        // A small stream lives in 64-byte pieces inside the root entry's own stream.
+        if (root is not { } container || container.Size <= 0)
+        {
+            return null;
+        }
+
+        var mini = Chain(container.Start, container.Size);
+        var miniFat = new List<uint>();
+        var miniFatSteps = 0;
+        for (var next = miniFatStart; next <= MaxRegular; next = fat[next])
+        {
+            if (next >= fat.Length || ++miniFatSteps > fat.Length)
+            {
+                return null;
+            }
+
+            var sector = Sector(next);
+            for (var j = 0; j < sectorSize / 4; j++)
+            {
+                miniFat.Add(BinaryPrimitives.ReadUInt32LittleEndian(sector.AsSpan(j * 4)));
+            }
+        }
+
+        var small = new byte[stream.Size];
+        var done = 0;
+        var miniSteps = 0;
+        for (var next = stream.Start; done < small.Length; next = miniFat[(int)next])
+        {
+            if (next >= miniFat.Count || (next * 64L) + 64 > mini.Length + 63 || ++miniSteps > miniFat.Count)
+            {
+                return null;
+            }
+
+            var take = (int)Math.Min(64, small.Length - done);
+            if ((next * 64L) + take > mini.Length)
+            {
+                return null;
+            }
+
+            mini.AsSpan((int)(next * 64), take).CopyTo(small.AsSpan(done));
+            done += take;
+        }
+
+        return small;
+    }
+}
