@@ -10,7 +10,7 @@ The app is in early development. It runs on Linux today, and a Windows version i
 
 ### Browse and search
 
-Every Visual Pinball X table in the Virtual Pinball Spreadsheet is shown as a card with its preview picture. Type a name, a manufacturer, a year or an author to narrow the grid. Picking a table shows a larger picture, its versions, its backglasses and the ROMs it needs, each with a link to the page it is shared on.
+Every Visual Pinball X table in the Virtual Pinball Spreadsheet is shown as a card with its preview picture. Type a name, a manufacturer, a year or an author to narrow the grid. The row of choices above the grid narrows it further, to installed or not installed tables, to one maker, to original tables or real machines, or to a decade, and orders it by name, year, maker, when you last played, or how recently a table was updated. Picking a table shows a larger picture, its versions, its backglasses and the ROMs it needs, each with a link to the page it is shared on.
 
 ### Download and install
 

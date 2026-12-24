@@ -235,7 +235,8 @@ internal sealed class Rig : IDisposable
     }
 
     /// <summary>
-    /// A made-up catalog: "Sample Table 0001" and so on. Each has a table on one member site, an older one on
+    /// A made-up catalog: "Sample Table 0001" and so on, by two makers in turn with every tenth an original
+    /// table, one a year from 1971. Each has a table on one member site, an older one on
     /// a site the app cannot sign in to, a backglass with no web link, and a ROM on another member site.
     /// </summary>
     public static GameCatalog Catalog(int games, bool twoRoms = false, bool withRoms = true)
@@ -246,7 +247,7 @@ internal sealed class Rig : IDisposable
             var picture = i == 2 ? "missing" : "table";
             json.Append(i > 1 ? "," : "").Append($$"""
                 {
-                  "id": "g{{i}}", "name": "Sample Table {{i:0000}}", "manufacturer": "{{(i % 2 == 0 ? "Northwind" : "Eastwick")}}",
+                  "id": "g{{i}}", "name": "Sample Table {{i:0000}}", "manufacturer": "{{(i % 10 == 0 ? "Original" : i % 2 == 0 ? "Northwind" : "Eastwick")}}",
                   "year": {{1970 + (i % 50)}}, "type": "SS", "players": 4, "designers": ["Ada Fields"], "updatedAt": 1,
                   "tableFiles": [
                     { "id": "t{{i}}", "version": "1.{{i}}", "tableFormat": "VPX", "authors": ["quillmaker"],

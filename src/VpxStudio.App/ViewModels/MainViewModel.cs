@@ -15,6 +15,11 @@ public sealed partial class MainViewModel : ObservableObject
     public const double CardGap = 16;
     public const double GridPadding = 24;
 
+    private const string AllMakers = "All makers";
+    private const string OriginalTables = "Original tables";
+    private const string RealMachines = "Real machines";
+    private const string AnyYear = "Any year";
+
     private readonly AppServices _services;
     private readonly Dictionary<string, GameCard> _cards = new(StringComparer.Ordinal);
     private CatalogSearch? _search;
@@ -24,6 +29,8 @@ public sealed partial class MainViewModel : ObservableObject
     private int _searchVersion;
     private bool _noticeDismissed;
     private bool _shown;
+    private IReadOnlyList<string> _makers = [AllMakers];
+    private IReadOnlyList<string> _years = [AnyYear];
 
     public MainViewModel(AppServices services)
     {
@@ -31,6 +38,12 @@ public sealed partial class MainViewModel : ObservableObject
         RetryCommand = new AsyncRelayCommand(LoadAsync);
         SettingsCommand = new AsyncRelayCommand(() => _services.OpenSettings(SettingsTab.Logins));
         _services.RefreshLibrary = RefreshLibraryAsync;
+        ClearChoicesCommand = new RelayCommand(() =>
+        {
+            Show = 0;
+            Maker = AllMakers;
+            Years = AnyYear;
+        });
         NoticeCommand = new AsyncRelayCommand(() => _services.Vpx.HasProgram ? _services.OpenSettings(SettingsTab.VisualPinball) : _services.OpenSetup());
         DismissNoticeCommand = new RelayCommand(() =>
         {
@@ -110,6 +123,37 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string ResultText { get; set; } = "";
 
+    /// <summary>The ways the grid can be narrowed and ordered. The choices are lists the window shows as they are.</summary>
+    public IReadOnlyList<string> ShowChoices { get; } = ["All tables", "Installed", "Not installed"];
+
+    public IReadOnlyList<string> SortChoices { get; } = ["Name", "Newest first", "Oldest first", "Maker", "Last played", "Recently updated"];
+
+    /// <summary>"All makers", the original tables, the real machines, then every maker in the list.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> MakerChoices { get; set; } = [AllMakers];
+
+    /// <summary>"Any year", then each decade the list has a table from, newest first.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> YearChoices { get; set; } = [AnyYear];
+
+    [ObservableProperty]
+    public partial int Show { get; set; }
+
+    [ObservableProperty]
+    public partial int Sort { get; set; }
+
+    [ObservableProperty]
+    public partial string Maker { get; set; } = AllMakers;
+
+    [ObservableProperty]
+    public partial string Years { get; set; } = AnyYear;
+
+    /// <summary>True when any of the choices narrows the grid, so there is something to clear.</summary>
+    [ObservableProperty]
+    public partial bool IsNarrowed { get; set; }
+
+    public IRelayCommand ClearChoicesCommand { get; private set; } = null!;
+
     /// <summary>When set, the grid only shows the games the user has a table of.</summary>
     [ObservableProperty]
     public partial bool OnlyMine { get; set; }
@@ -156,8 +200,23 @@ public sealed partial class MainViewModel : ObservableObject
                 // Only games that have a table for Visual Pinball X are listed.
                 var listed = new GameCatalog(all.Games.Where(game => game.VpxTables().Count > 0).ToList());
                 _services.Matcher = new TableMatcher(listed);
+                _makers =
+                [
+                    AllMakers, OriginalTables, RealMachines,
+                    .. listed.Games.Select(game => game.Manufacturer.Trim())
+                        .Where(maker => maker.Length > 0 && !IsOriginal(maker))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .Order(StringComparer.OrdinalIgnoreCase),
+                ];
+                _years =
+                [
+                    AnyYear,
+                    .. listed.Games.Where(game => game.Year > 0).Select(game => game.Year / 10 * 10).Distinct().OrderDescending().Select(decade => $"{decade}s"),
+                ];
                 return new CatalogSearch(listed);
             });
+            MakerChoices = _makers;
+            YearChoices = _years;
             await RefreshLibraryAsync();
             _ = CheckVisualPinballAsync();
         }
@@ -197,7 +256,47 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnQueryChanged(string value) => _ = ApplyQueryAsync();
 
-    partial void OnOnlyMineChanged(bool value) => _ = ApplyQueryAsync();
+    // The "My tables" switch and the "Show" choice are two handles on the same thing.
+    partial void OnOnlyMineChanged(bool value)
+    {
+        if (value != (Show == 1))
+        {
+            Show = value ? 1 : 0;
+        }
+    }
+
+    partial void OnShowChanged(int value)
+    {
+        OnlyMine = value == 1;
+        _ = ApplyQueryAsync();
+    }
+
+    partial void OnSortChanged(int value) => _ = ApplyQueryAsync();
+
+    // A list that is replaced can leave its box with nothing chosen for a moment: that means "all".
+    partial void OnMakerChanged(string value)
+    {
+        if (value is null)
+        {
+            Maker = AllMakers;
+            return;
+        }
+
+        _ = ApplyQueryAsync();
+    }
+
+    partial void OnYearsChanged(string value)
+    {
+        if (value is null)
+        {
+            Years = AnyYear;
+            return;
+        }
+
+        _ = ApplyQueryAsync();
+    }
+
+    private static bool IsOriginal(string maker) => maker.Trim().Equals("Original", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Reads the Tables folder again, on a worker, and updates the cards, the count and the selected game.</summary>
     public async Task RefreshLibraryAsync()
@@ -251,11 +350,42 @@ public sealed partial class MainViewModel : ObservableObject
 
         var version = ++_searchVersion;
         var query = Query;
-        var library = OnlyMine ? _services.Library : null;
+        var library = _services.Library;
+        var (show, sort, maker, years) = (Show, Sort, Maker ?? AllMakers, Years ?? AnyYear);
+        var decade = years.Length == 5 && int.TryParse(years.AsSpan(0, 4), out var start) ? start : (int?)null;
+        IsNarrowed = show != 0 || maker != AllMakers || decade is not null;
         var found = await Task.Run(() =>
         {
-            var all = search.Find(query);
-            return library is null ? all : all.Where(game => library.Has(game.Id)).ToList();
+            IEnumerable<CatalogGame> games = search.Find(query);
+            games = show switch
+            {
+                1 => games.Where(game => library.Has(game.Id)),
+                2 => games.Where(game => !library.Has(game.Id)),
+                _ => games,
+            };
+            games = maker switch
+            {
+                AllMakers => games,
+                OriginalTables => games.Where(game => IsOriginal(game.Manufacturer)),
+                RealMachines => games.Where(game => !IsOriginal(game.Manufacturer)),
+                _ => games.Where(game => game.Manufacturer.Trim().Equals(maker, StringComparison.OrdinalIgnoreCase)),
+            };
+            if (decade is { } from)
+            {
+                games = games.Where(game => game.Year >= from && game.Year < from + 10);
+            }
+
+            // Every order keeps the search's own (by name, names that begin with the query first) among equals.
+            return (sort switch
+            {
+                1 => games.OrderByDescending(game => game.Year),
+                2 => games.OrderBy(game => game.Year > 0 ? game.Year : int.MaxValue),
+                3 => games.OrderBy(game => game.Manufacturer, StringComparer.OrdinalIgnoreCase),
+                4 => games.OrderByDescending(game => library.For(game.Id).Max(table => table.Stats.LastPlayed) ?? DateTimeOffset.MinValue)
+                    .ThenByDescending(game => library.Has(game.Id)),
+                5 => games.OrderByDescending(game => game.VpxTables().Select(file => file.UpdatedAt).DefaultIfEmpty(0).Max()),
+                _ => games,
+            }).ToList() as IReadOnlyList<CatalogGame>;
         });
 
         // A newer keystroke has started its own search: this result is out of date.
@@ -314,9 +444,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         Rows = rows;
         NothingFound = _search is not null && _results.Count == 0;
-        NothingFoundText = OnlyMine && Query.Trim().Length == 0
-            ? "No tables of yours were found"
-            : "No tables match your search";
+        NothingFoundText = Query.Trim().Length > 0 ? "No tables match your search"
+            : Show == 1 && Maker == AllMakers && Years == AnyYear ? "No tables of yours were found"
+            : "No tables match these choices";
         ResultText = _results.Count == 1 ? "1 table" : $"{_results.Count:N0} tables";
     }
 }

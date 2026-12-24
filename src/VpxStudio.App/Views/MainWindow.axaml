@@ -8,7 +8,7 @@
         Width="1360" Height="860" MinWidth="820" MinHeight="520"
         Background="{DynamicResource BgPrimaryBrush}">
 
-  <Grid RowDefinitions="Auto,*,Auto">
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
 
     <!-- Top bar: the app's name, the search field, the number of tables shown. -->
     <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}"
@@ -29,7 +29,33 @@
       </Grid>
     </Border>
 
-    <Grid Grid.Row="1" ColumnDefinitions="*,400">
+    <!-- Narrowing and ordering the grid. -->
+    <Border Grid.Row="1" Background="{DynamicResource BgPrimaryBrush}"
+            BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="24,8">
+      <!-- The choices wrap onto a second line in a narrow window. -->
+      <WrapPanel Orientation="Horizontal">
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,18,2">
+          <TextBlock Classes="choice" Text="Show" />
+          <ComboBox x:Name="ShowBox" Classes="choice" ItemsSource="{Binding ShowChoices}" SelectedIndex="{Binding Show}" MinWidth="128" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,18,2">
+          <TextBlock Classes="choice" Text="Maker" />
+          <ComboBox x:Name="MakerBox" Classes="choice" ItemsSource="{Binding MakerChoices}" SelectedItem="{Binding Maker}" MinWidth="168" MaxDropDownHeight="420" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,18,2">
+          <TextBlock Classes="choice" Text="Years" />
+          <ComboBox x:Name="YearsBox" Classes="choice" ItemsSource="{Binding YearChoices}" SelectedItem="{Binding Years}" MinWidth="108" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,18,2">
+          <TextBlock Classes="choice" Text="Sort by" />
+          <ComboBox x:Name="SortBox" Classes="choice" ItemsSource="{Binding SortChoices}" SelectedIndex="{Binding Sort}" MinWidth="148" />
+        </StackPanel>
+        <Button x:Name="ClearChoices" Classes="link" Content="Show everything" Command="{Binding ClearChoicesCommand}"
+                IsVisible="{Binding IsNarrowed}" VerticalAlignment="Center" />
+      </WrapPanel>
+    </Border>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,400">
 
       <!-- The grid of tables: rows of cards, only the rows on screen exist. -->
       <ScrollViewer Grid.Column="0" x:Name="GridScroll" Background="{DynamicResource ContentBgBrush}"
@@ -253,7 +279,7 @@
     </Grid>
 
     <!-- News about Visual Pinball itself: not set up yet, or a newer version is out. -->
-    <Border Grid.Row="2" x:Name="NoticeBar" IsVisible="{Binding HasNotice}" Background="{DynamicResource BgSecondaryBrush}"
+    <Border Grid.Row="3" x:Name="NoticeBar" IsVisible="{Binding HasNotice}" Background="{DynamicResource BgSecondaryBrush}"
             BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,1,0,0" Padding="24,8">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto">
         <Border Grid.Column="0" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
