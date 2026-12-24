@@ -24,6 +24,7 @@ internal sealed class Rig : IDisposable
 
     public Rig(Func<CancellationToken, Task<GameCatalog>> load, bool withTablesFolder = true, bool withProgram = true, int? programRevision = null)
     {
+        _load = load;
         Directory.CreateDirectory(Tables);
         Host = new PictureHost(Picture());
         Settings = SettingsStore.Load(Path.Combine(_root, "config", "settings.json"));
@@ -34,36 +35,54 @@ internal sealed class Rig : IDisposable
 
         // A stand-in for the Visual Pinball program: it only has to be a file the system would run.
         WriteProgram(Program, programRevision);
-
         if (withProgram)
         {
             Settings.Update(settings => settings.VisualPinballPath = Program);
         }
 
-        Services = new AppServices(
-            load,
+        Directory.CreateDirectory(Downloads);
+        Services = Build();
+    }
+
+    private readonly Func<CancellationToken, Task<GameCatalog>> _load;
+
+    /// <summary>Closes the app and starts it again on the same settings and folders, as after a restart.</summary>
+    public MainWindow Reopen()
+    {
+        Services.Arrivals.Stop();
+        Settings = SettingsStore.Load(Path.Combine(_root, "config", "settings.json"));
+        Services = Build();
+        return OpenMain();
+    }
+
+    private AppServices Build()
+    {
+        var services = new AppServices(
+            _load,
             new Thumbnails(new ImageCache(new HttpClient(Host), Path.Combine(_root, "previews"))),
             Settings,
             new SiteAccounts(Settings, new InMemorySecretStore(), site => Sites[site.Id], Path.Combine(_root, "logs")),
             Path.Combine(_root, "work"),
-            new HttpClient(Host));
+            new HttpClient(Host),
+            pendingFile: Path.Combine(_root, "config", "pending-downloads.json"));
 
         // Visual Pinball's release page and its downloads are stood in for: nothing here reaches the internet.
-        Services.LatestRelease = _ => LatestFails ? Task.FromException<VpxRelease?>(new HttpRequestException("offline")) : Task.FromResult(Latest);
-        Services.InstallVpx = (release, folder, _) =>
+        services.LatestRelease = _ => LatestFails ? Task.FromException<VpxRelease?>(new HttpRequestException("offline")) : Task.FromResult(Latest);
+        services.InstallVpx = (release, folder, _) =>
         {
             InstalledInto.Add(folder);
             Directory.CreateDirectory(Path.Combine(folder, "Tables"));
             return Task.FromResult(WriteProgram(Path.Combine(folder, Path.GetFileName(Program)), release.Version.Revision));
         };
-        Services.Vpx.InstallFolder = Path.Combine(_root, "new install");
-        Directory.CreateDirectory(Downloads);
-        Services.Now = () => Now;
-        Services.ReadBackglassDisplay = () => BackglassDisplay;
+        services.Vpx.InstallFolder = Path.Combine(_root, "new install");
+        services.DetectDownloadsFolder = () => Downloads;
+        services.HandoffInterval = TimeSpan.FromMilliseconds(40);
+        services.Now = () => Now;
+        services.ReadBackglassDisplay = () => BackglassDisplay;
 
         // The trash is a folder of the test's own: nothing here reaches the desktop's.
-        Services.TrashAvailable = true;
-        Services.MoveToTrash = path =>
+        services.TrashAvailable = true;
+        services.MoveToTrash = path =>
         {
             if (TrashRefuses)
             {
@@ -83,8 +102,7 @@ internal sealed class Rig : IDisposable
 
             return Task.FromResult(true);
         };
-        Services.DetectDownloadsFolder = () => Downloads;
-        Services.HandoffInterval = TimeSpan.FromMilliseconds(40);
+        return services;
     }
 
     /// <summary>The build the release page offers, or null when it offers none.</summary>
@@ -175,8 +193,8 @@ internal sealed class Rig : IDisposable
         return path;
     }
     public PictureHost Host { get; }
-    public SettingsStore Settings { get; }
-    public AppServices Services { get; }
+    public SettingsStore Settings { get; private set; }
+    public AppServices Services { get; private set; }
     public Dictionary<SiteId, StandInSite> Sites { get; } = KnownSites.All.ToDictionary(site => site.Id, site => new StandInSite(site));
     public List<Uri> OpenedLinks { get; } = [];
     public List<string> ShownFolders { get; } = [];
@@ -234,6 +252,7 @@ internal sealed class Rig : IDisposable
 
     public void Dispose()
     {
+        Services.Arrivals.Stop();
         Services.Accounts.Dispose();
 
         // Work the app started on a worker may still be writing its last file: the folder is cleared once it is done.
@@ -467,6 +486,13 @@ public sealed class BrowseWindowTests
                 Path.Combine(root, "work"),
                 new HttpClient(new StandInSite(KnownSites.VpUniverse)));
             services.LatestRelease = _ => Task.FromResult<VpxRelease?>(Rig.Release(7482, "Visual Pinball X 10.9.0 Release Candidate 4"));
+
+            // The picture never looks at the real Downloads folder or the real trash: both are folders of its own.
+            var downloads = Directory.CreateDirectory(Path.Combine(root, "Downloads")).FullName;
+            services.DetectDownloadsFolder = () => downloads;
+            services.HandoffInterval = TimeSpan.FromMilliseconds(60);
+            services.TrashAvailable = false;
+            services.MoveToTrash = _ => Task.FromResult(false);
             settings.Update(current => current.VisualPinballPath = Rig.WriteProgram(Path.Combine(root, "install", "VPinballX_BGFX"), 7328));
             var viewModel = new MainViewModel(services);
             var window = Ui.Show(new MainWindow { DataContext = viewModel, Width = 1360, Height = 860 });
@@ -488,6 +514,15 @@ public sealed class BrowseWindowTests
                 var folder = Directory.CreateDirectory(Path.Combine(root, VpxStudio.Core.Install.TableFolders.StandardName(first))).FullName;
                 File.WriteAllBytes(Path.Combine(folder, VpxStudio.Core.Install.TableFolders.StandardName(first) + ".vpx"), []);
                 Ui.Wait(viewModel.RefreshLibraryAsync());
+
+                // A download of the second table shown lies in the Downloads folder, so the strip has an offer in it.
+                if (viewModel.Rows[0].Cards.Count > 1)
+                {
+                    var second = VpxStudio.Core.Install.TableFolders.StandardName(viewModel.Rows[0].Cards[1].Game);
+                    File.WriteAllBytes(Path.Combine(downloads, second + " v2.0.vpx.zip"), StandInSite.Zip((second + " v2.0.vpx", StandInSite.Bytes("table"))));
+                    Ui.PumpUntil(() => viewModel.Arrivals.HasItems, 5);
+                }
+
                 Ui.Click(window, Cards(window)[0]);
             }
 

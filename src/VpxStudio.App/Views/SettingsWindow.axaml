@@ -57,6 +57,8 @@
                 <Button Grid.Column="2" Classes="link" Content="Browse…" Command="{Binding BrowseDownloadsCommand}" VerticalAlignment="Stretch" />
               </Grid>
               <TextBlock x:Name="DownloadsNote" Classes="status" Classes.error="{Binding DownloadsMissing}" Text="{Binding DownloadsNote}" TextWrapping="Wrap" />
+              <CheckBox x:Name="RemoveDownloads" IsChecked="{Binding RemoveDownloads}" FontSize="13" Margin="0,4,0,0"
+                        Content="Remove a download from this folder once it is installed" />
             </StackPanel>
           </Border>
 

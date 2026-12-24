@@ -17,6 +17,9 @@ public sealed class AppSettings
     /// <summary>The folder the user's browser saves to, when it is not the system's Downloads folder. Null to use that one.</summary>
     public string? DownloadsFolder { get; set; }
 
+    /// <summary>When set, a file the browser fetched stays in the Downloads folder after it is installed. It is removed otherwise.</summary>
+    public bool KeepDownloads { get; set; }
+
     /// <summary>The member name for each site, by the site's key.</summary>
     public Dictionary<string, string> Usernames { get; set; } = new(StringComparer.Ordinal);
 }

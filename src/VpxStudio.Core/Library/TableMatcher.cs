@@ -109,6 +109,18 @@ public sealed class TableMatcher
     /// </summary>
     internal static double Similarity(string a, IReadOnlyList<string> aWords, string b, IReadOnlyList<string> bWords)
     {
+        // Table files shorten "Limited Edition" to "LE"; the list spells it out.
+        if (aWords.Count > 1 && aWords[^1] == "le" && !bWords.Contains("le"))
+        {
+            IReadOnlyList<string> spelled = [.. aWords.Take(aWords.Count - 1), "limited", "edition"];
+            return Math.Max(Compare(a, aWords, b, bWords), Compare(string.Join(' ', spelled), spelled, b, bWords));
+        }
+
+        return Compare(a, aWords, b, bWords);
+    }
+
+    private static double Compare(string a, IReadOnlyList<string> aWords, string b, IReadOnlyList<string> bWords)
+    {
         if (a.Length == 0 || b.Length == 0)
         {
             return 0;

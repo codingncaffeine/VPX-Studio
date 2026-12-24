@@ -62,6 +62,9 @@ public sealed partial class MainViewModel : ObservableObject
     public AppServices Services => _services;
 
     public IAsyncRelayCommand SettingsCommand { get; }
+
+    /// <summary>The downloads the browser fetches, shown in a strip at the bottom of the window.</summary>
+    public Arrivals Arrivals => _services.Arrivals;
     public IAsyncRelayCommand NoticeCommand { get; }
     public IRelayCommand DismissNoticeCommand { get; }
 
@@ -200,6 +203,7 @@ public sealed partial class MainViewModel : ObservableObject
                 // Only games that have a table for Visual Pinball X are listed.
                 var listed = new GameCatalog(all.Games.Where(game => game.VpxTables().Count > 0).ToList());
                 _services.Matcher = new TableMatcher(listed);
+                _services.Listed = listed;
                 _makers =
                 [
                     AllMakers, OriginalTables, RealMachines,
@@ -218,6 +222,11 @@ public sealed partial class MainViewModel : ObservableObject
             MakerChoices = _makers;
             YearChoices = _years;
             await RefreshLibraryAsync();
+            if (_services.Listed is { } listedGames)
+            {
+                await _services.Arrivals.StartAsync(listedGames);
+            }
+
             _ = CheckVisualPinballAsync();
         }
         catch (Exception error) when (error is HttpRequestException or IOException or JsonException or TaskCanceledException)

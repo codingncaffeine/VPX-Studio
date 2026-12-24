@@ -8,7 +8,7 @@
         Width="1360" Height="860" MinWidth="820" MinHeight="520"
         Background="{DynamicResource BgPrimaryBrush}">
 
-  <Grid RowDefinitions="Auto,Auto,*,Auto">
+  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
 
     <!-- Top bar: the app's name, the search field, the number of tables shown. -->
     <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}"
@@ -253,15 +253,6 @@
 
                                 <Button Classes="link" Content="{Binding FixText}" Command="{Binding FixCommand}"
                                         IsVisible="{Binding HasFix}" Margin="0,2,0,0" />
-                                <StackPanel Classes="reveal" IsVisible="{Binding HasFound}" Spacing="6">
-                                  <TextBlock Classes="status" Text="{Binding FoundText}" TextWrapping="Wrap" />
-                                  <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button Classes="accent small" Content="Install it" Command="{Binding InstallFoundCommand}" />
-                                    <Button Classes="link" Content="Not this one" Command="{Binding SkipFoundCommand}" />
-                                  </StackPanel>
-                                </StackPanel>
-                                <Button Classes="link" Content="Stop watching" Command="{Binding StopWatchingCommand}"
-                                        IsVisible="{Binding IsWatching}" Margin="0,2,0,0" />
                                 <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}"
                                         IsVisible="{Binding IsDone}" Margin="0,2,0,0" />
                               </StackPanel>
@@ -281,7 +272,28 @@
     </Grid>
 
     <!-- News about Visual Pinball itself: not set up yet, or a newer version is out. -->
-    <Border Grid.Row="3" x:Name="NoticeBar" IsVisible="{Binding HasNotice}" Background="{DynamicResource BgSecondaryBrush}"
+    <!-- Downloads the browser fetches: awaited, arrived, left over, just installed. -->
+    <Border Grid.Row="3" x:Name="ArrivalsBar" DataContext="{Binding Arrivals}" x:DataType="vm:Arrivals" IsVisible="{Binding HasItems}"
+            Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,1,0,0">
+      <ScrollViewer MaxHeight="132" VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Items}" Margin="24,4">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:Arrival">
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,4">
+                <Border Grid.Column="0" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <TextBlock Grid.Column="1" Classes="arrival" Classes.error="{Binding IsProblem}" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="accent small" Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}"
+                        IsVisible="{Binding HasPrimary}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                <Button Grid.Column="3" Classes="link" Content="{Binding SecondaryText}" Command="{Binding SecondaryCommand}"
+                        IsVisible="{Binding HasSecondary}" Margin="8,0,0,0" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+
+    <Border Grid.Row="4" x:Name="NoticeBar" IsVisible="{Binding HasNotice}" Background="{DynamicResource BgSecondaryBrush}"
             BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,1,0,0" Padding="24,8">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto">
         <Border Grid.Column="0" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />

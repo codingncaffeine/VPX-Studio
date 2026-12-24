@@ -242,7 +242,7 @@ public sealed class DownloadTests : IDisposable
         var downloads = Directory.CreateDirectory(Path.Combine(_root, "Downloads")).FullName;
         var fetched = Path.Combine(downloads, "comet_l4.zip");
         File.WriteAllBytes(fetched, StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))));
-        var report = await service.InstallFileAsync(request, fetched, Cancel);
+        var report = await service.InstallFileAsync(request.Game, request.Kind, request.RomName, fetched, Cancel);
         Assert.Equal(["Comet Chasers (Northwind 1987)/pinmame/roms/comet_l4.zip"], Installed());
         Assert.Equal(Path.Combine(Tables, "Comet Chasers (Northwind 1987)"), report.Folder);
         Assert.True(File.Exists(fetched));
@@ -270,6 +270,78 @@ public sealed class DownloadTests : IDisposable
         File.WriteAllText(arriving, "all of it");
         File.Delete(arriving + ".part");
         Assert.Equal(arriving, await waiting);
+    }
+
+    [Fact]
+    public void WaitsAreRememberedAcrossARestartAndGivenUpOnAfterAWeek()
+    {
+        var path = Path.Combine(_root, "config", "pending-downloads.json");
+        var now = new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
+        PendingStore.Save(path, new PendingState
+        {
+            Waits =
+            [
+                new PendingRecord { GameId = "g-comet", Page = "https://www.vpforums.org/index.php?showfile=1", Kind = InstallKind.Rom, RomName = "comet_l4", Started = now.AddHours(-2), Seen = ["old.zip"], Rejected = ["other.zip"] },
+                new PendingRecord { GameId = "g-harbor", Page = "https://vpuniverse.com/files/file/2-x/", Kind = InstallKind.Table, Started = now.AddDays(-8) },
+                new PendingRecord { GameId = "g-orchard", Page = "not a web address", Kind = InstallKind.Backglass, Started = now },
+            ],
+            Dismissed = ["leftover.zip|120"],
+        });
+
+        var state = PendingStore.Load(path, now);
+
+        var wait = Assert.Single(state.Waits);
+        Assert.Equal(("g-comet", InstallKind.Rom, "comet_l4"), (wait.GameId, wait.Kind, wait.RomName));
+        Assert.Equal(["old.zip"], wait.Seen);
+        Assert.Equal(["other.zip"], wait.Rejected);
+        Assert.Equal(["leftover.zip|120"], state.Dismissed);
+
+        // Nothing left to remember means no file, and a broken file means nothing remembered.
+        PendingStore.Save(path, new PendingState());
+        Assert.False(File.Exists(path));
+        File.WriteAllText(path, "{ broken");
+        Assert.Empty(PendingStore.Load(path, now).Waits);
+    }
+
+    [Fact]
+    public async Task AFileInDownloadsIsOnlyClaimedWhenItsGameIsBeyondDoubt()
+    {
+        var catalog = await Sample.CatalogAsync();
+        var matcher = new TableMatcher(catalog);
+        var downloads = Directory.CreateDirectory(Path.Combine(_root, "Downloads")).FullName;
+        Directory.CreateDirectory(Path.Combine(Tables, "comet", "pinmame", "roms"));
+        File.WriteAllBytes(Path.Combine(Tables, "comet", "Comet Chasers (Northwind 1987) v2.vpx"), StandInSite.Bytes("the table"));
+        File.WriteAllBytes(Path.Combine(Tables, "comet", "pinmame", "roms", "comet_l4.zip"), StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))));
+        var library = LocalLibrary.Scan(Tables, matcher);
+        string Put(string name, byte[] bytes)
+        {
+            File.WriteAllBytes(Path.Combine(downloads, name), bytes);
+            return Path.Combine(downloads, name);
+        }
+
+        // The same table file as the one installed: a leftover, whatever the archive is called.
+        var same = Inbox.Recognize(Put("some archive.zip", StandInSite.Zip(("Comet Chasers (Northwind 1987) v2.vpx", StandInSite.Bytes("the table")))), catalog, matcher, library)!;
+        Assert.Equal(("g-comet", InstallKind.Table, true), (same.Game.Id, same.Kind, same.AlreadyInstalled));
+
+        // A newer version of it is not installed yet.
+        var newer = Inbox.Recognize(Put("Comet Chasers (Northwind 1987)_mod 3.0.vpx.zip", StandInSite.Zip(("Comet Chasers (Northwind 1987)_mod 3.0.vpx", StandInSite.Bytes("a newer table")))), catalog, matcher, library)!;
+        Assert.Equal(("g-comet", InstallKind.Table, false), (newer.Game.Id, newer.Kind, newer.AlreadyInstalled));
+
+        // A backglass by name, a ROM by the name the list gives it, and the same ROM again as a leftover.
+        var backglass = Inbox.Recognize(Put("Orchard Fever (Original 2020).directb2s", StandInSite.Bytes("backglass")), catalog, matcher, library)!;
+        Assert.Equal(("g-orchard", InstallKind.Backglass, false), (backglass.Game.Id, backglass.Kind, backglass.AlreadyInstalled));
+        var rom = Inbox.Recognize(Put("harbor_320.zip", StandInSite.Zip(("u1.rom", StandInSite.Bytes("x")))), catalog, matcher, library)!;
+        Assert.Equal(("g-harbor", InstallKind.Rom, "harbor_320", false), (rom.Game.Id, rom.Kind, rom.RomName, rom.AlreadyInstalled));
+        var installedRom = Inbox.Recognize(Put("comet_l4.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip")))), catalog, matcher, library)!;
+        Assert.Equal(("g-comet", InstallKind.Rom, true), (installedRom.Game.Id, installedRom.Kind, installedRom.AlreadyInstalled));
+
+        // Things that are nobody's for sure are left alone.
+        Assert.Null(Inbox.Recognize(Put("holiday pictures.zip", StandInSite.Zip(("beach.jpg", StandInSite.Bytes("x")))), catalog, matcher, library));
+        Assert.Null(Inbox.Recognize(Put("unknown_rom.zip", StandInSite.Zip(("u1.rom", StandInSite.Bytes("x")))), catalog, matcher, library));
+        Assert.Null(Inbox.Recognize(Put("Zebra Parade.vpx", StandInSite.Bytes("x")), catalog, matcher, library));
+        Assert.Null(Inbox.Recognize(Put("broken.zip", StandInSite.Bytes("PK not an archive")), catalog, matcher, library));
+        Assert.Null(Inbox.Recognize(Put("notes.txt", StandInSite.Bytes("x")), catalog, matcher, library));
+        Assert.Null(Inbox.Recognize(Path.Combine(downloads, "missing.zip"), catalog, matcher, library));
     }
 
     [Fact]

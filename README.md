@@ -16,7 +16,9 @@ Every Visual Pinball X table in the Virtual Pinball Spreadsheet is shown as a ca
 
 Most tables and ROMs are shared on member sites. Add your own logins for VPUniverse and Pinball Nirvana in Settings, and the Download button next to a table or a ROM signs in, fetches the file and installs it.
 
-Some sites only let a real browser in. For those, the Download button opens the file's page in your browser instead, watches your Downloads folder, and offers to install the file when it arrives. VPForums works this way. The folder is the one your system has set as Downloads, and Settings lets you name another if your browser saves elsewhere.
+Some sites only let a real browser in. For those, the Download button opens the file's page in your browser instead, and a strip at the bottom of the window waits for the file to land in your Downloads folder and offers to install it. VPForums works this way. The wait is remembered, so closing VPX Studio in between loses nothing: the offer is there when you open it again. The folder is the one your system has set as Downloads, and Settings lets you name another if your browser saves elsewhere.
+
+VPX Studio also recognizes tables, ROMs and backglasses in your Downloads folder that it was not waiting for, and offers to install those too. Once a download is installed it is moved to the trash, so downloads do not pile up, and one that is installed already is offered for clearing away. Nothing is installed or removed without a press of a button, and a setting keeps downloads where they are if you prefer.
 
 Backglasses download the same way. Visual Pinball 10.9 draws a backglass itself when its file sits beside the table under the table's name, so VPX Studio names it that way and keeps the one it replaces.
 

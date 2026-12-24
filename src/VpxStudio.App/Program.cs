@@ -53,6 +53,7 @@ internal static class Program
             settings,
             new SiteAccounts(settings, secrets, logFolder: paths.Logs),
             paths.Work,
-            new HttpClient { DefaultRequestHeaders = { { "User-Agent", SiteHttp.UserAgent } } });
+            new HttpClient { DefaultRequestHeaders = { { "User-Agent", SiteHttp.UserAgent } } },
+            pendingFile: paths.PendingFile);
     }
 }

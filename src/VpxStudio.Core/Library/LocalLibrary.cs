@@ -25,6 +25,9 @@ public sealed class LocalLibrary
 
     public bool Has(string gameId) => _byGame.ContainsKey(gameId);
 
+    /// <summary>Every table on this computer that was matched to a game.</summary>
+    public IEnumerable<LocalTable> Tables => _byGame.Values.SelectMany(tables => tables);
+
     /// <summary>The game a table was matched to, or null for one the list has no sure match for.</summary>
     public CatalogGame? GameOf(string tablePath) => _games.GetValueOrDefault(tablePath);
 

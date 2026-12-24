@@ -7,6 +7,7 @@ public sealed record AppPaths(string Config, string Cache)
     public const string HomeVariable = "VPXSTUDIO_HOME";
 
     public string SettingsFile => Path.Combine(Config, "settings.json");
+    public string PendingFile => Path.Combine(Config, "pending-downloads.json");
     public string Previews => Path.Combine(Cache, "previews");
     public string Work => Path.Combine(Cache, "downloads");
     public string Logs => Path.Combine(Cache, "logs");

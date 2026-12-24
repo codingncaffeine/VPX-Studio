@@ -20,7 +20,11 @@ public class App : Application
         {
             var viewModel = new MainViewModel(services);
             desktop.MainWindow = new MainWindow { DataContext = viewModel };
-            desktop.Exit += (_, _) => services.Accounts.Dispose();
+            desktop.Exit += (_, _) =>
+            {
+                services.Arrivals.Stop();
+                services.Accounts.Dispose();
+            };
             _ = viewModel.LoadAsync();
         }
 

@@ -167,6 +167,15 @@
     <Setter Property="MinHeight" Value="40" />
   </Style>
 
+  <!-- A line of the downloads strip at the bottom of the window. -->
+  <Style Selector="TextBlock.arrival">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.arrival.error">
+    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+  </Style>
+
   <Style Selector="Border.panel">
     <Setter Property="Background" Value="{DynamicResource BgSecondaryBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderNormalBrush}" />

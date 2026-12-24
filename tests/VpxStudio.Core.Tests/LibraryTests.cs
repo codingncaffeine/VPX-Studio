@@ -160,6 +160,20 @@ public sealed class LibraryTests : IDisposable
     }
 
     [Fact]
+    public void AnEditionShortenedInAFileNameIsReadAsTheListSpellsIt()
+    {
+        var games = new VpxStudio.Core.Catalog.GameCatalog(
+        [
+            new VpxStudio.Core.Catalog.CatalogGame { Id = "pro", Name = "Harbor Lights (Pro)", Manufacturer = "Eastwick", Year = 2014 },
+            new VpxStudio.Core.Catalog.CatalogGame { Id = "le", Name = "Harbor Lights (Limited Edition)", Manufacturer = "Eastwick", Year = 2014 },
+        ]);
+        var matcher = new TableMatcher(games);
+
+        Assert.Equal("le", matcher.GameOf(new LocalTable("/t/Harbor Lights LE (Eastwick 2014) mod 4.0.vpx", [], false, false))!.Id);
+        Assert.Equal("pro", matcher.GameOf(new LocalTable("/t/Harbor Lights Pro (Eastwick 2014).vpx", [], false, false))!.Id);
+    }
+
+    [Fact]
     public async Task AnUnknownTableMatchesNothing()
     {
         var matcher = new TableMatcher(await Sample.CatalogAsync());

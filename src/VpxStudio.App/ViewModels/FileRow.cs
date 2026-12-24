@@ -31,9 +31,6 @@ public sealed partial class FileRow : ObservableObject
     private TaskCompletionSource<IReadOnlyList<RemoteFile>>? _choice;
     private SettingsTab _fixTab;
     private bool _viaBrowser;
-    private CancellationTokenSource? _watch;
-    private TaskCompletionSource<bool>? _found;
-    private string? _foundPath;
     private string? _folder;
 
     /// <param name="kind">What the file installs as, or null for a file the app only links to.</param>
@@ -60,9 +57,6 @@ public sealed partial class FileRow : ObservableObject
         ConfirmChoicesCommand = new RelayCommand(() => _choice?.TrySetResult(Choices.Where(choice => choice.IsChecked).Select(choice => choice.File).ToList()));
         CancelChoicesCommand = new RelayCommand(() => _choice?.TrySetResult([]));
         FixCommand = new AsyncRelayCommand(() => _viaBrowser ? HandOffAsync() : _services.OpenSettings(_fixTab));
-        InstallFoundCommand = new AsyncRelayCommand(InstallFoundAsync);
-        SkipFoundCommand = new RelayCommand(() => _found?.TrySetResult(false));
-        StopWatchingCommand = new RelayCommand(() => _watch?.Cancel());
         ShowFolderCommand = new AsyncRelayCommand(() => _folder is null ? Task.CompletedTask : _services.ShowFolder(_folder));
     }
 
@@ -108,20 +102,6 @@ public sealed partial class FileRow : ObservableObject
     public IRelayCommand CancelChoicesCommand { get; }
     public IAsyncRelayCommand FixCommand { get; }
     public IAsyncRelayCommand ShowFolderCommand { get; }
-    public IAsyncRelayCommand InstallFoundCommand { get; }
-    public IRelayCommand SkipFoundCommand { get; }
-    public IRelayCommand StopWatchingCommand { get; }
-
-    /// <summary>True while the Downloads folder is being watched for a file the browser is fetching.</summary>
-    [ObservableProperty]
-    public partial bool IsWatching { get; set; }
-
-    /// <summary>What a file that turned up in the Downloads folder is called, while the user decides about it.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasFound))]
-    public partial string? FoundText { get; set; }
-
-    public bool HasFound => !string.IsNullOrEmpty(FoundText);
     public ObservableCollection<FileChoice> Choices { get; } = [];
 
     [ObservableProperty]
@@ -224,8 +204,9 @@ public sealed partial class FileRow : ObservableObject
     }
 
     /// <summary>
-    /// Opens the file's page in the user's browser and watches the Downloads folder. Each file that arrives is
-    /// offered for installing; nothing is installed without a yes.
+    /// Opens the file's page in the user's browser. From there on the download is looked after at the bottom of
+    /// the window, where it is offered for installing when it lands, also after the app has been closed and
+    /// opened again.
     /// </summary>
     private async Task HandOffAsync()
     {
@@ -234,78 +215,12 @@ public sealed partial class FileRow : ObservableObject
             return;
         }
 
-        var request = new DownloadRequest(_game, Link, kind, _romName);
-        var folder = _services.DownloadsFolder();
-        var seen = new HashSet<string>(await Task.Run(() => BrowserHandoff.Snapshot(folder)), StringComparer.Ordinal);
-        using var watch = new CancellationTokenSource();
-        _watch = watch;
         FixText = null;
         IsError = false;
         IsDone = false;
-        IsWatching = true;
+        await _services.Arrivals.WatchAsync(_game, Link, kind, _romName);
         await _services.OpenLink(Link);
-        try
-        {
-            while (true)
-            {
-                Status = "Download the file in your browser. VPX Studio is watching your Downloads folder for it.";
-                var file = await Task.Run(() => BrowserHandoff.WaitForNewFileAsync(folder, seen, _services.HandoffPatience, _services.HandoffInterval, watch.Token));
-                if (file is null)
-                {
-                    Status = "No download turned up. Press Download to try again.";
-                    return;
-                }
-
-                seen.Add(file);
-                _foundPath = file;
-                _found = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-                FoundText = $"Found \"{Path.GetFileName(file)}\" in your Downloads folder.";
-                Status = null;
-                bool install;
-                await using (watch.Token.Register(() => _found.TrySetCanceled()))
-                {
-                    install = await _found.Task;
-                }
-
-                FoundText = null;
-                if (!install)
-                {
-                    continue;
-                }
-
-                IsWorking = true;
-                IsIndeterminate = true;
-                Status = $"Installing {Path.GetFileName(file)}…";
-                var report = await Task.Run(() => _services.Downloads.InstallFileAsync(request, file));
-                _folder = report.Folder;
-                await _services.RefreshLibrary();
-                IsDone = true;
-                Status = $"Installed in \"{Path.GetFileName(report.Folder)}\"." + (report.Remark is { } remark ? " " + remark : "") + " The download is still in your Downloads folder.";
-                return;
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            Status = null;
-        }
-        catch (DownloadException error)
-        {
-            IsError = true;
-            Status = error.Message;
-        }
-        finally
-        {
-            _watch = null;
-            FoundText = null;
-            IsWatching = false;
-            IsWorking = false;
-        }
-    }
-
-    private Task InstallFoundAsync()
-    {
-        _found?.TrySetResult(true);
-        return Task.CompletedTask;
+        Status = "Handed to your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.";
     }
 
     private void Show(DownloadStage stage)

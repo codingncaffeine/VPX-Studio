@@ -40,6 +40,30 @@ if (args.Length == 4 && args[0] == "roms")
     return 0;
 }
 
+// vpxstudio-cli downloads <tables folder> <downloads folder> <table list file>
+// Says what the app makes of each table, backglass and ROM file in a Downloads folder. It reads and changes nothing.
+if (args.Length == 4 && args[0] == "downloads")
+{
+    var list = await GameCatalog.LoadAsync(args[3]);
+    var listed = new GameCatalog(list.Games.Where(game => game.VpxTables().Count > 0).ToList());
+    var names = new TableMatcher(listed);
+    var mine = LocalLibrary.Scan(args[1], names);
+    foreach (var file in Directory.EnumerateFiles(args[2]).Order(StringComparer.OrdinalIgnoreCase))
+    {
+        if (!new[] { ".zip", ".rar", ".7z", ".vpx", ".directb2s" }.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase))
+        {
+            continue;
+        }
+
+        var item = VpxStudio.Core.Downloads.Inbox.Recognize(file, listed, names, mine);
+        Console.WriteLine(item is null
+            ? $"left alone      {Path.GetFileName(file)}"
+            : $"{(item.AlreadyInstalled ? "installed      " : "NOT installed  ")} {Path.GetFileName(file)}\n                 -> {item.Kind} for {item.Game.Name} ({item.Game.Manufacturer} {item.Game.Year}){(item.RomName is null ? "" : ", ROM " + item.RomName)}");
+    }
+
+    return 0;
+}
+
 // vpxstudio-cli vpx-install <folder>
 // Downloads the newest build into a folder that is empty, new, or already holds a Visual Pinball (which it updates).
 if (args.Length == 2 && args[0] == "vpx-install")

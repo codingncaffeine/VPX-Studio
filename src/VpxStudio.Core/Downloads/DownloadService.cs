@@ -51,8 +51,9 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
         $"{site.Name} only lets a real browser in, so VPX Studio cannot fetch this itself.";
 
     /// <summary>Installs a file the user downloaded with their browser. The file is left where it is.</summary>
-    public async Task<InstallReport> InstallFileAsync(DownloadRequest request, string file, CancellationToken cancel = default)
+    public async Task<InstallReport> InstallFileAsync(CatalogGame game, InstallKind kind, string? romName, string file, CancellationToken cancel = default)
     {
+        var request = new DownloadRequest(game, new Uri("file://" + Path.GetFullPath(file)), kind, romName);
         var tables = settings.Read(current => current.TablesFolder);
         if (string.IsNullOrWhiteSpace(tables) || !Directory.Exists(tables))
         {

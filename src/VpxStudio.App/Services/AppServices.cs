@@ -26,8 +26,10 @@ public sealed class AppServices
         SiteAccounts accounts,
         string workFolder,
         HttpClient http,
-        Uri? releasesSource = null)
+        Uri? releasesSource = null,
+        string? pendingFile = null)
     {
+        _pendingFile = pendingFile ?? Path.Combine(workFolder, "pending-downloads.json");
         var releases = new VpxReleases(http, releasesSource);
         LatestRelease = cancel => releases.LatestAsync(VpxReleases.ThisPlatform, cancel);
         InstallVpx = (release, folder, progress) => VpxInstaller.InstallAsync(http, release, folder, Path.Combine(workFolder, "visual-pinball"), progress);
@@ -92,6 +94,15 @@ public sealed class AppServices
     public bool TryBeginPlaying() => Interlocked.CompareExchange(ref _playing, 1, 0) == 0;
 
     public void EndPlaying() => Volatile.Write(ref _playing, 0);
+
+    private readonly string _pendingFile;
+    private Arrivals? _arrivals;
+
+    /// <summary>The downloads the browser fetches: awaited, arrived and left over. Made on the window's thread, on first use.</summary>
+    public Arrivals Arrivals => _arrivals ??= new Arrivals(this, _pendingFile);
+
+    /// <summary>The games the grid lists, once the list is in.</summary>
+    public GameCatalog? Listed { get; set; }
 
     private VpxUpdateViewModel? _vpx;
 

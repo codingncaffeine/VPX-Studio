@@ -149,6 +149,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _ = CheckFolderAsync(TablesFolder, save: false);
         _ = CheckProgramAsync(ProgramPath, save: false);
         DownloadsFolder = services.Settings.Read(settings => settings.DownloadsFolder) ?? "";
+        RemoveDownloads = !services.Settings.Read(settings => settings.KeepDownloads);
         BrowseDownloadsCommand = new AsyncRelayCommand(async () =>
         {
             if (await PickFolder() is { Length: > 0 } picked)
@@ -168,6 +169,13 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IAsyncRelayCommand BrowseProgramCommand { get; }
     public IAsyncRelayCommand BrowseDownloadsCommand { get; }
+
+    /// <summary>When set, a download is taken out of the folder once what it held is installed.</summary>
+    [ObservableProperty]
+    public partial bool RemoveDownloads { get; set; }
+
+    partial void OnRemoveDownloadsChanged(bool value) =>
+        _ = Task.Run(() => _services.Settings.Update(settings => settings.KeepDownloads = !value));
 
     /// <summary>The folder watched for files the browser fetches. Empty means the system's own Downloads folder.</summary>
     [ObservableProperty]
