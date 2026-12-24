@@ -50,7 +50,13 @@ public sealed partial class GameDetail : ObservableObject
 
         var sections = new List<FileSection>();
         Add(sections, "Tables", game.VpxTables(), file =>
-            new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Table", Details(file), file.PageUrl(), InstallKind.Table));
+            new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Table", Details(file), file.PageUrl(), InstallKind.Table)
+            {
+                // The table list marks tables that need no ROM, and ones whose download brings its ROM along.
+                Note = Has(file, "no ROM") ? "Needs no ROM, the table list says."
+                    : Has(file, "incl. ROM") ? "Its ROM comes with the download, the table list says."
+                    : null,
+            });
         Add(sections, "Backglasses", Newest(game.B2sFiles), file =>
             new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Backglass", Details(file), file.PageUrl(), null));
         Add(sections, RomsTitle, Newest(game.RomFiles), file =>
@@ -134,6 +140,23 @@ public sealed partial class GameDetail : ObservableObject
             _roms.Files.Add(row);
         }
 
+        // With no ROM to name and no table of the user's to read one from, the section says so in words: an
+        // empty space would look like something the app failed to find.
+        var nothingKnown = listed.Count == 0 && _emulatorRoms.Count == 0 && tables.Count == 0;
+        if (nothingKnown)
+        {
+            if (_roms is null)
+            {
+                Sections.Add(_roms = new FileSection(RomsTitle, []));
+            }
+
+            var files = Game.VpxTables();
+            _roms.Note = files.Count > 0 && files.All(file => Has(file, "no ROM"))
+                ? "The table list says the tables of this game need no ROM."
+                : "Not known yet. The table list names no ROM for this game. Once you download a table, VPX Studio reads the ROM file it asks for from the table itself and shows it here.";
+            return;
+        }
+
         if (_roms is { Files.Count: 0 })
         {
             Sections.Remove(_roms);
@@ -182,6 +205,9 @@ public sealed partial class GameDetail : ObservableObject
 
     [ObservableProperty]
     public partial bool IsLoadingPreview { get; set; }
+
+    private static bool Has(CatalogFile file, string feature) =>
+        (file.Features ?? []).Contains(feature, StringComparer.OrdinalIgnoreCase);
 
     private static IReadOnlyList<CatalogFile> Newest(List<CatalogFile>? files) =>
         (files ?? []).OrderByDescending(file => file.UpdatedAt).ToList();

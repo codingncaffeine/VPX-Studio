@@ -528,10 +528,15 @@ public sealed class EmulatorRomListWindowTests
         Assert.Equal(3, detail.ShownTexts().Count(text => text == "The table list has no download for this ROM."));
         Assert.Empty(detail.Shown<TextBlock>("sectionnote"));
 
-        // A game the emulator does not know has no ROM section at all.
+        // A game neither list knows says so in words, and what happens once a table is downloaded.
         Ui.Click(window, BrowseWindowTests.Cards(window)[4]);
         Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("DetailTitle")!.Text == "Sample Table 0005"));
-        Assert.DoesNotContain("ROMS", detail.ShownTexts());
+        Assert.True(Ui.PumpUntil(() => detail.Shown<TextBlock>("sectionnote").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains("ROMS", detail.ShownTexts());
+        Assert.Equal(
+            "Not known yet. The table list names no ROM for this game. Once you download a table, VPX Studio reads the ROM file it asks for from the table itself and shows it here.",
+            detail.Shown<TextBlock>("sectionnote").Single().Text);
+        Assert.Empty(RomFiles(detail));
     });
 
     [Fact]
@@ -592,6 +597,33 @@ public sealed class EmulatorRomListWindowTests
             detail.ShownTexts());
         Assert.Equal(["newer_117.zip"], RomFiles(detail));
         Assert.Equal("Your table asks for this ROM, and you have it.", detail.Shown<TextBlock>("note").Single().Text);
+    });
+
+    [Fact]
+    public Task WhatTheTableListSaysAboutRomsIsShownOnEachTable() => Ui.Run(() =>
+    {
+        var catalog = VpxStudio.Core.Catalog.GameCatalog.LoadAsync(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
+            [
+              { "id": "a", "name": "Scripted Sample", "manufacturer": "Eastwick", "year": 2019, "updatedAt": 1, "tableFiles": [
+                  { "id": "a1", "version": "1.0", "tableFormat": "VPX", "updatedAt": 3, "features": ["no ROM", "VR"], "urls": [ { "url": "https://tables.example/a1" } ] },
+                  { "id": "a2", "version": "0.9", "tableFormat": "VPX", "updatedAt": 2, "features": ["no ROM"], "urls": [ { "url": "https://tables.example/a2" } ] } ] },
+              { "id": "b", "name": "Second Sample", "manufacturer": "Eastwick", "year": 2020, "updatedAt": 1, "tableFiles": [
+                  { "id": "b1", "version": "2.0", "tableFormat": "VPX", "updatedAt": 3, "features": ["incl. ROM"], "urls": [ { "url": "https://tables.example/b1" } ] },
+                  { "id": "b2", "version": "1.0", "tableFormat": "VPX", "updatedAt": 2, "urls": [ { "url": "https://tables.example/b2" } ] } ] }
+            ]
+            """))).GetAwaiter().GetResult();
+        using var rig = new Rig(_ => Task.FromResult(catalog));
+        var window = rig.OpenMain();
+        var detail = Open(window, 0);
+
+        Assert.Equal(["Needs no ROM, the table list says.", "Needs no ROM, the table list says."], detail.Shown<TextBlock>("note").Select(note => note.Text));
+        Assert.Equal("The table list says the tables of this game need no ROM.", detail.Shown<TextBlock>("sectionnote").Single().Text);
+
+        Ui.Click(window, BrowseWindowTests.Cards(window)[1]);
+        Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("DetailTitle")!.Text == "Second Sample"));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<TextBlock>("note").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal("Its ROM comes with the download, the table list says.", detail.Shown<TextBlock>("note").Single().Text);
+        Assert.StartsWith("Not known yet.", detail.Shown<TextBlock>("sectionnote").Single().Text);
     });
 
     [Fact]
