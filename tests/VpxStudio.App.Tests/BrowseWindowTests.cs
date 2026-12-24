@@ -59,6 +59,7 @@ internal sealed class Rig : IDisposable
         Services.Vpx.InstallFolder = Path.Combine(_root, "new install");
         Directory.CreateDirectory(Downloads);
         Services.Now = () => Now;
+        Services.ReadBackglassDisplay = () => BackglassDisplay;
 
         // The trash is a folder of the test's own: nothing here reaches the desktop's.
         Services.TrashAvailable = true;
@@ -113,6 +114,9 @@ internal sealed class Rig : IDisposable
     }
 
     public string Tables => Path.Combine(_root, "Tables");
+
+    /// <summary>How the stand-in Visual Pinball is set to show backglasses.</summary>
+    public BackglassDisplay BackglassDisplay { get; set; } = BackglassDisplay.InPlayfield;
 
     /// <summary>The moment the app believes it is.</summary>
     public DateTimeOffset Now { get; set; } = new(2026, 12, 24, 18, 0, 0, TimeSpan.Zero);
@@ -231,7 +235,20 @@ internal sealed class Rig : IDisposable
     public void Dispose()
     {
         Services.Accounts.Dispose();
-        Directory.Delete(_root, recursive: true);
+
+        // Work the app started on a worker may still be writing its last file: the folder is cleared once it is done.
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                Directory.Delete(_root, recursive: true);
+                return;
+            }
+            catch (IOException) when (attempt < 20)
+            {
+                Thread.Sleep(50);
+            }
+        }
     }
 
     /// <summary>

@@ -36,8 +36,28 @@ public sealed partial class LocalTableRow : ObservableObject
     public partial string Folder { get; set; } = "";
 
     /// <summary>Says where the table is and whether it has a backglass. Called again when the folder has been read again.</summary>
-    public void ShowFiles(LocalTable table) =>
+    public void ShowFiles(LocalTable table, BackglassDisplay display)
+    {
         Folder = $"In \"{Path.GetFileName(table.Folder)}\"" + (table.HasBackglass ? ", with a backglass" : ", no backglass yet");
+
+        // Visual Pinball has no key that shows a backglass: it is a display that is on or off in its settings, and
+        // off until the user turns it on. A table whose backglass would not show says so; otherwise nothing is added.
+        BackglassOff = table.HasBackglass && display == BackglassDisplay.Off;
+        BackglassHint = BackglassOff
+            ? "The backglass will not show yet: Visual Pinball's backglass display is turned off. To turn it on, open the in-game menu while playing (F12), then Display Settings, then Backglass Display."
+            : null;
+    }
+
+    /// <summary>For a table whose backglass Visual Pinball is not set to show: that it will not show, and where to turn it on.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBackglassHint))]
+    public partial string? BackglassHint { get; set; }
+
+    public bool HasBackglassHint => !string.IsNullOrEmpty(BackglassHint);
+
+    /// <summary>True when the table has a backglass that Visual Pinball is not set to show.</summary>
+    [ObservableProperty]
+    public partial bool BackglassOff { get; set; }
 
     /// <summary>When the table was last played, for how long in all, and how many times.</summary>
     [ObservableProperty]

@@ -320,6 +320,7 @@ public sealed partial class MainViewModel : ObservableObject
                     _services.RomsReadFor = program;
                 }
 
+                _services.BackglassDisplay = _services.ReadBackglassDisplay();
                 return LocalLibrary.Scan(folder, matcher);
             });
         }

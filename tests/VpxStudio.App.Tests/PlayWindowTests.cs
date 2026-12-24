@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using VpxStudio.App.Services;
+using VpxStudio.Core.Settings;
 using VpxStudio.App.Views;
 using VpxStudio.Core.Sites;
 using VpxStudio.Tests.Shared;
@@ -112,7 +113,10 @@ public sealed class PlayWindowTests
         Ui.Click(window, detail.Shown<Button>("launch").Single());
         Assert.True(Ui.PumpUntil(() => rig.Played.Count == 1));
         Assert.Equal(Path.Combine(rig.Tables, "Sample Table 0003 (Eastwick 1973)", "Sample Table 0003 (Eastwick 1973).vpx"), rig.Played[0].Table);
+
+        // The play is let finish, so that its record is written before the test's folder is cleared away.
         rig.Playing.SetResult(0);
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Single().IsEffectivelyEnabled));
     });
 
     [Fact]
@@ -397,6 +401,7 @@ public sealed class RemoveTableWindowTests
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Visual Pinball is running. Close it before removing a table.")), string.Join(" | ", detail.ShownTexts()));
         Assert.Contains("third/Sample Table 0003 (Eastwick 1973).vpx", rig.Installed());
         rig.Playing.SetResult(0);
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Single().IsEffectivelyEnabled));
     });
 }
 
@@ -697,5 +702,43 @@ public sealed class BackglassWindowTests
             string.Join(" | ", detail.ShownTexts()));
         Assert.Equal(["third/Sample Table 0003 (Eastwick 1973) v2.directb2s", "third/Sample Table 0003 (Eastwick 1973) v2.vpx"], rig.Installed());
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("In \"third\", with a backglass")), string.Join(" | ", detail.ShownTexts()));
+    });
+
+    [Theory]
+    [InlineData(BackglassDisplay.InPlayfield)]
+    [InlineData(BackglassDisplay.OwnWindow)]
+    [InlineData(BackglassDisplay.Off)]
+    public Task ATableWhoseBackglassWouldNotShowSaysSoAndWhereToTurnItOn(BackglassDisplay display) => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30))) { BackglassDisplay = display };
+        var table = rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx");
+        File.WriteAllText(Path.ChangeExtension(table, ".directb2s"), "backglass");
+        rig.AddTable("fifth", "Sample Table 0005 (Eastwick 1975).vpx");
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (2)"));
+        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
+        Assert.Contains("In \"third\", with a backglass", detail.ShownTexts());
+
+        if (display == BackglassDisplay.Off)
+        {
+            var line = detail.Shown<TextBlock>("backglasshint").Single();
+            Assert.Equal(
+                "The backglass will not show yet: Visual Pinball's backglass display is turned off. To turn it on, open the in-game menu while playing (F12), then Display Settings, then Backglass Display.",
+                line.Text);
+            Assert.Contains("error", line.Classes);
+        }
+        else
+        {
+            // When the display is on there is nothing to do, and nothing is said.
+            Assert.Empty(detail.Shown<TextBlock>("backglasshint"));
+        }
+
+        // A table without a backglass has nothing to say about showing one.
+        Ui.Click(window, BrowseWindowTests.Cards(window)[4]);
+        Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("DetailTitle")!.Text == "Sample Table 0005"));
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("In \"fifth\", no backglass yet")));
+        Assert.Empty(detail.Shown<TextBlock>("backglasshint"));
     });
 }

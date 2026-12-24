@@ -386,6 +386,14 @@ public sealed class InstallTests : IDisposable
         File.WriteAllText(Path.Combine(settings, "10.10", "VPinballX.ini"), $"[Player]\nTableFolders = /wrong/section\n\n[Frontend]\n; TableFolders = /commented/out\nTableFolders = /gone/away;{newer}\nTheme = \n");
 
         Assert.Equal(newer, VpxInstall.DetectTablesFolder(settings));
+
+        // Other settings are read from the same file: an empty value means the default, here "off".
+        Assert.Null(VpxInstall.ReadSetting("Frontend", "Theme", settings));
+        Assert.Equal("/wrong/section", VpxInstall.ReadSetting("player", "tablefolders", settings));
+        Assert.Equal(BackglassDisplay.Off, VpxInstall.BackglassDisplay(settings));
+        File.AppendAllText(Path.Combine(settings, "10.10", "VPinballX.ini"), "\n[Backglass]\n; BackglassOutput = 1\nBackglassOutput = 2\n");
+        Assert.Equal(BackglassDisplay.InPlayfield, VpxInstall.BackglassDisplay(settings));
+        Assert.Equal(BackglassDisplay.Off, VpxInstall.BackglassDisplay(Path.Combine(_root, "missing")));
         Assert.Null(VpxInstall.DetectTablesFolder(Path.Combine(_root, "missing")));
     }
 }

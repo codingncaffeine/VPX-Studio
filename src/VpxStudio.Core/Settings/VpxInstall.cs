@@ -1,5 +1,13 @@
 namespace VpxStudio.Core.Settings;
 
+/// <summary>Where Visual Pinball draws a table's backglass while the table is played.</summary>
+public enum BackglassDisplay
+{
+    Off,
+    OwnWindow,
+    InPlayfield,
+}
+
 /// <summary>Reads what Visual Pinball itself has been told, so the user does not have to say it twice.</summary>
 public static class VpxInstall
 {
@@ -111,6 +119,67 @@ public static class VpxInstall
         return Path.GetExtension(path).Length == 0
             && (File.GetUnixFileMode(path) & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0;
     }
+
+    /// <summary>
+    /// One of Visual Pinball's own settings, from the newest version's settings file. Null when Visual Pinball
+    /// has no settings yet or leaves the setting at its default (an empty value).
+    /// </summary>
+    public static string? ReadSetting(string section, string key, string? settingsRoot = null)
+    {
+        settingsRoot ??= DefaultSettingsRoot();
+        try
+        {
+            if (!Directory.Exists(settingsRoot))
+            {
+                return null;
+            }
+
+            var folders = Directory.GetDirectories(settingsRoot)
+                .OrderByDescending(folder => Version.TryParse(Path.GetFileName(folder), out var version) ? version : new Version(0, 0))
+                .Append(settingsRoot);
+            foreach (var folder in folders)
+            {
+                var ini = Path.Combine(folder, "VPinballX.ini");
+                if (!File.Exists(ini))
+                {
+                    continue;
+                }
+
+                var inSection = false;
+                foreach (var raw in File.ReadLines(ini))
+                {
+                    var line = raw.Trim();
+                    if (line.StartsWith('['))
+                    {
+                        inSection = line.Equals($"[{section}]", StringComparison.OrdinalIgnoreCase);
+                        continue;
+                    }
+
+                    var equals = line.IndexOf('=');
+                    if (inSection && !line.StartsWith(';') && equals > 0 && line[..equals].Trim().Equals(key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return line[(equals + 1)..].Trim() is { Length: > 0 } value ? value : null;
+                    }
+                }
+
+                return null;
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        return null;
+    }
+
+    /// <summary>How Visual Pinball is set to show a table's backglass while it is played. It is off until the user turns it on.</summary>
+    public static BackglassDisplay BackglassDisplay(string? settingsRoot = null) =>
+        ReadSetting("Backglass", "BackglassOutput", settingsRoot) switch
+        {
+            "1" => Settings.BackglassDisplay.OwnWindow,
+            "2" => Settings.BackglassDisplay.InPlayfield,
+            _ => Settings.BackglassDisplay.Off,
+        };
 
     private static string? FromIni(IEnumerable<string> lines)
     {

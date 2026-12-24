@@ -178,6 +178,8 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                             <TextBlock Classes="status" Classes.error="{Binding RomMissing}" Text="{Binding RomText}"
                                        IsVisible="{Binding HasRomText}" TextWrapping="Wrap" />
+                            <TextBlock Classes="status backglasshint" Classes.error="{Binding BackglassOff}" Text="{Binding BackglassHint}"
+                                       IsVisible="{Binding HasBackglassHint}" TextWrapping="Wrap" />
                             <TextBlock Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}"
                                        IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,3,0,0">

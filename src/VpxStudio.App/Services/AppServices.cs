@@ -107,6 +107,12 @@ public sealed class AppServices
     /// <summary>Opens the first-run window. The main window sets it.</summary>
     public Func<Task> OpenSetup { get; set; } = () => Task.CompletedTask;
 
+    /// <summary>Reads how Visual Pinball is set to show backglasses. Tests put a stand-in here.</summary>
+    public Func<BackglassDisplay> ReadBackglassDisplay { get; set; } = () => VpxInstall.BackglassDisplay();
+
+    /// <summary>How Visual Pinball is set to show backglasses, as last read.</summary>
+    public BackglassDisplay BackglassDisplay { get; set; }
+
     /// <summary>The system's Downloads folder, wherever this system keeps it. Tests put a folder of their own here.</summary>
     public Func<string> DetectDownloadsFolder { get; set; } = () => BrowserHandoff.DownloadsFolder();
 
