@@ -166,3 +166,95 @@ public sealed class DownloadWindowTests
         Assert.True(Downloads(detail)[0].IsEffectivelyEnabled);
     });
 }
+
+public sealed class OtherPlacesWindowTests
+{
+    /// <summary>Two games that share a ROM, listed on a different site by each, and a third whose ROM is listed in one place only.</summary>
+    private static VpxStudio.Core.Catalog.GameCatalog Catalog() =>
+        VpxStudio.Core.Catalog.GameCatalog.LoadAsync(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
+            [
+              { "id": "a", "name": "First Sample", "manufacturer": "Eastwick", "year": 1990, "updatedAt": 1,
+                "tableFiles": [ { "id": "ta", "version": "1.0", "tableFormat": "VPX", "updatedAt": 1, "urls": [ { "url": "https://tables.example/a" } ] } ],
+                "romFiles": [
+                  { "id": "ra1", "version": "smpl_a", "updatedAt": 5, "urls": [ { "url": "https://vpuniverse.com/files/file/11-sample/" } ] },
+                  { "id": "ra2", "version": "SMPL_A.zip", "updatedAt": 2, "urls": [ { "url": "https://www.vpforums.org/index.php?app=downloads&showfile=12" }, { "url": "https://roms.example/smpl_a" } ] } ] },
+              { "id": "b", "name": "Reskin Sample", "manufacturer": "Original", "year": 2020, "updatedAt": 1,
+                "tableFiles": [ { "id": "tb", "version": "1.0", "tableFormat": "VPX", "updatedAt": 1, "urls": [ { "url": "https://tables.example/b" } ] } ],
+                "romFiles": [ { "id": "rb", "version": "smpl_a", "updatedAt": 1, "urls": [ { "url": "https://pinballnirvana.com/forums/resources/sample.13/" } ] } ] },
+              { "id": "c", "name": "Third Sample", "manufacturer": "Eastwick", "year": 1991, "updatedAt": 1,
+                "tableFiles": [ { "id": "tc", "version": "1.0", "tableFormat": "VPX", "updatedAt": 1, "urls": [ { "url": "https://tables.example/c" } ] } ],
+                "romFiles": [ { "id": "rc", "version": "smpl_c", "updatedAt": 1, "urls": [ { "url": "https://vpuniverse.com/files/file/21-sample/" } ] } ] }
+            ]
+            """))).GetAwaiter().GetResult();
+
+    private static ScrollViewer Open(MainWindow window, string title)
+    {
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count == 3));
+        Ui.Pump(0.2);
+        var card = BrowseWindowTests.Cards(window).Single(button => button.All<TextBlock>().Any(text => text.Text == title && text.FontSize == 13));
+        Ui.Click(window, card);
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("DetailTitle")!.Text == title && detail.ShownTexts().Contains("ROMS")));
+        return detail;
+    }
+
+    private static List<string?> Places(ScrollViewer detail) => detail.Shown<Button>("place").Select(button => button.Content as string).ToList();
+
+    private static Button Place(ScrollViewer detail, string text) => detail.Shown<Button>("place").Single(button => button.Content as string == text);
+
+    [Fact]
+    public Task ARomListedInSeveralPlacesIsOneRowWithEveryPlaceOnIt() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Catalog()));
+        rig.Sites[SiteId.PinballNirvana].Files[13] = [("smpl_a.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))))];
+        rig.Sites[SiteId.VpUniverse].Files[11] = [("smpl_a.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))))];
+        rig.LogIn(KnownSites.VpUniverse);
+        rig.LogIn(KnownSites.PinballNirvana);
+        rig.Sites[SiteId.VpUniverse].DailyLimitReached = true;
+        var window = rig.OpenMain();
+        var detail = Open(window, "First Sample");
+
+        // Two entries of this game and one of another game name the same ROM: it is one row.
+        Assert.Single(detail.ShownTexts(), text => text == "smpl_a.zip");
+        Assert.Equal(["Download from VPForums", "Open on roms.example", "Download from Pinball Nirvana"], Places(detail));
+
+        // The first place has reached its daily limit; the row says so and points at the others.
+        Ui.Click(window, detail.Shown<Button>("accent").Single(button => button.Content as string == "Download"));
+        Assert.True(
+            Ui.PumpUntil(() => detail.ShownTexts().Any(text => text?.EndsWith("You will be able to download this file after 12/25/26 10:04 AM. Try another place for it, below.", StringComparison.Ordinal) == true)),
+            string.Join(" | ", detail.ShownTexts()));
+        Assert.Empty(rig.Installed());
+
+        Ui.Click(window, Place(detail, "Download from Pinball Nirvana"));
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"First Sample (Eastwick 1990)\".")), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal(["First Sample (Eastwick 1990)/pinmame/roms/smpl_a.zip"], rig.Installed());
+
+        Ui.Click(window, Place(detail, "Open on roms.example"));
+        Assert.Equal([new Uri("https://roms.example/smpl_a")], rig.OpenedLinks);
+    });
+
+    [Fact]
+    public Task ARomListedInOnePlaceCanBeLookedForOnTheOtherSiteAndIsInstalledWhenItLands() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Catalog()));
+        var window = rig.OpenMain();
+        var detail = Open(window, "Third Sample");
+        Assert.Equal(["Look for it on VPForums"], Places(detail));
+
+        Ui.Click(window, Place(detail, "Look for it on VPForums"));
+
+        var search = new Uri("https://www.vpforums.org/index.php?app=core&module=search&do=search&search_term=smpl_c&search_app=downloads");
+        Assert.True(Ui.PumpUntil(() => rig.OpenedLinks.Count == 1));
+        Assert.Equal([search], rig.OpenedLinks);
+        Assert.Contains(
+            "Opened VPForums's search in your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.",
+            detail.ShownTexts());
+        var bar = window.FindControl<Border>("ArrivalsBar")!;
+        Assert.True(Ui.PumpUntil(() => bar.IsEffectivelyVisible && bar.Shown<TextBlock>("arrival").Any(text => text.Text == "Waiting for your browser to download the ROM smpl_c.zip for Third Sample.")));
+
+        File.WriteAllBytes(Path.Combine(rig.Downloads, "smpl_c.zip"), StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))));
+        Assert.True(Ui.PumpUntil(() => bar.Shown<Button>().Any(button => button.Content as string == "Install it")));
+        Ui.Click(window, bar.Shown<Button>().First(button => button.Content as string == "Install it"));
+        Assert.True(Ui.PumpUntil(() => rig.Installed().SequenceEqual(["Third Sample (Eastwick 1991)/pinmame/roms/smpl_c.zip"])));
+    });
+}

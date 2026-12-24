@@ -416,7 +416,9 @@ public sealed class BrowseWindowTests
         // The backglass's address is not a web page, so it is listed without a button.
         Assert.Contains("No working link listed", texts);
         var links = detail.Shown<Button>("link");
-        Assert.Equal(["Open on vpuniverse.com", "Open on tables.example", "Open on vpforums.org"], links.Select(button => button.Content as string));
+        Assert.Equal(
+            ["Open on vpuniverse.com", "Open on tables.example", "Open on vpforums.org", "Look for it on VPUniverse"],
+            links.Select(button => button.Content as string));
 
         // Only the files on member sites can be downloaded here.
         Assert.Equal(2, detail.Shown<Button>("accent").Count(button => button.Content as string == "Download"));

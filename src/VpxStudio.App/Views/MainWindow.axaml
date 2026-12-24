@@ -230,6 +230,19 @@
                                 <TextBlock Text="{Binding LinkText}" IsVisible="{Binding !HasLink}" FontSize="12"
                                            Foreground="{DynamicResource TextMutedBrush}" />
 
+                                <ItemsControl ItemsSource="{Binding OtherPlaces}" IsVisible="{Binding HasOtherPlaces}" Margin="0,2,0,0">
+                                  <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                      <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                  </ItemsControl.ItemsPanel>
+                                  <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:OtherPlace">
+                                      <Button Classes="link place" Content="{Binding Text}" Command="{Binding Command}" Margin="0,0,8,4" />
+                                    </DataTemplate>
+                                  </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
                                 <ProgressBar IsVisible="{Binding IsWorking}" Value="{Binding Progress}" Maximum="1"
                                              IsIndeterminate="{Binding IsIndeterminate}" Height="4" MinHeight="4" Margin="0,6,0,0" />
                                 <TextBlock Classes="status" Classes.error="{Binding IsError}" Classes.done="{Binding IsDone}"

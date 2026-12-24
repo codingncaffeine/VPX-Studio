@@ -59,8 +59,22 @@ public sealed partial class GameDetail : ObservableObject
             });
         Add(sections, "Backglasses", Newest(game.B2sFiles), file =>
             new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Backglass", Details(file), file.PageUrl(), InstallKind.Backglass));
-        Add(sections, RomsTitle, Newest(game.RomFiles), file =>
-            new FileRow(services, game, file.RomName() is { } rom ? rom + ".zip" : "ROM", Details(file), file.PageUrl(), InstallKind.Rom, file.RomName()));
+        // One row per ROM, however many entries the list has for it: every page it is linked on, in this game
+        // or another, is a place to get it.
+        var roms = Newest(game.RomFiles)
+            .GroupBy(file => file.RomName() ?? file.Id, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.FirstOrDefault(file => file.PageUrl() is not null) ?? group.First())
+            .ToList();
+        Add(sections, RomsTitle, roms, file =>
+            new FileRow(
+                services,
+                game,
+                file.RomName() is { } rom ? rom + ".zip" : "ROM",
+                Details(file),
+                file.PageUrl() ?? (file.RomName() is { } unlinked ? services.Listed?.PagesForRom(unlinked).FirstOrDefault() : null),
+                InstallKind.Rom,
+                file.RomName(),
+                file.RomName() is { } name ? services.Listed?.PagesForRom(name) : null));
         _listedRoms = sections.FirstOrDefault(section => section.Title == RomsTitle)?.Files.Where(file => file.RomName is not null).ToList() ?? [];
         _roms = sections.FirstOrDefault(section => section.Title == RomsTitle);
         Sections = new System.Collections.ObjectModel.ObservableCollection<FileSection>(sections);

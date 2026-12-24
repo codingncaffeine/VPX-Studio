@@ -40,6 +40,8 @@ A table only starts with the ROM its script asks for, and a game often has sever
 
 The table list has no download for some ROMs. Those are named all the same: Visual Pinball ships the emulator's own list of every ROM it knows, and VPX Studio uses it to show a machine's ROM file names, and what version each one is, even when there is nothing to link to.
 
+A ROM is the same file wherever it is offered, so every place the table list links it, for this game or another, is shown on the one row. When a site turns a download down, because its daily limit is reached for example, another place is one press away. A ROM listed in one place only can be looked for on the other site: VPX Studio opens that site's search in your browser and installs the file when it lands.
+
 ### Keep Visual Pinball up to date
 
 VPX Studio can download Visual Pinball X for you the first time it starts, or use the one you already have. It checks Visual Pinball's release page for newer builds, tells you at the bottom of the window when there is one, and updates your install from Settings. An update replaces the program's own files, keeps the previous version in a folder beside them, and never touches your tables.

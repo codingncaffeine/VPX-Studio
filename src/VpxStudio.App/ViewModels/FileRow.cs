@@ -20,6 +20,9 @@ public sealed partial class FileChoice(RemoteFile file) : ObservableObject
     public partial bool IsChecked { get; set; }
 }
 
+/// <summary>Another place to get a file: a second site that offers it, or a site's own search for it.</summary>
+public sealed record OtherPlace(string Text, IAsyncRelayCommand Command);
+
 /// <summary>One file of the selected game: where it is offered, and, for the member sites, a download that installs it.</summary>
 public sealed partial class FileRow : ObservableObject
 {
@@ -31,10 +34,11 @@ public sealed partial class FileRow : ObservableObject
     private TaskCompletionSource<IReadOnlyList<RemoteFile>>? _choice;
     private SettingsTab _fixTab;
     private bool _viaBrowser;
+    private Uri? _handOffPage;
     private string? _folder;
 
     /// <param name="kind">What the file installs as, or null for a file the app only links to.</param>
-    public FileRow(AppServices services, CatalogGame game, string title, string? details, string? url, InstallKind? kind, string? romName = null)
+    public FileRow(AppServices services, CatalogGame game, string title, string? details, string? url, InstallKind? kind, string? romName = null, IEnumerable<string>? otherUrls = null)
     {
         _services = services;
         _game = game;
@@ -52,8 +56,50 @@ public sealed partial class FileRow : ObservableObject
         }
 
         CanDownload = kind is not null && DownloadService.CanDownload(Link);
+
+        // Every other page the file is offered on is another place to get it, as is a site's own search for a
+        // ROM by name: one site's daily limit, or its missing link, need not be the end of it.
+        var places = new List<OtherPlace>();
+        var sites = new HashSet<SiteId>();
+        if (Link is not null && KnownSites.ForUrl(Link) is { } first)
+        {
+            sites.Add(first.Id);
+        }
+
+        foreach (var other in (otherUrls ?? []).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Uri.TryCreate(other, UriKind.Absolute, out var page) || (page.Scheme != Uri.UriSchemeHttps && page.Scheme != Uri.UriSchemeHttp)
+                || (Link is not null && page.AbsoluteUri == Link.AbsoluteUri))
+            {
+                continue;
+            }
+
+            if (kind is not null && KnownSites.ForUrl(page) is { } site)
+            {
+                sites.Add(site.Id);
+                places.Add(new OtherPlace($"Download from {site.Name}", new AsyncRelayCommand(() => DownloadAsync(page))));
+            }
+            else
+            {
+                var host = page.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? page.Host[4..] : page.Host;
+                places.Add(new OtherPlace($"Open on {host}", new AsyncRelayCommand(() => _services.OpenLink(page))));
+            }
+        }
+
+        if (kind == InstallKind.Rom && romName is not null)
+        {
+            foreach (var site in KnownSites.All.Where(site => !sites.Contains(site.Id)))
+            {
+                if (KnownSites.SearchFor(site, romName) is { } search)
+                {
+                    places.Add(new OtherPlace($"Look for it on {site.Name}", new AsyncRelayCommand(() => SearchAsync(site, search))));
+                }
+            }
+        }
+
+        OtherPlaces = places;
         OpenCommand = new AsyncRelayCommand(() => Link is null ? Task.CompletedTask : _services.OpenLink(Link));
-        DownloadCommand = new AsyncRelayCommand(DownloadAsync);
+        DownloadCommand = new AsyncRelayCommand(() => Link is null ? Task.CompletedTask : DownloadAsync(Link));
         ConfirmChoicesCommand = new RelayCommand(() => _choice?.TrySetResult(Choices.Where(choice => choice.IsChecked).Select(choice => choice.File).ToList()));
         CancelChoicesCommand = new RelayCommand(() => _choice?.TrySetResult([]));
         FixCommand = new AsyncRelayCommand(() => _viaBrowser ? HandOffAsync() : _services.OpenSettings(_fixTab));
@@ -96,6 +142,11 @@ public sealed partial class FileRow : ObservableObject
     /// <summary>True when the file is on a site the app can sign in to.</summary>
     public bool CanDownload { get; }
 
+    /// <summary>The other places the file can be had from.</summary>
+    public IReadOnlyList<OtherPlace> OtherPlaces { get; }
+
+    public bool HasOtherPlaces => OtherPlaces.Count > 0;
+
     public IAsyncRelayCommand OpenCommand { get; }
     public IAsyncRelayCommand DownloadCommand { get; }
     public IRelayCommand ConfirmChoicesCommand { get; }
@@ -135,12 +186,33 @@ public sealed partial class FileRow : ObservableObject
 
     public bool HasFix => !string.IsNullOrEmpty(FixText);
 
-    private async Task DownloadAsync()
+    /// <summary>
+    /// Opens a site's search for the ROM in the user's browser and waits for the file, as for any file handed
+    /// to the browser.
+    /// </summary>
+    private async Task SearchAsync(SiteInfo site, Uri search)
     {
-        if (Link is null || _kind is not { } kind)
+        if (_kind is not { } kind)
         {
             return;
         }
+
+        FixText = null;
+        IsError = false;
+        IsDone = false;
+        await _services.Arrivals.WatchAsync(_game, search, kind, _romName);
+        await _services.OpenLink(search);
+        Status = $"Opened {site.Name}'s search in your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.";
+    }
+
+    private async Task DownloadAsync(Uri page)
+    {
+        if (_kind is not { } kind)
+        {
+            return;
+        }
+
+        _handOffPage = page;
 
         IsDone = false;
         IsError = false;
@@ -149,7 +221,7 @@ public sealed partial class FileRow : ObservableObject
         IsIndeterminate = true;
         Progress = 0;
         Status = "Starting…";
-        var request = new DownloadRequest(_game, Link, kind, _romName);
+        var request = new DownloadRequest(_game, page, kind, _romName);
         var progress = new UiProgress(Show);
         try
         {
@@ -184,7 +256,7 @@ public sealed partial class FileRow : ObservableObject
         catch (DownloadException error)
         {
             IsError = true;
-            Status = error.Message;
+            Status = error.Message + (error.Problem == DownloadProblem.Refused && HasOtherPlaces ? " Try another place for it, below." : "");
             _viaBrowser = error.Problem == DownloadProblem.BrowserCheck;
             (FixText, _fixTab) = error.Problem switch
             {
@@ -210,7 +282,7 @@ public sealed partial class FileRow : ObservableObject
     /// </summary>
     private async Task HandOffAsync()
     {
-        if (Link is null || _kind is not { } kind)
+        if ((_handOffPage ?? Link) is not { } page || _kind is not { } kind)
         {
             return;
         }
@@ -218,8 +290,8 @@ public sealed partial class FileRow : ObservableObject
         FixText = null;
         IsError = false;
         IsDone = false;
-        await _services.Arrivals.WatchAsync(_game, Link, kind, _romName);
-        await _services.OpenLink(Link);
+        await _services.Arrivals.WatchAsync(_game, page, kind, _romName);
+        await _services.OpenLink(page);
         Status = "Handed to your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.";
     }
 

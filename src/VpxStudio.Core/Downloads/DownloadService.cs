@@ -31,6 +31,9 @@ public enum DownloadProblem
     /// <summary>The site only lets a real browser in: the file has to be handed to the user's browser.</summary>
     BrowserCheck,
 
+    /// <summary>The site will not hand the file over just now (a daily limit, a membership that does not allow it): another place may.</summary>
+    Refused,
+
     /// <summary>The site, the download or the install failed; the message says how.</summary>
     Failed,
 }
@@ -209,6 +212,10 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
         catch (SiteException error) when (error.Problem == SiteProblem.BrowserCheck)
         {
             throw new DownloadException(DownloadProblem.BrowserCheck, BrowserOnly(site), site);
+        }
+        catch (SiteException error) when (error.Problem == SiteProblem.Refused)
+        {
+            throw new DownloadException(DownloadProblem.Refused, error.Message, site);
         }
         catch (SiteException error)
         {

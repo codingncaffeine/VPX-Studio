@@ -38,6 +38,20 @@ public sealed class GameCatalog
     public IReadOnlyList<CatalogGame> GamesWithRom(string romName) =>
         _byRom.TryGetValue(romName, out var list) ? list : [];
 
+    /// <summary>
+    /// Every page the list links a ROM on, across all the games that use it: a ROM is the same file wherever
+    /// it is offered, so a second game's link is a second place to get it. Broken links are left out.
+    /// </summary>
+    public IReadOnlyList<string> PagesForRom(string romName) =>
+        GamesWithRom(romName)
+            .SelectMany(game => game.RomFiles ?? [])
+            .Where(file => string.Equals(file.RomName(), romName, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(file => file.Urls ?? [])
+            .Where(url => !url.Broken && !string.IsNullOrWhiteSpace(url.Url))
+            .Select(url => url.Url!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
     public static async Task<GameCatalog> LoadAsync(Stream json, CancellationToken cancel = default)
     {
         var games = await JsonSerializer.DeserializeAsync<List<CatalogGame>>(json, Options, cancel).ConfigureAwait(false);
