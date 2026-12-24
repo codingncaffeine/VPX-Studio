@@ -62,6 +62,24 @@
         </Grid>
         <TextBlock x:Name="ProgramNote" Classes="status" Classes.error="{Binding ProgramIsMissing}" Text="{Binding ProgramNote}" TextWrapping="Wrap" />
 
+        <!-- Which Visual Pinball is here, which is the newest, and the download that brings it up to date. -->
+        <Border Classes="panel" Margin="0,6,0,0">
+          <StackPanel Spacing="8" DataContext="{Binding Vpx}" x:DataType="vm:VpxUpdateViewModel">
+            <TextBlock x:Name="VpxInstalled" Text="{Binding InstalledText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock x:Name="VpxLatest" Text="{Binding LatestText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <Grid ColumnDefinitions="*,8,Auto" IsVisible="{Binding NeedsFolder}">
+              <TextBox Grid.Column="0" x:Name="VpxFolder" Classes="field" Text="{Binding InstallFolder}" PlaceholderText="Where to install Visual Pinball" />
+              <Button Grid.Column="2" Classes="link" Content="Browse…" Command="{Binding BrowseFolderCommand}" VerticalAlignment="Stretch" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Name="VpxInstall" Classes="accent small" Content="{Binding InstallText}" Command="{Binding InstallCommand}" IsVisible="{Binding CanInstall}" />
+              <Button x:Name="VpxCheck" Classes="link" Content="Check for updates" Command="{Binding CheckCommand}" />
+            </StackPanel>
+            <ProgressBar IsVisible="{Binding IsBusy}" Value="{Binding Progress}" Maximum="1" IsIndeterminate="{Binding IsIndeterminate}" Height="4" MinHeight="4" />
+            <TextBlock x:Name="VpxStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
         <TextBlock Text="Tables folder" FontSize="15" FontWeight="SemiBold" Margin="0,18,0,0" Foreground="{DynamicResource TextPrimaryBrush}" />
         <Grid ColumnDefinitions="*,8,Auto">
           <TextBox Grid.Column="0" x:Name="TablesFolderBox" Classes="field" Text="{Binding TablesFolder}"

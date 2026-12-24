@@ -147,6 +147,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         });
         _ = CheckFolderAsync(TablesFolder, save: false);
         _ = CheckProgramAsync(ProgramPath, save: false);
+        Vpx = services.Vpx;
+        Vpx.Installed += OnVpxInstalled;
+        _ = Vpx.CheckAsync();
     }
 
     public IReadOnlyList<LoginViewModel> Logins { get; }
@@ -154,6 +157,18 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IAsyncRelayCommand BrowseCommand { get; }
 
     public IAsyncRelayCommand BrowseProgramCommand { get; }
+
+    /// <summary>The installed and newest Visual Pinball, with the update button.</summary>
+    public VpxUpdateViewModel Vpx { get; }
+
+    /// <summary>Stops following installs. The window calls it when it closes.</summary>
+    public void Detach() => Vpx.Installed -= OnVpxInstalled;
+
+    private void OnVpxInstalled(string program)
+    {
+        ProgramPath = program;
+        TablesFolder = _services.Settings.Read(settings => settings.TablesFolder) ?? TablesFolder;
+    }
 
     /// <summary>Asks the user for the Visual Pinball program. The window sets it.</summary>
     public Func<Task<string?>> PickProgram { get; set; } = () => Task.FromResult<string?>(null);
@@ -206,6 +221,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (check != _programCheck)
         {
             return;
+        }
+
+        if (save)
+        {
+            _ = Vpx.CheckAsync();
         }
 
         ProgramIsMissing = program.Length > 0 && !isProgram;

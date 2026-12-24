@@ -4,9 +4,52 @@ using VpxStudio.Core.Net;
 
 // vpxstudio-cli scan <tables folder> [--cache <folder>]
 // Lists the tables under a folder with the catalog game each one matches. It reads the folder and writes nothing into it.
+// vpxstudio-cli vpx <Visual Pinball program>
+// Prints the version the program carries and the newest build its release page offers. It changes nothing.
+if (args.Length == 2 && args[0] == "vpx")
+{
+    using var web = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+    web.DefaultRequestHeaders.UserAgent.ParseAdd(VpxStudio.Core.Sites.SiteHttp.UserAgent);
+    var installed = VpxStudio.Core.Vpx.VpxVersion.FromProgram(args[1]);
+    var latest = await new VpxStudio.Core.Vpx.VpxReleases(web).LatestAsync(VpxStudio.Core.Vpx.VpxReleases.ThisPlatform);
+    Console.WriteLine($"Installed: {installed?.Display ?? "not recognized"}");
+    Console.WriteLine(latest is null
+        ? "Newest: none for this kind of computer"
+        : $"Newest: {latest.Name} ({latest.Version.Display}), {latest.FileName}, {latest.Size / 1048576} MB, checksum {(latest.Sha256 is null ? "not published" : "published")}");
+    Console.WriteLine(installed is not null && latest is not null && latest.Version.CompareTo(installed) > 0 ? "An update is available." : "No update.");
+    return 0;
+}
+
+// vpxstudio-cli vpx-install <folder>
+// Downloads the newest build into a folder that is empty, new, or already holds a Visual Pinball (which it updates).
+if (args.Length == 2 && args[0] == "vpx-install")
+{
+    using var web = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+    web.DefaultRequestHeaders.UserAgent.ParseAdd(VpxStudio.Core.Sites.SiteHttp.UserAgent);
+    var latest = await new VpxStudio.Core.Vpx.VpxReleases(web).LatestAsync(VpxStudio.Core.Vpx.VpxReleases.ThisPlatform);
+    if (latest is null)
+    {
+        Console.Error.WriteLine("There is no build for this kind of computer.");
+        return 1;
+    }
+
+    try
+    {
+        var folder = Path.GetFullPath(args[1]);
+        var program = await VpxStudio.Core.Vpx.VpxInstaller.InstallAsync(web, latest, folder, Path.Combine(Path.GetTempPath(), "vpxstudio-cli-" + Environment.ProcessId));
+        Console.WriteLine($"Installed {latest.Name} as {program} ({VpxStudio.Core.Vpx.VpxVersion.FromProgram(program)?.Display ?? "version not recognized"}).");
+        return 0;
+    }
+    catch (VpxStudio.Core.Vpx.VpxInstallException error)
+    {
+        Console.Error.WriteLine(error.Message);
+        return 1;
+    }
+}
+
 if (args.Length < 2 || args[0] != "scan")
 {
-    Console.Error.WriteLine("Usage: vpxstudio-cli scan <tables folder> [--cache <folder>]");
+    Console.Error.WriteLine("Usage: vpxstudio-cli scan <tables folder> [--cache <folder>]\n       vpxstudio-cli vpx <Visual Pinball program>\n       vpxstudio-cli vpx-install <folder>");
     return 2;
 }
 

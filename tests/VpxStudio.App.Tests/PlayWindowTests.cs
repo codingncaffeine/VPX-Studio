@@ -134,3 +134,29 @@ public sealed class PlayWindowTests
         Assert.True(Ui.PumpUntil(() => rig.Settings.Read(settings => settings.VisualPinballPath) == Path.Combine(rig.Tables, "missing")));
     });
 }
+
+public sealed class GridStabilityTests
+{
+    [Fact]
+    public Task ReadingTheTablesFolderAgainLeavesTheGridAndItsScrollPositionAlone() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(200)));
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count > 0));
+        var viewModel = (ViewModels.MainViewModel)window.DataContext!;
+        var scroll = window.FindControl<ScrollViewer>("GridScroll")!;
+        Ui.Pump(0.3);
+        var rows = viewModel.Rows;
+        scroll.Offset = new Avalonia.Vector(0, 3000);
+        Ui.Pump(0.1);
+
+        // A table turns up in the folder, as after a download.
+        rig.AddTable("ninth", "Sample Table 0009 (Eastwick 1979).vpx");
+        Ui.Wait(viewModel.RefreshLibraryAsync());
+        Ui.Pump(0.1);
+
+        Assert.Same(rows, viewModel.Rows);
+        Assert.Equal(3000, scroll.Offset.Y);
+        Assert.Equal("My tables (1)", window.FindControl<Avalonia.Controls.Primitives.ToggleButton>("MineToggle")!.Content as string);
+    });
+}

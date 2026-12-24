@@ -75,6 +75,20 @@ public sealed class SiteSession : IDisposable
 
     public void SignOut() => IsSignedIn = false;
 
+    /// <summary>True when the site answers a page with a bot check instead of the page.</summary>
+    public async Task<bool> AsksForBrowserCheckAsync(Uri page, CancellationToken cancel = default)
+    {
+        try
+        {
+            using var response = await _http.GetAsync(page, null, cancel).ConfigureAwait(false);
+            return SiteDriver.IsBrowserCheck(response, await SiteHttp.ReadPageAsync(response, cancel).ConfigureAwait(false));
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException || (error is TaskCanceledException && !cancel.IsCancellationRequested))
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// Follows a file's page to the file. A page with one way forward is followed; a page that offers
     /// several files is handed back as a choice. Each chosen file is resolved the same way.
@@ -99,7 +113,7 @@ public sealed class SiteSession : IDisposable
                 html = await SiteHttp.ReadPageAsync(response, cancel).ConfigureAwait(false);
                 if (SiteDriver.IsBrowserCheck(response, html))
                 {
-                    throw new SiteException(SiteProblem.BrowserCheck, $"{Site.Name} asked for a browser check, which VPX Studio cannot pass. Open the page in your browser instead.");
+                    throw new SiteException(SiteProblem.BrowserCheck, $"{Site.Name} asked for a browser check, which only a real browser can pass.");
                 }
 
                 visited.Add(response.Uri.AbsoluteUri);

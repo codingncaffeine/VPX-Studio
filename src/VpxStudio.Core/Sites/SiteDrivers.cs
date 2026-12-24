@@ -68,7 +68,7 @@ internal abstract partial class SiteDriver(SiteInfo site)
             var html = await SiteHttp.ReadPageAsync(page, cancel).ConfigureAwait(false);
             if (IsBrowserCheck(page, html))
             {
-                return new SignInResult(SignInOutcome.BrowserCheck, $"{Site.Name} asked for a browser check, which VPX Studio cannot pass. Use the site in your browser for now.");
+                return new SignInResult(SignInOutcome.BrowserCheck, $"{Site.Name} asked for a browser check, which only a real browser can pass. You do not need a login here: press Download on one of its files and VPX Studio hands it to your browser, then installs it from your Downloads folder.");
             }
 
             if (Html.InputValue(html, tokenField) is not { Length: > 0 } found)
@@ -88,7 +88,7 @@ internal abstract partial class SiteDriver(SiteInfo site)
 
         if (IsBrowserCheck(answer, body))
         {
-            return new SignInResult(SignInOutcome.BrowserCheck, $"{Site.Name} asked for a browser check, which VPX Studio cannot pass. Use the site in your browser for now.");
+            return new SignInResult(SignInOutcome.BrowserCheck, $"{Site.Name} asked for a browser check, which only a real browser can pass. You do not need a login here: press Download on one of its files and VPX Studio hands it to your browser, then installs it from your Downloads folder.");
         }
 
         return new SignInResult(SignInOutcome.Refused, Html.TextOfClass(body, errorClass) ?? $"{Site.Name} did not accept that name and password.");

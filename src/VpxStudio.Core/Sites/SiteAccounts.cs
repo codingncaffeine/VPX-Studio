@@ -135,6 +135,10 @@ public sealed class SiteAccounts : IDisposable
         }
     }
 
+    /// <summary>True when the site answers a page with a bot check, which no login gets past.</summary>
+    public Task<bool> AsksForBrowserCheckAsync(SiteInfo site, Uri page, CancellationToken cancel = default) =>
+        Current(site).AsksForBrowserCheckAsync(page, cancel);
+
     public void Dispose()
     {
         lock (_sessions)

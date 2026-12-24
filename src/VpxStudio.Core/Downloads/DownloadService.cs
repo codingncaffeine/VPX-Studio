@@ -28,6 +28,9 @@ public enum DownloadProblem
     /// <summary>No login is saved for the site, or the site turned it down.</summary>
     NeedsLogin,
 
+    /// <summary>The site only lets a real browser in: the file has to be handed to the user's browser.</summary>
+    BrowserCheck,
+
     /// <summary>The site, the download or the install failed; the message says how.</summary>
     Failed,
 }
@@ -43,6 +46,44 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
 {
     /// <summary>True when the link is on a site the app can sign in to.</summary>
     public static bool CanDownload(Uri? page) => page is not null && KnownSites.ForUrl(page) is not null;
+
+    private static string BrowserOnly(SiteInfo site) =>
+        $"{site.Name} only lets a real browser in, so VPX Studio cannot fetch this itself.";
+
+    /// <summary>Installs a file the user downloaded with their browser. The file is left where it is.</summary>
+    public async Task<InstallReport> InstallFileAsync(DownloadRequest request, string file, CancellationToken cancel = default)
+    {
+        var tables = settings.Read(current => current.TablesFolder);
+        if (string.IsNullOrWhiteSpace(tables) || !Directory.Exists(tables))
+        {
+            throw new DownloadException(DownloadProblem.NoTablesFolder, "Choose your Tables folder first, so VPX Studio knows where to install.");
+        }
+
+        try
+        {
+            var target = await Task.Run(() => TargetFor(request, tables), cancel).ConfigureAwait(false);
+            return await Installer.InstallAsync(file, request.Kind, target, cancel).ConfigureAwait(false);
+        }
+        catch (InstallException error)
+        {
+            throw new DownloadException(DownloadProblem.Failed, error.Message);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new DownloadException(DownloadProblem.Failed, $"The file could not be installed: {error.Message}");
+        }
+    }
+
+    private InstallTarget TargetFor(DownloadRequest request, string tables)
+    {
+        var folder = matcher() is { } known
+            ? TableFolders.Resolve(tables, request.Game, known)
+            : Path.Combine(tables, TableFolders.StandardName(request.Game));
+        return new InstallTarget(folder, request.Game.RomNames.ToList(), request.RomName)
+        {
+            CoreScripts = InstallTarget.ScriptsOf(settings.Read(current => current.VisualPinballPath)),
+        };
+    }
 
     /// <param name="choose">Asked when the page offers several files; returns the ones to install (none cancels).</param>
     public async Task<InstallReport> RunAsync(
@@ -104,18 +145,11 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
                 }
             }
 
-            var target = await Task.Run(
-                () =>
-                {
-                    var folder = matcher() is { } known
-                        ? TableFolders.Resolve(tables, request.Game, known)
-                        : Path.Combine(tables, TableFolders.StandardName(request.Game));
-                    return new InstallTarget(folder, request.Game.RomNames.ToList(), request.RomName);
-                },
-                cancel).ConfigureAwait(false);
+            var target = await Task.Run(() => TargetFor(request, tables), cancel).ConfigureAwait(false);
 
             var installed = new List<string>();
             var kept = new List<string>();
+            var leftOut = new List<string>();
             foreach (var download in downloads.ToList())
             {
                 var name = download.FileName;
@@ -127,17 +161,29 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
                 var report = await Installer.InstallAsync(path, request.Kind, target, cancel).ConfigureAwait(false);
                 installed.AddRange(report.Installed);
                 kept.AddRange(report.Kept);
+                leftOut.AddRange(report.LeftOut);
                 File.Delete(path);
             }
 
-            return new InstallReport(target.TableFolder, installed, kept);
+            return new InstallReport(target.TableFolder, installed, kept) { LeftOut = leftOut };
         }
         catch (AccountException error)
         {
+            // A site behind a bot check cannot be signed in to at all: asking for a login would send the user in circles.
+            if (error.Problem == AccountProblem.BrowserCheck
+                || (error.Problem == AccountProblem.NoLogin && await accounts.AsksForBrowserCheckAsync(site, request.Page, cancel).ConfigureAwait(false)))
+            {
+                throw new DownloadException(DownloadProblem.BrowserCheck, BrowserOnly(site), site);
+            }
+
             throw new DownloadException(
                 error.Problem is AccountProblem.NoLogin or AccountProblem.Refused ? DownloadProblem.NeedsLogin : DownloadProblem.Failed,
                 error.Message,
                 error.Site);
+        }
+        catch (SiteException error) when (error.Problem == SiteProblem.BrowserCheck)
+        {
+            throw new DownloadException(DownloadProblem.BrowserCheck, BrowserOnly(site), site);
         }
         catch (SiteException error)
         {

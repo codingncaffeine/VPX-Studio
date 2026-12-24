@@ -12,6 +12,7 @@ using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Net;
 using VpxStudio.Core.Settings;
 using VpxStudio.Core.Sites;
+using VpxStudio.Core.Vpx;
 using VpxStudio.Tests.Shared;
 
 namespace VpxStudio.App.Tests;
@@ -21,7 +22,7 @@ internal sealed class Rig : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("vpxstudio-uitest-").FullName;
 
-    public Rig(Func<CancellationToken, Task<GameCatalog>> load, bool withTablesFolder = true, bool withProgram = true)
+    public Rig(Func<CancellationToken, Task<GameCatalog>> load, bool withTablesFolder = true, bool withProgram = true, int? programRevision = null)
     {
         Directory.CreateDirectory(Tables);
         Host = new PictureHost(Picture());
@@ -32,11 +33,7 @@ internal sealed class Rig : IDisposable
         }
 
         // A stand-in for the Visual Pinball program: it only has to be a file the system would run.
-        File.WriteAllText(Program, "#!/bin/sh\n");
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(Program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
+        WriteProgram(Program, programRevision);
 
         if (withProgram)
         {
@@ -48,11 +45,54 @@ internal sealed class Rig : IDisposable
             new Thumbnails(new ImageCache(new HttpClient(Host), Path.Combine(_root, "previews"))),
             Settings,
             new SiteAccounts(Settings, new InMemorySecretStore(), site => Sites[site.Id], Path.Combine(_root, "logs")),
-            Path.Combine(_root, "work"));
+            Path.Combine(_root, "work"),
+            new HttpClient(Host));
+
+        // Visual Pinball's release page and its downloads are stood in for: nothing here reaches the internet.
+        Services.LatestRelease = _ => LatestFails ? Task.FromException<VpxRelease?>(new HttpRequestException("offline")) : Task.FromResult(Latest);
+        Services.InstallVpx = (release, folder, _) =>
+        {
+            InstalledInto.Add(folder);
+            Directory.CreateDirectory(Path.Combine(folder, "Tables"));
+            return Task.FromResult(WriteProgram(Path.Combine(folder, Path.GetFileName(Program)), release.Version.Revision));
+        };
+        Services.Vpx.InstallFolder = Path.Combine(_root, "new install");
+        Directory.CreateDirectory(Downloads);
+        Services.DownloadsFolder = () => Downloads;
+        Services.HandoffInterval = TimeSpan.FromMilliseconds(40);
+    }
+
+    /// <summary>The build the release page offers, or null when it offers none.</summary>
+    public VpxRelease? Latest { get; set; }
+
+    public bool LatestFails { get; set; }
+
+    /// <summary>The folders a Visual Pinball build was installed into.</summary>
+    public List<string> InstalledInto { get; } = [];
+
+    public int OpenedSetup { get; private set; }
+
+    public static VpxRelease Release(int revision, string name) => new(
+        new VpxVersion(new Version(10, 9, 0), revision), name, true, new Uri("https://files.example/release.tar.gz"), "release.tar.gz", 100, null);
+
+    /// <summary>Writes a stand-in program that carries a version the way the real one does.</summary>
+    public static string WriteProgram(string path, int? revision)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "#!/bin/sh\n" + (revision is { } build ? $"# v10.9.0 Beta (Rev. {build} (0123abcd), linux BGFX 64bits)\n" : ""));
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        return path;
     }
 
     public string Tables => Path.Combine(_root, "Tables");
-    public string Program => Path.Combine(_root, OperatingSystem.IsWindows() ? "VPinballX_BGFX.exe" : "VPinballX_BGFX");
+
+    /// <summary>Stands in for the folder the user's browser saves to.</summary>
+    public string Downloads => Path.Combine(_root, "Downloads");
+    public string Program => Path.Combine(_root, "install", OperatingSystem.IsWindows() ? "VPinballX_BGFX.exe" : "VPinballX_BGFX");
 
     /// <summary>What the app asked Visual Pinball to play: the program and the table.</summary>
     public List<(string Program, string Table)> Played { get; } = [];
@@ -100,6 +140,11 @@ internal sealed class Rig : IDisposable
 
             return Playing.Task;
         };
+        Services.OpenSetup = () =>
+        {
+            OpenedSetup++;
+            return Task.CompletedTask;
+        };
         Services.OpenSettings = tab =>
         {
             OpenedSettings.Add(tab);
@@ -108,6 +153,9 @@ internal sealed class Rig : IDisposable
         _ = viewModel.LoadAsync();
         return window;
     }
+
+    public SetupWindow OpenSetupWindow() =>
+        Ui.Show(new SetupWindow { DataContext = new SetupViewModel(Services) });
 
     public SettingsWindow OpenSettings(SettingsTab tab = SettingsTab.Logins) =>
         Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(Services, tab), Width = 620, Height = 640 });
@@ -334,10 +382,14 @@ public sealed class BrowseWindowTests
                 new Thumbnails(new ImageCache(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, Path.Combine(root, "previews"))),
                 settings,
                 accounts,
-                Path.Combine(root, "work"));
+                Path.Combine(root, "work"),
+                new HttpClient(new StandInSite(KnownSites.VpUniverse)));
+            services.LatestRelease = _ => Task.FromResult<VpxRelease?>(Rig.Release(7482, "Visual Pinball X 10.9.0 Release Candidate 4"));
+            settings.Update(current => current.VisualPinballPath = Rig.WriteProgram(Path.Combine(root, "install", "VPinballX_BGFX"), 7328));
             var viewModel = new MainViewModel(services);
             var window = Ui.Show(new MainWindow { DataContext = viewModel, Width = 1360, Height = 860 });
             services.OpenSettings = _ => Task.CompletedTask;
+            services.OpenSetup = () => Task.CompletedTask;
             _ = viewModel.LoadAsync();
             Assert.True(Ui.PumpUntil(() => Cards(window).Count > 0, 20));
 
@@ -375,7 +427,12 @@ public sealed class BrowseWindowTests
             var logins = Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(services), Width = 620, Height = 700 });
             Save(logins, Path.Combine(shots, "settings-logins.png"));
             logins.Close();
-            Save(Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(services, SettingsTab.VisualPinball), Width = 620, Height = 700 }), Path.Combine(shots, "settings-folders.png"));
+            var visualPinball = Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(services, SettingsTab.VisualPinball), Width = 620, Height = 700 });
+            Save(visualPinball, Path.Combine(shots, "settings-visual-pinball.png"));
+            visualPinball.Close();
+            settings.Update(current => current.VisualPinballPath = null);
+            Ui.Wait(services.Vpx.CheckAsync());
+            Save(Ui.Show(new SetupWindow { DataContext = new SetupViewModel(services) }), Path.Combine(shots, "setup.png"));
         }
         finally
         {

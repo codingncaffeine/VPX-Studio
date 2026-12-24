@@ -11,6 +11,9 @@ public sealed class AppSettings
     /// <summary>The Visual Pinball program that tables are played with.</summary>
     public string? VisualPinballPath { get; set; }
 
+    /// <summary>Set when the user has said they do not want to be asked about setting Visual Pinball up.</summary>
+    public bool SetupDismissed { get; set; }
+
     /// <summary>The member name for each site, by the site's key.</summary>
     public Dictionary<string, string> Usernames { get; set; } = new(StringComparer.Ordinal);
 }

@@ -14,13 +14,21 @@ Every Visual Pinball X table in the Virtual Pinball Spreadsheet is shown as a ca
 
 ### Download and install
 
-Most tables and ROMs are shared on member sites. Add your own logins for VPUniverse, VPForums and Pinball Nirvana in Settings, and the Download button next to a table or a ROM signs in, fetches the file and installs it. A table goes into a folder of its own under your Tables folder, and a ROM goes into that folder's `pinmame/roms`. Settings and scores you already have in the folder are left alone.
+Most tables and ROMs are shared on member sites. Add your own logins for VPUniverse and Pinball Nirvana in Settings, and the Download button next to a table or a ROM signs in, fetches the file and installs it.
+
+Some sites only let a real browser in. For those, the Download button opens the file's page in your browser instead, watches your Downloads folder, and offers to install the file when it arrives. VPForums works this way.
+
+Files are placed where Visual Pinball 10.9 looks for them, whatever folders the download's author used. A table gets a folder of its own under your Tables folder, its ROM goes into that folder's `pinmame/roms`, and music, backglasses and the rest go to their own places beside it. Settings and scores you already have in the folder are left alone, and old copies of the scripts that Visual Pinball ships itself are left out.
 
 Downloading from the member sites is new and has had little testing against the real sites, so expect rough edges. When a download does not work, the link beside it still opens the page in your browser.
 
 ### Play
 
 The grid marks the tables you already have, and the My tables switch shows only those. Point VPX Studio at your Visual Pinball program in Settings, and the launch button starts a table.
+
+### Keep Visual Pinball up to date
+
+VPX Studio can download Visual Pinball X for you the first time it starts, or use the one you already have. It checks Visual Pinball's release page for newer builds, tells you at the bottom of the window when there is one, and updates your install from Settings. An update replaces the program's own files, keeps the previous version in a folder beside them, and never touches your tables.
 
 ## What it does not do
 

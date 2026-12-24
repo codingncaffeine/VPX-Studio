@@ -30,9 +30,12 @@ public partial class MainWindow : Window
             var services = viewModel.Services;
             services.OpenLink = async uri => await Launcher.LaunchUriAsync(uri);
             services.ShowFolder = async folder => await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));
+            services.OpenSetup = () => new SetupWindow { DataContext = new SetupViewModel(services) }.ShowDialog(this);
             services.OpenSettings = async tab =>
             {
-                await new SettingsWindow { DataContext = new SettingsViewModel(services, tab) }.ShowDialog(this);
+                var settings = new SettingsViewModel(services, tab);
+                await new SettingsWindow { DataContext = settings }.ShowDialog(this);
+                settings.Detach();
 
                 // The Tables folder may have changed while the settings were open.
                 await services.RefreshLibrary();

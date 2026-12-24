@@ -11,6 +11,12 @@ public partial class SettingsWindow : Window
         InitializeComponent();
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        (DataContext as SettingsViewModel)?.Detach();
+    }
+
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
@@ -21,6 +27,15 @@ public partial class SettingsWindow : Window
                 var picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                 {
                     Title = "Choose the Visual Pinball program",
+                    AllowMultiple = false,
+                });
+                return picked.Count > 0 ? picked[0].TryGetLocalPath() : null;
+            };
+            viewModel.Vpx.PickFolder = async () =>
+            {
+                var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+                {
+                    Title = "Choose where to install Visual Pinball",
                     AllowMultiple = false,
                 });
                 return picked.Count > 0 ? picked[0].TryGetLocalPath() : null;

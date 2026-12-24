@@ -65,12 +65,25 @@ public static class VpxInstall
         try
         {
             var install = Path.GetDirectoryName(Path.GetFullPath(tablesFolder).TrimEnd(Path.DirectorySeparatorChar));
-            if (install is null || !Directory.Exists(install))
+            return install is null ? null : ProgramIn(install);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The Visual Pinball program in a folder, or null when there is none.</summary>
+    public static string? ProgramIn(string folder)
+    {
+        try
+        {
+            if (!Directory.Exists(folder))
             {
                 return null;
             }
 
-            return Directory.GetFiles(install, "VPinballX*")
+            return Directory.GetFiles(folder, "VPinballX*")
                 .Where(IsProgram)
                 .OrderByDescending(path => Path.GetFileName(path).Contains("BGFX", StringComparison.OrdinalIgnoreCase))
                 .ThenBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)

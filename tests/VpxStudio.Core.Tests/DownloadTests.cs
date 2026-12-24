@@ -177,7 +177,10 @@ public sealed class DownloadTests : IDisposable
         _settings.Update(settings => settings.TablesFolder = Path.Combine(_root, "gone"));
         var noFolder = await Assert.ThrowsAsync<DownloadException>(() => service.RunAsync(request, null, NoChoice, Cancel));
         Assert.Equal(DownloadProblem.NoTablesFolder, noFolder.Problem);
-        Assert.Equal(0, site.Requests);
+
+        // Without a login the site is only asked once whether it lets the app in at all; nothing is signed in.
+        Assert.Equal(1, site.Requests);
+        Assert.Equal(0, site.SignIns);
 
         var elsewhere = new DownloadRequest(_catalog.Find("g-comet")!, new Uri("https://example.org/file"), InstallKind.Table);
         _settings.Update(settings => settings.TablesFolder = Tables);
@@ -206,6 +209,74 @@ public sealed class DownloadTests : IDisposable
         Assert.False(_accounts.IsSignedIn(KnownSites.VpUniverse));
 
         Assert.Equal("Enter both your member name and your password.", (await _accounts.SaveAndSignInAsync(KnownSites.VpForums, " ", "x", Cancel)).Message);
+    }
+
+    [Fact]
+    public async Task ASiteBehindABrowserCheckIsHandedToTheBrowserWhetherOrNotThereIsALogin()
+    {
+        var service = await ServiceAsync();
+        var site = _sites[SiteId.VpForums];
+        site.Files[2] = [("comet_l4.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))))];
+        var request = new DownloadRequest(_catalog.Find("g-comet")!, site.Page(2), InstallKind.Rom, "comet_l4");
+
+        // No login could ever be saved for such a site, so the user is not sent to look for one.
+        site.BrowserCheck = true;
+        var withoutLogin = await Assert.ThrowsAsync<DownloadException>(() => service.RunAsync(request, null, NoChoice, Cancel));
+        Assert.Equal(DownloadProblem.BrowserCheck, withoutLogin.Problem);
+        Assert.Equal("VPForums only lets a real browser in, so VPX Studio cannot fetch this itself.", withoutLogin.Message);
+
+        // A site that starts checking after a login was saved is handed over the same way.
+        site.BrowserCheck = false;
+        await LogInAsync(KnownSites.VpForums);
+        site.BrowserCheck = true;
+        site.EndSessions();
+        Assert.Equal(DownloadProblem.BrowserCheck, (await Assert.ThrowsAsync<DownloadException>(() => service.RunAsync(request, null, NoChoice, Cancel))).Problem);
+
+        // The file the browser fetched is installed from where it landed, and left there.
+        var downloads = Directory.CreateDirectory(Path.Combine(_root, "Downloads")).FullName;
+        var fetched = Path.Combine(downloads, "comet_l4.zip");
+        File.WriteAllBytes(fetched, StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))));
+        var report = await service.InstallFileAsync(request, fetched, Cancel);
+        Assert.Equal(["Comet Chasers (Northwind 1987)/pinmame/roms/comet_l4.zip"], Installed());
+        Assert.Equal(Path.Combine(Tables, "Comet Chasers (Northwind 1987)"), report.Folder);
+        Assert.True(File.Exists(fetched));
+    }
+
+    [Fact]
+    public async Task OnlyAFinishedNewDownloadIsPickedUpFromTheDownloadsFolder()
+    {
+        var downloads = Directory.CreateDirectory(Path.Combine(_root, "Downloads")).FullName;
+        File.WriteAllText(Path.Combine(downloads, "old table.zip"), "already here");
+        var before = BrowserHandoff.Snapshot(downloads);
+        var quick = TimeSpan.FromMilliseconds(30);
+
+        Assert.Null(await BrowserHandoff.WaitForNewFileAsync(downloads, before, TimeSpan.FromMilliseconds(200), quick, Cancel));
+
+        var waiting = BrowserHandoff.WaitForNewFileAsync(downloads, before, TimeSpan.FromSeconds(20), quick, Cancel);
+        File.WriteAllText(Path.Combine(downloads, "holiday.jpg"), "not a table");
+        File.WriteAllText(Path.Combine(downloads, "empty.zip"), "");
+        var arriving = Path.Combine(downloads, "new table.zip");
+        File.WriteAllText(arriving + ".part", "coming in");
+        File.WriteAllText(arriving, "half");
+        await Task.Delay(200, Cancel);
+        Assert.False(waiting.IsCompleted, "A download that is still coming in was picked up.");
+
+        File.WriteAllText(arriving, "all of it");
+        File.Delete(arriving + ".part");
+        Assert.Equal(arriving, await waiting);
+    }
+
+    [Fact]
+    public void TheDownloadsFolderIsTheOneTheDesktopHasSet()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The desktop's folder settings are read this way on Linux.");
+        var home = Path.Combine(_root, "home");
+        var config = Directory.CreateDirectory(Path.Combine(home, ".config")).FullName;
+
+        Assert.Equal(Path.Combine(home, "Downloads"), BrowserHandoff.DownloadsFolder(home, config));
+
+        File.WriteAllText(Path.Combine(config, "user-dirs.dirs"), "XDG_DESKTOP_DIR=\"$HOME/Desktop\"\nXDG_DOWNLOAD_DIR=\"$HOME/Incoming Files\"\n");
+        Assert.Equal(Path.Combine(home, "Incoming Files"), BrowserHandoff.DownloadsFolder(home, config));
     }
 
     /// <summary>Made with the system's own archiver when it is installed; the test is skipped without it.</summary>

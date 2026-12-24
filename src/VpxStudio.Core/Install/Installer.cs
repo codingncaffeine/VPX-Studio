@@ -13,10 +13,36 @@ public enum InstallKind
 public sealed record InstallTarget(string TableFolder, IReadOnlyCollection<string> RomNames, string? ExpectedRom = null)
 {
     public string RomFolder => Path.Combine(TableFolder, "pinmame", "roms");
+
+    /// <summary>The names of the scripts Visual Pinball ships itself. A download's copies of these are left out.</summary>
+    public IReadOnlySet<string> CoreScripts { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Reads the names of the scripts in a Visual Pinball install's own scripts folder.</summary>
+    public static IReadOnlySet<string> ScriptsOf(string? program)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var folder = program is null ? null : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(program))!, "scripts");
+            if (folder is not null && Directory.Exists(folder))
+            {
+                names.UnionWith(Directory.EnumerateFiles(folder, "*.vbs").Select(Path.GetFileName)!);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+        }
+
+        return names;
+    }
 }
 
 /// <summary>What an install wrote, and which of the user's own files it left alone.</summary>
-public sealed record InstallReport(string Folder, IReadOnlyList<string> Installed, IReadOnlyList<string> Kept);
+public sealed record InstallReport(string Folder, IReadOnlyList<string> Installed, IReadOnlyList<string> Kept)
+{
+    /// <summary>Scripts in the download that Visual Pinball ships itself, and that were therefore left out.</summary>
+    public IReadOnlyList<string> LeftOut { get; init; } = [];
+}
 
 public sealed class InstallException(string message) : Exception(message);
 
@@ -46,6 +72,7 @@ public static class Installer
     {
         var installed = new List<string>();
         var kept = new List<string>();
+        var leftOut = new List<string>();
         try
         {
             if (kind == InstallKind.Rom)
@@ -54,7 +81,7 @@ public static class Installer
             }
             else if (IsArchive(file))
             {
-                ExtractTable(file, target, installed, kept, cancel);
+                ExtractTable(file, target, installed, kept, leftOut, cancel);
             }
             else
             {
@@ -72,10 +99,10 @@ public static class Installer
             throw new InstallException("The download had nothing in it to install.");
         }
 
-        return new InstallReport(target.TableFolder, installed, kept);
+        return new InstallReport(target.TableFolder, installed, kept) { LeftOut = leftOut };
     }
 
-    private static void ExtractTable(string file, InstallTarget target, List<string> installed, List<string> kept, CancellationToken cancel)
+    private static void ExtractTable(string file, InstallTarget target, List<string> installed, List<string> kept, List<string> leftOut, CancellationToken cancel)
     {
         using var archive = ArchiveFactory.Open(file, new ReaderOptions());
         var entries = archive.Entries.Where(entry => !entry.IsDirectory && entry.LinkTarget is null).ToList();
@@ -99,17 +126,38 @@ public static class Installer
             && paths.All(item => item.Segments!.Length > 1)
             && paths.Select(item => item.Segments![0]).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1
             && !CompanionFolders.Contains(paths[0].Segments![0]);
+        var files = paths.Select(item => (item.Key, Path: wrapped ? item.Segments![1..] : item.Segments!)).ToList();
 
+        var context = Placement.Describe(target, files.Select(file => file.Path));
         var plan = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (key, segments) in paths)
+        var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, path) in files)
         {
-            var relative = wrapped ? segments![1..] : segments!;
-            var name = relative[^1];
-            var isRom = Path.GetExtension(name).Equals(".zip", StringComparison.OrdinalIgnoreCase)
-                && target.RomNames.Contains(Path.GetFileNameWithoutExtension(name), StringComparer.OrdinalIgnoreCase);
-            plan[key] = isRom
-                ? Path.Combine(target.RomFolder, name.ToLowerInvariant())
-                : Inside(target.TableFolder, Path.Combine([target.TableFolder, .. relative]));
+            if (Placement.Place(path, context) is not { } place)
+            {
+                leftOut.Add(path[^1]);
+                continue;
+            }
+
+            // Two files that would land on one name keep the places the archive gave them.
+            var destination = Inside(target.TableFolder, Path.Combine([target.TableFolder, .. place]));
+            if (!taken.Add(destination))
+            {
+                destination = Inside(target.TableFolder, Path.Combine([target.TableFolder, .. path]));
+                taken.Add(destination);
+            }
+
+            plan[key] = destination;
+        }
+
+        // Visual Pinball finds a backglass by the table file's name, then by the folder's: a lone backglass
+        // beside a lone table is given the table's name unless it already carries one of the two.
+        var tables = plan.Where(item => IsAtRoot(target, item.Value, ".vpx")).ToList();
+        var backglasses = plan.Where(item => IsAtRoot(target, item.Value, ".directb2s")).ToList();
+        if (tables.Count == 1 && backglasses.Count == 1
+            && !Path.GetFileNameWithoutExtension(backglasses[0].Value).Equals(Path.GetFileName(Path.GetFullPath(target.TableFolder).TrimEnd(Path.DirectorySeparatorChar)), StringComparison.OrdinalIgnoreCase))
+        {
+            plan[backglasses[0].Key] = Path.Combine(target.TableFolder, Path.GetFileNameWithoutExtension(tables[0].Value) + ".directb2s");
         }
 
         long written = 0;
@@ -316,6 +364,10 @@ public static class Installer
             || relative.StartsWith("pinmame/nvram/", StringComparison.OrdinalIgnoreCase)
             || relative.StartsWith("pinmame/cfg/", StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool IsAtRoot(InstallTarget target, string destination, string extension) =>
+        Path.GetExtension(destination).Equals(extension, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(Path.GetDirectoryName(destination), Path.GetFullPath(target.TableFolder).TrimEnd(Path.DirectorySeparatorChar), StringComparison.Ordinal);
 
     private static bool IsArchive(string file) =>
         ArchiveExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase);

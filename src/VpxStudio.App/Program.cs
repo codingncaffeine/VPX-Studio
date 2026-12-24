@@ -52,6 +52,7 @@ internal static class Program
             new Thumbnails(new ImageCache(http, paths.Previews)),
             settings,
             new SiteAccounts(settings, secrets, logFolder: paths.Logs),
-            paths.Work);
+            paths.Work,
+            new HttpClient { DefaultRequestHeaders = { { "User-Agent", SiteHttp.UserAgent } } });
     }
 }

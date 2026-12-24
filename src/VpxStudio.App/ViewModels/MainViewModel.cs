@@ -22,6 +22,8 @@ public sealed partial class MainViewModel : ObservableObject
     private GameCard? _selectedCard;
     private int _columns = 5;
     private int _searchVersion;
+    private bool _noticeDismissed;
+    private bool _shown;
 
     public MainViewModel(AppServices services)
     {
@@ -29,11 +31,73 @@ public sealed partial class MainViewModel : ObservableObject
         RetryCommand = new AsyncRelayCommand(LoadAsync);
         SettingsCommand = new AsyncRelayCommand(() => _services.OpenSettings(SettingsTab.Logins));
         _services.RefreshLibrary = RefreshLibraryAsync;
+        NoticeCommand = new AsyncRelayCommand(() => _services.Vpx.HasProgram ? _services.OpenSettings(SettingsTab.VisualPinball) : _services.OpenSetup());
+        DismissNoticeCommand = new RelayCommand(() =>
+        {
+            _noticeDismissed = true;
+            ShowNotice();
+        });
+        _services.Vpx.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName is nameof(VpxUpdateViewModel.UpdateAvailable) or nameof(VpxUpdateViewModel.HasProgram) or nameof(VpxUpdateViewModel.LatestText))
+            {
+                ShowNotice();
+            }
+        };
     }
 
     public AppServices Services => _services;
 
     public IAsyncRelayCommand SettingsCommand { get; }
+    public IAsyncRelayCommand NoticeCommand { get; }
+    public IRelayCommand DismissNoticeCommand { get; }
+
+    /// <summary>What the bar at the bottom of the window says, when there is something to say about Visual Pinball itself.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    public partial string? Notice { get; set; }
+
+    [ObservableProperty]
+    public partial string NoticeActionText { get; set; } = "";
+
+    public bool HasNotice => !string.IsNullOrEmpty(Notice);
+
+    /// <summary>Looks for a newer Visual Pinball and, on a first run without one, offers to set it up.</summary>
+    public async Task CheckVisualPinballAsync()
+    {
+        var vpx = _services.Vpx;
+        await vpx.CheckAsync();
+        ShowNotice();
+        if (!vpx.HasProgram && !_services.Settings.Read(settings => settings.SetupDismissed))
+        {
+            await _services.OpenSetup();
+            await vpx.CheckAsync();
+            await RefreshLibraryAsync();
+        }
+    }
+
+    private void ShowNotice()
+    {
+        var vpx = _services.Vpx;
+        if (_noticeDismissed)
+        {
+            Notice = null;
+        }
+        else if (!vpx.HasProgram)
+        {
+            Notice = "Visual Pinball is not set up yet, so tables cannot be played from here.";
+            NoticeActionText = "Set it up";
+        }
+        else if (vpx.UpdateAvailable && vpx.Latest is { } latest && vpx.InstalledVersion is { } installed)
+        {
+            Notice = $"{latest.Name} is out. You have {installed.Display}.";
+            NoticeActionText = "Update in Settings";
+        }
+        else
+        {
+            Notice = null;
+        }
+    }
 
     public IAsyncRelayCommand RetryCommand { get; }
 
@@ -95,6 +159,7 @@ public sealed partial class MainViewModel : ObservableObject
                 return new CatalogSearch(listed);
             });
             await RefreshLibraryAsync();
+            _ = CheckVisualPinballAsync();
         }
         catch (Exception error) when (error is HttpRequestException or IOException or JsonException or TaskCanceledException)
         {
@@ -172,11 +237,20 @@ public sealed partial class MainViewModel : ObservableObject
         });
 
         // A newer keystroke has started its own search: this result is out of date.
-        if (version == _searchVersion)
+        if (version != _searchVersion)
         {
-            _results = found;
-            Rebuild();
+            return;
         }
+
+        // The same tables in the same order: the grid stays as it is, and so does the place the user scrolled to.
+        if (_shown && found.Count == _results.Count && found.SequenceEqual(_results))
+        {
+            return;
+        }
+
+        _results = found;
+        _shown = true;
+        Rebuild();
     }
 
     private void Rebuild()

@@ -1,0 +1,49 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VpxStudio.App.ViewModels"
+        x:Class="VpxStudio.App.Views.SetupWindow"
+        x:DataType="vm:SetupViewModel"
+        Title="Set up Visual Pinball"
+        Icon="/Assets/icon.png"
+        Width="600" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgPrimaryBrush}">
+
+  <StackPanel Margin="24" Spacing="14">
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <Image Source="/Assets/icon.png" Width="44" Height="44" />
+      <StackPanel VerticalAlignment="Center" Spacing="2">
+        <TextBlock Text="Set up Visual Pinball" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock Text="VPX Studio plays tables with Visual Pinball X 10.9 and installs downloads into its Tables folder."
+                   FontSize="13" TextWrapping="Wrap" MaxWidth="480" Foreground="{DynamicResource TextSecondaryBrush}" />
+      </StackPanel>
+    </StackPanel>
+
+    <Border Classes="panel">
+      <StackPanel Spacing="8">
+        <TextBlock Text="I already have Visual Pinball 10.9" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock Text="Choose the folder it is in. Its Tables folder is used too." FontSize="13" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextSecondaryBrush}" />
+        <Button x:Name="ChooseExisting" Classes="accent" Content="Choose its folder…" Command="{Binding ChooseExistingCommand}" HorizontalAlignment="Left" />
+        <TextBlock x:Name="ExistingNote" Classes="status error" Text="{Binding ExistingNote}" IsVisible="{Binding HasExistingNote}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
+    <Border Classes="panel">
+      <StackPanel Spacing="8" DataContext="{Binding Vpx}" x:DataType="vm:VpxUpdateViewModel">
+        <TextBlock Text="Download it now" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock x:Name="SetupLatest" Text="{Binding LatestText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+        <Grid ColumnDefinitions="*,8,Auto">
+          <TextBox Grid.Column="0" x:Name="SetupFolder" Classes="field" Text="{Binding InstallFolder}" PlaceholderText="Where to install Visual Pinball" />
+          <Button Grid.Column="2" Classes="link" Content="Browse…" Command="{Binding BrowseFolderCommand}" VerticalAlignment="Stretch" />
+        </Grid>
+        <Button x:Name="SetupDownload" Classes="accent" Content="{Binding InstallText}" Command="{Binding InstallCommand}"
+                IsEnabled="{Binding CanInstall}" HorizontalAlignment="Left" />
+        <ProgressBar IsVisible="{Binding IsBusy}" Value="{Binding Progress}" Maximum="1" IsIndeterminate="{Binding IsIndeterminate}" Height="4" MinHeight="4" />
+        <TextBlock x:Name="SetupStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
+    <Button x:Name="NotNow" Classes="link" Content="Not now" Command="{Binding NotNowCommand}" HorizontalAlignment="Right" />
+  </StackPanel>
+</Window>

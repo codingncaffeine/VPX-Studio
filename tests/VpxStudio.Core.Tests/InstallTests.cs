@@ -59,6 +59,65 @@ public sealed class InstallTests : IDisposable
     }
 
     [Fact]
+    public async Task FilesArePlacedByWhatTheyAreWhateverFoldersTheArchiveUses()
+    {
+        var target = Target with { CoreScripts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "core.vbs", "controller.vbs" } };
+        var archive = Download("pack.zip", StandInSite.Zip(
+            ("Pack/Tables/Comet Chasers 2.0.vpx", StandInSite.Bytes("table")),
+            ("Pack/Tables/Comet Chasers 2.0.vbs", StandInSite.Bytes("the table's own script")),
+            ("Pack/Tables/table notes.txt", StandInSite.Bytes("notes")),
+            ("Pack/Backglass/Comet BG.directb2s", StandInSite.Bytes("backglass")),
+            ("Pack/Music/Comet/theme.ogg", StandInSite.Bytes("music")),
+            ("Pack/ROM/Comet_L4.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip")))),
+            ("Pack/ROM/readme.txt", StandInSite.Bytes("about the rom")),
+            ("Pack/Scripts/core.vbs", StandInSite.Bytes("an old copy")),
+            ("Pack/Scripts/comet_extras.vbs", StandInSite.Bytes("extra")),
+            ("Pack/controller.vbs", StandInSite.Bytes("an old copy")),
+            ("Pack/helper.vbs", StandInSite.Bytes("extra")),
+            ("Pack/Comet.UltraDMD/intro.gif", StandInSite.Bytes("dmd")),
+            ("Pack/PinMAME/NVRAM/comet_l4.nv", StandInSite.Bytes("nvram")),
+            ("Pack/AltColor/comet_l4/comet.pal", StandInSite.Bytes("colors")),
+            ("Pack/comet.cRZ", StandInSite.Bytes("colors")),
+            ("Pack/Docs/rules.pdf", StandInSite.Bytes("rules"))));
+
+        var report = await Installer.InstallAsync(archive, InstallKind.Table, target, Cancel);
+
+        Assert.Equal(
+            [
+                "Comet Chasers 2.0.directb2s",
+                "Comet Chasers 2.0.vbs",
+                "Comet Chasers 2.0.vpx",
+                "Comet.UltraDMD/intro.gif",
+                "Docs/rules.pdf",
+                "music/Comet/theme.ogg",
+                "pinmame/altcolor/comet_l4/comet.pal",
+                "pinmame/nvram/comet_l4.nv",
+                "pinmame/roms/comet_l4.zip",
+                "readme.txt",
+                "scripts/comet_extras.vbs",
+                "scripts/helper.vbs",
+                "serum/comet_l4/comet.cRZ",
+                "table notes.txt",
+            ],
+            FilesUnder(target.TableFolder));
+        Assert.Equal(["core.vbs", "controller.vbs"], report.LeftOut);
+        Assert.Equal("backglass", File.ReadAllText(Path.Combine(target.TableFolder, "Comet Chasers 2.0.directb2s")));
+    }
+
+    [Fact]
+    public async Task SeveralBackglassesKeepTheirOwnNames()
+    {
+        var archive = Download("pack.zip", StandInSite.Zip(
+            ("Comet Chasers 2.0.vpx", StandInSite.Bytes("table")),
+            ("Comet (full).directb2s", StandInSite.Bytes("one")),
+            ("Comet (grill).directb2s", StandInSite.Bytes("two"))));
+
+        await Installer.InstallAsync(archive, InstallKind.Table, Target, Cancel);
+
+        Assert.Equal(["Comet (full).directb2s", "Comet (grill).directb2s", "Comet Chasers 2.0.vpx"], FilesUnder(Target.TableFolder));
+    }
+
+    [Fact]
     public async Task AnArchiveThatTriesToWriteOutsideTheFolderOnlyGetsItsHonestFilesInstalled()
     {
         var archive = Download("table.zip", StandInSite.Zip(

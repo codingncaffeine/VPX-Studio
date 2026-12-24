@@ -2,7 +2,9 @@ using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Downloads;
 using VpxStudio.Core.Library;
 using VpxStudio.Core.Settings;
+using VpxStudio.App.ViewModels;
 using VpxStudio.Core.Sites;
+using VpxStudio.Core.Vpx;
 
 namespace VpxStudio.App.Services;
 
@@ -22,8 +24,13 @@ public sealed class AppServices
         Thumbnails thumbnails,
         SettingsStore settings,
         SiteAccounts accounts,
-        string workFolder)
+        string workFolder,
+        HttpClient http,
+        Uri? releasesSource = null)
     {
+        var releases = new VpxReleases(http, releasesSource);
+        LatestRelease = cancel => releases.LatestAsync(VpxReleases.ThisPlatform, cancel);
+        InstallVpx = (release, folder, progress) => VpxInstaller.InstallAsync(http, release, folder, Path.Combine(workFolder, "visual-pinball"), progress);
         LoadCatalog = loadCatalog;
         Thumbnails = thumbnails;
         Settings = settings;
@@ -64,6 +71,28 @@ public sealed class AppServices
     public bool TryBeginPlaying() => Interlocked.CompareExchange(ref _playing, 1, 0) == 0;
 
     public void EndPlaying() => Volatile.Write(ref _playing, 0);
+
+    private VpxUpdateViewModel? _vpx;
+
+    /// <summary>The newest Visual Pinball build for this computer, or null when there is none.</summary>
+    public Func<CancellationToken, Task<VpxRelease?>> LatestRelease { get; set; }
+
+    /// <summary>Downloads a build and installs it into a folder; returns the program's path.</summary>
+    public Func<VpxRelease, string, IProgress<VpxInstallStage>, Task<string>> InstallVpx { get; set; }
+
+    /// <summary>Which Visual Pinball is installed and which is the newest. Made on the window's thread, on first use.</summary>
+    public VpxUpdateViewModel Vpx => _vpx ??= new VpxUpdateViewModel(this);
+
+    /// <summary>Opens the first-run window. The main window sets it.</summary>
+    public Func<Task> OpenSetup { get; set; } = () => Task.CompletedTask;
+
+    /// <summary>The folder the user's browser saves downloads to.</summary>
+    public Func<string> DownloadsFolder { get; set; } = () => BrowserHandoff.DownloadsFolder();
+
+    /// <summary>How long a file handed to the browser is waited for, and how often the folder is looked at.</summary>
+    public TimeSpan HandoffPatience { get; set; } = TimeSpan.FromMinutes(20);
+
+    public TimeSpan HandoffInterval { get; set; } = TimeSpan.FromSeconds(1);
 
     /// <summary>Opens a web page in the user's browser. The main window sets it.</summary>
     public Func<Uri, Task> OpenLink { get; set; } = _ => Task.CompletedTask;

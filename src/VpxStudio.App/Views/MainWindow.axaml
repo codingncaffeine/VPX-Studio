@@ -8,7 +8,7 @@
         Width="1360" Height="860" MinWidth="820" MinHeight="520"
         Background="{DynamicResource BgPrimaryBrush}">
 
-  <Grid RowDefinitions="Auto,*">
+  <Grid RowDefinitions="Auto,*,Auto">
 
     <!-- Top bar: the app's name, the search field, the number of tables shown. -->
     <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}"
@@ -206,6 +206,15 @@
 
                                 <Button Classes="link" Content="{Binding FixText}" Command="{Binding FixCommand}"
                                         IsVisible="{Binding HasFix}" Margin="0,2,0,0" />
+                                <StackPanel IsVisible="{Binding HasFound}" Spacing="6">
+                                  <TextBlock Classes="status" Text="{Binding FoundText}" TextWrapping="Wrap" />
+                                  <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="accent small" Content="Install it" Command="{Binding InstallFoundCommand}" />
+                                    <Button Classes="link" Content="Not this one" Command="{Binding SkipFoundCommand}" />
+                                  </StackPanel>
+                                </StackPanel>
+                                <Button Classes="link" Content="Stop watching" Command="{Binding StopWatchingCommand}"
+                                        IsVisible="{Binding IsWatching}" Margin="0,2,0,0" />
                                 <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}"
                                         IsVisible="{Binding IsDone}" Margin="0,2,0,0" />
                               </StackPanel>
@@ -222,5 +231,17 @@
         </Panel>
       </Border>
     </Grid>
+
+    <!-- News about Visual Pinball itself: not set up yet, or a newer version is out. -->
+    <Border Grid.Row="2" x:Name="NoticeBar" IsVisible="{Binding HasNotice}" Background="{DynamicResource BgSecondaryBrush}"
+            BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,1,0,0" Padding="24,8">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <Border Grid.Column="0" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <TextBlock Grid.Column="1" x:Name="NoticeText" Text="{Binding Notice}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                   Foreground="{DynamicResource TextPrimaryBrush}" />
+        <Button Grid.Column="2" x:Name="NoticeAction" Classes="accent small" Content="{Binding NoticeActionText}" Command="{Binding NoticeCommand}" Margin="12,0,0,0" />
+        <Button Grid.Column="3" x:Name="NoticeDismiss" Classes="link" Content="Not now" Command="{Binding DismissNoticeCommand}" Margin="8,0,0,0" />
+      </Grid>
+    </Border>
   </Grid>
 </Window>
