@@ -122,6 +122,25 @@ public sealed class SiteTests : IDisposable
         Assert.Contains("no download link found; status 200; type text/html; address https://vpuniverse.com/files/file/3-sample/", File.ReadAllText(Path.Combine(_root, "logs", "downloads.log")));
     }
 
+    [Fact]
+    public async Task ADailyLimitIsReportedInTheSitesOwnWords()
+    {
+        var (site, session) = Visit(SiteId.VpUniverse);
+        await session.SignInAsync(StandInSite.Member, StandInSite.Password, Cancel);
+        site.DailyLimitReached = true;
+
+        var error = await Assert.ThrowsAsync<SiteException>(() => session.ResolveAsync(site.Page(7), Cancel));
+
+        Assert.Equal(SiteProblem.Refused, error.Problem);
+        Assert.Equal(
+            "VPUniverse would not hand over this file. It says: Sorry, you aren't permitted to download this file. You may only download 25 files per day. You will be able to download this file after 12/25/26 10:04 AM.",
+            error.Message);
+
+        // The next day the same page has its button again.
+        site.DailyLimitReached = false;
+        Assert.NotNull((await session.ResolveAsync(site.Page(7), Cancel)).File);
+    }
+
     [Theory]
     [InlineData("../../outside.zip", "outside.zip")]
     [InlineData("C:\\Users\\me\\table?.zip", "table.zip")]

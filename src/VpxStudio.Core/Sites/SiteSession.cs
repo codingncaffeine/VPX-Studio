@@ -28,6 +28,9 @@ public enum SiteProblem
 
     /// <summary>The page has no download the app can find.</summary>
     NoDownload,
+
+    /// <summary>The site will not let this member have the file just now: a daily limit, or a membership that does not allow it.</summary>
+    Refused,
 }
 
 public sealed class SiteException(SiteProblem problem, string message) : Exception(message)
@@ -124,6 +127,11 @@ public sealed class SiteSession : IDisposable
 
                 if (links.Count == 0)
                 {
+                    if (_driver.Refusal(html) is { } reason)
+                    {
+                        throw new SiteException(SiteProblem.Refused, $"{Site.Name} would not hand over this file. It says: {reason}");
+                    }
+
                     if (_driver.ShowsSignInForm(html))
                     {
                         IsSignedIn = false;

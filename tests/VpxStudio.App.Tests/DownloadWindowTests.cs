@@ -130,6 +130,26 @@ public sealed class DownloadWindowTests
     });
 
     [Fact]
+    public Task WhenTheSitesDailyLimitIsReachedTheRowSaysSoAndWhenItLifts() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.Sites[SiteId.VpUniverse].Files[3] = [("table.zip", StandInSite.Zip(("table.vpx", [])))];
+        rig.LogIn(KnownSites.VpUniverse);
+        rig.Sites[SiteId.VpUniverse].DailyLimitReached = true;
+        var (window, detail) = OpenThirdTable(rig);
+
+        Ui.Click(window, Downloads(detail)[0]);
+
+        Assert.True(
+            Ui.PumpUntil(() => Says(detail, "VPUniverse would not hand over this file. It says: Sorry, you aren't permitted to download this file. You may only download 25 files per day. You will be able to download this file after 12/25/26 10:04 AM.")),
+            string.Join(" | ", detail.ShownTexts()));
+
+        // It is not a login problem, and the row does not send the user to the settings for it.
+        Assert.Null(Link(detail, "Add your VPUniverse login"));
+        Assert.Empty(rig.Installed());
+    });
+
+    [Fact]
     public Task AFailedDownloadIsExplainedInTheRow() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));

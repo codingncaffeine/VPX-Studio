@@ -26,6 +26,9 @@ public sealed class StandInSite(SiteInfo site) : HttpMessageHandler
     /// <summary>When set, every answer is a bot check page.</summary>
     public bool BrowserCheck { get; set; }
 
+    /// <summary>When set, the member has used up the day's downloads: file pages say so where the download button would be.</summary>
+    public bool DailyLimitReached { get; set; }
+
     /// <summary>When set, the file is sent under this name, whatever it is called.</summary>
     public string? SendAs { get; set; }
 
@@ -119,6 +122,17 @@ public sealed class StandInSite(SiteInfo site) : HttpMessageHandler
         }
 
         var self = uri.GetLeftPart(UriPartial.Path);
+        if (member && DailyLimitReached)
+        {
+            // The page as the real site sends it then: no download button, and two lines saying why.
+            return Page(HttpStatusCode.OK, """
+                <h1>Sample</h1><div class='btnList'><ul class="ipsToolList"><li><a href='/forums/topic/1-sample/' class='ipsButton'>Get Support</a></li>
+                <li><span class="ipsType_light"><i class="fa fa-info-circle"></i> Sorry, you aren't permitted to download this file.</span></li></ul>
+                <span>You may only download 25 files per day. You will be able to download this file after 12/25/26 10:04  AM.</span></div>
+                <div class='stats'>1,204 downloads</div><p>About this file</p>
+                """);
+        }
+
         if (query["do"] != "download")
         {
             var button = $"""<a href="{self}?do=download&amp;csrfKey=k1" class="ipsButton">Download this file</a>""";

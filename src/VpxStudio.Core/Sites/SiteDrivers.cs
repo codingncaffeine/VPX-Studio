@@ -36,6 +36,41 @@ internal abstract partial class SiteDriver(SiteInfo site)
     /// <summary>True when the page is the site asking the visitor to sign in.</summary>
     public abstract bool ShowsSignInForm(string html);
 
+    /// <summary>
+    /// What a page says when the site will not let this member have the file: a daily limit reached, or a
+    /// membership that does not allow it. The page has no download link then, and says why in its place.
+    /// Returns the site's own words, or null when the page is not such a refusal.
+    /// </summary>
+    public virtual string? Refusal(string html)
+    {
+        foreach (var phrase in RefusalPhrases)
+        {
+            var at = html.IndexOf(phrase, StringComparison.OrdinalIgnoreCase);
+            if (at < 0)
+            {
+                continue;
+            }
+
+            // The reason is the sentence or two around the phrase: the text from the element it sits in to
+            // the end of the block that holds it.
+            var from = html.LastIndexOf('>', at) + 1;
+            var until = html.IndexOf("</div", at, StringComparison.OrdinalIgnoreCase);
+            var text = Html.Text(html[from..(until < 0 ? Math.Min(html.Length, at + 600) : Math.Min(until, at + 1200))]);
+            return text.Length > 400 ? text[..400].TrimEnd() + "…" : text;
+        }
+
+        return null;
+    }
+
+    private static readonly string[] RefusalPhrases =
+    [
+        "aren't permitted to download this file",
+        "are not permitted to download this file",
+        "You may only download",
+        "reached your download limit",
+        "do not have permission to download",
+    ];
+
     public static SiteDriver For(SiteInfo site) => site.Id switch
     {
         SiteId.VpUniverse => new InvisionDriver(site),
