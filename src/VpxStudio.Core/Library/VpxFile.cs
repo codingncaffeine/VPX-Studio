@@ -17,7 +17,7 @@ public static partial class VpxFile
     private const uint MaxRegular = 0xFFFFFFFA;
     private const int MaxScriptBytes = 32 * 1024 * 1024;
 
-    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Rom)> Known = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Rom, string? Emulator)> Known = new(StringComparer.Ordinal);
 
     /// <summary>The script names its ROM in a line like: Const cGameName = "abc_123"</summary>
     [GeneratedRegex(@"\bcGameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
@@ -31,36 +31,61 @@ public static partial class VpxFile
     /// The ROM the table's script asks for, in lower case, or null when the table names none (a table with no
     /// ROM, or a script that works the name out some other way). The answer is remembered until the file changes.
     /// </summary>
-    public static string? RequiredRom(string tablePath)
+    public static string? RequiredRom(string tablePath) => Describe(tablePath).Rom;
+
+    /// <summary>
+    /// The emulator the table's script creates its controller from ("VPinMAME" for the one built into Visual
+    /// Pinball), or null for a table that emulates nothing.
+    /// </summary>
+    public static string? Emulator(string tablePath) => Describe(tablePath).Emulator;
+
+    private static (string? Rom, string? Emulator) Describe(string tablePath)
     {
         try
         {
             var info = new FileInfo(tablePath);
             if (!info.Exists)
             {
-                return null;
+                return (null, null);
             }
 
             if (Known.TryGetValue(tablePath, out var known) && known.Length == info.Length && known.Written == info.LastWriteTimeUtc)
             {
-                return known.Rom;
+                return (known.Rom, known.Emulator);
             }
 
-            var rom = ReadScript(tablePath) is { } script ? RomIn(script) : null;
-            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, rom);
-            return rom;
+            var script = ReadScript(tablePath);
+            var rom = script is null ? null : RomIn(script);
+            var emulator = script is null ? null : EmulatorIn(script);
+            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, rom, emulator);
+            return (rom, emulator);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return null;
+            return (null, null);
         }
+    }
+
+    /// <summary>The emulator a script creates its controller from, or null when it creates none.</summary>
+    public static string? EmulatorIn(string script)
+    {
+        foreach (Match match in Emulator().Matches(script))
+        {
+            if (IsLive(script, match))
+            {
+                // The usual helper loads the emulator built into Visual Pinball.
+                return match.Groups["name"].Success ? match.Groups["name"].Value : "VPinMAME";
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
     /// A script that emulates a real machine creates a controller for it, whichever emulator that is, or loads
     /// one through the usual helper.
     /// </summary>
-    [GeneratedRegex(@"CreateObject\s*\(\s*""\w+\.Controller""\s*\)|\bLoadVPM(ALT)?\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"CreateObject\s*\(\s*""(?<name>\w+)\.Controller""\s*\)|\bLoadVPM(ALT)?\b", RegexOptions.IgnoreCase)]
     private static partial Regex Emulator();
 
     /// <summary>

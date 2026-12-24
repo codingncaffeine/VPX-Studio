@@ -8,12 +8,32 @@ using VpxStudio.Core.Install;
 
 namespace VpxStudio.App.ViewModels;
 
-public sealed record FileSection(string Title, System.Collections.ObjectModel.ObservableCollection<FileRow> Files);
+/// <summary>The files of one kind for the selected game.</summary>
+public sealed partial class FileSection(string title, IEnumerable<FileRow> files) : ObservableObject
+{
+    public string Title { get; } = title;
+    public System.Collections.ObjectModel.ObservableCollection<FileRow> Files { get; } = new(files);
+
+    /// <summary>A line under the files, when there is more to say about them.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNote))]
+    public partial string? Note { get; set; }
+
+    public bool HasNote => !string.IsNullOrEmpty(Note);
+}
 
 /// <summary>The selected game: a large picture, its facts and its files.</summary>
 public sealed partial class GameDetail : ObservableObject
 {
     private const int PreviewWidth = 640;
+    private const string RomsTitle = "ROMs";
+
+    /// <summary>How many of the emulator's ROMs are listed for a game the table list has none for.</summary>
+    private const int EmulatorRomsShown = 8;
+
+    private readonly List<FileRow> _listedRoms;
+    private readonly Dictionary<string, FileRow> _emulatorRoms = new(StringComparer.OrdinalIgnoreCase);
+    private FileSection? _roms;
 
     public GameDetail(CatalogGame game, AppServices services)
     {
@@ -33,9 +53,11 @@ public sealed partial class GameDetail : ObservableObject
             new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Table", Details(file), file.PageUrl(), InstallKind.Table));
         Add(sections, "Backglasses", Newest(game.B2sFiles), file =>
             new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Backglass", Details(file), file.PageUrl(), null));
-        Add(sections, "ROMs", Newest(game.RomFiles), file =>
-            new FileRow(services, game, file.Version is { Length: > 0 } rom ? rom : "ROM", Details(file), file.PageUrl(), InstallKind.Rom, file.RomName()));
-        Sections = sections;
+        Add(sections, RomsTitle, Newest(game.RomFiles), file =>
+            new FileRow(services, game, file.RomName() is { } rom ? rom + ".zip" : "ROM", Details(file), file.PageUrl(), InstallKind.Rom, file.RomName()));
+        _listedRoms = sections.FirstOrDefault(section => section.Title == RomsTitle)?.Files.Where(file => file.RomName is not null).ToList() ?? [];
+        _roms = sections.FirstOrDefault(section => section.Title == RomsTitle);
+        Sections = new System.Collections.ObjectModel.ObservableCollection<FileSection>(sections);
         ShowInstalled(services, services.Library.For(game.Id));
 
         if (game.PreviewUrl() is { } url)
@@ -58,7 +80,7 @@ public sealed partial class GameDetail : ObservableObject
     public string Subtitle { get; }
     public string? Designers { get; }
     public bool HasDesigners => Designers is not null;
-    public IReadOnlyList<FileSection> Sections { get; }
+    public System.Collections.ObjectModel.ObservableCollection<FileSection> Sections { get; }
 
     /// <summary>The user's own tables of this game, each with its play button.</summary>
     [ObservableProperty]
@@ -71,22 +93,71 @@ public sealed partial class GameDetail : ObservableObject
     public void ShowInstalled(AppServices services, IReadOnlyList<VpxStudio.Core.Library.LocalTable> tables)
     {
         var known = Installed.ToDictionary(row => row.TablePath, StringComparer.Ordinal);
-        var romRows = Sections.SelectMany(section => section.Files).Where(file => file.RomName is not null).ToList();
-        var listed = romRows.Select(file => file.RomName!).ToList();
+        var emulator = services.Roms;
         Installed = tables.Select(table =>
         {
             var row = known.TryGetValue(table.TablePath, out var kept) ? kept : new LocalTableRow(services, table);
-            row.ShowRom(table, listed);
+            row.ShowRom(table, emulator);
             row.ShowStats(table);
             return row;
         }).ToList();
 
-        // Each listed ROM says whether one of the user's tables asks for it and whether it is already there;
-        // the ones asked for come first.
         var wanted = tables.Select(table => table.RequiredRom).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
         var present = tables.SelectMany(table => table.RomNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var file in romRows)
+        var listed = _listedRoms.Select(file => file.RomName!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var machine = emulator.For(Game, listed.Concat(wanted));
+
+        // The table list has no download for some ROMs (it leaves out most of one maker's). Those are named
+        // all the same: the ROM a table of the user's asks for, and, for a game the list has no ROM for at
+        // all, the ROMs the emulator knows for the machine.
+        var extra = wanted.Where(rom => !listed.Contains(rom)).ToList();
+        if (listed.Count == 0)
         {
+            extra.AddRange(machine.Select(set => set.Id).Where(id => !extra.Contains(id, StringComparer.OrdinalIgnoreCase)).Take(EmulatorRomsShown - Math.Min(extra.Count, EmulatorRomsShown)));
+        }
+
+        foreach (var gone in _emulatorRoms.Keys.Where(name => !extra.Contains(name, StringComparer.OrdinalIgnoreCase)).ToList())
+        {
+            _roms?.Files.Remove(_emulatorRoms[gone]);
+            _emulatorRoms.Remove(gone);
+        }
+
+        foreach (var rom in extra.Where(rom => !_emulatorRoms.ContainsKey(rom)))
+        {
+            if (_roms is null)
+            {
+                Sections.Add(_roms = new FileSection(RomsTitle, []));
+            }
+
+            var row = new FileRow(services, Game, rom + ".zip", null, null, InstallKind.Rom, rom) { LinkText = "The table list has no download for this ROM." };
+            _emulatorRoms[rom] = row;
+            _roms.Files.Add(row);
+        }
+
+        if (_roms is { Files.Count: 0 })
+        {
+            Sections.Remove(_roms);
+            _roms = null;
+        }
+
+        if (_roms is null)
+        {
+            return;
+        }
+
+        var more = listed.Count == 0 ? machine.Count(set => !_emulatorRoms.ContainsKey(set.Id)) : 0;
+        _roms.Note = more switch
+        {
+            0 => null,
+            1 => "The emulator knows one more version of this ROM.",
+            _ => $"The emulator knows {more} more versions of this ROM.",
+        };
+
+        // Each ROM says what the emulator calls it, whether one of the user's tables asks for it, and whether
+        // it is already there; the ones asked for come first.
+        foreach (var file in _roms.Files.Where(file => file.RomName is not null))
+        {
+            file.Describe(emulator.Find(file.RomName!)?.Description);
             file.IsWanted = wanted.Contains(file.RomName!);
             file.IsPresent = present.Contains(file.RomName!);
             file.Note = (file.IsWanted, file.IsPresent) switch
@@ -98,15 +169,13 @@ public sealed partial class GameDetail : ObservableObject
             };
         }
 
-        foreach (var section in Sections)
+        var first = 0;
+        foreach (var file in _roms.Files.Where(file => file.IsWanted).ToList())
         {
-            var first = 0;
-            foreach (var file in section.Files.Where(file => file.IsWanted).ToList())
-            {
-                section.Files.Move(section.Files.IndexOf(file), first++);
-            }
+            _roms.Files.Move(_roms.Files.IndexOf(file), first++);
         }
     }
+
 
     [ObservableProperty]
     public partial Bitmap? Preview { get; set; }
@@ -121,7 +190,7 @@ public sealed partial class GameDetail : ObservableObject
     {
         if (files.Count > 0)
         {
-            sections.Add(new FileSection(title, new System.Collections.ObjectModel.ObservableCollection<FileRow>(files.Select(row))));
+            sections.Add(new FileSection(title, files.Select(row)));
         }
     }
 

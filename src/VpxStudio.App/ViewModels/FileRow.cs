@@ -27,6 +27,7 @@ public sealed partial class FileRow : ObservableObject
     private readonly CatalogGame _game;
     private readonly InstallKind? _kind;
     private readonly string? _romName;
+    private readonly string? _listDetails;
     private TaskCompletionSource<IReadOnlyList<RemoteFile>>? _choice;
     private SettingsTab _fixTab;
     private bool _viaBrowser;
@@ -43,6 +44,7 @@ public sealed partial class FileRow : ObservableObject
         _kind = kind;
         _romName = romName;
         Title = title;
+        _listDetails = details;
         Details = details;
 
         // The list comes from the internet: only ordinary web links are ever opened.
@@ -83,10 +85,18 @@ public sealed partial class FileRow : ObservableObject
     /// <summary>True when the ROM is already in a table's folder.</summary>
     [ObservableProperty]
     public partial bool IsPresent { get; set; }
-    public string? Details { get; }
+    /// <summary>What the list says about the file; for a ROM, the machine and version it is come first.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDetails))]
+    public partial string? Details { get; set; }
+
     public bool HasDetails => !string.IsNullOrEmpty(Details);
+
+    /// <summary>Puts what the emulator calls a ROM ("Comet Chasers (2.7)") in front of what the list says about it.</summary>
+    public void Describe(string? description) =>
+        Details = string.Join(" · ", new[] { description, _listDetails }.Where(part => !string.IsNullOrEmpty(part))) is { Length: > 0 } text ? text : null;
     public Uri? Link { get; }
-    public string LinkText { get; } = "No working link listed";
+    public string LinkText { get; init; } = "No working link listed";
     public bool HasLink => Link is not null;
 
     /// <summary>True when the file is on a site the app can sign in to.</summary>
@@ -185,7 +195,7 @@ public sealed partial class FileRow : ObservableObject
                     1 => ". One file of your own was kept as it was.",
                     var kept => $". {kept} files of your own were kept as they were.",
                 })
-                + (roms.Count > 0 ? $" It asks for the ROM {string.Join(" or ", roms)}." : "");
+                + (roms.Count > 0 ? $" It asks for the ROM file {string.Join(" or ", roms.Select(rom => rom + ".zip"))}." : "");
         }
         catch (OperationCanceledException)
         {

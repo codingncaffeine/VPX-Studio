@@ -187,8 +187,9 @@
                           <DataTemplate x:DataType="vm:FileRow">
                             <Border Background="{DynamicResource BgTertiaryBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
                               <StackPanel Spacing="4">
-                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <!-- The title can be selected and copied: a ROM's exact file name is what a download may need renaming to. -->
+                                <SelectableTextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
+                                                     Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{Binding Details}" IsVisible="{Binding HasDetails}" FontSize="12" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <TextBlock Classes="status note" Classes.wanted="{Binding IsWanted}" Classes.done="{Binding IsPresent}"
@@ -240,6 +241,7 @@
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
+                      <TextBlock Classes="status sectionnote" Text="{Binding Note}" IsVisible="{Binding HasNote}" TextWrapping="Wrap" />
                     </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

@@ -208,10 +208,21 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var folder = _services.Settings.Read(settings => settings.TablesFolder);
+        var program = _services.Settings.Read(settings => settings.VisualPinballPath);
         LocalLibrary library;
         try
         {
-            library = await Task.Run(() => LocalLibrary.Scan(folder, matcher));
+            library = await Task.Run(() =>
+            {
+                // The emulator's ROM list belongs to the install: it is read once for each program the user points at.
+                if (program != _services.RomsReadFor)
+                {
+                    _services.Roms = RomCatalog.Load(program);
+                    _services.RomsReadFor = program;
+                }
+
+                return LocalLibrary.Scan(folder, matcher);
+            });
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

@@ -6,6 +6,9 @@ public sealed record LocalTable(string TablePath, IReadOnlyList<string> RomNames
     /// <summary>The ROM the table's own script asks for, in lower case. Null when it names none or was not read.</summary>
     public string? RequiredRom { get; init; }
 
+    /// <summary>The emulator the table's script uses ("VPinMAME" for the one built into Visual Pinball). Null when it emulates nothing.</summary>
+    public string? Emulator { get; init; }
+
     /// <summary>When the table was last played, for how long and how often.</summary>
     public TableStats Stats { get; init; } = TableStats.None;
 
@@ -66,7 +69,7 @@ public static class TableScanner
                 var roms = RomNames(folder);
                 foreach (var file in files)
                 {
-                    tables.Add(new LocalTable(file, roms, HasMedia(folder, file, "Wheel"), HasInfo(folder, file)) { RequiredRom = VpxFile.RequiredRom(file), Stats = TableInfoFile.ReadStats(file) });
+                    tables.Add(new LocalTable(file, roms, HasMedia(folder, file, "Wheel"), HasInfo(folder, file)) { RequiredRom = VpxFile.RequiredRom(file), Emulator = VpxFile.Emulator(file), Stats = TableInfoFile.ReadStats(file) });
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)

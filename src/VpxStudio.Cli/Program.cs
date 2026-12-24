@@ -20,6 +20,26 @@ if (args.Length == 2 && args[0] == "vpx")
     return 0;
 }
 
+// vpxstudio-cli roms <Visual Pinball program> <table list file> <maker>
+// For each of a maker's games that the table list has no ROM for, prints the ROM names the emulator's own list gives.
+if (args.Length == 4 && args[0] == "roms")
+{
+    var emulator = VpxStudio.Core.Library.RomCatalog.Load(args[1]);
+    var list = await GameCatalog.LoadAsync(args[2]);
+    var games = list.Games.Where(game => game.Manufacturer.Contains(args[3], StringComparison.OrdinalIgnoreCase) && game.VpxTables().Count > 0).ToList();
+    var without = games.Where(game => !game.RomNames.Any()).OrderBy(game => game.Name).ToList();
+    var named = 0;
+    foreach (var game in without)
+    {
+        var sets = emulator.For(game, []);
+        named += sets.Count > 0 ? 1 : 0;
+        Console.WriteLine($"{game.Name} ({game.Year}): {(sets.Count == 0 ? "not in the emulator's list" : string.Join(", ", sets.Take(5).Select(set => set.Id + ".zip")) + (sets.Count > 5 ? $" and {sets.Count - 5} more" : ""))}");
+    }
+
+    Console.WriteLine($"\nThe emulator's list has {emulator.Count} ROMs. Of {games.Count} games by this maker, {without.Count} have no ROM in the table list; the emulator names ROMs for {named} of them.");
+    return 0;
+}
+
 // vpxstudio-cli vpx-install <folder>
 // Downloads the newest build into a folder that is empty, new, or already holds a Visual Pinball (which it updates).
 if (args.Length == 2 && args[0] == "vpx-install")

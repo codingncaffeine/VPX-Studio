@@ -61,6 +61,18 @@ public sealed class AppServices
         set => Volatile.Write(ref _library, value);
     }
 
+    private RomCatalog _roms = RomCatalog.Empty;
+
+    /// <summary>The emulator's own list of ROMs, read from the Visual Pinball install. Empty until read, or when the install has none.</summary>
+    public RomCatalog Roms
+    {
+        get => Volatile.Read(ref _roms);
+        set => Volatile.Write(ref _roms, value);
+    }
+
+    /// <summary>The program the ROM list was last read for, so it is read again only when the install changes.</summary>
+    public string? RomsReadFor { get; set; }
+
     /// <summary>Reads the Tables folder again and updates what the window shows. The main window's view model sets it.</summary>
     public Func<Task> RefreshLibrary { get; set; } = () => Task.CompletedTask;
 

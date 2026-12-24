@@ -51,8 +51,8 @@ public sealed partial class LocalTableRow : ObservableObject
     [ObservableProperty]
     public partial bool RomMissing { get; set; }
 
-    /// <summary>Says which ROM the table asks for. Called again when the folder has been read again.</summary>
-    public void ShowRom(LocalTable table, IReadOnlyCollection<string> listed)
+    /// <summary>Says which ROM file the table asks for. Called again when the folder has been read again.</summary>
+    public void ShowRom(LocalTable table, RomCatalog emulator)
     {
         if (table.RequiredRom is not { } rom)
         {
@@ -61,13 +61,32 @@ public sealed partial class LocalTableRow : ObservableObject
             return;
         }
 
-        RomMissing = !table.HasRequiredRom;
-        RomText = table.HasRequiredRom
-            ? $"Asks for the ROM {rom}, which is in its folder."
-            : $"Asks for the ROM {rom}, which is not in its folder."
-              + (table.RomNames.Count > 0 ? $" The folder has {string.Join(", ", table.RomNames)}." : "")
-              + (listed.Contains(rom, StringComparer.OrdinalIgnoreCase) ? "" : " It is not among the ROMs listed below.");
+        var text = table.HasRequiredRom
+            ? $"Asks for the ROM file {rom}.zip, which is in its folder."
+            : $"Asks for the ROM file {rom}.zip, which is not in its folder."
+              + (table.RomNames.Count > 0 ? $" The folder has {string.Join(", ", table.RomNames.Select(name => name + ".zip"))}." : "");
+        var missing = !table.HasRequiredRom;
+        var builtIn = table.Emulator is null || table.Emulator.Equals("VPinMAME", StringComparison.OrdinalIgnoreCase);
+
+        // A script can name a ROM the emulator has never heard of, usually an old short name: no file will satisfy it.
+        if (builtIn && emulator.Count > 0 && emulator.Find(rom) is null)
+        {
+            var like = emulator.NamedLike(rom).Take(3).Select(set => set.Id + ".zip").ToList();
+            text += like.Count > 0
+                ? $" The emulator knows no ROM by that name; this machine's are called {string.Join(", ", like)}."
+                : " The emulator knows no ROM by that name.";
+            missing = true;
+        }
+
+        if (!builtIn)
+        {
+            text += $" It runs on the {table.Emulator} emulator, not the one built into Visual Pinball.";
+        }
+
+        RomText = text;
+        RomMissing = missing;
     }
+
     public IAsyncRelayCommand PlayCommand { get; }
     public IAsyncRelayCommand FixCommand { get; }
     public IAsyncRelayCommand ShowFolderCommand { get; }

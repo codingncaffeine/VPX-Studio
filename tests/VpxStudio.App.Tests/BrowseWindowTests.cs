@@ -137,6 +137,23 @@ internal sealed class Rig : IDisposable
     /// <summary>Finish it to "close" the Visual Pinball the app started, with an exit code.</summary>
     public TaskCompletionSource<int> Playing { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    /// <summary>Writes the emulator's own ROM list into the stand-in Visual Pinball install, as the real install has it.</summary>
+    public void AddEmulatorList(params (string Id, string Description, string Manufacturer, string? CloneOf)[] roms)
+    {
+        var drivers = roms.Select(rom => new Dictionary<string, object?>
+        {
+            ["id"] = rom.Id,
+            ["description"] = rom.Description,
+            ["manufacturer"] = rom.Manufacturer,
+            ["year"] = "1973",
+            ["clone_of"] = rom.CloneOf,
+            ["root_driver"] = rom.CloneOf ?? rom.Id,
+        });
+        var path = VpxStudio.Core.Library.RomCatalog.PathFor(Program);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(new { format = "pinmame-driver-catalog", drivers }));
+    }
+
     /// <summary>Puts a real table file in the Tables folder, with a script that asks for a ROM.</summary>
     public string AddTable(string folder, string fileName, string script)
     {
@@ -221,7 +238,7 @@ internal sealed class Rig : IDisposable
     /// A made-up catalog: "Sample Table 0001" and so on. Each has a table on one member site, an older one on
     /// a site the app cannot sign in to, a backglass with no web link, and a ROM on another member site.
     /// </summary>
-    public static GameCatalog Catalog(int games, bool twoRoms = false)
+    public static GameCatalog Catalog(int games, bool twoRoms = false, bool withRoms = true)
     {
         var json = new StringBuilder("[");
         for (var i = 1; i <= games; i++)
@@ -238,7 +255,7 @@ internal sealed class Rig : IDisposable
                     { "id": "u{{i}}", "version": "0.9", "tableFormat": "VPX", "updatedAt": 5,
                       "urls": [ { "url": "https://tables.example/files/{{i}}" } ] } ],
                   "b2sFiles": [ { "id": "b{{i}}", "version": "2.0", "updatedAt": 1, "urls": [ { "url": "ftp://files.example/{{i}}" } ] } ],
-                  "romFiles": [ {{(twoRoms ? $"{{ \"id\": \"n{i}\", \"version\": \"sample_{i}_new\", \"updatedAt\": 9, \"urls\": [ {{ \"url\": \"https://www.vpforums.org/index.php?app=downloads&showfile={i + 1000}\" }} ] }}," : "")}}
+                  "romFiles": {{(withRoms ? "" : "[], \"unused\": ")}}[ {{(twoRoms ? $"{{ \"id\": \"n{i}\", \"version\": \"sample_{i}_new\", \"updatedAt\": 9, \"urls\": [ {{ \"url\": \"https://www.vpforums.org/index.php?app=downloads&showfile={i + 1000}\" }} ] }}," : "")}}
                     { "id": "r{{i}}", "version": "sample_{{i}}", "updatedAt": 1,
                       "urls": [ { "url": "https://www.vpforums.org/index.php?app=downloads&showfile={{i}}" } ] } ]
                 }
@@ -356,7 +373,7 @@ public sealed class BrowseWindowTests
         Assert.Contains("by quillmaker · updated Jan 2026 · VR", texts);
         Assert.Contains("BACKGLASSES", texts);
         Assert.Contains("ROMS", texts);
-        Assert.Contains("sample_3", texts);
+        Assert.Contains("sample_3.zip", texts);
 
         // The backglass's address is not a web page, so it is listed without a button.
         Assert.Contains("No working link listed", texts);

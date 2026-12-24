@@ -174,7 +174,7 @@ public sealed class RomHintWindowTests
 
     /// <summary>The titles of the ROM rows, top to bottom.</summary>
     private static List<string?> RomTitles(ScrollViewer detail) =>
-        detail.ShownTexts().Where(text => text is "sample_3" or "sample_3_new").ToList();
+        detail.ShownTexts().Where(text => text is "sample_3.zip" or "sample_3_new.zip").ToList();
 
     [Fact]
     public Task TheRomATableAsksForIsNamedMarkedInTheListAndPutFirst() => Ui.Run(() =>
@@ -186,11 +186,11 @@ public sealed class RomHintWindowTests
         var window = rig.OpenMain();
         var detail = OpenThird(rig, window);
 
-        Assert.Contains("Asks for the ROM sample_3, which is not in its folder.", detail.ShownTexts());
+        Assert.Contains("Asks for the ROM file sample_3.zip, which is not in its folder.", detail.ShownTexts());
         Assert.Contains("error", detail.Shown<TextBlock>("status").Single(text => text.Text!.StartsWith("Asks for", StringComparison.Ordinal)).Classes);
 
         // The list has the newer ROM first; the one this table asks for is moved above it and says so.
-        Assert.Equal(["sample_3", "sample_3_new"], RomTitles(detail));
+        Assert.Equal(["sample_3.zip", "sample_3_new.zip"], RomTitles(detail));
         var note = detail.Shown<TextBlock>("note").Single();
         Assert.Equal("Your table asks for this ROM.", note.Text);
         Assert.Contains("wanted", note.Classes);
@@ -199,7 +199,7 @@ public sealed class RomHintWindowTests
         var downloads = detail.Shown<Button>("accent").Where(button => button.Content as string == "Download").ToList();
         Ui.Click(window, downloads[^2]);
 
-        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Asks for the ROM sample_3, which is in its folder.")), string.Join(" | ", detail.ShownTexts()));
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Asks for the ROM file sample_3.zip, which is in its folder.")), string.Join(" | ", detail.ShownTexts()));
         Assert.Equal("Your table asks for this ROM, and you have it.", detail.Shown<TextBlock>("note").Single().Text);
         Assert.Equal(["third/Sample Table 0003 (Eastwick 1973).vpx", "third/pinmame/roms/sample_3.zip"], rig.Installed());
     });
@@ -213,10 +213,13 @@ public sealed class RomHintWindowTests
         var window = rig.OpenMain();
         var detail = OpenThird(rig, window);
 
-        Assert.Contains(
-            "Asks for the ROM sample_3_x9, which is not in its folder. The folder has sample_3. It is not among the ROMs listed below.",
-            detail.ShownTexts());
-        Assert.Equal("This ROM is in your table's folder.", detail.Shown<TextBlock>("note").Single().Text);
+        Assert.Contains("Asks for the ROM file sample_3_x9.zip, which is not in its folder. The folder has sample_3.zip.", detail.ShownTexts());
+
+        // The ROM the table asks for is named in the list all the same, first, and without a button: there is no download for it.
+        var titles = detail.ShownTexts().Where(text => text is "sample_3.zip" or "sample_3_x9.zip").ToList();
+        Assert.Equal(["sample_3_x9.zip", "sample_3.zip"], titles);
+        Assert.Contains("The table list has no download for this ROM.", detail.ShownTexts());
+        Assert.Equal(["Your table asks for this ROM.", "This ROM is in your table's folder."], detail.Shown<TextBlock>("note").Select(note => note.Text));
     });
 
     [Fact]
@@ -237,9 +240,9 @@ public sealed class RomHintWindowTests
         Ui.Click(window, detail.Shown<Button>("accent").First(button => button.Content as string == "Download"));
 
         Assert.True(
-            Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"Sample Table 0003 (Eastwick 1973)\". It asks for the ROM sample_3.")),
+            Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"Sample Table 0003 (Eastwick 1973)\". It asks for the ROM file sample_3.zip.")),
             string.Join(" | ", detail.ShownTexts()));
-        Assert.Contains("Asks for the ROM sample_3, which is not in its folder.", detail.ShownTexts());
+        Assert.Contains("Asks for the ROM file sample_3.zip, which is not in its folder.", detail.ShownTexts());
         Assert.Equal("Your table asks for this ROM.", detail.Shown<TextBlock>("note").Single().Text);
     });
 }
@@ -468,4 +471,106 @@ public sealed class PlayHistoryWindowTests
         Assert.Equal("2 h", ViewModels.PlayedText.Duration(TimeSpan.FromHours(2)));
         Assert.Equal("26 h 30 min", ViewModels.PlayedText.Duration(TimeSpan.FromMinutes(1590)));
     }
+}
+
+public sealed class EmulatorRomListWindowTests
+{
+    private static ScrollViewer Open(MainWindow window, int card)
+    {
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count > card));
+        Ui.Pump(0.3);
+        Ui.Click(window, BrowseWindowTests.Cards(window)[card]);
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.IsEffectivelyVisible && detail.ShownTexts().Contains("TABLES")));
+        return detail;
+    }
+
+    private static List<string?> RomFiles(ScrollViewer detail) =>
+        detail.ShownTexts().Where(text => text?.EndsWith(".zip", StringComparison.Ordinal) == true && !text.Contains(' ')).ToList();
+
+    [Fact]
+    public Task AGameTheListHasNoRomForIsGivenTheEmulatorsNamesForItsRoms() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, withRoms: false)));
+        rig.AddEmulatorList(
+            ("smpl3_150", "Sample Table 0003 (1.50)", "Eastwick", null),
+            ("smpl3_140", "Sample Table 0003 (1.40)", "Eastwick", "smpl3_150"),
+            ("smpl3_150c", "Sample Table 0003 (1.50) (Colored MOD)", "Eastwick", "smpl3_150"),
+            ("other_100", "Sample Table 0003 (1.00)", "Somebody Else", null),
+            ("smpl4_100", "Sample Table 0004 (1.00)", "Northwind", null));
+        var window = rig.OpenMain();
+        var detail = Open(window, 2);
+
+        // The ROM the others are variants of comes first, then the newest names; another maker's machine of the same name is left out.
+        Assert.Contains("ROMS", detail.ShownTexts());
+        Assert.Equal(["smpl3_150.zip", "smpl3_150c.zip", "smpl3_140.zip"], RomFiles(detail));
+        Assert.Contains("Sample Table 0003 (1.50) (Colored MOD)", detail.ShownTexts());
+        Assert.Equal(3, detail.ShownTexts().Count(text => text == "The table list has no download for this ROM."));
+        Assert.Empty(detail.Shown<TextBlock>("sectionnote"));
+
+        // A game the emulator does not know has no ROM section at all.
+        Ui.Click(window, BrowseWindowTests.Cards(window)[4]);
+        Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("DetailTitle")!.Text == "Sample Table 0005"));
+        Assert.DoesNotContain("ROMS", detail.ShownTexts());
+    });
+
+    [Fact]
+    public Task WhenThereAreManyVersionsOnlySomeAreListedAndTheOneATableAsksForIsAlwaysAmongThem() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, withRoms: false)));
+        rig.AddEmulatorList(Enumerable.Range(0, 14)
+            .Select(i => ($"smpl3_{100 + i}", $"Sample Table 0003 (1.{i:00})", "Eastwick", i == 13 ? null : (string?)"smpl3_113"))
+            .ToArray());
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", TableFile.ScriptFor("smpl3_101"));
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
+        var detail = Open(window, 2);
+
+        var files = RomFiles(detail);
+        Assert.Equal(8, files.Count);
+        Assert.Equal("smpl3_101.zip", files[0]);
+        Assert.Equal("smpl3_113.zip", files[1]);
+        Assert.Equal("Your table asks for this ROM.", detail.Shown<TextBlock>("note").Single().Text);
+        Assert.Equal("The emulator knows 6 more versions of this ROM.", detail.Shown<TextBlock>("sectionnote").Single().Text);
+        Assert.Contains("Asks for the ROM file smpl3_101.zip, which is not in its folder.", detail.ShownTexts());
+    });
+
+    [Fact]
+    public Task ATableThatAsksForANameTheEmulatorDoesNotKnowIsToldWhatTheRomsAreReallyCalled() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.AddEmulatorList(
+            ("smpl_320", "Sample Table 0003 (3.20)", "Eastwick", null),
+            ("smpl_130", "Sample Table 0003 (1.30)", "Eastwick", "smpl_320"));
+        var table = rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", TableFile.ScriptFor("Smpl"));
+        File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(table)!, "pinmame", "roms")).FullName, "smpl_320.zip"), []);
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
+        var detail = Open(window, 2);
+
+        Assert.Contains(
+            "Asks for the ROM file smpl.zip, which is not in its folder. The folder has smpl_320.zip. The emulator knows no ROM by that name; this machine's are called smpl_320.zip, smpl_130.zip.",
+            detail.ShownTexts());
+    });
+
+    [Fact]
+    public Task ATableThatRunsOnAnotherEmulatorSaysSo() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, withRoms: false)));
+        rig.AddEmulatorList(("smpl4_100", "Sample Table 0004 (1.00)", "Northwind", null));
+        var table = rig.AddTable(
+            "third",
+            "Sample Table 0003 (Eastwick 1973).vpx",
+            "Const cGameName = \"newer_117\"\r\nSet Controller = CreateObject(\"Other.Controller\") : Controller.GameName = cGameName\r\n");
+        File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(table)!, "pinmame", "roms")).FullName, "newer_117.zip"), []);
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
+        var detail = Open(window, 2);
+
+        Assert.Contains(
+            "Asks for the ROM file newer_117.zip, which is in its folder. It runs on the Other emulator, not the one built into Visual Pinball.",
+            detail.ShownTexts());
+        Assert.Equal(["newer_117.zip"], RomFiles(detail));
+        Assert.Equal("Your table asks for this ROM, and you have it.", detail.Shown<TextBlock>("note").Single().Text);
+    });
 }
