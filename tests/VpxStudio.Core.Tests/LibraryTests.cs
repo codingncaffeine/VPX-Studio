@@ -63,6 +63,46 @@ public sealed class LibraryTests : IDisposable
     }
 
     [Fact]
+    public void AFolderThatCannotBeReadIsPassedOverAndTheRestIsStillFound()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Folders are closed off with permissions here.");
+            return;
+        }
+
+        Touch("Open", "Open.vpx");
+        Touch("Closed", "Closed.vpx");
+        var closed = Path.Combine(_root, "Closed");
+        File.SetUnixFileMode(closed, UnixFileMode.None);
+        try
+        {
+            Assert.SkipWhen(Directory.Exists(closed) && CanList(closed), "This user can read every folder.");
+
+            Assert.Equal(["Open"], TableScanner.Scan(_root).Select(table => table.Name));
+        }
+        finally
+        {
+            File.SetUnixFileMode(closed, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        // A path that is a file, not a folder, gives no tables and no error.
+        Assert.Empty(TableScanner.Scan(Path.Combine(_root, "Open", "Open.vpx")));
+    }
+
+    private static bool CanList(string folder)
+    {
+        try
+        {
+            return Directory.GetFiles(folder).Length >= 0;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    [Fact]
     public async Task MatchesByNameYearAndManufacturer()
     {
         var matcher = new TableMatcher(await Sample.CatalogAsync());

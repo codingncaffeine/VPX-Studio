@@ -42,6 +42,10 @@ public sealed partial class GameCard : ObservableObject, IThumbnailHolder
     [ObservableProperty]
     public partial bool IsInstalled { get; set; }
 
+    /// <summary>For a game the user has: when it was last played and for how long. Empty otherwise.</summary>
+    [ObservableProperty]
+    public partial string Played { get; set; } = "";
+
     /// <summary>True when there is no picture to wait for, so the card shows the game's name in its place.</summary>
     public bool HasNoPicture => _previewUrl is null || _failed;
 

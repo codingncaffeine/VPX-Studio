@@ -6,9 +6,11 @@ namespace VpxStudio.Core.Library;
 public sealed class LocalLibrary
 {
     private readonly Dictionary<string, List<LocalTable>> _byGame;
+    private readonly Dictionary<string, CatalogGame> _games;
 
-    private LocalLibrary(Dictionary<string, List<LocalTable>> byGame, IReadOnlyList<LocalTable> unmatched)
+    private LocalLibrary(Dictionary<string, List<LocalTable>> byGame, IReadOnlyList<LocalTable> unmatched, Dictionary<string, CatalogGame>? games = null)
     {
+        _games = games ?? [];
         _byGame = byGame;
         Unmatched = unmatched;
     }
@@ -23,6 +25,9 @@ public sealed class LocalLibrary
 
     public bool Has(string gameId) => _byGame.ContainsKey(gameId);
 
+    /// <summary>The game a table was matched to, or null for one the list has no sure match for.</summary>
+    public CatalogGame? GameOf(string tablePath) => _games.GetValueOrDefault(tablePath);
+
     public IReadOnlyList<LocalTable> For(string gameId) => _byGame.TryGetValue(gameId, out var tables) ? tables : [];
 
     /// <summary>Reads the Tables folder and matches every table in it. Touches the disk: call it from a worker.</summary>
@@ -35,6 +40,7 @@ public sealed class LocalLibrary
 
         var byGame = new Dictionary<string, List<LocalTable>>(StringComparer.Ordinal);
         var unmatched = new List<LocalTable>();
+        var games = new Dictionary<string, CatalogGame>(StringComparer.Ordinal);
         foreach (var table in TableScanner.Scan(tablesFolder))
         {
             if (matcher.Match(table, 1).FirstOrDefault() is { Confidence: MatchConfidence.High } match)
@@ -45,6 +51,7 @@ public sealed class LocalLibrary
                 }
 
                 tables.Add(table);
+                games[table.TablePath] = match.Game;
             }
             else
             {
@@ -52,6 +59,6 @@ public sealed class LocalLibrary
             }
         }
 
-        return new LocalLibrary(byGame, unmatched);
+        return new LocalLibrary(byGame, unmatched, games);
     }
 }

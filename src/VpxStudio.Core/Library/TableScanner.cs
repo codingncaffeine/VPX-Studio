@@ -6,6 +6,9 @@ public sealed record LocalTable(string TablePath, IReadOnlyList<string> RomNames
     /// <summary>The ROM the table's own script asks for, in lower case. Null when it names none or was not read.</summary>
     public string? RequiredRom { get; init; }
 
+    /// <summary>When the table was last played, for how long and how often.</summary>
+    public TableStats Stats { get; init; } = TableStats.None;
+
     /// <summary>True when the table asks for a ROM and that ROM is in its folder.</summary>
     public bool HasRequiredRom => RequiredRom is not null && RomNames.Contains(RequiredRom, StringComparer.OrdinalIgnoreCase);
 
@@ -42,17 +45,36 @@ public static class TableScanner
 
     private static void Visit(string folder, List<LocalTable> tables)
     {
-        var files = Directory.GetFiles(folder, "*.vpx", AnyCase);
+        // A folder that cannot be read, or that goes away while it is read (a drive unplugged), is passed over:
+        // the scan gives what it could reach and never fails for the rest.
+        string[] files;
+        string[] children;
+        try
+        {
+            files = Directory.GetFiles(folder, "*.vpx", AnyCase);
+            children = Directory.GetDirectories(folder, "*", AnyCase);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
         if (files.Length > 0)
         {
-            var roms = RomNames(folder);
-            foreach (var file in files)
+            try
             {
-                tables.Add(new LocalTable(file, roms, HasMedia(folder, file, "Wheel"), HasInfo(folder, file)) { RequiredRom = VpxFile.RequiredRom(file) });
+                var roms = RomNames(folder);
+                foreach (var file in files)
+                {
+                    tables.Add(new LocalTable(file, roms, HasMedia(folder, file, "Wheel"), HasInfo(folder, file)) { RequiredRom = VpxFile.RequiredRom(file), Stats = TableInfoFile.ReadStats(file) });
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
             }
         }
 
-        foreach (var child in Directory.GetDirectories(folder, "*", AnyCase))
+        foreach (var child in children)
         {
             if (!CompanionFolders.Contains(Path.GetFileName(child)))
             {

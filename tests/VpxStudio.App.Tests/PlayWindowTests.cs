@@ -372,7 +372,100 @@ public sealed class RemoveTableWindowTests
         Ui.Click(window, Button(detail, "Remove it")!);
 
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Visual Pinball is running. Close it before removing a table.")), string.Join(" | ", detail.ShownTexts()));
-        Assert.Single(rig.Installed());
+        Assert.Contains("third/Sample Table 0003 (Eastwick 1973).vpx", rig.Installed());
         rig.Playing.SetResult(0);
     });
+}
+
+public sealed class PlayHistoryWindowTests
+{
+    private static ScrollViewer OpenThird(MainWindow window)
+    {
+        Assert.True(Ui.PumpUntil(() => (window.FindControl<ToggleButton>("MineToggle")!.Content as string)?.StartsWith("My tables (", StringComparison.Ordinal) == true));
+        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count >= 1));
+        return detail;
+    }
+
+    private static string? Played(Avalonia.Visual root) => root.Shown<TextBlock>("played").Select(text => text.Text).FirstOrDefault(text => !string.IsNullOrEmpty(text));
+
+    [Fact]
+    public Task ATablesRowAndCardSayWhenItWasLastPlayedForHowLongAndHowOften() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var table = rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx");
+        File.WriteAllText(Path.ChangeExtension(table, ".info"), """{ "VPX": { "LastRun": "2026-12-22T18:30:00Z", "RunCount": 4, "RunTime": 3900 } }""");
+        rig.AddTable("ninth", "Sample Table 0009 (Eastwick 1979).vpx");
+        var window = rig.OpenMain();
+        var detail = OpenThird(window);
+
+        Assert.Equal("Last played 2 days ago · 1 h 5 min in total · 4 plays", Played(detail));
+        Assert.Equal("Played 2 days ago · 1 h 5 min", Played(BrowseWindowTests.Cards(window)[2]));
+        Assert.Equal("Not played yet", Played(BrowseWindowTests.Cards(window)[8]));
+        Assert.Null(Played(BrowseWindowTests.Cards(window)[0]));
+    });
+
+    [Fact]
+    public Task PlayingATableFromTheAppIsCountedAndShownStraightAway() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var table = rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx");
+        var window = rig.OpenMain();
+        var detail = OpenThird(window);
+        Assert.Equal("Not played yet.", Played(detail));
+        Assert.False(File.Exists(Path.ChangeExtension(table, ".info")));
+
+        Ui.Click(window, detail.Shown<Button>("launch").Single());
+        Assert.True(Ui.PumpUntil(() => rig.Played.Count == 1));
+
+        // The table gets its information file before it starts, so that Visual Pinball can count the play too.
+        var info = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.ChangeExtension(table, ".info")))!;
+        Assert.Equal("Sample Table 0003", (string?)info["Info"]!["Title"]);
+        Assert.Equal("g3", (string?)info["Info"]!["VPSId"]);
+
+        rig.Playing.SetResult(0);
+        Assert.True(Ui.PumpUntil(() => Played(detail) == "Last played just now · under a minute in total · 1 play"), Played(detail));
+        Assert.Equal("Played just now · under a minute", Played(BrowseWindowTests.Cards(window)[2]));
+        info = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.ChangeExtension(table, ".info")))!;
+        Assert.Equal(1, (int?)info["User"]!["StartCount"]);
+    });
+
+    [Fact]
+    public Task ADownloadedTableGetsItsInformationFile() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.Sites[SiteId.VpUniverse].Files[3] = [("table.zip", StandInSite.Zip(("Sample Table 0003 (Eastwick 1973).vpx", StandInSite.Bytes("table"))))];
+        rig.LogIn(KnownSites.VpUniverse);
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count > 2));
+        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("accent").Any(button => button.Content as string == "Download")));
+
+        Ui.Click(window, detail.Shown<Button>("accent").First(button => button.Content as string == "Download"));
+
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal(
+            ["Sample Table 0003 (Eastwick 1973)/Sample Table 0003 (Eastwick 1973).info", "Sample Table 0003 (Eastwick 1973)/Sample Table 0003 (Eastwick 1973).vpx"],
+            rig.Installed());
+        Assert.Equal("Not played yet.", Played(detail));
+    });
+
+    [Theory]
+    [InlineData(30, "just now")]
+    [InlineData(26 * 3600, "yesterday")]
+    [InlineData(3 * 86400, "3 days ago")]
+    public void TimeSinceAPlayIsPutInEverydayWords(int secondsAgo, string words)
+    {
+        var now = new DateTimeOffset(2026, 12, 24, 18, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(words, ViewModels.PlayedText.When(now.AddSeconds(-secondsAgo), now));
+        Assert.StartsWith("today at ", ViewModels.PlayedText.When(now.AddHours(-3), now));
+        Assert.StartsWith("on ", ViewModels.PlayedText.When(now.AddDays(-30), now));
+        Assert.Equal("under a minute", ViewModels.PlayedText.Duration(TimeSpan.FromSeconds(20)));
+        Assert.Equal("45 min", ViewModels.PlayedText.Duration(TimeSpan.FromMinutes(45.9)));
+        Assert.Equal("2 h", ViewModels.PlayedText.Duration(TimeSpan.FromHours(2)));
+        Assert.Equal("26 h 30 min", ViewModels.PlayedText.Duration(TimeSpan.FromMinutes(1590)));
+    }
 }

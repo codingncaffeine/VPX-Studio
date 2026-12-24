@@ -23,8 +23,8 @@ public static partial class VpxFile
     [GeneratedRegex(@"\bcGameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
     private static partial Regex NamedConstant();
 
-    /// <summary>Some scripts hand the name straight to the controller: .GameName = "abc_123"</summary>
-    [GeneratedRegex(@"\.GameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
+    /// <summary>Some scripts hand the name straight to the controller: .GameName = "abc_123". A score display's name does not count.</summary>
+    [GeneratedRegex(@"(?:(?<=\bController)|(?<!\w))\.GameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
     private static partial Regex DirectAssignment();
 
     /// <summary>
@@ -56,8 +56,11 @@ public static partial class VpxFile
         }
     }
 
-    /// <summary>A script that emulates a real machine loads the emulator one of these ways.</summary>
-    [GeneratedRegex(@"VPinMAME\.Controller|\bLoadVPM(ALT)?\b", RegexOptions.IgnoreCase)]
+    /// <summary>
+    /// A script that emulates a real machine creates a controller for it, whichever emulator that is, or loads
+    /// one through the usual helper.
+    /// </summary>
+    [GeneratedRegex(@"CreateObject\s*\(\s*""\w+\.Controller""\s*\)|\bLoadVPM(ALT)?\b", RegexOptions.IgnoreCase)]
     private static partial Regex Emulator();
 
     /// <summary>

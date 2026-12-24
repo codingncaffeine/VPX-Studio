@@ -62,7 +62,8 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
         try
         {
             var target = await Task.Run(() => TargetFor(request, tables), cancel).ConfigureAwait(false);
-            return await Installer.InstallAsync(file, request.Kind, target, cancel).ConfigureAwait(false);
+            var report = await Installer.InstallAsync(file, request.Kind, target, cancel).ConfigureAwait(false);
+            return report with { Installed = WithInformationFiles(request, report.Installed) };
         }
         catch (InstallException error)
         {
@@ -72,6 +73,27 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
         {
             throw new DownloadException(DownloadProblem.Failed, $"The file could not be installed: {error.Message}");
         }
+    }
+
+    /// <summary>
+    /// Gives each table that was just installed its information file, when it has none. With that file beside
+    /// it, Visual Pinball counts the table's plays from the first one, whoever starts it.
+    /// </summary>
+    private static List<string> WithInformationFiles(DownloadRequest request, IReadOnlyList<string> installed)
+    {
+        var all = installed.ToList();
+        if (request.Kind == InstallKind.Table)
+        {
+            foreach (var table in installed.Where(path => path.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase)))
+            {
+                if (TableInfoFile.EnsureExists(table, request.Game))
+                {
+                    all.Add(TableInfoFile.PathFor(table));
+                }
+            }
+        }
+
+        return all;
     }
 
     private InstallTarget TargetFor(DownloadRequest request, string tables)
@@ -165,7 +187,7 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
                 File.Delete(path);
             }
 
-            return new InstallReport(target.TableFolder, installed, kept) { LeftOut = leftOut };
+            return new InstallReport(target.TableFolder, WithInformationFiles(request, installed), kept) { LeftOut = leftOut };
         }
         catch (AccountException error)
         {

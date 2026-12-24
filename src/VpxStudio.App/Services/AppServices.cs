@@ -67,6 +67,9 @@ public sealed class AppServices
     /// <summary>Starts Visual Pinball on a table and waits for it to close. Tests put a stand-in here.</summary>
     public Func<string, string, Task<int>> PlayTable { get; set; } = (program, table) => TableLauncher.PlayAsync(program, table);
 
+    /// <summary>The time now. Tests set it, so that "2 days ago" means something.</summary>
+    public Func<DateTimeOffset> Now { get; set; } = () => DateTimeOffset.Now;
+
     /// <summary>True when removed tables can go to the system's trash. Read once, off the window's thread.</summary>
     public bool TrashAvailable { get; set; } = Trash.IsAvailable();
 

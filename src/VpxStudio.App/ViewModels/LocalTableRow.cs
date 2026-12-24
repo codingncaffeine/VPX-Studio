@@ -33,6 +33,13 @@ public sealed partial class LocalTableRow : ObservableObject
     public string Name => _table.Name;
     public string Folder => "In \"" + Path.GetFileName(_table.Folder) + "\"";
 
+    /// <summary>When the table was last played, for how long in all, and how many times.</summary>
+    [ObservableProperty]
+    public partial string Played { get; set; } = "";
+
+    /// <summary>Shows the table's play history. Called again when the folder has been read again.</summary>
+    public void ShowStats(LocalTable table) => Played = PlayedText.Long(table.Stats, _services.Now());
+
     /// <summary>What the table's own script says about its ROM, and whether that ROM is in the folder.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRomText))]
@@ -202,12 +209,26 @@ public sealed partial class LocalTableRow : ObservableObject
         var started = DateTime.UtcNow;
         try
         {
-            var exitCode = await Task.Run(() => _services.PlayTable(program!, _table.TablePath));
+            var game = _services.Library.GameOf(_table.TablePath);
+            var exitCode = await Task.Run(async () =>
+            {
+                // With an information file beside the table, Visual Pinball counts every play of it from now on.
+                TableInfoFile.EnsureExists(_table.TablePath, game);
+                var code = await _services.PlayTable(program!, _table.TablePath);
+                var played = DateTime.UtcNow - started;
+                if (code == 0 || played >= TimeSpan.FromSeconds(5))
+                {
+                    TableInfoFile.RecordPlay(_table.TablePath, _services.Now() - played, played);
+                }
+
+                return code;
+            });
 
             // A program that is gone again within moments did not get as far as the table.
             var failed = exitCode != 0 && DateTime.UtcNow - started < TimeSpan.FromSeconds(5);
             IsError = failed;
             Status = failed ? $"Visual Pinball closed right away (exit code {exitCode})." : null;
+            await _services.RefreshLibrary();
         }
         catch (InvalidOperationException error)
         {

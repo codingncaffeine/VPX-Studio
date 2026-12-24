@@ -42,7 +42,7 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:CardRow">
-              <ItemsControl ItemsSource="{Binding Cards}" Height="372">
+              <ItemsControl ItemsSource="{Binding Cards}" Height="388">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
                     <StackPanel Orientation="Horizontal" />
@@ -70,6 +70,8 @@
                           <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextTrimming="CharacterEllipsis"
                                      Foreground="{DynamicResource TextPrimaryBrush}" />
                           <TextBlock Text="{Binding Caption}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                     Foreground="{DynamicResource TextSecondaryBrush}" />
+                          <TextBlock Classes="played" Text="{Binding Played}" FontSize="11" TextTrimming="CharacterEllipsis"
                                      Foreground="{DynamicResource TextSecondaryBrush}" />
                         </StackPanel>
                       </StackPanel>
@@ -145,6 +147,8 @@
                             <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
                                        Foreground="{DynamicResource TextPrimaryBrush}" />
                             <TextBlock Text="{Binding Folder}" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Classes="played" Text="{Binding Played}" FontSize="12" TextWrapping="Wrap"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                             <TextBlock Classes="status" Classes.error="{Binding RomMissing}" Text="{Binding RomText}"
                                        IsVisible="{Binding HasRomText}" TextWrapping="Wrap" />

@@ -26,6 +26,8 @@ Downloading from the member sites is new and has had little testing against the 
 
 The grid marks the tables you already have, and the My tables switch shows only those. Point VPX Studio at your Visual Pinball program in Settings, and the launch button starts a table.
 
+Each of your tables shows when it was last played, for how long in all, and how many times. Visual Pinball keeps those counts itself in a small information file beside the table, so plays you start outside VPX Studio count too. VPX Studio makes that file for the tables it installs and the ones you play from it.
+
 A table you no longer want can be removed from the same place. VPX Studio tells you exactly what goes with it, asks first, and moves it to the trash, so it can still be brought back.
 
 ### The right ROM

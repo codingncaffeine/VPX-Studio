@@ -39,12 +39,16 @@ public sealed class DownloadWindowTests
 
         Ui.Click(window, Downloads(detail)[0]);
         Assert.True(Ui.PumpUntil(() => Says(detail, "Installed in \"Sample Table 0003 (Eastwick 1973)\".")), string.Join(" | ", detail.ShownTexts()));
-        Assert.Equal(["Sample Table 0003 (Eastwick 1973)/Sample Table 0003.vpx"], rig.Installed());
+        Assert.Equal(["Sample Table 0003 (Eastwick 1973)/Sample Table 0003.info", "Sample Table 0003 (Eastwick 1973)/Sample Table 0003.vpx"], rig.Installed());
 
         Ui.Click(window, Downloads(detail)[1]);
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Count(text => text == "Installed in \"Sample Table 0003 (Eastwick 1973)\".") == 2), string.Join(" | ", detail.ShownTexts()));
         Assert.Equal(
-            ["Sample Table 0003 (Eastwick 1973)/Sample Table 0003.vpx", "Sample Table 0003 (Eastwick 1973)/pinmame/roms/sample_3.zip"],
+            [
+                "Sample Table 0003 (Eastwick 1973)/Sample Table 0003.info",
+                "Sample Table 0003 (Eastwick 1973)/Sample Table 0003.vpx",
+                "Sample Table 0003 (Eastwick 1973)/pinmame/roms/sample_3.zip",
+            ],
             rig.Installed());
 
         // Nothing is left spinning, and the folder can be shown.
@@ -104,7 +108,7 @@ public sealed class DownloadWindowTests
         Ui.Click(window, detail.Shown<Button>("accent").Single(button => button.Content as string == "Download selected"));
 
         Assert.True(Ui.PumpUntil(() => Says(detail, "Installed in \"Sample Table 0003 (Eastwick 1973)\".")), string.Join(" | ", detail.ShownTexts()));
-        Assert.Equal(["Sample Table 0003 (Eastwick 1973)/Sample Table 0003 VR.vpx"], rig.Installed());
+        Assert.Equal(["Sample Table 0003 (Eastwick 1973)/Sample Table 0003 VR.info", "Sample Table 0003 (Eastwick 1973)/Sample Table 0003 VR.vpx"], rig.Installed());
         Assert.Empty(detail.Shown<CheckBox>());
     });
 

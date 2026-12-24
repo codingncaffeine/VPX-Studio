@@ -208,11 +208,22 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var folder = _services.Settings.Read(settings => settings.TablesFolder);
-        var library = await Task.Run(() => LocalLibrary.Scan(folder, matcher));
+        LocalLibrary library;
+        try
+        {
+            library = await Task.Run(() => LocalLibrary.Scan(folder, matcher));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The folder could not be read just now: what was known before stands.
+            return;
+        }
+
         _services.Library = library;
+        var now = _services.Now();
         foreach (var card in _cards.Values)
         {
-            card.IsInstalled = library.Has(card.Game.Id);
+            ShowLibrary(card, library, now);
         }
 
         MineText = library.GameCount > 0 ? $"My tables ({library.GameCount:N0})" : "My tables";
@@ -253,6 +264,22 @@ public sealed partial class MainViewModel : ObservableObject
         Rebuild();
     }
 
+    /// <summary>Marks a card as one of the user's own and says when the game was last played, across its tables.</summary>
+    private static void ShowLibrary(GameCard card, LocalLibrary library, DateTimeOffset now)
+    {
+        var tables = library.For(card.Game.Id);
+        card.IsInstalled = tables.Count > 0;
+        if (tables.Count == 0)
+        {
+            card.Played = "";
+            return;
+        }
+
+        var last = tables.Max(table => table.Stats.LastPlayed);
+        var seconds = tables.Sum(table => table.Stats.PlayTime?.TotalSeconds ?? 0);
+        card.Played = PlayedText.Short(new TableStats(last, seconds > 0 ? TimeSpan.FromSeconds(seconds) : null, null), now);
+    }
+
     private void Rebuild()
     {
         var rows = new List<CardRow>((_results.Count / _columns) + 1);
@@ -264,7 +291,8 @@ public sealed partial class MainViewModel : ObservableObject
                 var game = _results[i];
                 if (!_cards.TryGetValue(game.Id, out var card))
                 {
-                    _cards[game.Id] = card = new GameCard(game, _services.Thumbnails, Select) { IsInstalled = _services.Library.Has(game.Id) };
+                    _cards[game.Id] = card = new GameCard(game, _services.Thumbnails, Select);
+                    ShowLibrary(card, _services.Library, _services.Now());
                 }
 
                 cards.Add(card);

@@ -77,6 +77,7 @@ public sealed partial class GameDetail : ObservableObject
         {
             var row = known.TryGetValue(table.TablePath, out var kept) ? kept : new LocalTableRow(services, table);
             row.ShowRom(table, listed);
+            row.ShowStats(table);
             return row;
         }).ToList();
 

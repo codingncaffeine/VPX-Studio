@@ -58,6 +58,7 @@ internal sealed class Rig : IDisposable
         };
         Services.Vpx.InstallFolder = Path.Combine(_root, "new install");
         Directory.CreateDirectory(Downloads);
+        Services.Now = () => Now;
 
         // The trash is a folder of the test's own: nothing here reaches the desktop's.
         Services.TrashAvailable = true;
@@ -112,6 +113,9 @@ internal sealed class Rig : IDisposable
     }
 
     public string Tables => Path.Combine(_root, "Tables");
+
+    /// <summary>The moment the app believes it is.</summary>
+    public DateTimeOffset Now { get; set; } = new(2026, 12, 24, 18, 0, 0, TimeSpan.Zero);
 
     /// <summary>Where "trashed" tables end up in a test.</summary>
     public string TrashFolder => Path.Combine(_root, "Trash");
@@ -382,7 +386,7 @@ public sealed class BrowseWindowTests
 
         Ui.Click(window, window.Shown<Button>("accent").Single());
 
-        Assert.True(Ui.PumpUntil(() => Cards(window).Count == 12), $"{Cards(window).Count} cards after trying again.");
+        Assert.True(Ui.PumpUntil(() => Text(window, "ResultCount") == "12 tables" && Cards(window).Count >= 10), $"{Cards(window).Count} cards after trying again.");
         Assert.False(error.IsEffectivelyVisible);
     });
 

@@ -74,8 +74,14 @@ public sealed class DownloadTests : IDisposable
         Assert.Equal(folder, rom.Folder);
         Assert.Equal(folder, table.Folder);
         Assert.Equal(
-            ["Comet Chasers (Northwind 1987)/Comet Chasers (Northwind 1987) 2.0.vpx", "Comet Chasers (Northwind 1987)/pinmame/roms/comet_l4.zip"],
+            [
+                "Comet Chasers (Northwind 1987)/Comet Chasers (Northwind 1987) 2.0.info",
+                "Comet Chasers (Northwind 1987)/Comet Chasers (Northwind 1987) 2.0.vpx",
+                "Comet Chasers (Northwind 1987)/pinmame/roms/comet_l4.zip",
+            ],
             Installed());
+        Assert.Contains(Path.Combine(folder, "Comet Chasers (Northwind 1987) 2.0.info"), table.Installed);
+        Assert.Contains("\"VPSId\": \"g-comet\"", File.ReadAllText(Path.Combine(folder, "Comet Chasers (Northwind 1987) 2.0.info")));
         Assert.Equal(
             [typeof(DownloadStage.Finding), typeof(DownloadStage.Downloading), typeof(DownloadStage.Installing)],
             stages.Select(stage => stage.GetType()).Distinct());
@@ -121,7 +127,7 @@ public sealed class DownloadTests : IDisposable
             Cancel);
 
         Assert.Equal(2, offered!.Count);
-        Assert.Equal(["Comet Chasers (Northwind 1987)/Comet Chasers 2.0 VR.vpx"], Installed());
+        Assert.Equal(["Comet Chasers (Northwind 1987)/Comet Chasers 2.0 VR.info", "Comet Chasers (Northwind 1987)/Comet Chasers 2.0 VR.vpx"], Installed());
     }
 
     [Fact]
@@ -157,7 +163,7 @@ public sealed class DownloadTests : IDisposable
         site.EndSessions();
         await laterService.RunAsync(request, null, NoChoice, Cancel);
         Assert.Equal(3, site.SignIns);
-        Assert.Equal(["Comet Chasers (Northwind 1987)/table.vpx"], Installed());
+        Assert.Equal(["Comet Chasers (Northwind 1987)/table.info", "Comet Chasers (Northwind 1987)/table.vpx"], Installed());
         _ = service;
     }
 
