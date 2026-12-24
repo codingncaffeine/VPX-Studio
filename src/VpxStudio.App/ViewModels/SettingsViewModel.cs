@@ -127,7 +127,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectedTab = (int)tab;
         Logins = KnownSites.All.Select(site => new LoginViewModel(site, services.Accounts)).ToList();
         SecretsNote = services.Accounts.Secrets.Remembers
-            ? $"Your passwords are kept in {services.Accounts.Secrets.Description}, not in a file of VPX Studio's."
+            ? $"Your passwords are kept in {services.Accounts.Secrets.Description}, not in a file."
             : "No system password store was found, so passwords are only remembered until VPX Studio closes. On Linux, install libsecret (secret-tool) and run a keyring to have them kept.";
         TablesFolder = services.Settings.Read(settings => settings.TablesFolder) ?? "";
         BrowseCommand = new AsyncRelayCommand(async () =>
