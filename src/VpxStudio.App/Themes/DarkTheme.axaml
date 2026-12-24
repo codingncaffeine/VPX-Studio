@@ -1,0 +1,34 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- The palette shared with the other frontends: near-black surfaces and a red accent. -->
+  <Color x:Key="BgPrimaryColor">#0F0F10</Color>
+  <Color x:Key="BgSecondaryColor">#181819</Color>
+  <Color x:Key="BgTertiaryColor">#1F1F21</Color>
+  <Color x:Key="BgQuaternaryColor">#272729</Color>
+  <Color x:Key="ContentBgColor">#0C0C0E</Color>
+  <Color x:Key="BorderSubtleColor">#1A1A1C</Color>
+  <Color x:Key="BorderNormalColor">#2A2A2D</Color>
+  <Color x:Key="TextPrimaryColor">#F0F0F0</Color>
+  <Color x:Key="TextSecondaryColor">#8A8A90</Color>
+  <Color x:Key="TextMutedColor">#555558</Color>
+  <Color x:Key="AccentColor">#E03535</Color>
+  <Color x:Key="AccentHoverColor">#EB5555</Color>
+  <Color x:Key="AccentPressedColor">#C02020</Color>
+  <Color x:Key="SurfaceHoverColor">#2E2E32</Color>
+
+  <SolidColorBrush x:Key="BgPrimaryBrush" Color="{StaticResource BgPrimaryColor}" />
+  <SolidColorBrush x:Key="BgSecondaryBrush" Color="{StaticResource BgSecondaryColor}" />
+  <SolidColorBrush x:Key="BgTertiaryBrush" Color="{StaticResource BgTertiaryColor}" />
+  <SolidColorBrush x:Key="BgQuaternaryBrush" Color="{StaticResource BgQuaternaryColor}" />
+  <SolidColorBrush x:Key="ContentBgBrush" Color="{StaticResource ContentBgColor}" />
+  <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource BorderSubtleColor}" />
+  <SolidColorBrush x:Key="BorderNormalBrush" Color="{StaticResource BorderNormalColor}" />
+  <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+  <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+  <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}" />
+  <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}" />
+  <SolidColorBrush x:Key="AccentPressedBrush" Color="{StaticResource AccentPressedColor}" />
+  <SolidColorBrush x:Key="SurfaceHoverBrush" Color="{StaticResource SurfaceHoverColor}" />
+</ResourceDictionary>

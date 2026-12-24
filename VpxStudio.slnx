@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VpxStudio.App/VpxStudio.App.csproj" />
+    <Project Path="src/VpxStudio.Cli/VpxStudio.Cli.csproj" />
+    <Project Path="src/VpxStudio.Core/VpxStudio.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VpxStudio.App.Tests/VpxStudio.App.Tests.csproj" />
+    <Project Path="tests/VpxStudio.Core.Tests/VpxStudio.Core.Tests.csproj" />
+  </Folder>
+</Solution>

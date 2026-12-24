@@ -1,0 +1,157 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VpxStudio.App.ViewModels"
+        x:Class="VpxStudio.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="VPX Studio"
+        Width="1360" Height="860" MinWidth="820" MinHeight="520"
+        Background="{DynamicResource BgPrimaryBrush}">
+
+  <Grid RowDefinitions="Auto,*">
+
+    <!-- Top bar: the app's name, the search field, the number of tables shown. -->
+    <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}"
+            BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,0,0,1" Padding="24,12">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
+          <Border Width="10" Height="10" CornerRadius="5" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+          <TextBlock Text="VPX Studio" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+        </StackPanel>
+        <TextBox Grid.Column="1" x:Name="SearchBox" Classes="search" MaxWidth="520" Margin="32,0"
+                 Text="{Binding Query}" PlaceholderText="Search by table, maker, year or author" />
+        <TextBlock Grid.Column="2" x:Name="ResultCount" Text="{Binding ResultText}" VerticalAlignment="Center"
+                   FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,400">
+
+      <!-- The grid of tables: rows of cards, only the rows on screen exist. -->
+      <ScrollViewer Grid.Column="0" x:Name="GridScroll" Background="{DynamicResource ContentBgBrush}"
+                    HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="RowsList" ItemsSource="{Binding Rows}" Margin="24,24,8,8">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <VirtualizingStackPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CardRow">
+              <ItemsControl ItemsSource="{Binding Cards}" Height="372">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:GameCard">
+                    <Button Classes="card" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}"
+                            Width="168" Margin="0,0,16,0" VerticalAlignment="Top"
+                            ToolTip.Tip="{Binding Name}">
+                      <StackPanel Spacing="8">
+                        <Border Classes="art" Width="168" Height="298" CornerRadius="8" ClipToBounds="True"
+                                Background="{DynamicResource BgTertiaryBrush}">
+                          <Panel>
+                            <TextBlock Text="{Binding Name}" IsVisible="{Binding HasNoPicture}" Margin="12"
+                                       TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
+                                       FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                          </Panel>
+                        </Border>
+                        <StackPanel Spacing="2" Margin="2,0">
+                          <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextTrimming="CharacterEllipsis"
+                                     Foreground="{DynamicResource TextPrimaryBrush}" />
+                          <TextBlock Text="{Binding Caption}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                     Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <!-- What the grid shows in place of tables. -->
+      <TextBlock Grid.Column="0" x:Name="LoadingText" Text="Loading the table list…" IsVisible="{Binding IsLoading}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15"
+                 Foreground="{DynamicResource TextSecondaryBrush}" />
+      <StackPanel Grid.Column="0" IsVisible="{Binding NothingFound}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+        <TextBlock Text="No tables match your search" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"
+                   Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock Text="Try fewer words, or part of the table's name." FontSize="13" HorizontalAlignment="Center"
+                   Foreground="{DynamicResource TextSecondaryBrush}" />
+      </StackPanel>
+      <StackPanel Grid.Column="0" IsVisible="{Binding HasError}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" MaxWidth="420">
+        <TextBlock x:Name="ErrorText" Text="{Binding Error}" FontSize="14" TextWrapping="Wrap" TextAlignment="Center"
+                   Foreground="{DynamicResource TextPrimaryBrush}" />
+        <Button Classes="accent" Content="Try again" Command="{Binding RetryCommand}" HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <!-- The selected table. -->
+      <Border Grid.Column="1" Background="{DynamicResource BgSecondaryBrush}"
+              BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="1,0,0,0">
+        <Panel>
+          <StackPanel IsVisible="{Binding !HasSelection}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" Margin="32">
+            <TextBlock Text="Pick a table" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Text="Its picture, versions and download pages show up here." FontSize="13" TextWrapping="Wrap"
+                       TextAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+          </StackPanel>
+
+          <ScrollViewer IsVisible="{Binding HasSelection}" x:Name="DetailScroll">
+            <StackPanel DataContext="{Binding Selected}" x:DataType="vm:GameDetail" Margin="24,24,24,32">
+              <Border CornerRadius="10" ClipToBounds="True" Background="{DynamicResource BgTertiaryBrush}"
+                      BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="1"
+                      Width="270" Height="480" HorizontalAlignment="Center">
+                <Panel>
+                  <TextBlock Text="Loading the picture…" IsVisible="{Binding IsLoadingPreview}" FontSize="12"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"
+                             Foreground="{DynamicResource TextMutedBrush}" />
+                  <Image x:Name="DetailPreview" Source="{Binding Preview}" Stretch="UniformToFill" />
+                </Panel>
+              </Border>
+
+              <TextBlock x:Name="DetailTitle" Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
+                         Margin="0,20,0,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+              <TextBlock Text="{Binding Subtitle}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                         Foreground="{DynamicResource TextSecondaryBrush}" />
+              <TextBlock Text="{Binding Designers}" IsVisible="{Binding HasDesigners}" FontSize="13" TextWrapping="Wrap"
+                         Margin="0,2,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+
+              <ItemsControl ItemsSource="{Binding Sections}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FileSection">
+                    <StackPanel>
+                      <TextBlock Classes="section" Text="{Binding Title, Converter={x:Static vm:Converters.Upper}}" />
+                      <ItemsControl ItemsSource="{Binding Files}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:FileRow">
+                            <Border Background="{DynamicResource BgTertiaryBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                              <StackPanel Spacing="4">
+                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{Binding Details}" IsVisible="{Binding HasDetails}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <Button Classes="link" Content="{Binding LinkText}" Command="{Binding OpenCommand}"
+                                        IsVisible="{Binding HasLink}" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding LinkText}" IsVisible="{Binding !HasLink}" FontSize="12"
+                                           Foreground="{DynamicResource TextMutedBrush}" />
+                              </StackPanel>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </Panel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>
