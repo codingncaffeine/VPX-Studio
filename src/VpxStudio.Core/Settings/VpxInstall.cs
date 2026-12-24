@@ -51,6 +51,54 @@ public static class VpxInstall
         return null;
     }
 
+    /// <summary>
+    /// The Visual Pinball program that belongs to a Tables folder: the usual install keeps the Tables folder
+    /// beside the program. Null when none is found there.
+    /// </summary>
+    public static string? DetectProgram(string? tablesFolder)
+    {
+        if (string.IsNullOrWhiteSpace(tablesFolder))
+        {
+            return null;
+        }
+
+        try
+        {
+            var install = Path.GetDirectoryName(Path.GetFullPath(tablesFolder).TrimEnd(Path.DirectorySeparatorChar));
+            if (install is null || !Directory.Exists(install))
+            {
+                return null;
+            }
+
+            return Directory.GetFiles(install, "VPinballX*")
+                .Where(IsProgram)
+                .OrderByDescending(path => Path.GetFileName(path).Contains("BGFX", StringComparison.OrdinalIgnoreCase))
+                .ThenBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>True when the file is one the system can run: an .exe on Windows, a file marked executable elsewhere.</summary>
+    public static bool IsProgram(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return false;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            return Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return Path.GetExtension(path).Length == 0
+            && (File.GetUnixFileMode(path) & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0;
+    }
+
     private static string? FromIni(IEnumerable<string> lines)
     {
         var inFrontend = false;

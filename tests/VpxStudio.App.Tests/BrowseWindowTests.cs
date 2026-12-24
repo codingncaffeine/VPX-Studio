@@ -21,7 +21,7 @@ internal sealed class Rig : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("vpxstudio-uitest-").FullName;
 
-    public Rig(Func<CancellationToken, Task<GameCatalog>> load, bool withTablesFolder = true)
+    public Rig(Func<CancellationToken, Task<GameCatalog>> load, bool withTablesFolder = true, bool withProgram = true)
     {
         Directory.CreateDirectory(Tables);
         Host = new PictureHost(Picture());
@@ -29,6 +29,18 @@ internal sealed class Rig : IDisposable
         if (withTablesFolder)
         {
             Settings.Update(settings => settings.TablesFolder = Tables);
+        }
+
+        // A stand-in for the Visual Pinball program: it only has to be a file the system would run.
+        File.WriteAllText(Program, "#!/bin/sh\n");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(Program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        if (withProgram)
+        {
+            Settings.Update(settings => settings.VisualPinballPath = Program);
         }
 
         Services = new AppServices(
@@ -40,6 +52,22 @@ internal sealed class Rig : IDisposable
     }
 
     public string Tables => Path.Combine(_root, "Tables");
+    public string Program => Path.Combine(_root, OperatingSystem.IsWindows() ? "VPinballX_BGFX.exe" : "VPinballX_BGFX");
+
+    /// <summary>What the app asked Visual Pinball to play: the program and the table.</summary>
+    public List<(string Program, string Table)> Played { get; } = [];
+
+    /// <summary>Finish it to "close" the Visual Pinball the app started, with an exit code.</summary>
+    public TaskCompletionSource<int> Playing { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Puts a table file in the Tables folder, as if the user had installed it before.</summary>
+    public string AddTable(string folder, string fileName)
+    {
+        var path = Path.Combine(Tables, folder, fileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, []);
+        return path;
+    }
     public PictureHost Host { get; }
     public SettingsStore Settings { get; }
     public AppServices Services { get; }
@@ -62,6 +90,15 @@ internal sealed class Rig : IDisposable
         {
             ShownFolders.Add(folder);
             return Task.CompletedTask;
+        };
+        Services.PlayTable = (program, table) =>
+        {
+            lock (Played)
+            {
+                Played.Add((program, table));
+            }
+
+            return Playing.Task;
         };
         Services.OpenSettings = tab =>
         {
@@ -312,6 +349,11 @@ public sealed class BrowseWindowTests
 
             if (Cards(window).Count > 0)
             {
+                // The first table shown is made one of the user's own, so its play button is in the picture.
+                var first = viewModel.Rows[0].Cards[0].Game;
+                var folder = Directory.CreateDirectory(Path.Combine(root, VpxStudio.Core.Install.TableFolders.StandardName(first))).FullName;
+                File.WriteAllBytes(Path.Combine(folder, VpxStudio.Core.Install.TableFolders.StandardName(first) + ".vpx"), []);
+                Ui.Wait(viewModel.RefreshLibraryAsync());
                 Ui.Click(window, Cards(window)[0]);
             }
 
@@ -333,7 +375,7 @@ public sealed class BrowseWindowTests
             var logins = Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(services), Width = 620, Height = 700 });
             Save(logins, Path.Combine(shots, "settings-logins.png"));
             logins.Close();
-            Save(Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(services, SettingsTab.Folders), Width = 620, Height = 700 }), Path.Combine(shots, "settings-folders.png"));
+            Save(Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(services, SettingsTab.VisualPinball), Width = 620, Height = 700 }), Path.Combine(shots, "settings-folders.png"));
         }
         finally
         {

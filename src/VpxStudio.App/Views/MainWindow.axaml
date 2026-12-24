@@ -4,6 +4,7 @@
         x:Class="VpxStudio.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="VPX Studio"
+        Icon="/Assets/icon.png"
         Width="1360" Height="860" MinWidth="820" MinHeight="520"
         Background="{DynamicResource BgPrimaryBrush}">
 
@@ -14,7 +15,7 @@
             BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,0,0,1" Padding="24,12">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
-          <Border Width="10" Height="10" CornerRadius="5" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+          <Image Source="/Assets/icon.png" Width="28" Height="28" VerticalAlignment="Center" />
           <TextBlock Text="VPX Studio" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
         </StackPanel>
         <TextBox Grid.Column="1" x:Name="SearchBox" Classes="search" MaxWidth="520" Margin="32,0"
@@ -22,6 +23,7 @@
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
           <TextBlock x:Name="ResultCount" Text="{Binding ResultText}" VerticalAlignment="Center"
                      FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+          <ToggleButton x:Name="MineToggle" Classes="filter" Content="{Binding MineText}" IsChecked="{Binding OnlyMine}" />
           <Button x:Name="SettingsButton" Classes="link" Content="Settings" Command="{Binding SettingsCommand}" />
         </StackPanel>
       </Grid>
@@ -59,6 +61,9 @@
                                        TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
                                        FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                             <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                            <Border Classes="badge" IsVisible="{Binding IsInstalled}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
+                              <TextBlock Text="Installed" />
+                            </Border>
                           </Panel>
                         </Border>
                         <StackPanel Spacing="2" Margin="2,0">
@@ -82,7 +87,7 @@
                  HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15"
                  Foreground="{DynamicResource TextSecondaryBrush}" />
       <StackPanel Grid.Column="0" IsVisible="{Binding NothingFound}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
-        <TextBlock Text="No tables match your search" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"
+        <TextBlock Text="{Binding NothingFoundText}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"
                    Foreground="{DynamicResource TextPrimaryBrush}" />
         <TextBlock Text="Try fewer words, or part of the table's name." FontSize="13" HorizontalAlignment="Center"
                    Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -123,6 +128,38 @@
                          Foreground="{DynamicResource TextSecondaryBrush}" />
               <TextBlock Text="{Binding Designers}" IsVisible="{Binding HasDesigners}" FontSize="13" TextWrapping="Wrap"
                          Margin="0,2,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+
+              <!-- The user's own tables of this game: one press of the launch button plays one. -->
+              <StackPanel IsVisible="{Binding HasInstalled}">
+                <TextBlock Classes="section" Text="ON THIS COMPUTER" />
+                <ItemsControl ItemsSource="{Binding Installed}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LocalTableRow">
+                      <Border Background="{DynamicResource BgTertiaryBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                        <Grid ColumnDefinitions="Auto,12,*">
+                          <Button Grid.Column="0" Classes="launch" Command="{Binding PlayCommand}" ToolTip.Tip="Play this table"
+                                  VerticalAlignment="Top">
+                            <Image Source="/Assets/launch-ball.png" Width="68" Height="68" />
+                          </Button>
+                          <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding Folder}" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}"
+                                       IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,3,0,0">
+                              <Button Classes="link" Content="Choose your Visual Pinball program" Command="{Binding FixCommand}"
+                                      IsVisible="{Binding NeedsProgram}" />
+                              <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}" />
+                            </StackPanel>
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
 
               <ItemsControl ItemsSource="{Binding Sections}">
                 <ItemsControl.ItemTemplate>

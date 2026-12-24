@@ -127,6 +127,7 @@ public sealed partial class FileRow : ObservableObject
             // The whole download runs on workers; only what it reports comes back to the window.
             var report = await Task.Run(() => _services.Downloads.RunAsync(request, progress, ChooseAsync));
             _folder = report.Folder;
+            await _services.RefreshLibrary();
             IsDone = true;
             Status = $"Installed in \"{Path.GetFileName(report.Folder)}\""
                 + (report.Kept.Count switch
@@ -147,7 +148,7 @@ public sealed partial class FileRow : ObservableObject
             (FixText, _fixTab) = error.Problem switch
             {
                 DownloadProblem.NeedsLogin when error.Site is { } site => ($"Add your {site.Name} login", SettingsTab.Logins),
-                DownloadProblem.NoTablesFolder => ("Choose your Tables folder", SettingsTab.Folders),
+                DownloadProblem.NoTablesFolder => ("Choose your Tables folder", SettingsTab.VisualPinball),
                 _ => (null, SettingsTab.Logins),
             };
         }

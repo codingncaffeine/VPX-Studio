@@ -28,7 +28,7 @@ public sealed class SettingsWindowTests
         var window = rig.OpenSettings();
 
         Assert.Equal(0, window.FindControl<TabControl>("Tabs")!.SelectedIndex);
-        Assert.Equal(["Logins", "Folders"], window.All<TabItem>().Select(tab => tab.Header as string));
+        Assert.Equal(["Logins", "Visual Pinball"], window.All<TabItem>().Select(tab => tab.Header as string));
         var texts = window.ShownTexts();
         Assert.Contains("VPUniverse", texts);
         Assert.Contains("VPForums", texts);
@@ -105,10 +105,10 @@ public sealed class SettingsWindowTests
     });
 
     [Fact]
-    public Task TheFoldersTabShowsTheTablesFolderAndSaysWhenATypedOneDoesNotExist() => Ui.Run(() =>
+    public Task TheVisualPinballTabShowsTheTablesFolderAndSaysWhenATypedOneDoesNotExist() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(1)));
-        var window = rig.OpenSettings(SettingsTab.Folders);
+        var window = rig.OpenSettings(SettingsTab.VisualPinball);
 
         Assert.Equal(1, window.FindControl<TabControl>("Tabs")!.SelectedIndex);
         var box = window.FindControl<TextBox>("TablesFolderBox")!;

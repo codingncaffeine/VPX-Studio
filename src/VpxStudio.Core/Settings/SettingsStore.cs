@@ -8,6 +8,9 @@ public sealed class AppSettings
     /// <summary>The Tables folder downloads are installed into.</summary>
     public string? TablesFolder { get; set; }
 
+    /// <summary>The Visual Pinball program that tables are played with.</summary>
+    public string? VisualPinballPath { get; set; }
+
     /// <summary>The member name for each site, by the site's key.</summary>
     public Dictionary<string, string> Usernames { get; set; } = new(StringComparer.Ordinal);
 }

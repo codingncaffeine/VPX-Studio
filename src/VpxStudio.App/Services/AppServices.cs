@@ -9,7 +9,7 @@ namespace VpxStudio.App.Services;
 public enum SettingsTab
 {
     Logins,
-    Folders,
+    VisualPinball,
 }
 
 /// <summary>What the windows work with. Built once before the first window; tests build their own with stand-ins.</summary>
@@ -43,6 +43,27 @@ public sealed class AppServices
         get => Volatile.Read(ref _matcher);
         set => Volatile.Write(ref _matcher, value);
     }
+
+    private LocalLibrary _library = LocalLibrary.Empty;
+    private int _playing;
+
+    /// <summary>The tables on this computer, as last read.</summary>
+    public LocalLibrary Library
+    {
+        get => Volatile.Read(ref _library);
+        set => Volatile.Write(ref _library, value);
+    }
+
+    /// <summary>Reads the Tables folder again and updates what the window shows. The main window's view model sets it.</summary>
+    public Func<Task> RefreshLibrary { get; set; } = () => Task.CompletedTask;
+
+    /// <summary>Starts Visual Pinball on a table and waits for it to close. Tests put a stand-in here.</summary>
+    public Func<string, string, Task<int>> PlayTable { get; set; } = (program, table) => TableLauncher.PlayAsync(program, table);
+
+    /// <summary>Only one table plays at a time. False when one already is.</summary>
+    public bool TryBeginPlaying() => Interlocked.CompareExchange(ref _playing, 1, 0) == 0;
+
+    public void EndPlaying() => Volatile.Write(ref _playing, 0);
 
     /// <summary>Opens a web page in the user's browser. The main window sets it.</summary>
     public Func<Uri, Task> OpenLink { get; set; } = _ => Task.CompletedTask;

@@ -30,7 +30,13 @@ public partial class MainWindow : Window
             var services = viewModel.Services;
             services.OpenLink = async uri => await Launcher.LaunchUriAsync(uri);
             services.ShowFolder = async folder => await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));
-            services.OpenSettings = tab => new SettingsWindow { DataContext = new SettingsViewModel(services, tab) }.ShowDialog(this);
+            services.OpenSettings = async tab =>
+            {
+                await new SettingsWindow { DataContext = new SettingsViewModel(services, tab) }.ShowDialog(this);
+
+                // The Tables folder may have changed while the settings were open.
+                await services.RefreshLibrary();
+            };
             if (GridScroll.Bounds.Width > 0)
             {
                 viewModel.SetGridWidth(GridScroll.Bounds.Width);

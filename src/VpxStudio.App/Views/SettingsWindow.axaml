@@ -4,6 +4,7 @@
         x:Class="VpxStudio.App.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         Title="Settings"
+        Icon="/Assets/icon.png"
         Width="620" Height="700" MinWidth="520" MinHeight="420"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BgPrimaryBrush}">
@@ -51,9 +52,17 @@
       </ScrollViewer>
     </TabItem>
 
-    <TabItem Header="Folders">
+    <TabItem Header="Visual Pinball">
       <StackPanel Spacing="10">
-        <TextBlock Text="Tables folder" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock Text="Visual Pinball program" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <Grid ColumnDefinitions="*,8,Auto">
+          <TextBox Grid.Column="0" x:Name="ProgramBox" Classes="field" Text="{Binding ProgramPath}"
+                   PlaceholderText="The VPinballX program in your Visual Pinball 10.9 folder" />
+          <Button Grid.Column="2" Classes="link" Content="Browse…" Command="{Binding BrowseProgramCommand}" VerticalAlignment="Stretch" />
+        </Grid>
+        <TextBlock x:Name="ProgramNote" Classes="status" Classes.error="{Binding ProgramIsMissing}" Text="{Binding ProgramNote}" TextWrapping="Wrap" />
+
+        <TextBlock Text="Tables folder" FontSize="15" FontWeight="SemiBold" Margin="0,18,0,0" Foreground="{DynamicResource TextPrimaryBrush}" />
         <Grid ColumnDefinitions="*,8,Auto">
           <TextBox Grid.Column="0" x:Name="TablesFolderBox" Classes="field" Text="{Binding TablesFolder}"
                    PlaceholderText="The Tables folder of your Visual Pinball install" />

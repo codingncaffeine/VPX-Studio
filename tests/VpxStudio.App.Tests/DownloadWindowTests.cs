@@ -69,7 +69,7 @@ public sealed class DownloadWindowTests
     });
 
     [Fact]
-    public Task WithoutATablesFolderTheRowSaysSoAndLeadsToTheFoldersTab() => Ui.Run(() =>
+    public Task WithoutATablesFolderTheRowSaysSoAndLeadsToTheVisualPinballTab() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)), withTablesFolder: false);
         rig.LogIn(KnownSites.VpUniverse);
@@ -79,7 +79,7 @@ public sealed class DownloadWindowTests
 
         Assert.True(Ui.PumpUntil(() => Says(detail, "Choose your Tables folder first, so VPX Studio knows where to install.")), string.Join(" | ", detail.ShownTexts()));
         Ui.Click(window, Link(detail, "Choose your Tables folder")!);
-        Assert.Equal([SettingsTab.Folders], rig.OpenedSettings);
+        Assert.Equal([SettingsTab.VisualPinball], rig.OpenedSettings);
     });
 
     [Fact]

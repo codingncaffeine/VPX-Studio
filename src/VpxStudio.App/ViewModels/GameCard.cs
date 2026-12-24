@@ -38,6 +38,10 @@ public sealed partial class GameCard : ObservableObject, IThumbnailHolder
     [ObservableProperty]
     public partial bool IsSelected { get; set; }
 
+    /// <summary>True when the user has a table of this game.</summary>
+    [ObservableProperty]
+    public partial bool IsInstalled { get; set; }
+
     /// <summary>True when there is no picture to wait for, so the card shows the game's name in its place.</summary>
     public bool HasNoPicture => _previewUrl is null || _failed;
 

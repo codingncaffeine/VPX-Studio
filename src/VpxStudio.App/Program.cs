@@ -37,6 +37,11 @@ internal static class Program
             settings.Update(current => current.TablesFolder = found);
         }
 
+        if (settings.Current.VisualPinballPath is null && VpxInstall.DetectProgram(settings.Current.TablesFolder) is { } program)
+        {
+            settings.Update(current => current.VisualPinballPath = program);
+        }
+
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(SiteHttp.UserAgent);
 

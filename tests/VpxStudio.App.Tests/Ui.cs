@@ -126,6 +126,12 @@ internal static class Ui
         return task.GetAwaiter().GetResult();
     }
 
+    public static void Wait(Task task, double seconds = 10)
+    {
+        Assert.True(PumpUntil(() => task.IsCompleted, seconds), "The work did not finish in time.");
+        task.GetAwaiter().GetResult();
+    }
+
     /// <summary>The controls of a kind that the user can see.</summary>
     public static List<T> Shown<T>(this Visual root, string? withClass = null)
         where T : Control =>

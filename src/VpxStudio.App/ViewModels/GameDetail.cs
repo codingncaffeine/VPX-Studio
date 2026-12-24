@@ -36,6 +36,7 @@ public sealed partial class GameDetail : ObservableObject
         Add(sections, "ROMs", Newest(game.RomFiles), file =>
             new FileRow(services, game, file.Version is { Length: > 0 } rom ? rom : "ROM", Details(file), file.PageUrl(), InstallKind.Rom, file.Version?.Trim().ToLowerInvariant()));
         Sections = sections;
+        ShowInstalled(services, services.Library.For(game.Id));
 
         if (game.PreviewUrl() is { } url)
         {
@@ -58,6 +59,20 @@ public sealed partial class GameDetail : ObservableObject
     public string? Designers { get; }
     public bool HasDesigners => Designers is not null;
     public IReadOnlyList<FileSection> Sections { get; }
+
+    /// <summary>The user's own tables of this game, each with its play button.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasInstalled))]
+    public partial IReadOnlyList<LocalTableRow> Installed { get; set; } = [];
+
+    public bool HasInstalled => Installed.Count > 0;
+
+    /// <summary>Shows the tables found for this game, keeping the rows of tables that are still there (one may be playing).</summary>
+    public void ShowInstalled(AppServices services, IReadOnlyList<VpxStudio.Core.Library.LocalTable> tables)
+    {
+        var known = Installed.ToDictionary(row => row.TablePath, StringComparer.Ordinal);
+        Installed = tables.Select(table => known.TryGetValue(table.TablePath, out var row) ? row : new LocalTableRow(services, table)).ToList();
+    }
 
     [ObservableProperty]
     public partial Bitmap? Preview { get; set; }

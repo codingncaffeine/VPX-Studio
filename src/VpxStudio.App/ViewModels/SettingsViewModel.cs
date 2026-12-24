@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
+using VpxStudio.Core.Settings;
 using VpxStudio.Core.Sites;
 
 namespace VpxStudio.App.ViewModels;
@@ -118,6 +119,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly AppServices _services;
     private int _folderCheck;
+    private int _programCheck;
 
     public SettingsViewModel(AppServices services, SettingsTab tab = SettingsTab.Logins)
     {
@@ -135,12 +137,35 @@ public sealed partial class SettingsViewModel : ObservableObject
                 TablesFolder = picked;
             }
         });
+        ProgramPath = services.Settings.Read(settings => settings.VisualPinballPath) ?? "";
+        BrowseProgramCommand = new AsyncRelayCommand(async () =>
+        {
+            if (await PickProgram() is { Length: > 0 } picked)
+            {
+                ProgramPath = picked;
+            }
+        });
         _ = CheckFolderAsync(TablesFolder, save: false);
+        _ = CheckProgramAsync(ProgramPath, save: false);
     }
 
     public IReadOnlyList<LoginViewModel> Logins { get; }
     public string SecretsNote { get; }
     public IAsyncRelayCommand BrowseCommand { get; }
+
+    public IAsyncRelayCommand BrowseProgramCommand { get; }
+
+    /// <summary>Asks the user for the Visual Pinball program. The window sets it.</summary>
+    public Func<Task<string?>> PickProgram { get; set; } = () => Task.FromResult<string?>(null);
+
+    [ObservableProperty]
+    public partial string ProgramPath { get; set; }
+
+    [ObservableProperty]
+    public partial string ProgramNote { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool ProgramIsMissing { get; set; }
 
     /// <summary>Asks the user for a folder. The window sets it.</summary>
     public Func<Task<string?>> PickFolder { get; set; } = () => Task.FromResult<string?>(null);
@@ -158,6 +183,42 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial bool FolderIsMissing { get; set; }
 
     partial void OnTablesFolderChanged(string value) => _ = CheckFolderAsync(value, save: true);
+
+    partial void OnProgramPathChanged(string value) => _ = CheckProgramAsync(value, save: true);
+
+    /// <summary>Looks at the program and keeps the setting, both on a worker. A new install's Tables folder is filled in when none is set.</summary>
+    private async Task CheckProgramAsync(string program, bool save)
+    {
+        var check = ++_programCheck;
+        program = program.Trim();
+        var (isProgram, tables) = await Task.Run(() =>
+        {
+            if (save)
+            {
+                _services.Settings.Update(settings => settings.VisualPinballPath = program.Length > 0 ? program : null);
+            }
+
+            var ok = program.Length > 0 && VpxInstall.IsProgram(program);
+            var beside = ok ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(program))!, "Tables") : null;
+            return (ok, beside is not null && Directory.Exists(beside) ? beside : null);
+        });
+
+        if (check != _programCheck)
+        {
+            return;
+        }
+
+        ProgramIsMissing = program.Length > 0 && !isProgram;
+        ProgramNote = program.Length == 0
+            ? "Choose the VPinballX program in your Visual Pinball folder to play tables from here."
+            : isProgram
+                ? "Tables are played with this program."
+                : "This is not a program that can be run.";
+        if (save && tables is not null && TablesFolder.Trim().Length == 0)
+        {
+            TablesFolder = tables;
+        }
+    }
 
     /// <summary>Looks at the folder and keeps the setting, both on a worker.</summary>
     private async Task CheckFolderAsync(string folder, bool save)

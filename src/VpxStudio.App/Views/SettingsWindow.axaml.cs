@@ -16,6 +16,15 @@ public partial class SettingsWindow : Window
         base.OnDataContextChanged(e);
         if (DataContext is SettingsViewModel viewModel)
         {
+            viewModel.PickProgram = async () =>
+            {
+                var picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                {
+                    Title = "Choose the Visual Pinball program",
+                    AllowMultiple = false,
+                });
+                return picked.Count > 0 ? picked[0].TryGetLocalPath() : null;
+            };
             viewModel.PickFolder = async () =>
             {
                 var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
