@@ -216,7 +216,8 @@ public sealed class OtherPlacesWindowTests
 
         // Two entries of this game and one of another game name the same ROM: it is one row.
         Assert.Single(detail.ShownTexts(), text => text == "smpl_a.zip");
-        Assert.Equal(["Download from VPForums", "Open on roms.example", "Download from Pinball Nirvana"], Places(detail));
+        // The site the app downloads from itself has the main button; the others follow in the same order of preference.
+        Assert.Equal(["Download from Pinball Nirvana", "Download from VPForums", "Open on roms.example"], Places(detail));
 
         // The first place has reached its daily limit; the row says so and points at the others.
         Ui.Click(window, detail.Shown<Button>("accent").Single(button => button.Content as string == "Download"));
@@ -256,5 +257,85 @@ public sealed class OtherPlacesWindowTests
         Assert.True(Ui.PumpUntil(() => bar.Shown<Button>().Any(button => button.Content as string == "Install it")));
         Ui.Click(window, bar.Shown<Button>().First(button => button.Content as string == "Install it"));
         Assert.True(Ui.PumpUntil(() => rig.Installed().SequenceEqual(["Third Sample (Eastwick 1991)/pinmame/roms/smpl_c.zip"])));
+    });
+}
+
+public sealed class MakerSiteWindowTests
+{
+    /// <summary>Two machines of a maker that publishes its game code: one whose ROM the list links there, one with no ROM in the list at all.</summary>
+    private static VpxStudio.Core.Catalog.GameCatalog Catalog() =>
+        VpxStudio.Core.Catalog.GameCatalog.LoadAsync(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
+            [
+              { "id": "a", "name": "The Sample Machine (Pro)", "manufacturer": "Stern", "year": 2011, "updatedAt": 1,
+                "tableFiles": [ { "id": "ta", "version": "1.0", "tableFormat": "VPX", "updatedAt": 1, "urls": [ { "url": "https://tables.example/a" } ] } ],
+                "romFiles": [ { "id": "ra", "version": "smpl_180", "updatedAt": 5, "urls": [ { "url": "https://wp.sternpinball.com/?post_type=game_code&s=sample" } ] } ] },
+              { "id": "b", "name": "Second Machine (Limited Edition)", "manufacturer": "Stern", "year": 2016, "updatedAt": 1,
+                "tableFiles": [ { "id": "tb", "version": "1.0", "tableFormat": "VPX", "updatedAt": 1, "urls": [ { "url": "https://tables.example/b" } ] } ] },
+              { "id": "c", "name": "Old Machine", "manufacturer": "Stern", "year": 1980, "updatedAt": 1,
+                "tableFiles": [ { "id": "tc", "version": "1.0", "tableFormat": "VPX", "updatedAt": 1, "urls": [ { "url": "https://tables.example/c" } ] } ],
+                "romFiles": [ { "id": "rc", "version": "oldm", "updatedAt": 1, "urls": [ { "url": "https://www.vpforums.org/index.php?app=downloads&showfile=5" } ] } ] }
+            ]
+            """))).GetAwaiter().GetResult();
+
+    private static ScrollViewer Open(MainWindow window, string title)
+    {
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count == 3));
+        Ui.Pump(0.2);
+        Ui.Click(window, BrowseWindowTests.Cards(window).Single(button => button.All<TextBlock>().Any(text => text.Text == title && text.FontSize == 13)));
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("DetailTitle")!.Text == title && detail.ShownTexts().Contains("ROMS")));
+        return detail;
+    }
+
+    private static List<string?> Places(ScrollViewer detail) => detail.Shown<Button>("place").Select(button => button.Content as string).ToList();
+
+    [Fact]
+    public Task AFileFetchedFromTheMakersSiteIsInstalledUnderTheNameTheTableLooksFor() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Catalog()));
+        var window = rig.OpenMain();
+        var detail = Open(window, "The Sample Machine (Pro)");
+
+        // The maker's site is not one the app signs in to: its link opens the browser and the app waits for the file.
+        Assert.DoesNotContain(detail.Shown<Button>("accent"), button => button.Content as string == "Download");
+        Ui.Click(window, detail.Shown<Button>("link").Single(button => button.Content as string == "Open on wp.sternpinball.com"));
+
+        Assert.Equal([new Uri("https://wp.sternpinball.com/?post_type=game_code&s=sample")], rig.OpenedLinks);
+        Assert.Contains("Opened in your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.", detail.ShownTexts());
+        var bar = window.FindControl<Border>("ArrivalsBar")!;
+        Assert.True(Ui.PumpUntil(() => bar.IsEffectivelyVisible && bar.Shown<TextBlock>("arrival").Any(text => text.Text == "Waiting for your browser to download the ROM smpl_180.zip for The Sample Machine (Pro).")));
+
+        // The maker names its file its own way.
+        File.WriteAllBytes(Path.Combine(rig.Downloads, "SM_V1-80.zip"), StandInSite.Zip(("SM_V1-80.bin", StandInSite.Bytes("game code"))));
+        Assert.True(Ui.PumpUntil(() => bar.Shown<Button>().Any(button => button.Content as string == "Install it")), string.Join(" | ", bar.ShownTexts()));
+        Ui.Click(window, bar.Shown<Button>().First(button => button.Content as string == "Install it"));
+
+        Assert.True(Ui.PumpUntil(() => rig.Installed().SequenceEqual(["The Sample Machine (Pro) (Stern 2011)/pinmame/roms/smpl_180.zip"])), string.Join(" | ", bar.ShownTexts()));
+        Assert.True(
+            Ui.PumpUntil(() => bar.Shown<TextBlock>("arrival").Any(text => text.Text!.Contains("It was saved as \"smpl_180.zip\", the name the table looks for.", StringComparison.Ordinal))),
+            string.Join(" | ", bar.ShownTexts()));
+    });
+
+    [Fact]
+    public Task EveryNewerMachineOfTheMakerHasALinkToItsGameCodeAndOlderOnesDoNot() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Catalog()));
+        rig.AddEmulatorList(("secnd_117h", "Second Machine Limited Edition (1.17.0)", "Stern", null));
+        var window = rig.OpenMain();
+
+        // The list has no ROM for this one: the emulator's list names it, and the maker's page is where to get it.
+        var detail = Open(window, "Second Machine (Limited Edition)");
+        Assert.Contains("secnd_117h.zip", detail.ShownTexts());
+        Assert.Equal(["Look for it on VPUniverse", "Look for it on VPForums", "Look for it on Stern's site"], Places(detail));
+        Ui.Click(window, detail.Shown<Button>("place").Single(button => button.Content as string == "Look for it on Stern's site"));
+        Assert.Equal([new Uri("https://wp.sternpinball.com/?post_type=game_code&s=Second%20Machine")], rig.OpenedLinks);
+
+        // The one that already links there does not get a second link to the same place.
+        detail = Open(window, "The Sample Machine (Pro)");
+        Assert.Equal(["Look for it on VPUniverse", "Look for it on VPForums"], Places(detail));
+
+        // A machine from before the maker published its code has no such link.
+        detail = Open(window, "Old Machine");
+        Assert.Equal(["Look for it on VPUniverse"], Places(detail));
     });
 }

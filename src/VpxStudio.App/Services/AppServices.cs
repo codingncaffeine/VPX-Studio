@@ -37,7 +37,7 @@ public sealed class AppServices
         Thumbnails = thumbnails;
         Settings = settings;
         Accounts = accounts;
-        Downloads = new DownloadService(accounts, settings, () => Volatile.Read(ref _matcher), workFolder);
+        Downloads = new DownloadService(accounts, settings, () => Volatile.Read(ref _matcher), workFolder, game => Roms.For(game, game.RomNames).Select(set => set.Id).ToList());
     }
 
     public Func<CancellationToken, Task<GameCatalog>> LoadCatalog { get; }

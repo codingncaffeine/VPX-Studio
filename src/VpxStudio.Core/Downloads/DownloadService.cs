@@ -45,7 +45,7 @@ public sealed class DownloadException(DownloadProblem problem, string message, S
 }
 
 /// <summary>Takes a file from its page on a member site to its place under the Tables folder.</summary>
-public sealed class DownloadService(SiteAccounts accounts, SettingsStore settings, Func<TableMatcher?> matcher, string workFolder)
+public sealed class DownloadService(SiteAccounts accounts, SettingsStore settings, Func<TableMatcher?> matcher, string workFolder, Func<CatalogGame, IReadOnlyCollection<string>>? knownRoms = null)
 {
     /// <summary>True when the link is on a site the app can sign in to.</summary>
     public static bool CanDownload(Uri? page) => page is not null && KnownSites.ForUrl(page) is not null;
@@ -108,6 +108,7 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
         return new InstallTarget(folder, request.Game.RomNames.ToList(), request.RomName)
         {
             CoreScripts = InstallTarget.ScriptsOf(settings.Read(current => current.VisualPinballPath)),
+            KnownRoms = knownRoms?.Invoke(request.Game) ?? [],
         };
     }
 

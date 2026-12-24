@@ -37,6 +37,28 @@ public static class KnownSites
         };
     }
 
+    /// <summary>
+    /// The maker's own page for a machine's game code, for a maker that publishes it. Today that is one maker,
+    /// for the machines it has built since 2000: its page is searched by the machine's name. Null otherwise.
+    /// </summary>
+    public static (string Name, Uri Page)? MakerCodePage(string manufacturer, int year, string gameName)
+    {
+        if (!manufacturer.Contains("Stern", StringComparison.OrdinalIgnoreCase) || year < 2000)
+        {
+            return null;
+        }
+
+        // "The Machine (Pro)" is searched for as "Machine": the page lists a machine once, whatever the edition.
+        var edition = gameName.IndexOf(" (", StringComparison.Ordinal);
+        var title = (edition > 0 ? gameName[..edition] : gameName).Trim();
+        if (title.StartsWith("The ", StringComparison.OrdinalIgnoreCase))
+        {
+            title = title[4..];
+        }
+
+        return title.Length == 0 ? null : ("Stern", new Uri("https://wp.sternpinball.com/?post_type=game_code&s=" + Uri.EscapeDataString(title)));
+    }
+
     /// <summary>The site a link belongs to, or null when it is somewhere the app cannot sign in to.</summary>
     public static SiteInfo? ForUrl(Uri uri) => All.FirstOrDefault(site => site.Owns(uri));
 }

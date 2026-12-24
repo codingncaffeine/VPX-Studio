@@ -42,6 +42,8 @@ The table list has no download for some ROMs. Those are named all the same: Visu
 
 A ROM is the same file wherever it is offered, so every place the table list links it, for this game or another, is shown on the one row. When a site turns a download down, because its daily limit is reached for example, another place is one press away. A ROM listed in one place only can be looked for on the other site: VPX Studio opens that site's search in your browser and installs the file when it lands.
 
+Stern publishes the game code of its newer machines on its own site, and every ROM of such a machine has a link there, after the community sites. The emulator finds a ROM by the name of its archive, and a maker's download is named the maker's way, so VPX Studio saves it under the name the table asks for when it installs it.
+
 ### Keep Visual Pinball up to date
 
 VPX Studio can download Visual Pinball X for you the first time it starts, or use the one you already have. It checks Visual Pinball's release page for newer builds, tells you at the bottom of the window when there is one, and updates your install from Settings. An update replaces the program's own files, keeps the previous version in a folder beside them, and never touches your tables.

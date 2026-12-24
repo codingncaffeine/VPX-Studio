@@ -66,15 +66,24 @@ public sealed partial class GameDetail : ObservableObject
             .Select(group => group.FirstOrDefault(file => file.PageUrl() is not null) ?? group.First())
             .ToList();
         Add(sections, RomsTitle, roms, file =>
-            new FileRow(
+        {
+            // The place the app can download from itself comes first, the rest follow as other places.
+            var pages = (file.RomName() is { } name ? services.Listed?.PagesForRom(name) : null)
+                ?.Concat((file.Urls ?? []).Where(url => !url.Broken && !string.IsNullOrWhiteSpace(url.Url)).Select(url => url.Url!))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(Preference)
+                .ToList()
+                ?? (file.PageUrl() is { } only ? [only] : []);
+            return new FileRow(
                 services,
                 game,
                 file.RomName() is { } rom ? rom + ".zip" : "ROM",
                 Details(file),
-                file.PageUrl() ?? (file.RomName() is { } unlinked ? services.Listed?.PagesForRom(unlinked).FirstOrDefault() : null),
+                pages.FirstOrDefault(),
                 InstallKind.Rom,
                 file.RomName(),
-                file.RomName() is { } name ? services.Listed?.PagesForRom(name) : null));
+                pages.Skip(1));
+        });
         _listedRoms = sections.FirstOrDefault(section => section.Title == RomsTitle)?.Files.Where(file => file.RomName is not null).ToList() ?? [];
         _roms = sections.FirstOrDefault(section => section.Title == RomsTitle);
         Sections = new System.Collections.ObjectModel.ObservableCollection<FileSection>(sections);
@@ -220,6 +229,19 @@ public sealed partial class GameDetail : ObservableObject
 
     [ObservableProperty]
     public partial bool IsLoadingPreview { get; set; }
+
+    /// <summary>
+    /// Where a page stands among the places a file can be had from: the sites the app downloads from itself
+    /// first, then the one it hands to the browser, then anywhere else.
+    /// </summary>
+    private static int Preference(string page) =>
+        !Uri.TryCreate(page, UriKind.Absolute, out var uri) ? 9 : VpxStudio.Core.Sites.KnownSites.ForUrl(uri)?.Id switch
+        {
+            VpxStudio.Core.Sites.SiteId.VpUniverse => 0,
+            VpxStudio.Core.Sites.SiteId.PinballNirvana => 1,
+            VpxStudio.Core.Sites.SiteId.VpForums => 2,
+            _ => 3,
+        };
 
     private static bool Has(CatalogFile file, string feature) =>
         (file.Features ?? []).Contains(feature, StringComparer.OrdinalIgnoreCase);

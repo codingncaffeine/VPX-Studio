@@ -300,6 +300,51 @@ public sealed class InstallTests : IDisposable
     }
 
     [Fact]
+    public async Task ARomUnderAMakersOwnFileNameIsSavedUnderTheNameTheTableAsksFor()
+    {
+        var target = Target with { KnownRoms = ["comet_l4", "comet_l3", "comet_p1"], ExpectedRom = "comet_l4" };
+        var rom = Download("CC_V1-80.zip", StandInSite.Zip(("CC_V1-80.bin", StandInSite.Bytes("game code")), ("readme.txt", StandInSite.Bytes("notes"))));
+
+        var report = await Installer.InstallAsync(rom, InstallKind.Rom, target, Cancel);
+
+        Assert.Equal(["pinmame/roms/comet_l4.zip"], FilesUnder(target.TableFolder));
+        Assert.Equal(File.ReadAllBytes(rom), File.ReadAllBytes(report.Installed[0]));
+        Assert.Equal("It was saved as \"comet_l4.zip\", the name the table looks for.", report.Remark);
+
+        // A download that carries another name known for the machine is that ROM, and keeps its name.
+        var other = Download("Comet_P1.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("prototype"))));
+        var second = await Installer.InstallAsync(other, InstallKind.Rom, target, Cancel);
+        Assert.Equal(["pinmame/roms/comet_l4.zip", "pinmame/roms/comet_p1.zip"], FilesUnder(target.TableFolder));
+        Assert.Null(second.Remark);
+    }
+
+    [Fact]
+    public async Task GameCodeThatComesAsABareFileIsPutInAnArchiveUnderTheRomsName()
+    {
+        var target = Target with { ExpectedRom = "comet_l4" };
+        var code = Download("CC_V1-80.bin", StandInSite.Bytes("game code"));
+
+        var report = await Installer.InstallAsync(code, InstallKind.Rom, target, Cancel);
+
+        var installed = Path.Combine(target.RomFolder, "comet_l4.zip");
+        Assert.Equal([installed], report.Installed);
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(installed))
+        {
+            var entry = Assert.Single(zip.Entries);
+            Assert.Equal("CC_V1-80.bin", entry.Name);
+            using var reader = new StreamReader(entry.Open());
+            Assert.Equal("game code", reader.ReadToEnd());
+        }
+
+        Assert.Equal("It was saved as \"comet_l4.zip\", the name the table looks for.", report.Remark);
+
+        // Without knowing which ROM it is, the file cannot be named, and nothing is written.
+        var unknown = new InstallTarget(Path.Combine(Tables, "Unknown"), []);
+        await Assert.ThrowsAsync<InstallException>(() => Installer.InstallAsync(code, InstallKind.Rom, unknown, Cancel));
+        Assert.False(Directory.Exists(unknown.RomFolder) && Directory.EnumerateFiles(unknown.RomFolder).Any());
+    }
+
+    [Fact]
     public async Task ADownloadThatWrapsRomArchivesHasEachOneTakenOut()
     {
         var inner = StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip")));
@@ -314,7 +359,8 @@ public sealed class InstallTests : IDisposable
     [Fact]
     public async Task ARomDownloadThatIsNotAnArchiveIsRefused()
     {
-        var file = Download("comet_l4.bin", StandInSite.Bytes("not an archive"));
+        // A bare game code file is accepted; a file that is neither that nor an archive is not.
+        var file = Download("comet_l4.txt", StandInSite.Bytes("not an archive"));
 
         var error = await Assert.ThrowsAsync<InstallException>(() => Installer.InstallAsync(file, InstallKind.Rom, Target, Cancel));
 

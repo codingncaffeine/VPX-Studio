@@ -15,6 +15,9 @@ public sealed record InstallTarget(string TableFolder, IReadOnlyCollection<strin
 {
     public string RomFolder => Path.Combine(TableFolder, "pinmame", "roms");
 
+    /// <summary>Every ROM name known for the machine, from the table list and the emulator's own list. A download that carries one of these names is that ROM.</summary>
+    public IReadOnlyCollection<string> KnownRoms { get; init; } = [];
+
     /// <summary>The names of the scripts Visual Pinball ships itself. A download's copies of these are left out.</summary>
     public IReadOnlySet<string> CoreScripts { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -82,7 +85,7 @@ public static class Installer
         {
             if (kind == InstallKind.Rom)
             {
-                InstallRom(file, target, installed, cancel);
+                remark = InstallRom(file, target, installed, cancel);
             }
             else if (kind == InstallKind.Backglass)
             {
@@ -379,8 +382,56 @@ public static class Installer
         }.Where(part => part is not null));
     }
 
-    private static void InstallRom(string file, InstallTarget target, List<string> installed, CancellationToken cancel)
+    /// <summary>
+    /// Installs a ROM. The emulator finds a ROM by the name of its archive, not by what is inside, so the name
+    /// is what has to be right: a download that carries a name known for the machine keeps it, and any other
+    /// (a maker's own file name, a browser's "download (3)") is given the name the table asks for.
+    /// </summary>
+    private static string? InstallRom(string file, InstallTarget target, List<string> installed, CancellationToken cancel)
     {
+        var own = Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
+        var known = target.RomNames.Concat(target.KnownRoms).Append(target.ExpectedRom).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var name = known.Contains(own) ? own
+            : target.ExpectedRom ?? (LooksLikeRomName(own) ? own : target.RomNames.FirstOrDefault() ?? own);
+        if (SafeSegments(name + ".zip") is not [var safe])
+        {
+            throw new InstallException("The download has no usable file name.");
+        }
+
+        var path = Path.Combine(target.RomFolder, safe.ToLowerInvariant());
+        var renamed = !own.Equals(name, StringComparison.OrdinalIgnoreCase)
+            ? $"It was saved as \"{Path.GetFileName(path)}\", the name the table looks for."
+            : null;
+
+        // Game code that comes as a bare file is put in an archive of its own under the ROM's name.
+        if (Path.GetExtension(file).Equals(".bin", StringComparison.OrdinalIgnoreCase))
+        {
+            if (target.ExpectedRom is null)
+            {
+                throw new InstallException("VPX Studio does not know which ROM this file is, so it cannot name it for the table.");
+            }
+
+            Directory.CreateDirectory(target.RomFolder);
+            var part = path + ".part";
+            try
+            {
+                using (var zip = System.IO.Compression.ZipFile.Open(part, System.IO.Compression.ZipArchiveMode.Create))
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(zip, file, Path.GetFileName(file));
+                }
+
+                File.Move(part, path, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(part);
+            }
+
+            installed.Add(path);
+            return renamed;
+        }
+
         if (!IsArchive(file) && !StartsLikeZip(file))
         {
             throw new InstallException("The download is not a ROM archive Visual Pinball can use.");
@@ -414,7 +465,7 @@ public static class Installer
         if (inner.Count > 0)
         {
             installed.AddRange(inner);
-            return;
+            return null;
         }
 
         if (!StartsLikeZip(file))
@@ -422,18 +473,10 @@ public static class Installer
             throw new InstallException("The download is not a ROM archive Visual Pinball can use.");
         }
 
-        // The download is the ROM itself. Visual Pinball finds it by its file name, which is the ROM's name.
-        var own = Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
-        var name = LooksLikeRomName(own) ? own : target.ExpectedRom ?? target.RomNames.FirstOrDefault() ?? own;
-        if (SafeSegments(name + ".zip") is not [var safe])
-        {
-            throw new InstallException("The download has no usable file name.");
-        }
-
-        var path = Path.Combine(target.RomFolder, safe.ToLowerInvariant());
         using var copy = File.OpenRead(file);
         Write(copy, path, MaxBytes, cancel);
         installed.Add(path);
+        return renamed;
     }
 
     private static void CopyInto(string file, string destination, InstallTarget target, List<string> installed, List<string> kept)

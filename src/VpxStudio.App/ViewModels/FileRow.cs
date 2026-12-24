@@ -82,7 +82,7 @@ public sealed partial class FileRow : ObservableObject
             else
             {
                 var host = page.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? page.Host[4..] : page.Host;
-                places.Add(new OtherPlace($"Open on {host}", new AsyncRelayCommand(() => _services.OpenLink(page))));
+                places.Add(new OtherPlace($"Open on {host}", new AsyncRelayCommand(() => OpenAndWaitAsync(page))));
             }
         }
 
@@ -97,8 +97,17 @@ public sealed partial class FileRow : ObservableObject
             }
         }
 
+        // The maker publishes the game code of its newer machines itself. A ROM row that has no link there gets
+        // one, after the community's sites: most people go to those first.
+        if (kind == InstallKind.Rom && KnownSites.MakerCodePage(game.Manufacturer, game.Year, game.Name) is { } maker
+            && !(Link is not null && Link.Host.Equals(maker.Page.Host, StringComparison.OrdinalIgnoreCase))
+            && !(otherUrls ?? []).Any(other => Uri.TryCreate(other, UriKind.Absolute, out var there) && there.Host.Equals(maker.Page.Host, StringComparison.OrdinalIgnoreCase)))
+        {
+            places.Add(new OtherPlace($"Look for it on {maker.Name}'s site", new AsyncRelayCommand(() => OpenAndWaitAsync(maker.Page))));
+        }
+
         OtherPlaces = places;
-        OpenCommand = new AsyncRelayCommand(() => Link is null ? Task.CompletedTask : _services.OpenLink(Link));
+        OpenCommand = new AsyncRelayCommand(() => Link is null ? Task.CompletedTask : CanDownload || _kind is null ? _services.OpenLink(Link) : OpenAndWaitAsync(Link));
         DownloadCommand = new AsyncRelayCommand(() => Link is null ? Task.CompletedTask : DownloadAsync(Link));
         ConfirmChoicesCommand = new RelayCommand(() => _choice?.TrySetResult(Choices.Where(choice => choice.IsChecked).Select(choice => choice.File).ToList()));
         CancelChoicesCommand = new RelayCommand(() => _choice?.TrySetResult([]));
@@ -185,6 +194,26 @@ public sealed partial class FileRow : ObservableObject
     public partial string? FixText { get; set; }
 
     public bool HasFix => !string.IsNullOrEmpty(FixText);
+
+    /// <summary>
+    /// Opens a page the app cannot download from itself (the maker's own site, say) in the user's browser, and
+    /// waits for the file: what the browser fetches is offered for installing, under the name the table asks for.
+    /// </summary>
+    private async Task OpenAndWaitAsync(Uri page)
+    {
+        if (_kind is not { } kind)
+        {
+            await _services.OpenLink(page);
+            return;
+        }
+
+        FixText = null;
+        IsError = false;
+        IsDone = false;
+        await _services.Arrivals.WatchAsync(_game, page, kind, _romName);
+        await _services.OpenLink(page);
+        Status = "Opened in your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.";
+    }
 
     /// <summary>
     /// Opens a site's search for the ROM in the user's browser and waits for the file, as for any file handed
