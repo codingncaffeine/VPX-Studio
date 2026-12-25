@@ -267,8 +267,22 @@ public sealed class MachineSettingsTests : IDisposable
     public void ASettingNobodyHasExplainedIsNotGuessedAt()
     {
         Assert.NotNull(SettingWords.Describe("WOZZLE TIMER", ownRules: true).Explanation);
-        Assert.Null(SettingWords.Describe("FREEZE TIME", ownRules: true).Explanation);
-        Assert.Equal("Freeze time", SettingWords.Describe("FREEZE TIME", ownRules: true).Name);
+        Assert.Null(SettingWords.Describe("WOZZLE STYLE", ownRules: true).Explanation);
+        Assert.Equal("Wozzle style", SettingWords.Describe("WOZZLE STYLE", ownRules: true).Name);
+    }
+
+    [Theory]
+    [InlineData("FREEZE TIME", "Freeze time", SettingTopic.Basics)]
+    [InlineData("OUTLANE TOGGLE", "Outlane toggle", SettingTopic.Rules)]
+    [InlineData("MBALL RESTART", "Multiball restart", SettingTopic.Rules)]
+    [InlineData("RECALL TOP LANE", "Recall top lane", SettingTopic.Rules)]
+    [InlineData("MAX EBS FROM RAMP", "Most extra balls from ramp", SettingTopic.Awards)]
+    [InlineData("ALLOW VOLUME EFFECTS", "Allow volume effects", SettingTopic.Sound)]
+    public void AGamesOwnRulesKeepTheirNamesAndAreExplained(string label, string name, SettingTopic topic)
+    {
+        var text = SettingWords.Describe(label, ownRules: true);
+        Assert.Equal((name, topic), (text.Name, text.Topic));
+        Assert.NotNull(text.Explanation);
     }
 
     [Theory]

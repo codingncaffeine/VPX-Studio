@@ -269,6 +269,14 @@ public static partial class SettingWords
         }
 
         var spelled = Spell(plain);
+        foreach (var (pattern, explanation, topic) in OwnRules)
+        {
+            if (pattern.IsMatch(plain))
+            {
+                return new SettingText(spelled, explanation, topic);
+            }
+        }
+
         foreach (var (pattern, explanation, topic) in Families)
         {
             if (pattern.IsMatch(spelled))
