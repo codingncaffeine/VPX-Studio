@@ -44,7 +44,7 @@ public sealed class FirmwareTipsWindowTests
         Assert.Equal("Before your first game", detail.Shown<TextBlock>("first").Single().Text);
         Assert.Equal("For Gottlieb System 3 machines", window.FindControl<TextBlock>("TipsFor")!.Text);
         Assert.Contains("The keys are Visual Pinball's own, unless you changed them.", texts);
-        Assert.Equal(["1.", "2.", "3.", "4."], texts.Where(text => text is { Length: 2 } && text[1] == '.').ToList());
+        Assert.Equal(["1.", "2.", "3.", "4.", "5."], texts.Where(text => text is { Length: 2 } && text[1] == '.').ToList());
         Assert.Contains("Start the table and press 7 to open the machine's menu.", texts);
         Assert.Contains("Close the table completely and start it again.", texts);
         Assert.Contains("Designed by Ada Fields", window.FindControl<Grid>("TablePage")!.ShownTexts().First(text => text?.Contains("Gottlieb", StringComparison.Ordinal) == true)!, StringComparison.Ordinal);

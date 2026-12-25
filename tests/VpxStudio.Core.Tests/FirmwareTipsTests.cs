@@ -146,8 +146,8 @@ public sealed class FirmwareTipsTests : IDisposable
         var first = FirmwareTips.For(MachineHardware.GottliebSystem3)[0];
         Assert.True(first.BeforePlaying);
         Assert.Equal("Before your first game", first.Title);
-        Assert.Equal(4, first.Steps.Count);
-        Assert.Contains("Game Adjustments", first.Steps[1]);
+        Assert.Equal(5, first.Steps.Count);
+        Assert.Contains("Game Adjustments", first.Steps[2]);
 
         // The older machines of that maker have no such menu: their prices are switches, and the tip says where those are.
         var older = FirmwareTips.For(MachineHardware.GottliebSystem80)[0];

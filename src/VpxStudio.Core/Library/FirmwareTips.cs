@@ -75,6 +75,7 @@ public static class FirmwareTips
                 "These machines won't take coins until their memory has been set up, once for each table. Press \"Set up this table\" beside a table you have, and VPX Studio does it for you. If you would rather do it yourself, these are the steps.",
                 [
                     "Start the table and press 7 to open the machine's menu.",
+                    "If the display asks you to push a button and shows no list, press the left flipper (Left Shift) once and Start (1) twice, and then go to the last step.",
                     "Press the left flipper (Left Shift) until Game Adjustments is highlighted, then press the right flipper (Right Shift) to select it.",
                     "Press Start (1) to load the factory settings, then press Start again to choose English.",
                     "Close the table completely and start it again.",

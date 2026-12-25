@@ -124,6 +124,10 @@ public sealed class MenuSettingsTests : IDisposable
     private sealed class Machine
     {
         public int Presses { get; set; } = 4;
+
+        /// <summary>The buttons that set the machine up, when it takes no others.</summary>
+        public int[]? Buttons { get; set; }
+
         public byte CreditsPerGame { get; set; } = 3;
         public Action Meanwhile { get; set; } = () => { };
         public List<string> Folders { get; } = [];
@@ -142,7 +146,7 @@ public sealed class MenuSettingsTests : IDisposable
             if (steps.All(step => step.What != "read"))
             {
                 Assert.False(File.Exists(path));
-                File.WriteAllBytes(path, steps.Count(step => step.What == "press") == Presses ? StandInMenu.Memory() : new byte[StandInMenu.MemorySize]);
+                File.WriteAllBytes(path, (Buttons is null ? steps.Count(step => step.What == "press") == Presses : steps.Where(step => step.What == "press").Select(step => step.First).SequenceEqual(Buttons)) ? StandInMenu.Memory() : new byte[StandInMenu.MemorySize]);
                 Meanwhile();
                 return [];
             }
@@ -178,6 +182,15 @@ public sealed class MenuSettingsTests : IDisposable
 
         // Doing it again would clear the scores, so it is refused.
         await Assert.ThrowsAsync<InvalidOperationException>(() => SetUp(table, new Machine { Presses = presses }));
+    }
+
+    [Fact]
+    public async Task AMachineWithItsButtonsInOtherPlacesIsSetUpToo()
+    {
+        var table = Table(new byte[StandInMenu.MemorySize]);
+        await SetUp(table, new Machine { Buttons = [-8, 4, 3, 3] });
+        Assert.Equal(StandInMenu.Memory(), File.ReadAllBytes(MemoryPath));
+        Assert.False(FirstSetup.IsNeeded(Program, table));
     }
 
     [Fact]
@@ -230,7 +243,7 @@ public sealed class MenuSettingsTests : IDisposable
         var stopped = 0;
         async Task<IReadOnlyList<int>?> Run(string library, string rom, string folder, IReadOnlyList<MachineStep> steps, CancellationToken stop)
         {
-            // One stops at once. The other saves its memory on the way out, like a real one.
+            // One stops at once. The others save their memory on the way out, like real ones.
             var slow = steps.Count(step => step.What == "press") == 4;
             await cancel.CancelAsync();
             await Task.Delay(slow ? 250 : 0, CancellationToken.None);
@@ -241,7 +254,7 @@ public sealed class MenuSettingsTests : IDisposable
         }
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => FirstSetup.RunAsync(Program, table, Path.Combine(_root, "work"), Now, Run, cancel.Token));
-        Assert.Equal(2, stopped);
+        Assert.Equal(3, stopped);
         Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_root, "work")));
     }
 

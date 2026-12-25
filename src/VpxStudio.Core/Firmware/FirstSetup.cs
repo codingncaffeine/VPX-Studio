@@ -13,9 +13,13 @@ public static class FirstSetup
     private const int TestButton = -8, LeftFlipper = 143, RightFlipper = 141, StartButton = 4, CoinSlot = 0, Coins = 4;
     private const int StartTime = 9_000;
 
+    /// <summary>The Start button and the menu's left button of a machine that has its buttons in other places.</summary>
+    private const int OtherStartButton = 3, OtherLeftButton = 4;
+
     /// <summary>
-    /// The two menus these machines have. The newer one opens with a list to step through, the older one asks
-    /// for a button. Each does nothing useful with the other's presses, so both are tried and the coins decide.
+    /// The menus these machines have. The newer one opens with a list to step through, the older ones ask for a
+    /// button, which is not the same one on every machine. Each does nothing useful with another's presses, so
+    /// all are tried and the coins decide.
     /// </summary>
     private static readonly MachineStep[][] Menus =
     [
@@ -27,6 +31,10 @@ public static class FirstSetup
         [
             MachineStep.Press(TestButton, 1200), MachineStep.Press(LeftFlipper, 1500),
             MachineStep.Press(StartButton, 2300), MachineStep.Press(StartButton, 4300),
+        ],
+        [
+            MachineStep.Press(TestButton, 1200), MachineStep.Press(OtherLeftButton, 1500),
+            MachineStep.Press(OtherStartButton, 2300), MachineStep.Press(OtherStartButton, 4300),
         ],
     ];
 
