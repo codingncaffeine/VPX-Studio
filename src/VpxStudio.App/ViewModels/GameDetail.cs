@@ -22,6 +22,20 @@ public sealed partial class FileSection(string title, IEnumerable<FileRow> files
     public bool HasNote => !string.IsNullOrEmpty(Note);
 }
 
+/// <summary>One tip about the software inside the selected game's machine, with its steps numbered.</summary>
+public sealed class TipRow(VpxStudio.Core.Library.FirmwareTip tip)
+{
+    public string Title { get; } = tip.Title;
+    public string Text { get; } = tip.Text;
+    public IReadOnlyList<TipStep> Steps { get; } = tip.Steps.Select((step, index) => new TipStep((index + 1).ToString(CultureInfo.InvariantCulture) + ".", step)).ToList();
+    public bool HasSteps => Steps.Count > 0;
+
+    /// <summary>True for a tip to act on before a first game.</summary>
+    public bool BeforePlaying { get; } = tip.BeforePlaying;
+}
+
+public sealed record TipStep(string Number, string Text);
+
 /// <summary>The selected game: a large picture, its facts and its files.</summary>
 public sealed partial class GameDetail : ObservableObject
 {
@@ -118,6 +132,33 @@ public sealed partial class GameDetail : ObservableObject
 
     public bool HasInstalled => Installed.Count > 0;
 
+    /// <summary>What to know about the software inside this game's machine before playing it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTips))]
+    public partial IReadOnlyList<TipRow> Tips { get; set; } = [];
+
+    public bool HasTips => Tips.Count > 0;
+
+    /// <summary>Which machines the tips are for.</summary>
+    [ObservableProperty]
+    public partial string? TipsFor { get; set; }
+
+    private VpxStudio.Core.Library.MachineHardware? _hardware;
+    private bool _tipsShown;
+
+    private void ShowTips(VpxStudio.Core.Library.MachineHardware? hardware)
+    {
+        if (_tipsShown && hardware == _hardware)
+        {
+            return;
+        }
+
+        _tipsShown = true;
+        _hardware = hardware;
+        TipsFor = hardware is { } known ? $"For {VpxStudio.Core.Library.FirmwareTips.NameOf(known)} machines" : null;
+        Tips = hardware is { } some ? VpxStudio.Core.Library.FirmwareTips.For(some).Select(tip => new TipRow(tip)).ToList() : [];
+    }
+
     /// <summary>Shows the tables found for this game, keeping the rows of tables that are still there (one may be playing).</summary>
     public void ShowInstalled(AppServices services, IReadOnlyList<VpxStudio.Core.Library.LocalTable> tables)
     {
@@ -136,6 +177,7 @@ public sealed partial class GameDetail : ObservableObject
         var present = tables.SelectMany(table => table.RomNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var listed = _listedRoms.Select(file => file.RomName!).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var machine = emulator.For(Game, listed.Concat(wanted));
+        ShowTips(VpxStudio.Core.Library.FirmwareTips.HardwareOf(Game, tables, emulator, wanted.Concat(listed)));
 
         // The table list has no download for some ROMs (it leaves out most of one maker's). Those are named
         // all the same: the ROM a table of the user's asks for, and, for a game the list has no ROM for at

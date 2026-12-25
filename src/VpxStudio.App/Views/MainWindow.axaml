@@ -157,6 +157,39 @@
               <TextBlock Text="{Binding Designers}" IsVisible="{Binding HasDesigners}" FontSize="13" TextWrapping="Wrap"
                          Margin="0,2,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
 
+              <!-- What the machine's own software needs from the player: set-up steps, volume, menu keys. -->
+              <StackPanel x:Name="TipsPanel" IsVisible="{Binding HasTips}">
+                <TextBlock Classes="section" Text="TABLE FIRMWARE TIPS" />
+                <Border Background="{DynamicResource BgTertiaryBrush}" CornerRadius="8" Padding="12,10,12,2" Margin="0,0,0,8">
+                  <StackPanel>
+                    <TextBlock x:Name="TipsFor" Text="{Binding TipsFor}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <ItemsControl ItemsSource="{Binding Tips}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TipRow">
+                          <StackPanel Spacing="3" Margin="0,0,0,10">
+                            <TextBlock Classes="tip" Classes.first="{Binding BeforePlaying}" Text="{Binding Title}" TextWrapping="Wrap" />
+                            <TextBlock Classes="tiptext" Text="{Binding Text}" TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding Steps}" IsVisible="{Binding HasSteps}" Margin="0,3,0,0">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TipStep">
+                                  <Grid ColumnDefinitions="18,*" Margin="0,0,0,4">
+                                    <TextBlock Grid.Column="0" Classes="tiptext" Text="{Binding Number}" />
+                                    <TextBlock Grid.Column="1" Classes="tiptext step" Text="{Binding Text}" TextWrapping="Wrap" />
+                                  </Grid>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="The keys are Visual Pinball's own, unless you changed them." FontSize="11" TextWrapping="Wrap"
+                               Margin="0,0,0,8" Foreground="{DynamicResource TextMutedBrush}" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
               <!-- The user's own tables of this game: one press of the launch button plays one. -->
               <StackPanel IsVisible="{Binding HasInstalled}">
                 <TextBlock Classes="section" Text="ON THIS COMPUTER" />

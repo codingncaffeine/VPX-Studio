@@ -546,6 +546,17 @@ public sealed class BrowseWindowTests
                 && window.FindControl<Image>("DetailPreview")!.Source is not null, 30);
             Save(window, Path.Combine(shots, "browse.png"));
 
+            // The tips about the machine's own software, when the table shown has any.
+            if (window.FindControl<StackPanel>("TipsPanel") is { IsEffectivelyVisible: true })
+            {
+                var pane = window.FindControl<ScrollViewer>("DetailScroll")!;
+                pane.Offset = new Avalonia.Vector(0, 440);
+                Ui.Pump(0.3);
+                Save(window, Path.Combine(shots, "tips.png"));
+                pane.Offset = default;
+                Ui.Pump(0.2);
+            }
+
             // The question a table's row asks before it is removed.
             if (window.FindControl<ScrollViewer>("DetailScroll")!.Shown<Button>("link").FirstOrDefault(button => button.Content as string == "Remove") is { } remove)
             {

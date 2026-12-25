@@ -149,7 +149,9 @@ foreach (var table in tables)
     var played = table.Stats.LastPlayed is { } last
         ? $"last played {last.ToLocalTime():yyyy-MM-dd HH:mm}" + (table.Stats.PlayTime is { } time ? $", {time.TotalMinutes:0} min in all" : "") + (table.Stats.Plays is { } plays ? $", {plays} plays" : "")
         : "never played";
-    Console.WriteLine($"{mark} {table.Name}\n         -> {game}\n         {rom}; {played}");
+    var hardware = best is null ? FirmwareTips.FromScript(table.HardwareScript) : FirmwareTips.HardwareOf(best.Game, [table], RomCatalog.Empty, []);
+    var electronics = $"hardware script {table.HardwareScript ?? "none"}, tips for {(hardware is { } known ? FirmwareTips.NameOf(known) : "nothing")}";
+    Console.WriteLine($"{mark} {table.Name}\n         -> {game}\n         {rom}; {played}\n         {electronics}");
 }
 
 Console.WriteLine($"\n{tables.Count} tables: {sure} matched, {review} to review, {none} unmatched; wheel art available for {wheels}.");

@@ -44,6 +44,12 @@ A ROM is the same file wherever it is offered, so every place the table list lin
 
 Stern publishes the game code of its newer machines on its own site, and every ROM of such a machine has a link there, after the community sites. The emulator finds a ROM by the name of its archive, and a maker's download is named the maker's way, so VPX Studio saves it under the name the table asks for when it installs it.
 
+### Table firmware tips
+
+A real machine's own software has habits that carry over to its tables. Some machines won't take a coin until their memory has been set up once, some start out almost silent until you turn the volume up with their service buttons, and some cut the power to the flippers while the coin door is open. Under a game's designers, VPX Studio lists what that game's machine needs, with the keys to press and the steps in order.
+
+The tips go by the machine's electronics. For a table you have, VPX Studio reads which kind that is from the table itself. For one you don't have yet, it goes by the maker and the year, and it shows nothing when those leave it unsure. The keys named are Visual Pinball's own, so they differ if you have changed them.
+
 ### Keep Visual Pinball up to date
 
 VPX Studio can download Visual Pinball X for you the first time it starts, or use the one you already have. It checks Visual Pinball's release page for newer builds, tells you at the bottom of the window when there is one, and updates your install from Settings. An update replaces the program's own files, keeps the previous version in a folder beside them, and never touches your tables.

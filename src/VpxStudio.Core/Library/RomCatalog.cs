@@ -5,7 +5,11 @@ using VpxStudio.Core.Catalog;
 namespace VpxStudio.Core.Library;
 
 /// <summary>One ROM the emulator knows: its name, the machine and version it is ("Comet Chasers (2.7)"), and the ROM it is a variant of.</summary>
-public sealed record RomSet(string Id, string Description, string Manufacturer, string Root);
+public sealed record RomSet(string Id, string Description, string Manufacturer, string Root)
+{
+    /// <summary>The year the list gives the ROM, or 0. A later variant of a machine's ROM carries its own year.</summary>
+    public int Year { get; init; }
+}
 
 /// <summary>
 /// The emulator's own list of ROMs, which Visual Pinball ships with its PinMAME plugin. It names every ROM of
@@ -63,7 +67,10 @@ public sealed class RomCatalog
             {
                 if (driver.ValueKind == JsonValueKind.Object && Text(driver, "id") is { Length: > 0 } id)
                 {
-                    sets.Add(new RomSet(id.ToLowerInvariant(), Text(driver, "description") ?? id, Text(driver, "manufacturer") ?? "", (Text(driver, "root_driver") ?? id).ToLowerInvariant()));
+                    sets.Add(new RomSet(id.ToLowerInvariant(), Text(driver, "description") ?? id, Text(driver, "manufacturer") ?? "", (Text(driver, "root_driver") ?? id).ToLowerInvariant())
+                    {
+                        Year = int.TryParse(Text(driver, "year"), NumberStyles.None, CultureInfo.InvariantCulture, out var year) ? year : 0,
+                    });
                 }
             }
 

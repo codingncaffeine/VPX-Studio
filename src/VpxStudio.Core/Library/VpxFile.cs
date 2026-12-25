@@ -17,7 +17,7 @@ public static partial class VpxFile
     private const uint MaxRegular = 0xFFFFFFFA;
     private const int MaxScriptBytes = 32 * 1024 * 1024;
 
-    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Rom, string? Emulator, bool HasScript)> Known = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Rom, string? Emulator, string? HardwareScript, bool HasScript)> Known = new(StringComparer.Ordinal);
 
     /// <summary>The script names its ROM in a line like: Const cGameName = "abc_123"</summary>
     [GeneratedRegex(@"\bcGameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
@@ -42,32 +42,59 @@ public static partial class VpxFile
     /// <summary>True when the table's script could be read, so that "it names no ROM" is a finding and not a blank.</summary>
     public static bool HasScript(string tablePath) => Describe(tablePath).HasScript;
 
-    private static (string? Rom, string? Emulator, bool HasScript) Describe(string tablePath)
+    /// <summary>
+    /// The hardware script the table's script loads ("wpc.vbs"), which says what electronics the machine has, or
+    /// null for a table that loads none.
+    /// </summary>
+    public static string? HardwareScript(string tablePath) => Describe(tablePath).HardwareScript;
+
+    private static (string? Rom, string? Emulator, string? HardwareScript, bool HasScript) Describe(string tablePath)
     {
         try
         {
             var info = new FileInfo(tablePath);
             if (!info.Exists)
             {
-                return (null, null, false);
+                return (null, null, null, false);
             }
 
             if (Known.TryGetValue(tablePath, out var known) && known.Length == info.Length && known.Written == info.LastWriteTimeUtc)
             {
-                return (known.Rom, known.Emulator, known.HasScript);
+                return (known.Rom, known.Emulator, known.HardwareScript, known.HasScript);
             }
 
             var script = ReadScript(tablePath);
             var rom = script is null ? null : RomIn(script);
             var emulator = script is null ? null : EmulatorIn(script);
-            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, rom, emulator, script is not null);
-            return (rom, emulator, script is not null);
+            var hardware = script is null ? null : HardwareScriptIn(script);
+            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, rom, emulator, hardware, script is not null);
+            return (rom, emulator, hardware, script is not null);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return (null, null, false);
+            return (null, null, null, false);
         }
     }
+
+    /// <summary>
+    /// The hardware script a table's script loads, in lower case, ignoring lines that are commented out. The
+    /// usual helper is given it by name: LoadVPM "01560000", "wpc.vbs", 3.26
+    /// </summary>
+    public static string? HardwareScriptIn(string script)
+    {
+        foreach (Match match in HardwareLoad().Matches(script))
+        {
+            if (IsLive(script, match))
+            {
+                return match.Groups["file"].Value.ToLowerInvariant();
+            }
+        }
+
+        return null;
+    }
+
+    [GeneratedRegex(@"\bLoadVPM(ALT)?\b[ \t(]*""[^""\r\n]*""[ \t]*,[ \t]*""(?<file>[\w\-. ]{1,40}\.vbs)""", RegexOptions.IgnoreCase)]
+    private static partial Regex HardwareLoad();
 
     /// <summary>The emulator a script creates its controller from, or null when it creates none.</summary>
     public static string? EmulatorIn(string script)
