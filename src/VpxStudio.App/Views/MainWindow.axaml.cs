@@ -60,6 +60,15 @@ public partial class MainWindow : Window
 
     private MainViewModel? Model => DataContext as MainViewModel;
 
+    private WheelWindow? _wheel;
+
+    /// <summary>The view goes with the window it was opened from.</summary>
+    protected override void OnClosed(EventArgs e)
+    {
+        _wheel?.Close();
+        base.OnClosed(e);
+    }
+
     /// <summary>A right-click on a table, in the grid or on its page, offers what can be done with it.</summary>
     private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
     {
@@ -135,6 +144,13 @@ public partial class MainWindow : Window
     /// <summary>Escape and Alt+Left go one step back; the arrows turn to the next picture while one has the whole window.</summary>
     private void OnPageKey(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F11)
+        {
+            Model?.WheelCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
         if (Model is not { IsViewing: true } model)
         {
             return;
@@ -216,6 +232,24 @@ public partial class MainWindow : Window
                 var controls = new ControlsViewModel(services);
                 _ = controls.LoadAsync();
                 await new ControlsWindow { DataContext = controls }.ShowDialog(this);
+            };
+            services.OpenWheel = startAt =>
+            {
+                if (_wheel is { } open)
+                {
+                    open.Activate();
+                    return;
+                }
+
+                // It is a window of its own, on the screen this one is on, so that a game can come in front of it.
+                _wheel = new WheelWindow { DataContext = new WheelViewModel(services, startAt), Position = Position };
+                _wheel.Closed += async (_, _) =>
+                {
+                    _wheel = null;
+                    Activate();
+                    await services.RefreshLibrary();
+                };
+                _wheel.Show();
             };
             services.OpenPreferences = async table =>
             {

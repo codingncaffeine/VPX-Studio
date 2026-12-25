@@ -6,3 +6,6 @@ obj/
 local-notes/
 scratch/
 packaging/out/
+
+# The ScreenScraper developer login. It is built in when the file is there and never committed.
+*.Local.cs

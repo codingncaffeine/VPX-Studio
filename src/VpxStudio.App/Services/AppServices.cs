@@ -3,6 +3,7 @@ using VpxStudio.Core.Controls;
 using VpxStudio.Core.Downloads;
 using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Library;
+using VpxStudio.Core.Media;
 using VpxStudio.Core.Settings;
 using VpxStudio.App.ViewModels;
 using VpxStudio.Core.Sites;
@@ -40,6 +41,8 @@ public sealed class AppServices
         Thumbnails = thumbnails;
         Settings = settings;
         Accounts = accounts;
+        ScreenScraper = new ScreenScraperAccount(new ScreenScraper(http), settings, accounts.Secrets);
+        Art = new ArtFetcher(http, cancel => LoadMedia(cancel), ScreenScraper, PictureTurner.HalfTurn);
         Downloads = new DownloadService(accounts, settings, () => Volatile.Read(ref _matcher), workFolder, game => Roms.For(game, game.RomNames).Select(set => set.Id).ToList());
     }
 
@@ -51,6 +54,18 @@ public sealed class AppServices
     public SettingsStore Settings { get; }
     public SiteAccounts Accounts { get; }
     public DownloadService Downloads { get; }
+
+    /// <summary>Loads the list of pictures that can be downloaded for tables. It is only asked for when pictures are wanted.</summary>
+    public Func<CancellationToken, Task<MediaIndex>> LoadMedia { get; set; } = _ => Task.FromResult(MediaIndex.Empty);
+
+    /// <summary>The user's ScreenScraper login, a second source of pictures.</summary>
+    public ScreenScraperAccount ScreenScraper { get; set; }
+
+    /// <summary>Downloads the pictures that tables don't have yet.</summary>
+    public ArtFetcher Art { get; set; }
+
+    /// <summary>Opens the wheel view, on a table when one is given. The main window sets it.</summary>
+    public Action<string?> OpenWheel { get; set; } = _ => { };
 
     /// <summary>Matches tables on disk to the loaded list; set once the list is in.</summary>
     public TableMatcher? Matcher

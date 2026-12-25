@@ -16,6 +16,8 @@ public sealed class MediaIndex
 
     private MediaIndex(Dictionary<string, IReadOnlyList<MediaAsset>> byGame) => _byGame = byGame;
 
+    public static MediaIndex Empty { get; } = new([]);
+
     public int Count => _byGame.Count;
 
     public IReadOnlyList<MediaAsset> For(string gameId) =>

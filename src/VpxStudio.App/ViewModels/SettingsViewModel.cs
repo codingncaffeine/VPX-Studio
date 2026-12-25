@@ -6,25 +6,25 @@ using VpxStudio.Core.Sites;
 
 namespace VpxStudio.App.ViewModels;
 
-/// <summary>The login for one member site: the name, a password to try, and what the site said.</summary>
+/// <summary>The login for one site: the name, a password to try, and what the site said.</summary>
 public sealed partial class LoginViewModel : ObservableObject
 {
-    private readonly SiteAccounts _accounts;
-    private readonly SiteInfo _site;
+    private readonly ILogin _login;
 
-    public LoginViewModel(SiteInfo site, SiteAccounts accounts)
+    public LoginViewModel(ILogin login)
     {
-        _site = site;
-        _accounts = accounts;
-        Username = accounts.Username(site) ?? "";
+        _login = login;
+        Username = login.Username ?? "";
         IsSaved = Username.Length > 0;
-        Status = IsSaved ? (accounts.IsSignedIn(site) ? "Signed in." : "Login saved.") : "Not set up.";
+        Status = IsSaved ? (login.IsSignedIn ? "Signed in." : "Login saved.") : "Not set up.";
         SignInCommand = new AsyncRelayCommand(SignInAsync);
         RemoveCommand = new AsyncRelayCommand(RemoveAsync);
     }
 
-    public string SiteName => _site.Name;
-    public string Address => _site.Host;
+    public string SiteName => _login.Name;
+    public string Address => _login.Address;
+    public string? Note => _login.Note;
+    public bool HasNote => Note is not null;
     public IAsyncRelayCommand SignInCommand { get; }
     public IAsyncRelayCommand RemoveCommand { get; }
 
@@ -54,39 +54,23 @@ public sealed partial class LoginViewModel : ObservableObject
     {
         IsBusy = true;
         IsError = false;
-        Status = $"Signing in to {_site.Name}…";
+        Status = $"Signing in to {_login.Name}…";
         var (username, password) = (Username, Password);
         try
         {
-            SignInResult result;
-            if (password.Length == 0 && IsSaved)
-            {
-                // Nothing new was typed: check the login that is already kept.
-                try
-                {
-                    await Task.Run(() => _accounts.SignedInAsync(_site, again: true));
-                    result = new SignInResult(SignInOutcome.SignedIn);
-                }
-                catch (AccountException error)
-                {
-                    result = new SignInResult(SignInOutcome.Refused, error.Message);
-                }
-            }
-            else
-            {
-                result = await Task.Run(() => _accounts.SaveAndSignInAsync(_site, username, password));
-            }
+            // When nothing new was typed, the login that is already kept is checked.
+            var result = await Task.Run(() => password.Length == 0 && IsSaved ? _login.CheckAsync() : _login.SaveAndSignInAsync(username, password));
 
             IsError = !result.Ok;
             if (result.Ok)
             {
                 Password = "";
                 IsSaved = true;
-                Status = "Signed in. Your login is saved.";
+                Status = string.Join(" ", new[] { "Signed in. Your login is saved.", result.Message }.Where(part => part is not null));
             }
             else
             {
-                Status = result.Message ?? $"{_site.Name} did not accept that login.";
+                Status = result.Message ?? $"{_login.Name} did not accept that login.";
             }
         }
         finally
@@ -100,7 +84,7 @@ public sealed partial class LoginViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            await Task.Run(() => _accounts.RemoveAsync(_site));
+            await Task.Run(() => _login.RemoveAsync());
             Username = "";
             Password = "";
             IsSaved = false;
@@ -126,7 +110,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         _services = services;
         SelectedTab = (int)tab;
-        Logins = KnownSites.All.Select(site => new LoginViewModel(site, services.Accounts)).ToList();
+        Logins = KnownSites.All.Select(site => new SiteLogin(site, services.Accounts)).Cast<ILogin>()
+            .Concat(services.ScreenScraper.IsAvailable ? [services.ScreenScraper] : [])
+            .Select(login => new LoginViewModel(login)).ToList();
         SecretsNote = services.Accounts.Secrets.Remembers
             ? $"Your passwords are kept in {services.Accounts.Secrets.Description}, not in a file."
             : "No system password store was found, so passwords are only remembered until VPX Studio closes. On Linux, install libsecret (secret-tool) and run a keyring to have them kept.";

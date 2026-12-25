@@ -1,0 +1,169 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.VisualTree;
+using VpxStudio.App.ViewModels;
+
+namespace VpxStudio.App.Views;
+
+public partial class WheelWindow : Window
+{
+    private const double DesignedHeight = 1080, LeastWidth = 1400;
+
+    private Point? _pointer;
+
+    public WheelWindow()
+    {
+        InitializeComponent();
+        AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+        Strip.PointerPressed += OnStripPressed;
+        PropertyChanged += (_, change) =>
+        {
+            if (change.Property == ClientSizeProperty && ClientSize is { Width: > 0, Height: > 0 })
+            {
+                var scale = Math.Min(ClientSize.Height / DesignedHeight, ClientSize.Width / LeastWidth);
+                Scaler.LayoutTransform = new ScaleTransform(scale, scale);
+                Stand(upright: ClientSize.Height > ClientSize.Width);
+            }
+        };
+    }
+
+    private void Stand(bool upright)
+    {
+        Upper.ColumnDefinitions = new ColumnDefinitions(upright ? "*" : "Auto,56,*");
+        Upper.RowDefinitions = new RowDefinitions(upright ? "Auto,36,*" : "*");
+        Grid.SetColumn(BackglassSide, upright ? 0 : 2);
+        Grid.SetRow(PlayfieldSide, upright ? 2 : 0);
+        BackglassImage.MaxHeight = upright ? 620 : double.PositiveInfinity;
+    }
+
+    private WheelViewModel? Model => DataContext as WheelViewModel;
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (Model is not { } model)
+        {
+            return;
+        }
+
+        model.CloseRequested += Close;
+        model.CameBack += () =>
+        {
+            if (IsVisible)
+            {
+                Activate();
+            }
+        };
+        model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(WheelViewModel.PlayfieldAngle))
+            {
+                PlayfieldTurner.LayoutTransform = model.PlayfieldAngle == 0 ? null : new RotateTransform(model.PlayfieldAngle);
+            }
+        };
+        PlayfieldTurner.LayoutTransform = model.PlayfieldAngle == 0 ? null : new RotateTransform(model.PlayfieldAngle);
+        _ = model.ListenAsync();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        Model?.Dispose();
+        base.OnClosed(e);
+    }
+
+    private void OnKey(object? sender, KeyEventArgs e)
+    {
+        if (Model is not { } model || e.KeyModifiers.HasFlag(KeyModifiers.Alt) || e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        HidePointer();
+        switch (e.Key)
+        {
+            // The Shift keys are the flippers in a game, so they turn the wheel too.
+            case Key.Left or Key.Up or Key.LeftShift:
+                model.Move(-1);
+                break;
+            case Key.Right or Key.Down or Key.RightShift:
+                model.Move(1);
+                break;
+            case Key.PageUp:
+                model.Move(-model.Page);
+                break;
+            case Key.PageDown:
+                model.Move(model.Page);
+                break;
+            case Key.Home:
+                model.Move(-model.SelectedIndex);
+                break;
+            case Key.End:
+                model.Move(model.Items.Count - 1 - model.SelectedIndex);
+                break;
+            case Key.Enter or Key.Space:
+                model.PlayCommand.Execute(null);
+                break;
+            case Key.F5:
+                model.GetPicturesCommand.Execute(null);
+                break;
+            case Key.Escape or Key.F11:
+                model.CloseCommand.Execute(null);
+                break;
+            case >= Key.A and <= Key.Z:
+                model.JumpTo((char)('A' + (e.Key - Key.A)));
+                break;
+            default:
+                e.Handled = false;
+                break;
+        }
+    }
+
+    /// <summary>A click on the wheel in the middle plays it, a click on another turns to it.</summary>
+    private void OnStripPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (Model is not { } model || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed
+            || (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<ContentControl>().Select(Strip.DistanceOf).FirstOrDefault(found => found is not null) is not { } distance)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        if (distance == 0)
+        {
+            model.PlayCommand.Execute(null);
+        }
+        else
+        {
+            model.Move(distance);
+        }
+    }
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+        var turn = e.Delta.Y != 0 ? -e.Delta.Y : e.Delta.X;
+        if (turn != 0)
+        {
+            Model?.Move(Math.Sign(turn));
+        }
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        var now = e.GetPosition(this);
+        if (_pointer is { } before && Point.Distance(before, now) > 3)
+        {
+            Cursor = Cursor.Default;
+        }
+
+        _pointer = now;
+    }
+
+    /// <summary>The pointer is out of the way while keys are used, and back when the mouse moves.</summary>
+    private void HidePointer() => Cursor = new Cursor(StandardCursorType.None);
+}

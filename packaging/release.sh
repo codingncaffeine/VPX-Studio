@@ -31,6 +31,12 @@ if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then echo "the tag $T
 if git grep -n -I -E '/home/[a-z0-9_-]+/|/run/media/|@(gmail|outlook|hotmail|yahoo)\.' -- . ':!packaging/release.sh' > /dev/null; then
     echo "a personal path or mail address is in the repository:"; git grep -n -I -E '/home/[a-z0-9_-]+/|/run/media/|@(gmail|outlook|hotmail|yahoo)\.' -- . ':!packaging/release.sh' | head -5; exit 1
 fi
+# A fresh clone builds without the ScreenScraper login, and the app then leaves that source out: a release must have it.
+key=src/VpxStudio.Core/Media/ScreenScraperKey.Local.cs
+secret=$(grep -oPm1 '\("[^"]+", "\K[^"]+(?="\))' "$key" 2>/dev/null || true)
+[ -n "$secret" ] || { echo "no ScreenScraper login in $key: this release could not use it"; exit 1; }
+git check-ignore -q "$key" || { echo "$key is not ignored by git"; exit 1; }
+if git grep -q -F -e "$secret" HEAD -- .; then echo "the ScreenScraper password is in the repository"; exit 1; fi
 gh auth status > /dev/null 2>&1 || { echo "gh is not logged in"; exit 1; }
 echo "ok"
 

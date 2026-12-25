@@ -36,6 +36,12 @@ Each of your tables shows when it was last played, for how long in all, and how 
 
 A table you no longer want can be removed from the same place. VPX Studio tells you exactly what goes with it, asks first, and moves it to the trash, so it can still be brought back.
 
+### Wheel view
+
+The Wheel view button, or F11, puts your tables on a wheel that fills the whole screen, with the playfield and the backglass of the one in the middle above it. It is meant for a TV, a cabinet or a controller. Turn the wheel with the arrow keys, the Shift keys, a mouse wheel, or a controller's D-pad, stick or triggers, and press Enter or the A button to play. When you close Visual Pinball, you are back at the wheel. On a screen that stands upright, the backglass sits above the playfield.
+
+If your tables have no pictures yet, press F5, or Y on a controller, and VPX Studio downloads the wheel, the playfield and the backglass for each of them. They go into a `medias` folder beside the table, under the names other front ends use, so pictures you already have are used and never replaced. Most of them come from the VPX Media Database. If you add your ScreenScraper login in Settings, VPX Studio also looks there for the ones that are missing, with as many downloads at once as your account allows.
+
 ### Ready to play?
 
 VPX Studio looks over every table you have and tells you when something would spoil a game: a ROM that is missing or has the wrong name, a machine that has never been set up, a credit that takes several coins, a volume that is turned all the way down, or an emulator you don't have. Those tables are marked "Needs a look" in the grid, and you can list them with the Show menu. Where VPX Studio can fix the problem, there is a button for it on the table's page.
@@ -88,6 +94,8 @@ VPX Studio does not host or include any tables, ROMs or artwork. Everything is d
 
 Member names are kept in the app's settings file. On Linux, passwords are stored in your desktop keyring through libsecret's `secret-tool`. The Windows version will use the Credential Manager. Passwords are never saved in a file.
 
+A ScreenScraper login is optional and is only used to get pictures.
+
 ## Download
 
 Downloads are on the [releases page](https://github.com/codingncaffeine/VPX-Studio/releases). .NET ships inside each of them, so there is nothing else to install.
@@ -105,6 +113,17 @@ dotnet test VpxStudio.slnx -c Release
 tools/dev-build.sh && bin/vpxstudio-dev/vpxstudio
 ```
 
+ScreenScraper only answers programs that have a developer login of their own, and that login is not in this repository. Without one, everything else works and the ScreenScraper login is left out of Settings. If you have your own, put it in `src/VpxStudio.Core/Media/ScreenScraperKey.Local.cs`, which git ignores:
+
+```csharp
+namespace VpxStudio.Core.Media;
+
+internal static partial class ScreenScraperKey
+{
+    static partial void Fill(ref string id, ref string password) => (id, password) = ("your id", "your password");
+}
+```
+
 The scripts in `packaging/` build the release downloads and check them. `packaging/release.sh` runs all of them and publishes a release.
 
 ## Thanks
@@ -112,4 +131,5 @@ The scripts in `packaging/` build the release downloads and check them. `packagi
 VPX Studio relies on work that the community shares openly:
 
 - The [Virtual Pinball Spreadsheet](https://virtualpinballspreadsheet.github.io/) for the table list and the preview pictures.
+- The [VPX Media Database](https://github.com/superhac/vpinmediadb) and [ScreenScraper](https://www.screenscraper.fr/) for the pictures in the wheel view.
 - [Visual Pinball](https://github.com/vpinball/vpinball), which plays the tables.

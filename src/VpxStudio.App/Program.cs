@@ -76,7 +76,10 @@ internal static class Program
             new SiteAccounts(settings, secrets, logFolder: paths.Logs),
             paths.Work,
             updates,
-            pendingFile: paths.PendingFile);
+            pendingFile: paths.PendingFile)
+        {
+            LoadMedia = cancel => CatalogLoader.LoadMediaAsync(http, paths.Cache, cancel),
+        };
     }
 
     private sealed class NoNetwork : HttpMessageHandler

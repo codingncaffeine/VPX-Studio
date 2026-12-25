@@ -1,0 +1,138 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VpxStudio.App.ViewModels"
+        xmlns:v="using:VpxStudio.App.Views"
+        x:Class="VpxStudio.App.Views.WheelWindow"
+        x:DataType="vm:WheelViewModel"
+        Title="VPX Studio - Wheel view"
+        Icon="/Assets/icon.png"
+        WindowDecorations="None" WindowState="FullScreen"
+        Background="{DynamicResource ContentBgBrush}">
+
+  <Window.Styles>
+    <Style Selector="Border.key">
+      <Setter Property="Background" Value="#33FFFFFF" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,3" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.key TextBlock">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.does">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="#C8C8CC" />
+    </Style>
+    <Style Selector="Button.hint">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+  </Window.Styles>
+
+  <Panel>
+    <!-- The chosen table's backglass, large and dark behind everything. -->
+    <Image x:Name="Backdrop" Source="{Binding Backglass}" Stretch="UniformToFill" Opacity="0.22" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <Border>
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Offset="0" Color="#990C0C0E" />
+          <GradientStop Offset="0.55" Color="#660C0C0E" />
+          <GradientStop Offset="1" Color="#F20C0C0E" />
+        </LinearGradientBrush>
+      </Border.Background>
+    </Border>
+
+    <!-- Laid out for a screen of 1920 by 1080 and scaled to the one there is, so it looks the same on every screen. -->
+    <LayoutTransformControl x:Name="Scaler">
+      <Grid x:Name="Stage" RowDefinitions="*,340,64">
+        <!-- Side by side on a wide screen; the backglass over the playfield on one that stands upright, as in a cabinet. -->
+        <Grid Grid.Row="0" x:Name="Upper" ColumnDefinitions="Auto,56,*" Margin="64,40,64,12">
+          <Border Grid.Column="0" x:Name="PlayfieldSide" CornerRadius="14" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 12 48 0 #A0000000">
+            <LayoutTransformControl x:Name="PlayfieldTurner">
+              <Image x:Name="PlayfieldImage" Source="{Binding Playfield}" Stretch="Uniform" />
+            </LayoutTransformControl>
+          </Border>
+          <Grid Grid.Column="2" x:Name="BackglassSide" RowDefinitions="*,Auto">
+            <Border Grid.Row="0" CornerRadius="14" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 12 48 0 #A0000000">
+              <Image x:Name="BackglassImage" Source="{Binding Backglass}" Stretch="Uniform" />
+            </Border>
+            <StackPanel Grid.Row="1" DataContext="{Binding Selected}" x:DataType="vm:WheelItem" Spacing="4" Margin="0,20,0,8">
+              <TextBlock x:Name="WheelTitle" Text="{Binding Name}" FontSize="46" FontWeight="Bold" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                         Foreground="{DynamicResource TextPrimaryBrush}" />
+              <TextBlock x:Name="WheelCaption" Text="{Binding Caption}" FontSize="23" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#C8C8CC" />
+              <TextBlock x:Name="WheelPlayed" Text="{Binding Played}" FontSize="18" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#9A9AA0" />
+            </StackPanel>
+          </Grid>
+        </Grid>
+
+        <v:WheelStrip Grid.Row="1" x:Name="Strip" Items="{Binding Items}" SelectedIndex="{Binding SelectedIndex}" Margin="0,8">
+          <v:WheelStrip.ItemTemplate>
+            <DataTemplate x:DataType="vm:WheelItem">
+              <Panel Background="Transparent">
+                <Image Source="{Binding Wheel}" Stretch="Uniform" />
+                <!-- A table without a wheel gets a plain one with its name. -->
+                <Border Classes="nameplate" IsVisible="{Binding HasNoWheel}" CornerRadius="400" Margin="18" BorderBrush="#8A8A90" BorderThickness="7" Background="#F01F1F21">
+                  <TextBlock Text="{Binding Name}" Margin="26" FontSize="27" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" MaxLines="5"
+                             TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                </Border>
+              </Panel>
+            </DataTemplate>
+          </v:WheelStrip.ItemTemplate>
+        </v:WheelStrip>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,*" Margin="40,0,40,14">
+          <TextBlock Grid.Column="0" x:Name="WheelPlace" Text="{Binding PlaceText}" Classes="does" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16">
+            <StackPanel Orientation="Horizontal" Spacing="9">
+              <Border Classes="key"><TextBlock Text="{Binding TurnKey}" /></Border>
+              <TextBlock Classes="does" Text="Choose" />
+            </StackPanel>
+            <Button Classes="hint" x:Name="PlayHint" Command="{Binding PlayCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <Border Classes="key"><TextBlock Text="{Binding PlayKey}" /></Border>
+                <TextBlock Classes="does" Text="Play" />
+              </StackPanel>
+            </Button>
+            <Button Classes="hint" x:Name="PicturesHint" Command="{Binding GetPicturesCommand}" IsVisible="{Binding OffersPictures}">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <Border Classes="key"><TextBlock Text="{Binding PicturesKey}" /></Border>
+                <TextBlock Classes="does" Text="{Binding PicturesText}" />
+              </StackPanel>
+            </Button>
+            <Button Classes="hint" x:Name="CloseHint" Command="{Binding CloseCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <Border Classes="key"><TextBlock Text="{Binding CloseKey}" /></Border>
+                <TextBlock Classes="does" Text="Close" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <TextBlock Grid.Column="2" x:Name="WheelController" Text="{Binding ControllerName}" Classes="does" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+        </Grid>
+
+        <!-- What went wrong, or how far the pictures are. -->
+        <Border Grid.Row="0" IsVisible="{Binding HasStatus}" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,22,0,0"
+                Background="#E6272729" CornerRadius="10" Padding="22,12" MaxWidth="1000">
+          <TextBlock x:Name="WheelStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" FontSize="19" TextWrapping="Wrap" />
+        </Border>
+
+        <StackPanel Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding HasNoTables}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+          <TextBlock Text="There are no tables on this computer yet" FontSize="34" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <TextBlock Text="Download one in the main window, and it will be here." FontSize="21" TextAlignment="Center" Foreground="#C8C8CC" />
+        </StackPanel>
+      </Grid>
+    </LayoutTransformControl>
+
+    <Border x:Name="PlayingCover" IsVisible="{Binding IsPlaying}" Background="#D00C0C0E">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+        <TextBlock Text="{Binding Selected.Name, FallbackValue=''}" FontSize="38" FontWeight="Bold" TextAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock Text="Visual Pinball is running. Close it to come back to the wheel." FontSize="20" TextAlignment="Center" Foreground="#C8C8CC" />
+      </StackPanel>
+    </Border>
+  </Panel>
+</Window>

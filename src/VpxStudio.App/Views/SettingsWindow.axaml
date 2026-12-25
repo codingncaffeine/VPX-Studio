@@ -28,6 +28,7 @@
                       <TextBlock Grid.Column="1" Text="{Binding Address}" FontSize="12" VerticalAlignment="Center"
                                  Foreground="{DynamicResource TextMutedBrush}" />
                     </Grid>
+                    <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                     <Grid ColumnDefinitions="*,12,*">
                       <TextBox Grid.Column="0" Classes="field" Text="{Binding Username}" PlaceholderText="Member name" />
                       <TextBox Grid.Column="2" Classes="field" Text="{Binding Password}" PasswordChar="•"

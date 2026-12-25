@@ -35,7 +35,8 @@ public sealed class SettingsWindowTests
         Assert.Contains("VPUniverse", texts);
         Assert.Contains("VPForums", texts);
         Assert.Contains("Pinball Nirvana", texts);
-        Assert.Equal(3, Panels(window).Count);
+        Assert.Equal(4, Panels(window).Count);
+        Assert.Contains("ScreenScraper", texts);
         Assert.All(Panels(window), panel => Assert.Equal("Not set up.", Status(panel)));
         Assert.StartsWith("No system password store was found", window.FindControl<TextBlock>("SecretsNote")!.Text);
     });
@@ -74,6 +75,31 @@ public sealed class SettingsWindowTests
         Assert.Equal("", boxes[0].Text);
         Assert.Null(rig.Services.Accounts.Username(KnownSites.VpUniverse));
         Assert.False(rig.Services.Accounts.IsSignedIn(KnownSites.VpUniverse));
+    });
+
+    [Fact]
+    public Task AScreenScraperLoginIsCheckedAndSaysHowMuchTheAccountMayDoAtOnce() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(1)));
+        rig.Host.Answer = uri => uri.Host != "www.screenscraper.fr" ? null
+            : uri.Query.Contains("sspassword=right", StringComparison.Ordinal)
+                ? new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("""{ "response": { "ssuser": { "maxthreads": "6" } } }""") }
+                : new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden) { Content = new StringContent("Erreur de login : Verifier les identifiants utilisateurs !") };
+        var window = rig.OpenSettings();
+        var panel = Panels(window)[3];
+        var boxes = panel.Shown<TextBox>("field");
+        var signIn = panel.Shown<Button>("accent").Single();
+
+        Type(window, boxes[0], "ada");
+        Type(window, boxes[1], "wrong");
+        Ui.Click(window, signIn);
+        Assert.True(Ui.PumpUntil(() => Status(panel) == "ScreenScraper did not accept that member name and password."), Status(panel));
+
+        Type(window, boxes[1], "right");
+        Ui.Click(window, signIn);
+        Assert.True(Ui.PumpUntil(() => Status(panel) == "Signed in. Your login is saved. Your account can download 6 things at once, and VPX Studio will."), Status(panel));
+        MachineSettingsWindowTests.Picture(window, "login");
+        Assert.DoesNotContain("right", File.ReadAllText(rig.SettingsFile), StringComparison.Ordinal);
     });
 
     [Fact]

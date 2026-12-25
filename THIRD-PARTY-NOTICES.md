@@ -83,3 +83,9 @@ THE SOFTWARE.
 
 The table list and the pictures shown while browsing come from the Virtual Pinball Spreadsheet, fetched when the app
 runs. Nothing from it is carried in a release. https://virtualpinballspreadsheet.github.io
+
+## Pictures for the wheel view
+
+The wheel, playfield and backglass pictures come from the VPX Media Database and from ScreenScraper, and are only
+downloaded when the user asks for them. None of them is carried in a release. https://github.com/superhac/vpinmediadb and
+https://www.screenscraper.fr

@@ -9,6 +9,7 @@ using VpxStudio.App.Services;
 using VpxStudio.App.ViewModels;
 using VpxStudio.App.Views;
 using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Media;
 using VpxStudio.Core.Net;
 using VpxStudio.Core.Settings;
 using VpxStudio.Core.Sites;
@@ -71,6 +72,11 @@ internal sealed class Rig : IDisposable
             Path.Combine(_root, "work"),
             new HttpClient(Host),
             pendingFile: Path.Combine(_root, "config", "pending-downloads.json"));
+
+        // A login of the test's own, so that a build with the real one and a build without it are tested alike.
+        var http = new HttpClient(Host);
+        services.ScreenScraper = new ScreenScraperAccount(new ScreenScraper(http, ("app", "word")), Settings, services.Accounts.Secrets);
+        services.Art = new ArtFetcher(http, cancel => services.LoadMedia(cancel), services.ScreenScraper, PictureTurner.HalfTurn);
 
         // Visual Pinball's release page and its downloads are stood in for: nothing here reaches the internet.
         services.LatestRelease = _ => LatestFails ? Task.FromException<VpxRelease?>(new HttpRequestException("offline")) : Task.FromResult(Latest);
@@ -140,6 +146,7 @@ internal sealed class Rig : IDisposable
         return path;
     }
 
+    public string SettingsFile => Path.Combine(_root, "config", "settings.json");
     public string Tables => Path.Combine(_root, "Tables");
 
     /// <summary>How the stand-in Visual Pinball is set to show backglasses.</summary>
@@ -341,9 +348,17 @@ internal sealed class Rig : IDisposable
     {
         public int Requests;
 
+        /// <summary>What a test answers itself, or null for the usual picture.</summary>
+        public Func<Uri, HttpResponseMessage?>? Answer { get; set; }
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
         {
             Interlocked.Increment(ref Requests);
+            if (Answer?.Invoke(request.RequestUri!) is { } own)
+            {
+                return Task.FromResult(own);
+            }
+
             return Task.FromResult(request.RequestUri!.AbsolutePath.Contains("missing", StringComparison.Ordinal)
                 ? new HttpResponseMessage(HttpStatusCode.NotFound)
                 : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(png) });
