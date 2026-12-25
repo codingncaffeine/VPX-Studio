@@ -20,12 +20,16 @@ public sealed partial class MainViewModel : ObservableObject
     private const string RealMachines = "Real machines";
     private const string AnyYear = "Any year";
 
+    /// <summary>The place of "Table author" among the ways to sort.</summary>
+    private const int AuthorSort = 6;
+
     private readonly AppServices _services;
     private readonly Dictionary<string, GameCard> _cards = new(StringComparer.Ordinal);
     private CatalogSearch? _search;
     private IReadOnlyList<CatalogGame> _results = [];
     private GameCard? _selectedCard;
     private int _columns = 5;
+    private bool _byAuthor;
     private int _searchVersion;
     private bool _noticeDismissed;
     private bool _shown;
@@ -48,6 +52,7 @@ public sealed partial class MainViewModel : ObservableObject
             Show = 0;
             Maker = AllMakers;
             Years = AnyYear;
+            Author = null;
         });
         NoticeCommand = new AsyncRelayCommand(() => _services.Vpx.HasProgram ? _services.OpenSettings(SettingsTab.VisualPinball) : _services.OpenSetup());
         DismissNoticeCommand = new RelayCommand(() =>
@@ -144,11 +149,19 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The ways the grid can be narrowed and ordered. The choices are lists the window shows as they are.</summary>
     public IReadOnlyList<string> ShowChoices { get; } = ["All tables", "Installed", "Not installed", "Needs a look", "Favorites", "Newer version out"];
 
-    public IReadOnlyList<string> SortChoices { get; } = ["Name", "Newest first", "Oldest first", "Maker", "Last played", "Recently updated"];
+    public IReadOnlyList<string> SortChoices { get; } = ["Name", "Newest first", "Oldest first", "Maker", "Last played", "Recently updated", "Table author"];
 
     /// <summary>"All makers", the original tables, the real machines, then every maker in the list.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<string> MakerChoices { get; set; } = [AllMakers];
+
+    /// <summary>Everyone who made a table in the list, those with the most first.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<TableAuthor> AuthorChoices { get; set; } = [];
+
+    /// <summary>The person whose tables the grid shows, or null for everyone's.</summary>
+    [ObservableProperty]
+    public partial TableAuthor? Author { get; set; }
 
     /// <summary>"Any year", then each decade the list has a table from, newest first.</summary>
     [ObservableProperty]
@@ -193,11 +206,12 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var (show, sort, maker, years) = _services.Settings.Read(settings => (settings.GridShow, settings.GridSort, settings.GridMaker, settings.GridYears));
+        var (show, sort, maker, years, author) = _services.Settings.Read(settings => (settings.GridShow, settings.GridSort, settings.GridMaker, settings.GridYears, settings.GridAuthor));
         Show = show > 0 && show < ShowChoices.Count ? show : 0;
         Sort = sort > 0 && sort < SortChoices.Count ? sort : 0;
         Maker = maker is not null && MakerChoices.Contains(maker) ? maker : AllMakers;
         Years = years is not null && YearChoices.Contains(years) ? years : AnyYear;
+        Author = author is null ? null : _services.Authors.Find(author);
         _restored = true;
     }
 
@@ -209,14 +223,14 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         // One write after the other, so that the last choice is the one that stays.
-        var (show, sort, maker, years) = (Show, Sort, Maker == AllMakers ? null : Maker, Years == AnyYear ? null : Years);
+        var (show, sort, maker, years, author) = (Show, Sort, Maker == AllMakers ? null : Maker, Years == AnyYear ? null : Years, Author?.Name);
         _saving = _saving.ContinueWith(_ =>
         {
             try
             {
-                if (_services.Settings.Read(settings => (settings.GridShow, settings.GridSort, settings.GridMaker, settings.GridYears)) != (show, sort, maker, years))
+                if (_services.Settings.Read(settings => (settings.GridShow, settings.GridSort, settings.GridMaker, settings.GridYears, settings.GridAuthor)) != (show, sort, maker, years, author))
                 {
-                    _services.Settings.Update(settings => (settings.GridShow, settings.GridSort, settings.GridMaker, settings.GridYears) = (show, sort, maker, years));
+                    _services.Settings.Update(settings => (settings.GridShow, settings.GridSort, settings.GridMaker, settings.GridYears, settings.GridAuthor) = (show, sort, maker, years, author));
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -291,6 +305,7 @@ public sealed partial class MainViewModel : ObservableObject
                 var listed = new GameCatalog(all.Games.Where(game => game.VpxTables().Count > 0).ToList());
                 _services.Matcher = new TableMatcher(listed);
                 _services.Listed = listed;
+                _services.Authors = new TableAuthors(listed.Games);
                 _makers =
                 [
                     AllMakers, OriginalTables, RealMachines,
@@ -308,6 +323,7 @@ public sealed partial class MainViewModel : ObservableObject
             });
             MakerChoices = _makers;
             YearChoices = _years;
+            AuthorChoices = _services.Authors.All;
             RestoreChoices();
             await RefreshLibraryAsync();
             _ = LoadScriptFixesAsync();
@@ -430,6 +446,8 @@ public sealed partial class MainViewModel : ObservableObject
         _ = ApplyQueryAsync();
     }
 
+    partial void OnAuthorChanged(TableAuthor? value) => _ = ApplyQueryAsync();
+
     private static bool IsOriginal(string maker) => maker.Trim().Equals("Original", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Reads the Tables folder again, on a worker, and updates the cards, the count and the selected game.</summary>
@@ -495,10 +513,10 @@ public sealed partial class MainViewModel : ObservableObject
         var query = Query;
         var library = _services.Library;
         var ready = _services.Ready;
-        var (show, sort, maker, years) = (Show, Sort, Maker ?? AllMakers, Years ?? AnyYear);
+        var (show, sort, maker, years, author, authors) = (Show, Sort, Maker ?? AllMakers, Years ?? AnyYear, Author, _services.Authors);
         var decade = years.Length == 5 && int.TryParse(years.AsSpan(0, 4), out var start) ? start : (int?)null;
         SaveChoices();
-        IsNarrowed = show != 0 || maker != AllMakers || decade is not null;
+        IsNarrowed = show != 0 || maker != AllMakers || decade is not null || author is not null;
         var found = await Task.Run(() =>
         {
             IEnumerable<CatalogGame> games = search.Find(query);
@@ -523,6 +541,16 @@ public sealed partial class MainViewModel : ObservableObject
                 games = games.Where(game => game.Year >= from && game.Year < from + 10);
             }
 
+            if (author is not null)
+            {
+                // Among the user's own tables, it is the one they have that counts, when it is known which that is.
+                games = show == 1
+                    ? games.Where(game => library.For(game.Id).Any(table => library.VersionOf(table.TablePath) is { } version
+                        ? TableAuthors.IsAmong(author, version.File.Authors)
+                        : authors.Made(game, author)))
+                    : games.Where(game => authors.Made(game, author));
+            }
+
             // Every order keeps the search's own (by name, names that begin with the query first) among equals.
             return (sort switch
             {
@@ -531,6 +559,7 @@ public sealed partial class MainViewModel : ObservableObject
                 3 => games.OrderBy(game => game.Manufacturer, StringComparer.OrdinalIgnoreCase),
                 4 => games.OrderByDescending(game => library.For(game.Id).Max(table => table.Stats.LastPlayed) ?? DateTimeOffset.MinValue)
                     .ThenByDescending(game => library.Has(game.Id)),
+                AuthorSort => games.OrderBy(game => authors.LeadOf(game) is null).ThenBy(game => authors.LeadOf(game)?.Name, StringComparer.OrdinalIgnoreCase),
                 5 => games.OrderByDescending(game => game.VpxTables().Select(file => file.UpdatedAt).DefaultIfEmpty(0).Max()),
                 _ => games,
             }).ToList() as IReadOnlyList<CatalogGame>;
@@ -543,13 +572,14 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         // The same tables in the same order: the grid stays as it is, and so does the place the user scrolled to.
-        if (_shown && found.Count == _results.Count && found.SequenceEqual(_results))
+        if (_shown && _byAuthor == (sort == AuthorSort) && found.Count == _results.Count && found.SequenceEqual(_results))
         {
             return;
         }
 
         _results = found;
         _shown = true;
+        _byAuthor = sort == AuthorSort;
         Rebuild();
     }
 
@@ -626,6 +656,7 @@ public sealed partial class MainViewModel : ObservableObject
                     card.NeedsLook = NeedsLook(_services.Library, _services.Ready, game.Id);
                 }
 
+                card.ShowAuthor(_byAuthor ? _services.Authors.LeadOf(game) : null);
                 cards.Add(card);
             }
 
@@ -634,11 +665,12 @@ public sealed partial class MainViewModel : ObservableObject
 
         Rows = rows;
         NothingFound = _search is not null && _results.Count == 0;
+        var alone = Maker == AllMakers && Years == AnyYear && Author is null;
         NothingFoundText = Query.Trim().Length > 0 ? "No tables match your search"
-            : Show == 3 && Maker == AllMakers && Years == AnyYear ? "Nothing needs a look. Your tables are ready to play"
-            : Show == 1 && Maker == AllMakers && Years == AnyYear ? "No tables of yours were found"
-            : Show == 4 && Maker == AllMakers && Years == AnyYear ? "You have no favorites yet. The star is on a table's page"
-            : Show == 5 && Maker == AllMakers && Years == AnyYear ? "No newer versions of your tables were found"
+            : Show == 3 && alone ? "Nothing needs a look. Your tables are ready to play"
+            : Show == 1 && alone ? "No tables of yours were found"
+            : Show == 4 && alone ? "You have no favorites yet. The star is on a table's page"
+            : Show == 5 && alone ? "No newer versions of your tables were found"
             : "No tables match these choices";
         ResultText = _results.Count == 1 ? "1 table" : $"{_results.Count:N0} tables";
     }

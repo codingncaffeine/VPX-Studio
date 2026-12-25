@@ -15,6 +15,7 @@ public sealed partial class GameCard : ObservableObject, IThumbnailHolder
 
     private readonly Thumbnails _thumbnails;
     private readonly string? _previewUrl;
+    private readonly string _made;
     private Bitmap? _thumbnail;
     private bool _requested;
     private bool _failed;
@@ -24,7 +25,7 @@ public sealed partial class GameCard : ObservableObject, IThumbnailHolder
         Game = game;
         _thumbnails = thumbnails;
         _previewUrl = game.PreviewUrl();
-        Caption = game.Year > 0
+        Caption = _made = game.Year > 0
             ? $"{game.Manufacturer} · {game.Year.ToString(CultureInfo.InvariantCulture)}"
             : game.Manufacturer;
         ViewCommand = new RelayCommand(() => view(this));
@@ -32,7 +33,12 @@ public sealed partial class GameCard : ObservableObject, IThumbnailHolder
 
     public CatalogGame Game { get; }
     public string Name => Game.Name;
-    public string Caption { get; }
+
+    /// <summary>The line under the name: who built the machine and when, or who made the table when the grid is in that order.</summary>
+    [ObservableProperty]
+    public partial string Caption { get; set; }
+
+    public void ShowAuthor(TableAuthor? author) => Caption = author is null ? _made : "by " + author.Name;
 
     /// <summary>Gives the whole window to this game.</summary>
     public IRelayCommand ViewCommand { get; }

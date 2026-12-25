@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
 using VpxStudio.App.ViewModels;
+using VpxStudio.Core.Catalog;
 
 namespace VpxStudio.App.Views;
 
@@ -39,6 +40,36 @@ public partial class MainWindow : Window
             }
         };
 
+        AuthorBox.ItemFilter = (typed, item) => item is TableAuthor author && author.Key.Contains(TableAuthors.KeyOf(typed ?? ""), StringComparison.Ordinal);
+        AuthorBox.SelectionChanged += (_, _) =>
+        {
+            // Set when a name is picked from the list, or typed to its end.
+            if (AuthorBox.SelectedItem is TableAuthor author)
+            {
+                Model?.Author = author;
+            }
+        };
+        AuthorBox.GotFocus += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            // The names are there to choose from as soon as the box is entered, and typing begins a new one.
+            AuthorBox.FindDescendantOfType<TextBox>()?.SelectAll();
+            AuthorBox.IsDropDownOpen |= string.IsNullOrEmpty(AuthorBox.Text) && AuthorBox.IsKeyboardFocusWithin;
+        });
+        AuthorBox.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                TakeTypedAuthor();
+            }
+        }, RoutingStrategies.Bubble, handledEventsToo: true);
+        AuthorBox.LostFocus += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (!AuthorBox.IsKeyboardFocusWithin)
+            {
+                TakeTypedAuthor();
+            }
+        });
+
         // A wide picture leaves room for the rest of the page.
         TablePage.PropertyChanged += (_, change) =>
         {
@@ -59,6 +90,28 @@ public partial class MainWindow : Window
     }
 
     private MainViewModel? Model => DataContext as MainViewModel;
+
+    /// <summary>Takes what was typed for the author it most likely means. An empty box means everyone, and a name nobody has changes nothing.</summary>
+    private void TakeTypedAuthor()
+    {
+        if (Model is not { } model)
+        {
+            return;
+        }
+
+        var typed = AuthorBox.Text?.Trim() ?? "";
+        model.Author = typed.Length == 0 ? null : model.Services.Authors.Guess(typed) ?? model.Author;
+        ShowAuthor(model);
+        AuthorBox.IsDropDownOpen = false;
+    }
+
+    private void ShowAuthor(MainViewModel model)
+    {
+        if (AuthorBox.Text != (model.Author?.Name ?? ""))
+        {
+            AuthorBox.Text = model.Author?.Name ?? "";
+        }
+    }
 
     private WheelWindow? _wheel;
 
@@ -185,7 +238,17 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (sender is not MainViewModel model || e.PropertyName != nameof(MainViewModel.IsViewing))
+        if (sender is not MainViewModel model)
+        {
+            return;
+        }
+
+        if (e.PropertyName == nameof(MainViewModel.Author))
+        {
+            ShowAuthor(model);
+        }
+
+        if (e.PropertyName != nameof(MainViewModel.IsViewing))
         {
             return;
         }

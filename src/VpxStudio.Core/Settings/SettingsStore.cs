@@ -27,6 +27,7 @@ public sealed class AppSettings
     public int GridShow { get; set; }
     public int GridSort { get; set; }
     public string? GridMaker { get; set; }
+    public string? GridAuthor { get; set; }
     public string? GridYears { get; set; }
 
     /// <summary>The member name for each site, by the site's key.</summary>

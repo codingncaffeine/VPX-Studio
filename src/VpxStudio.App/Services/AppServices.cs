@@ -59,6 +59,9 @@ public sealed class AppServices
     public SiteAccounts Accounts { get; }
     public DownloadService Downloads { get; }
 
+    /// <summary>Who made the tables in the list.</summary>
+    public TableAuthors Authors { get; set; } = TableAuthors.Empty;
+
     /// <summary>Where the sites have the ROMs the table list has no link for.</summary>
     public RomPages RomPages { get; set; } = RomPages.BuiltIn;
 

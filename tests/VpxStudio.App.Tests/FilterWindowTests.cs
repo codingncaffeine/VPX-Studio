@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using VpxStudio.App.Views;
 
 namespace VpxStudio.App.Tests;
@@ -121,5 +122,84 @@ public sealed class FilterWindowTests
 
         Choose(window, "SortBox", "Name");
         Assert.True(Ui.PumpUntil(() => FirstCard(window) == "Sample Table 0001"), FirstCard(window));
+    });
+
+    /// <summary>Four games. One author's name is spelled two ways, and one game has a table by each of two people.</summary>
+    private static VpxStudio.Core.Catalog.GameCatalog Authored()
+    {
+        static string Table(string id, int updated, string authors) =>
+            $$"""{ "id": "{{id}}", "version": "1.0", "tableFormat": "VPX", "updatedAt": {{updated}}, "authors": [{{authors}}], "urls": [ { "url": "https://tables.example/{{id}}" } ] }""";
+        static string Game(string id, string name, params string[] tables) =>
+            $$"""{ "id": "{{id}}", "name": "{{name}}", "manufacturer": "Eastwick", "year": 1980, "updatedAt": 1, "tableFiles": [{{string.Join(",", tables)}}] }""";
+        var json = "[" + string.Join(
+            ",",
+            Game("a", "Amber Sample", Table("a1", 1, "\"tidewater\"")),
+            Game("b", "Blue Sample", Table("b1", 1, "\"Quillmaker1\", \"tidewater\"")),
+            Game("c", "Coral Sample", Table("c1", 1, "\"quillmaker\""), Table("c2", 2, "\"Ashby\"")),
+            Game("d", "Dune Sample", Table("d1", 1, "\"Quillmaker1\""))) + "]";
+        return VpxStudio.Core.Catalog.GameCatalog.LoadAsync(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json))).GetAwaiter().GetResult();
+    }
+
+    private static List<string?> Names(MainWindow window) => BrowseWindowTests.Cards(window).Select(card => ((VpxStudio.App.ViewModels.GameCard)card.DataContext!).Name).ToList()!;
+
+    private static void TypeAuthor(MainWindow window, string text)
+    {
+        var box = window.FindControl<AutoCompleteBox>("AuthorBox")!;
+        box.Focus();
+        Ui.Pump(0.1);
+        window.KeyTextInput(text);
+        Ui.Pump(0.1);
+        window.KeyPressQwerty(Avalonia.Input.PhysicalKey.Enter, Avalonia.Input.RawInputModifiers.None);
+        window.KeyReleaseQwerty(Avalonia.Input.PhysicalKey.Enter, Avalonia.Input.RawInputModifiers.None);
+        Ui.Pump(0.1);
+    }
+
+    [Fact]
+    public Task TheGridCanBeNarrowedToOneAuthorHoweverTheNameIsSpelled() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Authored()));
+        var window = Open(rig);
+        var box = window.FindControl<AutoCompleteBox>("AuthorBox")!;
+        Assert.Equal(["Quillmaker1", "tidewater", "Ashby"], box.ItemsSource!.Cast<object>().Select(author => author.ToString()));
+
+        // Part of a name is enough, and both spellings are found.
+        TypeAuthor(window, "quill");
+        Assert.True(Ui.PumpUntil(() => Names(window).SequenceEqual(["Blue Sample", "Coral Sample", "Dune Sample"])), string.Join(", ", Names(window)));
+        Assert.Equal("Quillmaker1", box.Text);
+        Assert.True(window.FindControl<Button>("ClearChoices")!.IsEffectivelyVisible);
+
+        // Typing begins a new name. One nobody has changes nothing.
+        TypeAuthor(window, "zzz");
+        Assert.Equal("Quillmaker1", box.Text);
+        Assert.Equal(3, Names(window).Count);
+        TypeAuthor(window, "TIDE");
+        Assert.True(Ui.PumpUntil(() => Names(window).SequenceEqual(["Amber Sample", "Blue Sample"])), string.Join(", ", Names(window)));
+
+        // It is still chosen after a restart.
+        window.Close();
+        window = rig.Reopen();
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count == 2), string.Join(", ", Names(window)));
+        Assert.Equal("tidewater", window.FindControl<AutoCompleteBox>("AuthorBox")!.Text);
+
+        Ui.Click(window, window.FindControl<Button>("ClearChoices")!);
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count == 4));
+        Assert.True(string.IsNullOrEmpty(window.FindControl<AutoCompleteBox>("AuthorBox")!.Text));
+    });
+
+    [Fact]
+    public Task TheGridCanBeOrderedByTableAuthorAndThenSaysWhoThatIs() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Authored()));
+        var window = Open(rig);
+
+        Choose(window, "SortBox", "Table author");
+
+        // A game goes by the first name on its newest table.
+        Assert.True(Ui.PumpUntil(() => Names(window).SequenceEqual(["Coral Sample", "Blue Sample", "Dune Sample", "Amber Sample"])), string.Join(", ", Names(window)));
+        Assert.Contains("by Ashby", BrowseWindowTests.Card(window, 0).ShownTexts());
+        Assert.Contains("by Quillmaker1", BrowseWindowTests.Card(window, 1).ShownTexts());
+
+        Choose(window, "SortBox", "Name");
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Card(window, 0).ShownTexts().Contains("Eastwick · 1980")));
     });
 }
