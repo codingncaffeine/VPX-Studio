@@ -149,6 +149,17 @@ VPX Studio relies on work that the community shares openly:
 - The [VPX standalone scripts](https://github.com/jsm174/vpx-standalone-scripts) for the corrected table scripts.
 - [Visual Pinball](https://github.com/vpinball/vpinball), which plays the tables.
 
+Thank you as well to the sites that host the files you can get through the app, and to everyone who makes and shares them:
+
+- [VPUniverse](https://vpuniverse.com/), [VPForums](https://www.vpforums.org/) and [Pinball Nirvana](https://pinballnirvana.com/) for tables, backglasses, ROMs and much more. Nearly everything in the table list is hosted on one of these three.
+- [FSS-Pinball](https://fss-pinball.com/) and [Orbital Pinball](https://orbitalpin.com/) for more tables.
+- The [PinSound community](https://www.pinsound-community.org/) for sound sets.
+- [montetoncab.fr](https://montetoncab.fr/) for score display colors.
+- [Tecnopinball](https://www.tecnopinball.org/) for ROMs.
+- [Stern Pinball](https://sternpinball.com/) for publishing the game code of its newer machines.
+
+If you enjoy a table, consider thanking its author on the site it came from.
+
 ## License
 
 VPX Studio is free software under the [GNU General Public License](LICENSE), version 3 or later. The works it includes are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
