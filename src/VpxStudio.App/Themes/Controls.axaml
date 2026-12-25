@@ -70,6 +70,26 @@
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
+  <!-- Steps from one table's page to the next. At either end of the list there is nowhere to go, and nothing to see. -->
+  <Style Selector="Button.step:disabled">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+
+  <!-- The name of a table's author on its page. -->
+  <Style Selector="Button.author">
+    <Setter Property="Padding" Value="0,1" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.author:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentHoverBrush}" />
+  </Style>
+
   <!-- A link to a download page. -->
   <Style Selector="Button.link">
     <Setter Property="Padding" Value="10,5" />

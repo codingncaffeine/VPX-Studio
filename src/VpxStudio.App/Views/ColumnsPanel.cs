@@ -13,10 +13,13 @@ public sealed class ColumnsPanel : Panel
     public static readonly StyledProperty<double> MaxColumnWidthProperty = AvaloniaProperty.Register<ColumnsPanel, double>(nameof(MaxColumnWidth), 760);
     public static readonly StyledProperty<double> SpacingProperty = AvaloniaProperty.Register<ColumnsPanel, double>(nameof(Spacing), 24);
 
+    /// <summary>The space between those that are one below the other.</summary>
+    public static readonly StyledProperty<double> RowSpacingProperty = AvaloniaProperty.Register<ColumnsPanel, double>(nameof(RowSpacing));
+
     /// <summary>When set, what is last comes first.</summary>
     public static readonly StyledProperty<bool> LastFirstProperty = AvaloniaProperty.Register<ColumnsPanel, bool>(nameof(LastFirst));
 
-    static ColumnsPanel() => AffectsMeasure<ColumnsPanel>(MinColumnWidthProperty, MaxColumnWidthProperty, SpacingProperty, LastFirstProperty);
+    static ColumnsPanel() => AffectsMeasure<ColumnsPanel>(MinColumnWidthProperty, MaxColumnWidthProperty, SpacingProperty, RowSpacingProperty, LastFirstProperty);
 
     public bool LastFirst
     {
@@ -42,6 +45,12 @@ public sealed class ColumnsPanel : Panel
         set => SetValue(SpacingProperty, value);
     }
 
+    public double RowSpacing
+    {
+        get => GetValue(RowSpacingProperty);
+        set => SetValue(RowSpacingProperty, value);
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         // Measured at the narrowest first, to learn which of them have anything to show.
@@ -56,7 +65,7 @@ public sealed class ColumnsPanel : Panel
         {
             child.Measure(new Size(width, double.PositiveInfinity));
             tallest = Math.Max(tallest, child.DesiredSize.Height);
-            total += child.DesiredSize.Height;
+            total += child.DesiredSize.Height > 0 ? child.DesiredSize.Height + (total > 0 ? RowSpacing : 0) : 0;
         }
 
         return new Size((count * width) + ((count - 1) * Spacing), count > 1 ? tallest : total);
@@ -81,7 +90,7 @@ public sealed class ColumnsPanel : Panel
             }
             else
             {
-                top += child.DesiredSize.Height;
+                top += child.DesiredSize.Height + RowSpacing;
             }
         }
 

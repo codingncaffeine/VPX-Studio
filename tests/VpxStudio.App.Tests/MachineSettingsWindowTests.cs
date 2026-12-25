@@ -180,7 +180,7 @@ public sealed class MachineSettingsWindowTests
 
         // On a card in the grid: the game is picked, and its table's preferences are one entry away.
         RightClick(main, BrowseWindowTests.Card(main, 2));
-        Assert.Equal("Sample Table 0003", main.FindControl<TextBlock>("DetailTitle")!.Text);
+        Assert.Equal("Sample Table 0003", ((MainViewModel)main.DataContext!).Selected!.Title);
         var menu = Menu(main)!;
         Assert.Equal(["View table", "Play", "Preferences…", "Add to favorites", "Choose its game…", "Show folder", "Remove…"], Entries(menu));
         Assert.False(main.FindControl<Grid>("TablePage")!.IsVisible);

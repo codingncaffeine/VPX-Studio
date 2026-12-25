@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
@@ -45,6 +46,10 @@ public sealed partial class MainViewModel : ObservableObject
         WheelCommand = new RelayCommand(() => _services.OpenWheel(Selected?.Installed.FirstOrDefault()?.TablePath));
         OpenPictureCommand = new RelayCommand(() => IsPictureOpen = Selected is { HasNoPicture: false });
         BackCommand = new RelayCommand(Back);
+        PreviousTableCommand = new RelayCommand(() => Step(-1), () => PreviousTable is not null);
+        NextTableCommand = new RelayCommand(() => Step(1), () => NextTable is not null);
+        _services.ShowAuthor = ShowAuthor;
+        _services.PlayingChanged += () => Dispatcher.UIThread.Post(LetClipPlay);
         _services.RefreshLibrary = RefreshLibraryAsync;
         MatchCommand = new AsyncRelayCommand(() => _services.OpenMatch(_services.Library.Unmatched));
         ClearChoicesCommand = new RelayCommand(() =>
@@ -369,8 +374,78 @@ public sealed partial class MainViewModel : ObservableObject
         _selectedCard?.IsSelected = false;
         _selectedCard = card;
         card.IsSelected = true;
+        Selected?.AllowClip(false, ClipWidth);
         Selected = new GameDetail(card.Game, _services, card.Thumbnail);
+        ShowPlace();
+        LetClipPlay();
     }
+
+    /// <summary>The tables before and after the open one, in the order the grid has them.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PreviousTableCommand))]
+    public partial string? PreviousTable { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(NextTableCommand))]
+    public partial string? NextTable { get; set; }
+
+    /// <summary>"7 of 138", or nothing when the open table is not in the grid.</summary>
+    [ObservableProperty]
+    public partial string PlaceText { get; set; } = "";
+
+    public IRelayCommand PreviousTableCommand { get; }
+    public IRelayCommand NextTableCommand { get; }
+
+    /// <summary>The row of the grid the chosen table is in, or -1.</summary>
+    public int SelectedRow => _place < 0 ? -1 : _place / _columns;
+
+    private int _place = -1;
+
+    private void ShowPlace()
+    {
+        _place = _selectedCard is { } card ? _results.ToList().IndexOf(card.Game) : -1;
+        PreviousTable = _place > 0 ? _results[_place - 1].Name : null;
+        NextTable = _place >= 0 && _place < _results.Count - 1 ? _results[_place + 1].Name : null;
+        PlaceText = _place >= 0 ? $"{_place + 1:N0} of {_results.Count:N0}" : "";
+    }
+
+    private void Step(int by)
+    {
+        if (_place >= 0 && _place + by >= 0 && _place + by < _results.Count)
+        {
+            Select(_cards[_results[_place + by].Id]);
+        }
+    }
+
+    /// <summary>Shows everything one author made, whatever the grid was narrowed to before.</summary>
+    private void ShowAuthor(string name)
+    {
+        if (_services.Authors.Find(name) is not { } author)
+        {
+            return;
+        }
+
+        Query = "";
+        ClearChoicesCommand.Execute(null);
+        Author = author;
+        IsPictureOpen = false;
+        IsViewing = false;
+    }
+
+    /// <summary>The most dots the video on a page is to be wide. The window says how large it shows it.</summary>
+    public int ClipWidth { get; set; } = 1280;
+
+    /// <summary>True while the window is the one in use. A video plays for nobody behind a game or another window.</summary>
+    [ObservableProperty]
+    public partial bool IsInUse { get; set; } = true;
+
+    partial void OnIsInUseChanged(bool value) => LetClipPlay();
+
+    partial void OnIsViewingChanged(bool value) => LetClipPlay();
+
+    partial void OnIsPictureOpenChanged(bool value) => LetClipPlay();
+
+    private void LetClipPlay() => Selected?.AllowClip(IsViewing && IsInUse && !IsPictureOpen && !_services.IsPlaying, ClipWidth);
 
     /// <summary>Opens a game's page over the whole window.</summary>
     public void View(GameCard card)
@@ -664,6 +739,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         Rows = rows;
+        ShowPlace();
         NothingFound = _search is not null && _results.Count == 0;
         var alone = Maker == AllMakers && Years == AnyYear && Author is null;
         NothingFoundText = Query.Trim().Length > 0 ? "No tables match your search"

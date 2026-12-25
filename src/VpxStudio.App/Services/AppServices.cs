@@ -59,6 +59,9 @@ public sealed class AppServices
     public SiteAccounts Accounts { get; }
     public DownloadService Downloads { get; }
 
+    /// <summary>Shows everything one table author made, in the grid.</summary>
+    public Action<string> ShowAuthor { get; set; } = _ => { };
+
     /// <summary>Who made the tables in the list.</summary>
     public TableAuthors Authors { get; set; } = TableAuthors.Empty;
 
@@ -195,9 +198,27 @@ public sealed class AppServices
     public Func<Task> OpenControls { get; set; } = () => Task.CompletedTask;
 
     /// <summary>Only one table plays at a time. False when one already is.</summary>
-    public bool TryBeginPlaying() => Interlocked.CompareExchange(ref _playing, 1, 0) == 0;
+    public bool TryBeginPlaying()
+    {
+        if (Interlocked.CompareExchange(ref _playing, 1, 0) != 0)
+        {
+            return false;
+        }
 
-    public void EndPlaying() => Volatile.Write(ref _playing, 0);
+        PlayingChanged?.Invoke();
+        return true;
+    }
+
+    public void EndPlaying()
+    {
+        Volatile.Write(ref _playing, 0);
+        PlayingChanged?.Invoke();
+    }
+
+    public bool IsPlaying => Volatile.Read(ref _playing) != 0;
+
+    /// <summary>Visual Pinball is about to start, or has ended. Comes on any thread.</summary>
+    public event Action? PlayingChanged;
 
     private readonly string _pendingFile;
     private Arrivals? _arrivals;

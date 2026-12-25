@@ -75,7 +75,7 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
     private MenuAction? _held;
     private int _repeats;
     private int _pictures;
-    private IVideoSource? _video;
+    private TableClip? _video;
 
     public WheelViewModel(AppServices services, string? startAt = null)
     {
@@ -412,64 +412,22 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var (program, width) = (_services.Settings.Read(settings => settings.VisualPinballPath), VideoWidth);
-        var source = await Task.Run(() => TableArt.FindVideo(item.Table, TableArt.Playfield) is { } file ? _services.FindVideoPlayer(program)?.Invoke(file, width) : null);
-        if (source is null)
+        var width = VideoWidth;
+        var clip = await Task.Run(() => TableClip.Find(_services, item.Table, width));
+        if (clip is null)
         {
             return;
         }
 
         if (version != _pictures || IsPlaying || _closed.IsCancellationRequested)
         {
-            source.Dispose();
+            clip.Dispose();
             return;
         }
 
         StopVideo();
-        _video = source;
-        WriteableBitmap? bitmap = null;
-        source.Frame += frame =>
-        {
-            var begins = bitmap is null;
-            bitmap ??= new WriteableBitmap(new PixelSize(frame.Width, frame.Height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
-            Copy(frame, bitmap);
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (_video != source)
-                {
-                    return;
-                }
-
-                if (begins)
-                {
-                    (PlayfieldAngle, Playfield) = (frame.Width > frame.Height ? 90 : 0, bitmap);
-                }
-
-                FrameShown?.Invoke();
-            });
-        };
-        try
-        {
-            await Task.Run(source.Start);
-        }
-        catch (Exception error) when (error is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            // The picture stays.
-        }
-
-        static void Copy(VideoFrame frame, WriteableBitmap bitmap)
-        {
-            if (bitmap.PixelSize != new PixelSize(frame.Width, frame.Height) || !MemoryMarshal.TryGetArray(frame.Pixels, out var pixels))
-            {
-                return;
-            }
-
-            using var to = bitmap.Lock();
-            for (var row = 0; row < frame.Height; row++)
-            {
-                Marshal.Copy(pixels.Array!, pixels.Offset + (row * frame.Width * 4), to.Address + (row * to.RowBytes), frame.Width * 4);
-            }
-        }
+        _video = clip;
+        await clip.StartAsync((picture, angle) => (PlayfieldAngle, Playfield) = (angle, picture), () => FrameShown?.Invoke());
     }
 
     private void StopVideo()

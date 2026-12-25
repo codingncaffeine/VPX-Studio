@@ -28,6 +28,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Activated += (_, _) => Model?.IsInUse = true;
+        Deactivated += (_, _) => Model?.IsInUse = false;
+        Closed += (_, _) => Model?.IsInUse = false;
 
         AddHandler(ContextRequestedEvent, OnContextRequested, RoutingStrategies.Bubble);
         AddHandler(KeyDownEvent, OnPageKey, RoutingStrategies.Tunnel);
@@ -76,6 +79,8 @@ public partial class MainWindow : Window
             if (change.Property == BoundsProperty)
             {
                 PictureSide.MaxWidth = Math.Max(240, TablePage.Bounds.Width * 0.46);
+                DetailTitle.FontSize = TablePage.Bounds.Width < 1100 ? 26 : TablePage.Bounds.Width < 1700 ? 36 : 44;
+                Model?.ClipWidth = (int)Math.Clamp(TablePage.Bounds.Height * RenderScaling, 640, 1920);
             }
         };
 
@@ -90,6 +95,12 @@ public partial class MainWindow : Window
     }
 
     private MainViewModel? Model => DataContext as MainViewModel;
+
+    /// <summary>True where the arrow keys move the text cursor, which they must go on doing.</summary>
+    private static bool TakesArrows(object? source) =>
+        source is Visual visual && (visual.FindAncestorOfType<TextBox>(includeSelf: true) is not null || visual.FindAncestorOfType<SelectableTextBlock>(includeSelf: true) is not null);
+
+    private void OnClipMoved() => ClipImage.InvalidateVisual();
 
     /// <summary>Takes what was typed for the author it most likely means. An empty box means everyone, and a name nobody has changes nothing.</summary>
     private void TakeTypedAuthor()
@@ -114,6 +125,7 @@ public partial class MainWindow : Window
     }
 
     private WheelWindow? _wheel;
+    private GameDetail? _shown;
 
     /// <summary>The view goes with the window it was opened from.</summary>
     protected override void OnClosed(EventArgs e)
@@ -196,7 +208,7 @@ public partial class MainWindow : Window
         });
     }
 
-    /// <summary>Escape and Alt+Left go one step back; the arrows turn to the next picture while one has the whole window.</summary>
+    /// <summary>Escape and Alt+Left go one step back; the arrows go to the next table, or to the next picture while one has the whole window.</summary>
     private void OnPageKey(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.F11)
@@ -219,6 +231,16 @@ public partial class MainWindow : Window
         else if (model.IsPictureOpen && e.Key is Key.Left or Key.Right && e.KeyModifiers == KeyModifiers.None)
         {
             (e.Key == Key.Left ? model.Selected?.PreviousPictureCommand : model.Selected?.NextPictureCommand)?.Execute(null);
+            e.Handled = true;
+        }
+        else if (e.Key is Key.Left or Key.Right && e.KeyModifiers == KeyModifiers.None && !TakesArrows(e.Source))
+        {
+            var step = e.Key == Key.Left ? model.PreviousTableCommand : model.NextTableCommand;
+            if (step.CanExecute(null))
+            {
+                step.Execute(null);
+            }
+
             e.Handled = true;
         }
     }
@@ -248,6 +270,15 @@ public partial class MainWindow : Window
             ShowAuthor(model);
         }
 
+        if (e.PropertyName == nameof(MainViewModel.Selected))
+        {
+            // Another table's page begins at its top.
+            _shown?.ClipMoved -= OnClipMoved;
+            _shown = model.Selected;
+            _shown?.ClipMoved += OnClipMoved;
+            DetailScroll.Offset = default;
+        }
+
         if (e.PropertyName != nameof(MainViewModel.IsViewing))
         {
             return;
@@ -268,8 +299,15 @@ public partial class MainWindow : Window
                 return;
             }
 
-            var card = RowsList.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.DataContext is GameCard { IsSelected: true });
-            (card ?? (Control)SearchBox).Focus();
+            Button? Card() => RowsList.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.DataContext is GameCard { IsSelected: true });
+            if (Card() is null && model.SelectedRow >= 0)
+            {
+                // The page has moved on to a table the grid was not scrolled to.
+                RowsList.ScrollIntoView(model.SelectedRow);
+                RowsList.UpdateLayout();
+            }
+
+            (Card() ?? (Control)SearchBox).Focus();
         }, Avalonia.Threading.DispatcherPriority.Loaded);
     }
 

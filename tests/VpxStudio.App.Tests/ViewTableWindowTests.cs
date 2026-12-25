@@ -133,21 +133,24 @@ public sealed class ViewTableWindowTests
         Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         TextBlock Heading(string text) => detail.Shown<TextBlock>("section").Single(heading => heading.Text == text);
-        Assert.Equal(Place(window, Heading("ON THIS COMPUTER")).Y, Place(window, Heading("TABLES")).Y, 1.0);
-        Assert.True(Place(window, Heading("TABLES")).X > Place(window, Heading("ON THIS COMPUTER")).Right);
+
+        // The player's own table comes first and has the whole width. What is known and what can be had are side by side under it.
+        Assert.True(Place(window, Heading("ABOUT THIS GAME")).Y > Place(window, Heading("ON THIS COMPUTER")).Bottom);
+        Assert.Equal(Place(window, Heading("ABOUT THIS GAME")).Y, Place(window, Heading("TABLES")).Y, 1.0);
+        Assert.True(Place(window, Heading("TABLES")).X > Place(window, Heading("ABOUT THIS GAME")).Right);
 
         // At the smallest size the window can have, they are below each other and nothing is cut off.
         (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
         Ui.Pump(0.3);
-        Assert.Equal(Place(window, Heading("ON THIS COMPUTER")).X, Place(window, Heading("TABLES")).X, 1.0);
-        Assert.True(Place(window, Heading("TABLES")).Y > Place(window, Heading("ON THIS COMPUTER")).Y);
+        Assert.Equal(Place(window, Heading("ABOUT THIS GAME")).X, Place(window, Heading("TABLES")).X, 1.0);
+        Assert.True(Place(window, Heading("TABLES")).Y > Place(window, Heading("ABOUT THIS GAME")).Y);
         Assert.All(detail.Shown<Button>("link"), button => Assert.InRange(Place(window, button).Right, 0, window.Bounds.Width));
 
         // A table the player doesn't have leaves no empty column.
         (window.Width, window.Height) = (1360, 860);
         Ui.Pump(0.2);
         Ui.Click(window, BrowseWindowTests.Card(window, 4));
-        Assert.Equal(Place(window, detail).X + 24, Place(window, Heading("TABLES")).X, 1.0);
+        Assert.Equal(Place(window, detail).X + 28, Place(window, Heading("TABLES")).X, 1.0);
     });
 
     private static GameCatalog Pictured()

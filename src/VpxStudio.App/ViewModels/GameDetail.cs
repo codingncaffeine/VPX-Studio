@@ -61,6 +61,7 @@ public sealed partial class GameDetail : ObservableObject
     /// <param name="first">A small picture to show until the large one is there.</param>
     public GameDetail(CatalogGame game, AppServices services, Bitmap? first = null)
     {
+        _services = services;
         Game = game;
         Title = game.Name;
         Subtitle = string.Join(" · ", new[]
@@ -286,6 +287,7 @@ public sealed partial class GameDetail : ObservableObject
 
     /// <summary>What the large picture is of.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShownCaption))]
     public partial string? PictureCaption { get; set; }
 
     /// <summary>True when there is no picture to show or to wait for.</summary>
@@ -305,11 +307,17 @@ public sealed partial class GameDetail : ObservableObject
         PictureCaption = picture.Caption;
         HasNoPicture = false;
         IsLoadingPreview = true;
+        _ = PlayClipAsync();
 
         // The one before stays until this one is ready, unless another is picked in the meantime.
         _ = Task.Run(async () =>
         {
             var bitmap = await _thumbnails.DecodeAsync(picture.Url).ConfigureAwait(false);
+            if (bitmap is not null && Backdrop is null)
+            {
+                Light(bitmap);
+            }
+
             Dispatcher.UIThread.Post(() =>
             {
                 if (_current != picture)
@@ -403,6 +411,7 @@ public sealed partial class GameDetail : ObservableObject
         }).ToList();
 
         ShowVersions(services, tables);
+        ShowLook(tables);
         var wanted = tables.Select(table => table.RequiredRom).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
         var present = tables.SelectMany(table => table.RomNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var listed = _listedRoms.Select(file => file.RomName!).ToHashSet(StringComparer.OrdinalIgnoreCase);
