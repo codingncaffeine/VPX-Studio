@@ -484,11 +484,12 @@ public sealed class BrowseWindowTests
         Assert.Contains("ROMS", texts);
         Assert.Contains("sample_3.zip", texts);
 
-        // The backglass's address is not a web page, so it is listed without a button.
+        // The backglass's address is not a web page, so it is listed without a button. The ROM's page has nothing
+        // to read, so its row has no link to it beside Download.
         Assert.Contains("No working link listed", texts);
         var links = detail.Shown<Button>("link");
         Assert.Equal(
-            ["Open on vpuniverse.com", "Open on tables.example", "Open on vpforums.org", "Look for it on VPUniverse"],
+            ["Open on vpuniverse.com", "Open on tables.example", "Look for it on VPUniverse"],
             links.Select(button => button.Content as string));
 
         // Only the files on member sites can be downloaded here.

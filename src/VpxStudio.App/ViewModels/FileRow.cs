@@ -153,6 +153,12 @@ public sealed partial class FileRow : ObservableObject
     public string LinkText { get; init; } = "No working link listed";
     public bool HasLink => Link is not null;
 
+    /// <summary>
+    /// Whether the row offers the file's page. A ROM's page has nothing to read, so a ROM the app can download
+    /// only offers it once a download has failed.
+    /// </summary>
+    public bool ShowsLink => HasLink && (_kind != InstallKind.Rom || !CanDownload || IsError);
+
     /// <summary>True when the file is on a site the app can sign in to.</summary>
     public bool CanDownload { get; }
 
@@ -176,6 +182,7 @@ public sealed partial class FileRow : ObservableObject
     public bool HasStatus => !string.IsNullOrEmpty(Status);
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsLink))]
     public partial bool IsError { get; set; }
 
     [ObservableProperty]

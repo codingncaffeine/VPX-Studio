@@ -219,6 +219,7 @@ public sealed class OtherPlacesWindowTests
         Assert.Single(detail.ShownTexts(), text => text == "smpl_a.zip");
         // The site with room for many downloads has the main button; the others follow, the browser's site last.
         Assert.Equal(["Download from VPUniverse", "Download from VPForums", "Open on roms.example"], Places(detail));
+        Assert.DoesNotContain(detail.Shown<Button>("link"), button => button.Content as string == "Open on pinballnirvana.com");
 
         // One place can be asked for by itself. It has reached its daily limit; the row says so and points at the others.
         Ui.Click(window, Place(detail, "Download from VPUniverse"));
@@ -227,9 +228,13 @@ public sealed class OtherPlacesWindowTests
             string.Join(" | ", detail.ShownTexts()));
         Assert.Empty(rig.Installed());
 
+        // Now that a download has failed, the page itself is offered too, until one works.
+        Assert.Contains(detail.Shown<Button>("link"), button => button.Content as string == "Open on pinballnirvana.com");
+
         Ui.Click(window, Download(detail));
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"First Sample (Eastwick 1990)\".")), string.Join(" | ", detail.ShownTexts()));
         Assert.Equal(["First Sample (Eastwick 1990)/pinmame/roms/smpl_a.zip"], rig.Installed());
+        Assert.DoesNotContain(detail.Shown<Button>("link"), button => button.Content as string == "Open on pinballnirvana.com");
 
         Ui.Click(window, Place(detail, "Open on roms.example"));
         Assert.Equal([new Uri("https://roms.example/smpl_a")], rig.LinksOnceOpened());
