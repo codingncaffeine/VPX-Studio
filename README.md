@@ -146,6 +146,7 @@ VPX Studio relies on work that the community shares openly:
 - The [Virtual Pinball Spreadsheet](https://virtualpinballspreadsheet.github.io/) for the table list and the preview pictures.
 - The [VPX Media Database](https://github.com/superhac/vpinmediadb) and [ScreenScraper](https://www.screenscraper.fr/) for the pictures and videos in the wheel view, and ScreenScraper for the manuals.
 - The [Open Pinball Database](https://opdb.org/) for the facts about real machines.
+- The [Internet Pinball Database](https://www.ipdb.org/) for its pages about real machines, which the app links to.
 - The [VPX standalone scripts](https://github.com/jsm174/vpx-standalone-scripts) for the corrected table scripts.
 - [Visual Pinball](https://github.com/vpinball/vpinball), which plays the tables.
 
