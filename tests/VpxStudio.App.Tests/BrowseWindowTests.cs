@@ -385,7 +385,7 @@ public sealed class BrowseWindowTests
 
         Assert.True(Ui.PumpUntil(() => Cards(window).Count > 0), "No cards appeared.");
         Assert.Equal("600 tables", Text(window, "ResultCount"));
-        Assert.False(window.FindControl<TextBlock>("LoadingText")!.IsVisible);
+        Assert.True(Ui.PumpUntil(() => !window.FindControl<TextBlock>("LoadingText")!.IsVisible), "The list still says that it is loading.");
 
         // 1360 wide, less the grid's padding, fits seven cards to a row.
         Assert.Equal(86, ((MainViewModel)window.DataContext!).Rows.Count);

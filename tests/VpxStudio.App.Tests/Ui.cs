@@ -109,10 +109,20 @@ internal static class Ui
     /// <summary>Clicks the middle of a control the way a mouse would.</summary>
     public static void Click(Window window, Control control)
     {
-        control.BringIntoView();
-        Pump(0.05);
-        var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)
-            ?? throw new InvalidOperationException("The control is not in the window.");
+        // Something the app shows meanwhile can move the control, so the click waits until it has stayed where it is.
+        Point? Middle() => control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window);
+        Point? before;
+        var tries = 0;
+        do
+        {
+            control.BringIntoView();
+            Pump(0.03);
+            before = Middle();
+            Pump(0.03);
+        }
+        while (before != Middle() && ++tries < 50);
+
+        var point = before ?? throw new InvalidOperationException("The control is not in the window.");
         window.MouseMove(point);
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
