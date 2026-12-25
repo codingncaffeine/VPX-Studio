@@ -6,6 +6,8 @@ VPX Studio is one place to manage your Visual Pinball X tables. It is a desktop 
 
 The app is in early development. It runs on Linux and Windows. The Windows build has had little testing so far.
 
+> **Legal notice:** VPX Studio does not include or host any tables, ROM images, table artwork, manuals, or other copyrighted game files. Anything you download with it comes from independent websites, and each site's own rules apply. You are solely responsible for making sure you have the legal right to download and use those files. Game names and trademarks belong to their respective owners, and VPX Studio is not affiliated with or endorsed by them, the makers of Visual Pinball, or the sites it works with.
+
 ## What it does
 
 ### Browse and search
@@ -99,10 +101,6 @@ Where a machine keeps each setting comes from the [Pinball Memory Maps](https://
 ### Keep Visual Pinball up to date
 
 VPX Studio can download Visual Pinball X for you the first time it starts, or use the one you already have. It checks Visual Pinball's release page for newer builds, tells you at the bottom of the window when there is one, and updates your install from Settings. An update replaces the program's own files, keeps the previous version in a folder beside them, and never touches your tables.
-
-## What it does not do
-
-VPX Studio does not host or include any tables, ROMs or artwork. Everything is downloaded from the sites that share it, with your own account, and each site's rules apply.
 
 ## Your logins
 
