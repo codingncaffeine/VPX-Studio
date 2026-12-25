@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using VpxStudio.App.Views;
+using VpxStudio.Tests.Shared;
 
 namespace VpxStudio.App.Tests;
 
@@ -82,5 +83,22 @@ public sealed class FirmwareTipsWindowTests
         Ui.Wait(((ViewModels.MainViewModel)window.DataContext!).RefreshLibraryAsync());
         Assert.True(Ui.PumpUntil(() => TipTitles(detail).Count == 0), string.Join(" | ", detail.ShownTexts()));
         Assert.DoesNotContain("TABLE FIRMWARE TIPS", detail.ShownTexts());
+    });
+
+    [Fact]
+    public Task ATableWithAHardwareScriptOfItsOwnGetsTheTipsForItsRomsMachine() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Catalog()));
+        StandInMenu.WriteMaps(rig.Program, "0x06BF");
+        rig.Settings.Update(settings => settings.VisualPinballPath = Rig.WriteProgram(rig.Program, 7328));
+        rig.AddTable("second", "Second Sample (Northwind 2011).vpx", StandInMenu.Script().Replace("gts3.vbs", "quillmaker.vbs", StringComparison.Ordinal));
+        var window = rig.OpenMain();
+        var detail = Open(window, "Second Sample");
+        Assert.True(Ui.PumpUntil(() => TipTitles(detail).Count == 2), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal("Before your first game", detail.Shown<TextBlock>("first").Single().Text);
+        var texts = detail.ShownTexts();
+        Assert.Contains(texts, text => text?.EndsWith("If you'd like to set up the table manually instead, follow these steps.", StringComparison.Ordinal) == true);
+        Assert.Equal(["1.", "2.", "3.", "4.", "5."], texts.Where(text => text is { Length: 2 } && text[1] == '.').ToList());
+        Assert.DoesNotContain(texts, text => text?.Contains("highlighted", StringComparison.Ordinal) == true);
     });
 }

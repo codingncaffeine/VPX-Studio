@@ -1,3 +1,5 @@
+using VpxStudio.Core.Firmware;
+
 namespace VpxStudio.Core.Library;
 
 /// <summary>The electronics a machine was built on. Machines that share them share their menus, keys and first-run habits.</summary>
@@ -6,6 +8,9 @@ public enum MachineHardware
     GottliebSystem1,
     GottliebSystem80,
     GottliebSystem3,
+
+    /// <summary>The kind before it, in a machine whose menu names the button to push for each part and has no list to move through.</summary>
+    GottliebSystem3Buttons,
     WilliamsEarly,
     WilliamsSystem11,
     Wpc,
@@ -79,6 +84,21 @@ public static class FirmwareTips
                     "Press the left flipper (Left Shift) until Game Adjustments is highlighted, then press the right flipper (Right Shift) to select it.",
                     "Press Start (1) to load the factory settings, then press Start again to choose English.",
                     "Close the table completely and start it again.",
+                ],
+                BeforePlaying: true),
+            OwnVolumeKeys,
+        ]),
+        [MachineHardware.GottliebSystem3Buttons] = ("Gottlieb System 3",
+        [
+            new FirmwareTip(
+                "Before your first game",
+                "This machine won't take coins until its memory has been set up, once for each table. Press \"Set up this table\" beside a table you have, and VPX Studio does it for you. If you'd like to set up the table manually instead, follow these steps.",
+                [
+                    "Start the table, wait for the score display to light up, and press 7 to open the machine's menu.",
+                    "Press the left flipper (Left Shift) once. The display now switches between \"Push test button for game adjustments\" and \"Credit button loads factory settings\".",
+                    "Press Start (1) once. The display says \"Credit button loads English\".",
+                    "Press Start (1) again. The display says \"Factory settings loaded\" for a moment, and then \"First replay level\".",
+                    "Close the table completely and start it again. Coins now buy credits.",
                 ],
                 BeforePlaying: true),
             OwnVolumeKeys,
@@ -200,12 +220,32 @@ public static class FirmwareTips
         hardwareScript is not null && Scripts.TryGetValue(Path.GetFileName(hardwareScript.Trim()), out var hardware) ? hardware : null;
 
     /// <summary>
+    /// The electronics of the machine whose ROM a table runs, going by the map of the machine's memory. It is for a
+    /// table with a hardware script of its own, and only some machines can be told this way. Null for all others.
+    /// </summary>
+    public static MachineHardware? FromRom(string? program, LocalTable table)
+    {
+        if (table.RequiredRom is not { } rom || table.Emulator is null || MemoryMap.Load(program, rom) is not { } map || !FirstSetup.IsFor(map))
+        {
+            return null;
+        }
+
+        // The machines with a list to move through keep their settings higher up in the memory than the others.
+        return map.BallsAt < 0xD00 ? MachineHardware.GottliebSystem3Buttons : MachineHardware.GottliebSystem3;
+    }
+
+    /// <summary>
     /// The electronics of a game's machine. A table of the player's own answers first: its script loads the
     /// hardware script for them, and a table that emulates no machine has no firmware to give tips about.
     /// Without one, the game's maker and year answer, and for a game with neither (a new table built around an
     /// older machine's ROM) the maker and year of the ROM it uses.
     /// </summary>
-    public static MachineHardware? HardwareOf(VpxStudio.Core.Catalog.CatalogGame game, IEnumerable<LocalTable> tables, RomCatalog roms, IEnumerable<string> romNames)
+    /// <param name="game">The game.</param>
+    /// <param name="tables">The player's tables of it.</param>
+    /// <param name="roms">The ROMs the emulator knows.</param>
+    /// <param name="romNames">The ROMs the game's tables use.</param>
+    /// <param name="fromRom">What <see cref="FromRom"/> says about those tables. It counts when none of them loads a hardware script that is known.</param>
+    public static MachineHardware? HardwareOf(VpxStudio.Core.Catalog.CatalogGame game, IEnumerable<LocalTable> tables, RomCatalog roms, IEnumerable<string> romNames, MachineHardware? fromRom = null)
     {
         var read = tables.Where(table => table.ScriptRead).ToList();
         if (read.Count > 0)
@@ -218,7 +258,7 @@ public static class FirmwareTips
             var loaded = read.Select(table => table.HardwareScript).OfType<string>().ToList();
             if (loaded.Count > 0)
             {
-                return loaded.Select(FromScript).FirstOrDefault(hardware => hardware is not null);
+                return loaded.Select(FromScript).FirstOrDefault(hardware => hardware is not null) ?? fromRom;
             }
         }
 

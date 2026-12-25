@@ -683,10 +683,7 @@ public sealed partial class MainViewModel : ObservableObject
             card.NeedsLook = NeedsLook(library, found, card.Game.Id);
         }
 
-        foreach (var row in Selected?.Installed ?? [])
-        {
-            row.ShowReady(found.GetValueOrDefault(row.TablePath));
-        }
+        Selected?.ShowReady(_services);
 
         if (Show == 3)
         {

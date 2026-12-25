@@ -40,6 +40,9 @@ public sealed record ReadyReport(IReadOnlyList<ReadyIssue> Issues)
     /// <summary>The corrected script that is published for the table.</summary>
     public ScriptFix? Fix { get; init; }
 
+    /// <summary>The kind of machine the table's ROM is for, when the ROM tells.</summary>
+    public MachineHardware? Hardware { get; init; }
+
     /// <summary>True when the volume is at nothing at all.</summary>
     public bool Silent { get; init; }
 }
@@ -105,7 +108,7 @@ public static class ReadyCheck
             }
         }
 
-        return new ReadyReport(issues) { OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent };
+        return new ReadyReport(issues) { OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent, Hardware = FirmwareTips.FromRom(program, table) };
     }
 
     /// <summary>

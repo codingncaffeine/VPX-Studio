@@ -380,6 +380,8 @@ public sealed partial class GameDetail : ObservableObject
 
     private VpxStudio.Core.Library.MachineHardware? _hardware;
     private bool _tipsShown;
+    private IReadOnlyList<VpxStudio.Core.Library.LocalTable> _tables = [];
+    private IReadOnlyList<string> _romNames = [];
 
     private void ShowTips(VpxStudio.Core.Library.MachineHardware? hardware)
     {
@@ -394,6 +396,18 @@ public sealed partial class GameDetail : ObservableObject
         Tips = hardware is { } some ? VpxStudio.Core.Library.FirmwareTips.For(some).Select(tip => new TipRow(tip)).ToList() : [];
     }
 
+    /// <summary>Shows what was found when the tables were looked over: what would spoil a game, and what kind of machine it is.</summary>
+    public void ShowReady(AppServices services)
+    {
+        foreach (var row in Installed)
+        {
+            row.ShowReady(services.Ready.GetValueOrDefault(row.TablePath));
+        }
+
+        var fromRom = _tables.Select(table => services.Ready.GetValueOrDefault(table.TablePath)?.Hardware).FirstOrDefault(hardware => hardware is not null);
+        ShowTips(VpxStudio.Core.Library.FirmwareTips.HardwareOf(Game, _tables, services.Roms, _romNames, fromRom));
+    }
+
     /// <summary>Shows the tables found for this game, keeping the rows of tables that are still there (one may be playing).</summary>
     public void ShowInstalled(AppServices services, IReadOnlyList<VpxStudio.Core.Library.LocalTable> tables)
     {
@@ -405,7 +419,6 @@ public sealed partial class GameDetail : ObservableObject
             row.ShowRom(table, emulator);
             row.ShowStats(table);
             row.ShowFiles(table, services.BackglassDisplay);
-            row.ShowReady(services.Ready.GetValueOrDefault(table.TablePath));
             _ = row.ShowAboutAsync();
             return row;
         }).ToList();
@@ -416,7 +429,9 @@ public sealed partial class GameDetail : ObservableObject
         var present = tables.SelectMany(table => table.RomNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var listed = _listedRoms.Select(file => file.RomName!).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var machine = emulator.For(Game, listed.Concat(wanted));
-        ShowTips(VpxStudio.Core.Library.FirmwareTips.HardwareOf(Game, tables, emulator, wanted.Concat(listed)));
+        _tables = tables;
+        _romNames = wanted.Concat(listed).ToList();
+        ShowReady(services);
 
         // The table list has no download for some ROMs (it leaves out most of one maker's). Those are named
         // all the same: the ROM a table of the user's asks for, and, for a game the list has no ROM for at

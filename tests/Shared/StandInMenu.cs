@@ -66,7 +66,9 @@ public static class StandInMenu
     }
 
     /// <summary>Writes the machine's map into a stand-in Visual Pinball install, and an empty file where the emulator's library would be.</summary>
-    public static void WriteMaps(string program)
+    /// <param name="program">The stand-in program.</param>
+    /// <param name="balls">Where the map says the balls for each game are.</param>
+    public static void WriteMaps(string program, string balls = "0x0D0A")
     {
         var plugin = Path.Combine(Path.GetDirectoryName(program)!, "plugins", "pinmame");
         var folder = Path.Combine(plugin, "memmaps");
@@ -76,8 +78,8 @@ public static class StandInMenu
         File.WriteAllText(Path.Combine(folder, "platforms", "gottlieb-system3.json"), """{ "endian": "big", "memory_layout": [ { "address": 0, "size": 8192, "type": "nvram" } ] }""");
         File.WriteAllText(Path.Combine(folder, "maps", "menu.map.json"), """
             { "_fileformat": 0.9, "_metadata": { "platform": "gottlieb-system3" },
-              "game_state": { "ball_count": { "label": "Balls", "encoding": "int", "start": "0x0D0A" }, "credits": { "label": "Credits", "encoding": "bcd", "start": 22 } } }
-            """);
+              "game_state": { "ball_count": { "label": "Balls", "encoding": "int", "start": "BALLS" }, "credits": { "label": "Credits", "encoding": "bcd", "start": 22 } } }
+            """.Replace("BALLS", balls, StringComparison.Ordinal));
         foreach (var library in new[] { "libpinmame.so", "pinmame64.dll", "libpinmame.dylib" })
         {
             File.WriteAllBytes(Path.Combine(plugin, library), []);

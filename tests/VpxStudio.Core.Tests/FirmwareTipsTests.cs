@@ -1,5 +1,6 @@
 using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Library;
+using VpxStudio.Tests.Shared;
 
 namespace VpxStudio.Core.Tests;
 
@@ -105,12 +106,30 @@ public sealed class FirmwareTipsTests : IDisposable
         // A script the app knows nothing about gives no tips: the maker's usual ones would be for another machine.
         Assert.Null(FirmwareTips.HardwareOf(game, [Table("something-else.vbs")], RomCatalog.Empty, []));
 
+        // Unless its ROM says which machine it is. A hardware script the app does know still comes first.
+        Assert.Equal(MachineHardware.GottliebSystem3Buttons, FirmwareTips.HardwareOf(game, [Table("something-else.vbs")], RomCatalog.Empty, [], MachineHardware.GottliebSystem3Buttons));
+        Assert.Equal(MachineHardware.Sam, FirmwareTips.HardwareOf(game, [Table("sam.vbs")], RomCatalog.Empty, [], MachineHardware.GottliebSystem3Buttons));
+        Assert.Null(FirmwareTips.HardwareOf(game, [Table(null, emulator: null)], RomCatalog.Empty, [], MachineHardware.GottliebSystem3Buttons));
+
         // A table that emulates no machine has no firmware.
         Assert.Null(FirmwareTips.HardwareOf(game, [Table(null, emulator: null)], RomCatalog.Empty, []));
 
         // A table that runs the machine's software some other way, or whose script cannot be read, leaves the maker and year to answer.
         Assert.Equal(MachineHardware.GottliebSystem3, FirmwareTips.HardwareOf(game, [Table(null, emulator: "Other")], RomCatalog.Empty, []));
         Assert.Equal(MachineHardware.GottliebSystem3, FirmwareTips.HardwareOf(game, [Table(null, emulator: null, scriptRead: false)], RomCatalog.Empty, []));
+    }
+
+    [Theory]
+    [InlineData("0x0D0A", MachineHardware.GottliebSystem3)]
+    [InlineData("0x06BF", MachineHardware.GottliebSystem3Buttons)]
+    public void ARomNamesTheMachineWhenTheEmulatorHasAMapOfItsMemory(string balls, MachineHardware hardware)
+    {
+        var program = Path.Combine(_root, "maps", "VPinballX_BGFX");
+        StandInMenu.WriteMaps(program, balls);
+        Assert.Equal(hardware, FirmwareTips.FromRom(program, Table("something-else.vbs") with { RequiredRom = StandInMenu.Rom }));
+        Assert.Null(FirmwareTips.FromRom(program, Table("something-else.vbs") with { RequiredRom = "unknown" }));
+        Assert.Null(FirmwareTips.FromRom(program, Table("something-else.vbs", emulator: null) with { RequiredRom = StandInMenu.Rom }));
+        Assert.Null(FirmwareTips.FromRom(null, Table("something-else.vbs") with { RequiredRom = StandInMenu.Rom }));
     }
 
     [Fact]
