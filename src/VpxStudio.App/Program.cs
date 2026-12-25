@@ -1,6 +1,7 @@
 using Avalonia;
 using VpxStudio.App.Services;
 using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Controls;
 using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Net;
 using VpxStudio.Core.Settings;
@@ -17,6 +18,12 @@ internal static class Program
         if (MachineProcess.Main(args) is { } ran)
         {
             return ran;
+        }
+
+        // Started by this program itself, to read the controllers.
+        if (ControllerProcess.Main(args) is { } watched)
+        {
+            return watched;
         }
 
         if (args.Any(arg => arg is "--version" or "-V"))

@@ -37,6 +37,7 @@ public sealed partial class MainViewModel : ObservableObject
         _services = services;
         RetryCommand = new AsyncRelayCommand(LoadAsync);
         SettingsCommand = new AsyncRelayCommand(() => _services.OpenSettings(SettingsTab.Logins));
+        ControlsCommand = new AsyncRelayCommand(() => _services.OpenControls());
         OpenPictureCommand = new RelayCommand(() => IsPictureOpen = Selected is { HasNoPicture: false });
         BackCommand = new RelayCommand(Back);
         _services.RefreshLibrary = RefreshLibraryAsync;
@@ -64,6 +65,7 @@ public sealed partial class MainViewModel : ObservableObject
     public AppServices Services => _services;
 
     public IAsyncRelayCommand SettingsCommand { get; }
+    public IAsyncRelayCommand ControlsCommand { get; }
 
     /// <summary>The downloads the browser fetches, shown in a strip at the bottom of the window.</summary>
     public Arrivals Arrivals => _services.Arrivals;

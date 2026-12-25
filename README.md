@@ -36,6 +36,12 @@ Each of your tables shows when it was last played, for how long in all, and how 
 
 A table you no longer want can be removed from the same place. VPX Studio tells you exactly what goes with it, asks first, and moves it to the trash, so it can still be brought back.
 
+### Controllers
+
+The Controls button at the top shows the controllers you have connected by name, next to a picture of a pinball machine. Click a part of the machine, such as a flipper button, the plunger or the coin slot, and press the button on your controller that should work it. Your keyboard keeps working beside it. A gamepad can also be set up in one step, with the triggers as flippers, the right stick as the plunger and the left stick for nudging. The part lights up when you press its button, so you can see that it works before you play.
+
+The buttons are saved in Visual Pinball's own settings, so they also work when you start it without VPX Studio. A copy of the old settings is kept.
+
 ### The right ROM
 
 A table only starts with the ROM its script asks for, and a game often has several. VPX Studio reads that name out of each table file you have. It shows the exact file name, such as `comet_l4.zip`, beside the table, says whether that file is in the table's folder, and marks that ROM in the list so you download the right one. A file you downloaded under another name can be renamed to it. A table whose script runs the game itself, with no emulator, is said to need no ROM.

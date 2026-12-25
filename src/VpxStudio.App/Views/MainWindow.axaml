@@ -25,6 +25,7 @@
           <TextBlock x:Name="ResultCount" Text="{Binding ResultText}" VerticalAlignment="Center"
                      FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
           <ToggleButton x:Name="MineToggle" Classes="filter" Content="{Binding MineText}" IsChecked="{Binding OnlyMine}" />
+          <Button x:Name="ControlsButton" Classes="link" Content="Controls" Command="{Binding ControlsCommand}" ToolTip.Tip="Set up a controller for Visual Pinball" />
           <Button x:Name="SettingsButton" Classes="link" Content="Settings" Command="{Binding SettingsCommand}" />
         </StackPanel>
       </Grid>

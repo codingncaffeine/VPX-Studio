@@ -211,6 +211,12 @@ public partial class MainWindow : Window
                 // The Tables folder may have changed while the settings were open.
                 await services.RefreshLibrary();
             };
+            services.OpenControls = async () =>
+            {
+                var controls = new ControlsViewModel(services);
+                _ = controls.LoadAsync();
+                await new ControlsWindow { DataContext = controls }.ShowDialog(this);
+            };
             services.OpenPreferences = async table =>
             {
                 var machine = new MachineSettingsViewModel(services, table);

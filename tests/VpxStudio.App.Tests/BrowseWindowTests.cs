@@ -55,6 +55,12 @@ internal sealed class Rig : IDisposable
         return OpenMain();
     }
 
+    /// <summary>A Visual Pinball settings file for the controls, when the test makes one.</summary>
+    public string? ControlsFile { get; set; }
+
+    /// <summary>The controllers a test plugs in. None of the computer's own is looked at.</summary>
+    public StandInControllers Controllers { get; } = new();
+
     private AppServices Build()
     {
         var services = new AppServices(
@@ -79,6 +85,8 @@ internal sealed class Rig : IDisposable
         services.HandoffInterval = TimeSpan.FromMilliseconds(40);
         services.Now = () => Now;
         services.ReadBackglassDisplay = () => BackglassDisplay;
+        services.FindControlsFile = () => ControlsFile;
+        services.OpenControllers = _ => Controllers;
         services.IsVisualPinballRunning = () => VisualPinballRunning;
 
         // The trash is a folder of the test's own: nothing here reaches the desktop's.

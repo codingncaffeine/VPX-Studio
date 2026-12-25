@@ -1,4 +1,5 @@
 using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Controls;
 using VpxStudio.Core.Downloads;
 using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Library;
@@ -106,6 +107,15 @@ public sealed class AppServices
 
     /// <summary>Opens a table's preferences: the settings of the machine it runs. The main window sets it.</summary>
     public Func<LocalTable, Task> OpenPreferences { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>The file Visual Pinball keeps its controls in, or null when it has not made one yet. Tests put one of their own here.</summary>
+    public Func<string?> FindControlsFile { get; set; } = () => VpxInstall.SettingsFile();
+
+    /// <summary>Reads the controllers that are plugged in, or null when there is no Visual Pinball to read them with. Tests put a stand-in here.</summary>
+    public Func<string?, IControllerSource?> OpenControllers { get; set; } = program => ControllerProcess.LibraryFor(program) is { } library ? new ControllerProcess(library) : null;
+
+    /// <summary>Opens the window where buttons are given something to do. The main window sets it.</summary>
+    public Func<Task> OpenControls { get; set; } = () => Task.CompletedTask;
 
     /// <summary>Only one table plays at a time. False when one already is.</summary>
     public bool TryBeginPlaying() => Interlocked.CompareExchange(ref _playing, 1, 0) == 0;

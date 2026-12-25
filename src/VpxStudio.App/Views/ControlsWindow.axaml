@@ -1,0 +1,256 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VpxStudio.App.ViewModels"
+        x:Class="VpxStudio.App.Views.ControlsWindow"
+        x:DataType="vm:ControlsViewModel"
+        Title="Controls"
+        Icon="/Assets/icon.png"
+        Width="1220" Height="860" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgPrimaryBrush}">
+
+  <Window.Styles>
+    <Style Selector="Button.part">
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource BgTertiaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderNormalBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.part:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+    </Style>
+    <Style Selector="Button.part.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.part.held /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
+    </Style>
+    <Style Selector="Button.part.held TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.part:pressed">
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Ellipse.spot">
+      <Setter Property="Fill" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Ellipse.spot.selected, Ellipse.spot.held">
+      <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Line.lead">
+      <Setter Property="Stroke" Value="{DynamicResource TextMutedBrush}" />
+      <Setter Property="StrokeThickness" Value="1" />
+    </Style>
+    <Style Selector="Line.lead.selected, Line.lead.held">
+      <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,0,0,1" Padding="24,14">
+      <StackPanel Spacing="3">
+        <TextBlock Text="Controls" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                   Text="Click a part of the machine, then press the button on your controller that should work it. Your keyboard keeps working beside it." />
+      </StackPanel>
+    </Border>
+
+    <TextBlock Grid.Row="1" x:Name="Reason" Text="{Binding Reason}" IsVisible="{Binding HasReason}" FontSize="14" LineHeight="21" MaxWidth="480" TextWrapping="Wrap" TextAlignment="Center"
+               HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,360" IsVisible="{Binding IsReady}">
+      <Grid Grid.Column="0" RowDefinitions="Auto,*" Margin="24,16,16,16">
+
+        <!-- The controllers, by name. -->
+        <StackPanel Grid.Row="0" Spacing="8">
+          <Border Classes="panel" IsVisible="{Binding HasNoController}">
+            <TextBlock x:Name="NoController" Text="No controller is connected. Plug one in, or turn it on, and it shows up here." FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+          </Border>
+          <ItemsControl x:Name="ControllerList" ItemsSource="{Binding Controllers}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ControllerItem">
+                <Border Classes="panel" Margin="0,0,0,8">
+                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                    <Grid Grid.Column="0" ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                      <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Classes="controller" MaxWidth="300" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      <TextBlock Grid.Column="2" Text="{Binding Status}" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock Grid.Column="3" Classes="pressed" Text="{Binding Pressed}" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource AccentHoverBrush}" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                      <Button Classes="link usual" Content="Use the usual layout" Command="{Binding UsualCommand}" IsVisible="{Binding HasUsual}"
+                              ToolTip.Tip="The triggers flip, A launches the ball, B starts, Y drops a coin, and the D-pad works the machine's menu. What you have set already stays." />
+                      <Button Classes="link clear" Content="Remove all its buttons" Command="{Binding ClearCommand}" IsVisible="{Binding IsUsed}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="24" IsVisible="{Binding HasUsual}" Margin="0,6,0,0">
+                      <CheckBox Classes="plunger" IsChecked="{Binding StickPlunges}" Content="The right stick pulls the plunger" FontSize="13" MinHeight="0" />
+                      <CheckBox Classes="nudge" IsChecked="{Binding StickNudges}" Content="The left stick nudges" FontSize="13" MinHeight="0" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- A machine seen from the front, with a card for each part that has a button. -->
+        <Viewbox Grid.Row="1" Stretch="Uniform" MaxWidth="1100" VerticalAlignment="Center">
+          <Canvas x:Name="Machine" Width="880" Height="590">
+            <!-- The playfield under its glass. -->
+            <Path Data="M 340,20 L 540,20 L 600,330 L 280,330 Z" Fill="#17171A" Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="2" />
+            <Path Data="M 352,34 Q 440,14 528,34 L 578,318 L 556,318 L 520,80" Stroke="{DynamicResource BorderNormalBrush}" StrokeThickness="3" />
+            <Ellipse Canvas.Left="392" Canvas.Top="86" Width="34" Height="26" Fill="#5A1C1C" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" />
+            <Ellipse Canvas.Left="454" Canvas.Top="86" Width="34" Height="26" Fill="#5A1C1C" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" />
+            <Ellipse Canvas.Left="422" Canvas.Top="124" Width="36" Height="28" Fill="#5A1C1C" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" />
+            <Path Data="M 330,238 L 362,276 L 330,264 Z M 536,238 L 504,276 L 536,264 Z" Fill="{DynamicResource BgQuaternaryBrush}" Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="2" />
+            <Path Data="M 368,288 L 414,306" Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="10" StrokeLineCap="Round" />
+            <Path Data="M 498,288 L 452,306" Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="10" StrokeLineCap="Round" />
+            <Ellipse Canvas.Left="426" Canvas.Top="222" Width="15" Height="15" Fill="#C9C9CF" />
+            <Ellipse Canvas.Left="561" Canvas.Top="298" Width="13" Height="13" Fill="#C9C9CF" />
+
+            <!-- The bar, the front with its coin door, and the buttons. -->
+            <Path Data="M 276,352 L 604,352 L 594,540 L 286,540 Z" Fill="#141416" Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="2" />
+            <Border Canvas.Left="264" Canvas.Top="328" Width="352" Height="26" CornerRadius="8" Background="{DynamicResource BgQuaternaryBrush}" BorderBrush="{DynamicResource TextMutedBrush}" BorderThickness="2" />
+            <Border Canvas.Left="252" Canvas.Top="333" Width="12" Height="16" CornerRadius="4" Background="{DynamicResource AccentBrush}" />
+            <Border Canvas.Left="616" Canvas.Top="333" Width="12" Height="16" CornerRadius="4" Background="{DynamicResource AccentBrush}" />
+            <Border Canvas.Left="258" Canvas.Top="366" Width="16" Height="16" CornerRadius="4" Background="{DynamicResource TextMutedBrush}" />
+            <Border Canvas.Left="606" Canvas.Top="366" Width="16" Height="16" CornerRadius="4" Background="{DynamicResource TextMutedBrush}" />
+            <Ellipse Canvas.Left="309" Canvas.Top="375" Width="26" Height="26" Fill="#2B2B10" Stroke="{DynamicResource WarningBrush}" StrokeThickness="2" />
+            <Ellipse Canvas.Left="543" Canvas.Top="371" Width="34" Height="34" Fill="{DynamicResource BgQuaternaryBrush}" Stroke="#C9C9CF" StrokeThickness="2" />
+            <Ellipse Canvas.Left="550" Canvas.Top="378" Width="20" Height="20" Fill="#C9C9CF" />
+            <Border Canvas.Left="372" Canvas.Top="410" Width="136" Height="116" CornerRadius="6" Background="{DynamicResource BgQuaternaryBrush}" BorderBrush="{DynamicResource TextMutedBrush}" BorderThickness="2" />
+            <Border Canvas.Left="392" Canvas.Top="428" Width="26" Height="38" CornerRadius="4" Background="#2B2B10" BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1" />
+            <Border Canvas.Left="462" Canvas.Top="428" Width="26" Height="38" CornerRadius="4" Background="#2B2B10" BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1" />
+            <Border Canvas.Left="392" Canvas.Top="484" Width="96" Height="26" CornerRadius="4" Background="{DynamicResource BgPrimaryBrush}" />
+
+            <!-- Which way each nudge goes. -->
+            <Path Data="M 262,170 L 292,170 M 283,162 L 292,170 L 283,178" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="3" />
+            <Path Data="M 618,170 L 588,170 M 597,162 L 588,170 L 597,178" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="3" />
+            <Path Data="M 440,576 L 440,546 M 432,555 L 440,546 L 448,555" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="3" />
+
+            <ItemsControl ItemsSource="{Binding Parts}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <Canvas Width="880" Height="590" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MachinePart">
+                  <Canvas>
+                    <Line Classes="lead" Classes.selected="{Binding Row.IsSelected}" Classes.held="{Binding Row.IsHeld}" StartPoint="{Binding From}" EndPoint="{Binding To}" />
+                    <Ellipse Classes="spot" Classes.selected="{Binding Row.IsSelected}" Classes.held="{Binding Row.IsHeld}" Width="12" Height="12" Canvas.Left="{Binding SpotLeft}" Canvas.Top="{Binding SpotTop}" />
+                    <Button Classes="part" Classes.selected="{Binding Row.IsSelected}" Classes.held="{Binding Row.IsHeld}" Command="{Binding Row.PickCommand}"
+                            Canvas.Left="{Binding Left}" Canvas.Top="{Binding Top}" Width="200" Height="50" ToolTip.Tip="{Binding Row.Explanation}">
+                      <StackPanel Spacing="1" VerticalAlignment="Center">
+                        <TextBlock Classes="name" Text="{Binding Row.Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                          <TextBlock Grid.Column="0" Text="{Binding Row.Keys}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
+                          <TextBlock Grid.Column="1" Classes="button" Text="{Binding Row.ButtonText}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource AccentHoverBrush}" />
+                        </Grid>
+                      </StackPanel>
+                    </Button>
+                  </Canvas>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Canvas>
+        </Viewbox>
+      </Grid>
+
+      <Border Grid.Column="1" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="1,0,0,0">
+        <Grid RowDefinitions="Auto,*">
+          <!-- The part that was clicked. -->
+          <Border Grid.Row="0" Padding="20,16" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,0,0,1">
+            <Panel>
+              <TextBlock x:Name="PickHint" Text="Click a part of the machine, or one of the controls below." IsVisible="{Binding !HasSelected}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+              <StackPanel x:Name="SelectedPanel" DataContext="{Binding Selected}" x:DataType="vm:ControlRow" IsVisible="{Binding $parent[Window].((vm:ControlsViewModel)DataContext).HasSelected}" Spacing="8">
+                <TextBlock x:Name="SelectedName" Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{Binding Explanation}" FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBlock x:Name="SelectedKeys" Text="{Binding Keys, StringFormat='Keyboard: {0}'}" IsVisible="{Binding Keys, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <ItemsControl ItemsSource="{Binding Buttons}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ButtonChip">
+                      <Border Classes="chip" Background="{DynamicResource BgTertiaryBrush}" CornerRadius="6" Padding="10,6,6,6" Margin="0,0,0,6">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Text}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Controller}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                          <Button Grid.Column="1" Classes="link remove" Content="Remove" Command="{Binding RemoveCommand}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock x:Name="SharedNote" Text="{Binding Shared}" IsVisible="{Binding HasShared}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}" />
+                <StackPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:ControlsViewModel" Spacing="8">
+                  <Border x:Name="Waiting" IsVisible="{Binding IsListening}" Background="{DynamicResource AccentPressedBrush}" CornerRadius="6" Padding="12,8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="Press the button on your controller…" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      <Button Grid.Column="1" x:Name="StopWaiting" Classes="link" Content="Cancel" Command="{Binding StopListeningCommand}" ToolTip.Tip="Esc" />
+                    </Grid>
+                  </Border>
+                  <Panel IsVisible="{Binding !IsListening}">
+                    <Button x:Name="AddButton" Classes="accent small" Content="Add a button" Command="{Binding ListenCommand}" IsVisible="{Binding !HasNoController}" />
+                    <TextBlock Text="Connect a controller to add a button." IsVisible="{Binding HasNoController}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  </Panel>
+                </StackPanel>
+              </StackPanel>
+            </Panel>
+          </Border>
+
+          <ScrollViewer Grid.Row="1" x:Name="MoreScroll">
+            <ItemsControl ItemsSource="{Binding Lists}" Margin="14,12,14,16">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ControlList">
+                  <StackPanel Spacing="4" Margin="0,0,0,16">
+                    <TextBlock Classes="section" Text="{Binding Title}" Margin="6,0,0,0" />
+                    <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="12" TextWrapping="Wrap" Margin="6,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ControlRow">
+                          <Button Classes="part" Classes.selected="{Binding IsSelected}" Classes.held="{Binding IsHeld}" Command="{Binding PickCommand}" ToolTip.Tip="{Binding Explanation}" Margin="0,0,0,4" Padding="10,6">
+                            <Grid ColumnDefinitions="*,8,Auto">
+                              <TextBlock Classes="name" Grid.Column="0" Text="{Binding Name}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                              <StackPanel Grid.Column="2" VerticalAlignment="Center" MaxWidth="130">
+                                <TextBlock Text="{Binding Keys}" FontSize="11" HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Classes="button" Text="{Binding ButtonText}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Right" IsVisible="{Binding HasButtons}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource AccentHoverBrush}" />
+                              </StackPanel>
+                            </Grid>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <Border Grid.Row="2" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,1,0,0" Padding="24,12" IsVisible="{Binding IsReady}">
+      <Panel>
+        <Grid ColumnDefinitions="*,16,Auto" IsVisible="{Binding !IsAskingToDiscard}">
+          <TextBlock Grid.Column="0" x:Name="Status" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+            <Button x:Name="UndoAll" Classes="link" Content="Undo all" Command="{Binding UndoCommand}" IsVisible="{Binding HasChanges}" VerticalAlignment="Center" />
+            <Button x:Name="Save" Classes="accent small" Content="Save" Command="{Binding SaveCommand}" ToolTip.Tip="Writes the buttons into Visual Pinball's settings. A copy of the old settings is kept." VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto,8,Auto,8,Auto" IsVisible="{Binding IsAskingToDiscard}">
+          <TextBlock Grid.Column="0" Text="Your changes aren't saved yet. Close anyway?" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <Button Grid.Column="1" x:Name="KeepEditing" Classes="link" Content="Keep editing" Command="{Binding KeepEditingCommand}" />
+          <Button Grid.Column="3" x:Name="Discard" Classes="link" Content="Close without saving" Command="{Binding DiscardCommand}" />
+          <Button Grid.Column="5" Classes="accent small" Content="Save" Command="{Binding SaveCommand}" />
+        </Grid>
+      </Panel>
+    </Border>
+  </Grid>
+</Window>

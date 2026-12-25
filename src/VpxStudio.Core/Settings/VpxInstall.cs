@@ -120,49 +120,52 @@ public static class VpxInstall
             && (File.GetUnixFileMode(path) & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0;
     }
 
+    /// <summary>The settings file of the newest Visual Pinball that has one, or null when none has been started yet.</summary>
+    public static string? SettingsFile(string? settingsRoot = null)
+    {
+        settingsRoot ??= DefaultSettingsRoot();
+        try
+        {
+            return !Directory.Exists(settingsRoot) ? null : Directory.GetDirectories(settingsRoot)
+                .OrderByDescending(folder => Version.TryParse(Path.GetFileName(folder), out var version) ? version : new Version(0, 0))
+                .Append(settingsRoot)
+                .Select(folder => Path.Combine(folder, "VPinballX.ini"))
+                .FirstOrDefault(File.Exists);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     /// One of Visual Pinball's own settings, from the newest version's settings file. Null when Visual Pinball
     /// has no settings yet or leaves the setting at its default (an empty value).
     /// </summary>
     public static string? ReadSetting(string section, string key, string? settingsRoot = null)
     {
-        settingsRoot ??= DefaultSettingsRoot();
         try
         {
-            if (!Directory.Exists(settingsRoot))
+            if (SettingsFile(settingsRoot) is not { } ini)
             {
                 return null;
             }
 
-            var folders = Directory.GetDirectories(settingsRoot)
-                .OrderByDescending(folder => Version.TryParse(Path.GetFileName(folder), out var version) ? version : new Version(0, 0))
-                .Append(settingsRoot);
-            foreach (var folder in folders)
+            var inSection = false;
+            foreach (var raw in File.ReadLines(ini))
             {
-                var ini = Path.Combine(folder, "VPinballX.ini");
-                if (!File.Exists(ini))
+                var line = raw.Trim();
+                if (line.StartsWith('['))
                 {
+                    inSection = line.Equals($"[{section}]", StringComparison.OrdinalIgnoreCase);
                     continue;
                 }
 
-                var inSection = false;
-                foreach (var raw in File.ReadLines(ini))
+                var equals = line.IndexOf('=');
+                if (inSection && !line.StartsWith(';') && equals > 0 && line[..equals].Trim().Equals(key, StringComparison.OrdinalIgnoreCase))
                 {
-                    var line = raw.Trim();
-                    if (line.StartsWith('['))
-                    {
-                        inSection = line.Equals($"[{section}]", StringComparison.OrdinalIgnoreCase);
-                        continue;
-                    }
-
-                    var equals = line.IndexOf('=');
-                    if (inSection && !line.StartsWith(';') && equals > 0 && line[..equals].Trim().Equals(key, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return line[(equals + 1)..].Trim() is { Length: > 0 } value ? value : null;
-                    }
+                    return line[(equals + 1)..].Trim() is { Length: > 0 } value ? value : null;
                 }
-
-                return null;
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
