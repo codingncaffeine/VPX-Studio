@@ -17,7 +17,7 @@ public static partial class VpxFile
     private const uint MaxRegular = 0xFFFFFFFA;
     private const int MaxScriptBytes = 32 * 1024 * 1024;
 
-    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Rom, string? Emulator, string? HardwareScript, bool HasScript)> Known = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Beside, DateTime BesideWritten, string? Rom, string? Emulator, string? HardwareScript, bool HasScript)> Known = new(StringComparer.Ordinal);
 
     /// <summary>The script names its ROM in a line like: Const cGameName = "abc_123"</summary>
     [GeneratedRegex(@"\bcGameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
@@ -58,16 +58,20 @@ public static partial class VpxFile
                 return (null, null, null, false);
             }
 
-            if (Known.TryGetValue(tablePath, out var known) && known.Length == info.Length && known.Written == info.LastWriteTimeUtc)
+            // A script beside the table is the one that runs, so it is the one that is read.
+            var beside = TableScript.Beside(tablePath);
+            var besideWritten = beside is null ? default : File.GetLastWriteTimeUtc(beside);
+            if (Known.TryGetValue(tablePath, out var known) && known.Length == info.Length && known.Written == info.LastWriteTimeUtc
+                && known.Beside == beside && known.BesideWritten == besideWritten)
             {
                 return (known.Rom, known.Emulator, known.HardwareScript, known.HasScript);
             }
 
-            var script = ReadScript(tablePath);
+            var script = TableScript.InUse(tablePath);
             var rom = script is null ? null : RomIn(script);
             var emulator = script is null ? null : EmulatorIn(script);
             var hardware = script is null ? null : HardwareScriptIn(script);
-            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, rom, emulator, hardware, script is not null);
+            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, beside, besideWritten, rom, emulator, hardware, script is not null);
             return (rom, emulator, hardware, script is not null);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -143,6 +147,26 @@ public static partial class VpxFile
         return null;
     }
 
+    /// <summary>A script that asks for another ROM wherever it names the one it asks for now, or null when it names none.</summary>
+    internal static string? WithRom(string script, string rom)
+    {
+        if (RomIn(script) is not { } now)
+        {
+            return null;
+        }
+
+        var places = NamedConstant().Matches(script).Concat(DirectAssignment().Matches(script))
+            .Where(match => IsLive(script, match)).Select(match => match.Groups["rom"])
+            .Where(name => name.Value.Equals(now, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(name => name.Index).ToList();
+        foreach (var place in places)
+        {
+            script = string.Concat(script.AsSpan(0, place.Index), rom, script.AsSpan(place.Index + place.Length));
+        }
+
+        return script;
+    }
+
     /// <summary>False when an apostrophe earlier on the line makes the match a comment: authors leave other ROMs that way.</summary>
     private static bool IsLive(string script, Match match)
     {
@@ -150,7 +174,7 @@ public static partial class VpxFile
         return !script.AsSpan(lineStart, match.Index - lineStart).Contains('\'');
     }
 
-    /// <summary>The table's script, or null when the file is not a table this can read.</summary>
+    /// <summary>The script inside the table's own file, or null when the file is not a table this can read.</summary>
     public static string? ReadScript(string tablePath)
     {
         try

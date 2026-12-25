@@ -1,0 +1,117 @@
+using VpxStudio.Core.Firmware;
+
+namespace VpxStudio.Core.Library;
+
+/// <summary>Something that would spoil a game on a table.</summary>
+public enum ReadyIssue
+{
+    /// <summary>The table asks for a ROM that is not in its folder, or that the emulator does not know.</summary>
+    Rom,
+
+    /// <summary>The table runs on an emulator that Visual Pinball does not have here.</summary>
+    Emulator,
+
+    /// <summary>The machine takes no coins until it has been set up.</summary>
+    NotSetUp,
+
+    /// <summary>One credit takes several coins, so the first coin seems to do nothing.</summary>
+    SeveralCoins,
+
+    /// <summary>The machine's volume is at nothing, or so low that it can hardly be heard.</summary>
+    Quiet,
+
+    /// <summary>A corrected script lies beside the table that was made for another version of it.</summary>
+    OldScript,
+}
+
+/// <summary>What was found when a table was looked over.</summary>
+/// <param name="Issues">What would spoil a game. Empty when nothing was found.</param>
+public sealed record ReadyReport(IReadOnlyList<ReadyIssue> Issues)
+{
+    /// <summary>A ROM in the table's folder, for the same machine, that the table could be made to use.</summary>
+    public string? OtherRom { get; init; }
+
+    /// <summary>How many coins one credit takes, when that is more than one.</summary>
+    public int Coins { get; init; }
+
+    /// <summary>True when the volume is at nothing at all.</summary>
+    public bool Silent { get; init; }
+}
+
+/// <summary>Looks a table over for what would spoil a game. It reads files and changes nothing.</summary>
+public static class ReadyCheck
+{
+    private const string BuiltIn = "VPinMAME";
+
+    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms)
+    {
+        var issues = new List<ReadyIssue>();
+        string? other = null;
+        var (coins, silent) = (0, false);
+        var builtIn = table.Emulator is null || table.Emulator.Equals(BuiltIn, StringComparison.OrdinalIgnoreCase);
+        if (!builtIn && !HasEmulator(table.Emulator!))
+        {
+            issues.Add(ReadyIssue.Emulator);
+        }
+        else if (table.RequiredRom is { } rom)
+        {
+            var unknown = builtIn && roms.Count > 0 && roms.Find(rom) is null;
+            if (unknown || !table.HasRequiredRom)
+            {
+                issues.Add(ReadyIssue.Rom);
+                other = builtIn ? OtherRom(table, rom, roms) : null;
+            }
+        }
+
+        try
+        {
+            if (TableScript.IsOutdated(table.TablePath))
+            {
+                issues.Add(ReadyIssue.OldScript);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        if (FirstSetup.IsNeeded(program, table))
+        {
+            issues.Add(ReadyIssue.NotSetUp);
+        }
+        else if (MachineSettings.Load(program, table).Settings is { } machine)
+        {
+            coins = machine.CoinsForCredit;
+            if (coins > 1)
+            {
+                issues.Add(ReadyIssue.SeveralCoins);
+            }
+
+            if (machine.Volume is { } volume && volume.Value <= volume.Minimum + ((volume.Maximum - volume.Minimum) / 8))
+            {
+                silent = volume.Value <= volume.Minimum;
+                issues.Add(ReadyIssue.Quiet);
+            }
+        }
+
+        return new ReadyReport(issues) { OtherRom = other, Coins = coins > 1 ? coins : 0, Silent = silent };
+    }
+
+    /// <summary>
+    /// True when an emulator other than the built-in one can be there. On Windows it is a program of its own that
+    /// registers itself; on other systems Visual Pinball has only the one it comes with.
+    /// </summary>
+    private static bool HasEmulator(string name) => OperatingSystem.IsWindows() && Type.GetTypeFromProgID(name + ".Controller") is not null;
+
+    /// <summary>
+    /// A ROM in the folder that belongs to the machine the table asks for: another version of it, or, when the
+    /// emulator does not know the name the table uses, the one whose name begins with it.
+    /// </summary>
+    private static string? OtherRom(LocalTable table, string rom, RomCatalog roms)
+    {
+        var there = table.RomNames.Where(name => !name.Equals(rom, StringComparison.OrdinalIgnoreCase)).Select(roms.Find).OfType<RomSet>();
+        var same = roms.Find(rom) is { } wanted
+            ? there.Where(set => set.Root.Equals(wanted.Root, StringComparison.OrdinalIgnoreCase))
+            : there.Where(set => set.Id.StartsWith(rom + "_", StringComparison.OrdinalIgnoreCase));
+        return same.Select(set => set.Id).OrderDescending(StringComparer.OrdinalIgnoreCase).FirstOrDefault();
+    }
+}

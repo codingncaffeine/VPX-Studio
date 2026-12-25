@@ -89,8 +89,8 @@
                                        TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
                                        FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                             <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
-                            <Border Classes="badge" IsVisible="{Binding IsInstalled}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
-                              <TextBlock Text="Installed" />
+                            <Border Classes="badge" Classes.look="{Binding NeedsLook}" IsVisible="{Binding IsInstalled}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
+                              <TextBlock Text="{Binding BadgeText}" />
                             </Border>
                           </Panel>
                         </Border>
@@ -208,8 +208,22 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                             <TextBlock Classes="played" Text="{Binding Played}" FontSize="12" TextWrapping="Wrap"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Classes="ready" Classes.look="{Binding !IsReady}" Text="{Binding ReadyText}" IsVisible="{Binding HasReadyText}" TextWrapping="Wrap"
+                                       ToolTip.Tip="VPX Studio looks at the ROM, the emulator, the machine's setup, the coins for a credit and the volume." />
                             <TextBlock Classes="status" Classes.error="{Binding RomMissing}" Text="{Binding RomText}"
                                        IsVisible="{Binding HasRomText}" TextWrapping="Wrap" />
+                            <ItemsControl Classes="readyitems" ItemsSource="{Binding ReadyItems}">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ReadyItem">
+                                  <StackPanel Spacing="6" Margin="0,3,0,3">
+                                    <TextBlock Classes="status error" Text="{Binding Text}" TextWrapping="Wrap" />
+                                    <Button Classes="accent small fix" Command="{Binding FixCommand}" IsVisible="{Binding HasFix}" HorizontalAlignment="Left">
+                                      <TextBlock Text="{Binding FixText}" />
+                                    </Button>
+                                  </StackPanel>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                             <TextBlock Classes="status backglasshint" Classes.error="{Binding BackglassOff}" Text="{Binding BackglassHint}"
                                        IsVisible="{Binding HasBackglassHint}" TextWrapping="Wrap" />
                             <StackPanel Classes="setup" DataContext="{Binding Setup}" x:DataType="vm:MachineSetup" Spacing="6" Margin="0,3,0,0" IsVisible="{Binding IsShown}">

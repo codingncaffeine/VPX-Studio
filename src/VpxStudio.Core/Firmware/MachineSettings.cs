@@ -115,6 +115,38 @@ public sealed class MachineSettings
     public string MemoryPath { get; }
     public IReadOnlyList<MachineSetting> Settings { get; }
 
+    /// <summary>The volume that is slid, when the machine keeps one.</summary>
+    public MachineSetting? Volume => Settings.FirstOrDefault(setting => setting.IsSlider && setting.Topic == SettingTopic.Basics);
+
+    /// <summary>How many coins the first coin slot takes for one credit, or 0 when the machine does not say so plainly.</summary>
+    public int CoinsForCredit => CoinSlots().Select(slot => CoinsIn(slot.Show(slot.Value))).FirstOrDefault();
+
+    /// <summary>What to save so that one coin buys one credit in every slot that takes several.</summary>
+    public IReadOnlyDictionary<string, long> OneCoinForCredit() => CoinSlots()
+        .Where(slot => CoinsIn(slot.Show(slot.Value)) > 1)
+        .Select(slot => (slot.Id, Choice: slot.Options.FirstOrDefault(option => CoinsIn(option.Text) == 1)))
+        .Where(change => change.Choice is not null)
+        .ToDictionary(change => change.Id, change => change.Choice!.Value);
+
+    private IEnumerable<MachineSetting> CoinSlots() => Settings.Where(setting => setting.Topic == SettingTopic.Credits && setting.Options.Any(option => CoinsIn(option.Text) == 1));
+
+    /// <summary>The coins in "4 coins for 1 credit". 0 for anything that is not that many coins for a single credit.</summary>
+    private static int CoinsIn(string text) =>
+        System.Text.RegularExpressions.Regex.Match(text, @"^(\d+) coins? for 1 credit$") is { Success: true } match ? int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+
+    /// <summary>What to save to hear the machine: the maker's own volume, or two thirds of the most when that is not known or as low.</summary>
+    public IReadOnlyDictionary<string, long> AudibleVolume()
+    {
+        if (Volume is not { } volume)
+        {
+            return new Dictionary<string, long>();
+        }
+
+        var range = volume.Maximum - volume.Minimum;
+        var wanted = volume.Factory is { } factory && factory > volume.Minimum + (range / 8) ? factory : volume.Minimum + (range * 2 / 3 / volume.Step * volume.Step);
+        return new Dictionary<string, long> { [volume.Id] = wanted };
+    }
+
     /// <summary>Where the copy made before each change goes.</summary>
     public string CopiesFolder => Path.Combine(Path.GetDirectoryName(MemoryPath)!, "before-changes");
 
@@ -296,10 +328,7 @@ public sealed class MachineSettings
     /// <summary>The switch form that counts for a table: its own, else the one of the hardware script it loads.</summary>
     private static IReadOnlyList<SwitchOption> FormOf(string? program, LocalTable table)
     {
-        // A script file beside the table takes the place of the one inside it.
-        var beside = Path.ChangeExtension(table.TablePath, ".vbs");
-        var script = File.Exists(beside) ? File.ReadAllText(beside) : VpxFile.ReadScript(table.TablePath);
-        var form = SwitchForm.Read(script);
+        var form = SwitchForm.Read(TableScript.InUse(table.TablePath));
         if (form.Count > 0 || program is null || table.HardwareScript is not { } hardware)
         {
             return form;

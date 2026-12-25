@@ -240,6 +240,7 @@ public sealed partial class GameDetail : ObservableObject
             row.ShowRom(table, emulator);
             row.ShowStats(table);
             row.ShowFiles(table, services.BackglassDisplay);
+            row.ShowReady(services.Ready.GetValueOrDefault(table.TablePath));
             return row;
         }).ToList();
 

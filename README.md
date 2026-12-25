@@ -36,6 +36,12 @@ Each of your tables shows when it was last played, for how long in all, and how 
 
 A table you no longer want can be removed from the same place. VPX Studio tells you exactly what goes with it, asks first, and moves it to the trash, so it can still be brought back.
 
+### Ready to play?
+
+VPX Studio looks over every table you have and tells you when something would spoil a game: a ROM that is missing or has the wrong name, a machine that has never been set up, a credit that takes several coins, a volume that is turned all the way down, or an emulator you don't have. Those tables are marked "Needs a look" in the grid, and you can list them with the Show menu. Where VPX Studio can fix the problem, there is a button for it on the table's page.
+
+When a table asks for a ROM by the wrong name, the fix is a corrected script beside the table. The table's own file is never changed.
+
 ### Controllers
 
 The Controls button at the top shows the controllers you have connected by name, next to a picture of a pinball machine. Click a part of the machine, such as a flipper button, the plunger or the coin slot, and press the button on your controller that should work it. Your keyboard keeps working beside it. A gamepad can also be set up in one step, with the triggers as flippers, the right stick as the plunger and the left stick for nudging. The part lights up when you press its button, so you can see that it works before you play.

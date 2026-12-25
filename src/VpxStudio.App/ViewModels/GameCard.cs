@@ -44,6 +44,13 @@ public sealed partial class GameCard : ObservableObject, IThumbnailHolder
     [ObservableProperty]
     public partial bool IsInstalled { get; set; }
 
+    /// <summary>True when one of the user's tables of this game has something to look at before playing.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BadgeText))]
+    public partial bool NeedsLook { get; set; }
+
+    public string BadgeText => NeedsLook ? "Needs a look" : "Installed";
+
     /// <summary>For a game the user has: when it was last played and for how long. Empty otherwise.</summary>
     [ObservableProperty]
     public partial string Played { get; set; } = "";

@@ -191,6 +191,18 @@
     <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
   </Style>
 
+  <Style Selector="Border.badge.look TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+  </Style>
+  <Style Selector="TextBlock.ready">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+  </Style>
+  <Style Selector="TextBlock.ready.look">
+    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+  </Style>
+
   <Style Selector="TabItem">
     <Setter Property="FontSize" Value="17" />
     <Setter Property="MinHeight" Value="40" />

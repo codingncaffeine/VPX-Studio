@@ -1,16 +1,23 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
+using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Library;
 using VpxStudio.Core.Settings;
 
 namespace VpxStudio.App.ViewModels;
 
+/// <summary>One thing to look at before playing, with the button that fixes it when there is one.</summary>
+public sealed record ReadyItem(string Text, string? FixText, IAsyncRelayCommand? FixCommand)
+{
+    public bool HasFix => FixCommand is not null;
+}
+
 /// <summary>A table on this computer, with the button that plays it.</summary>
 public sealed partial class LocalTableRow : ObservableObject
 {
     private readonly AppServices _services;
-    private readonly LocalTable _table;
+    private LocalTable _table;
 
     public LocalTableRow(AppServices services, LocalTable table)
     {
@@ -20,7 +27,11 @@ public sealed partial class LocalTableRow : ObservableObject
         PlayCommand = new AsyncRelayCommand(PlayAsync);
         FixCommand = new AsyncRelayCommand(() => _services.OpenSettings(SettingsTab.VisualPinball));
         ShowFolderCommand = new AsyncRelayCommand(() => _services.ShowFolder(_table.Folder));
-        PreferencesCommand = new AsyncRelayCommand(() => _services.OpenPreferences(_table));
+        PreferencesCommand = new AsyncRelayCommand(async () =>
+        {
+            await _services.OpenPreferences(_table);
+            await _services.RefreshLibrary();
+        });
         AskRemoveCommand = new AsyncRelayCommand(AskRemoveAsync);
         ConfirmRemoveCommand = new AsyncRelayCommand(() => RemoveAsync(forGood: !_services.TrashAvailable));
         DeleteForGoodCommand = new AsyncRelayCommand(() => RemoveAsync(forGood: true));
@@ -43,7 +54,9 @@ public sealed partial class LocalTableRow : ObservableObject
     /// <summary>Says where the table is and whether it has a backglass. Called again when the folder has been read again.</summary>
     public void ShowFiles(LocalTable table, BackglassDisplay display)
     {
+        _table = table;
         _ = Setup.CheckAsync(table);
+        OnPropertyChanged(nameof(HasMachine));
         Folder = $"In \"{Path.GetFileName(table.Folder)}\"" + (table.HasBackglass ? ", with a backglass" : ", no backglass yet");
 
         // Visual Pinball has no key that shows a backglass: it is a display that is on or off in its settings, and
@@ -121,6 +134,116 @@ public sealed partial class LocalTableRow : ObservableObject
 
         RomText = text;
         RomMissing = missing;
+    }
+
+    /// <summary>"Ready to play", or that there is something to look at first. Null until the table has been looked over.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasReadyText))]
+    public partial string? ReadyText { get; set; }
+
+    public bool HasReadyText => ReadyText is not null;
+
+    /// <summary>True when nothing was found that would spoil a game.</summary>
+    [ObservableProperty]
+    public partial bool IsReady { get; set; }
+
+    /// <summary>What would spoil a game and is not said elsewhere on the row, with a button where the app can fix it.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<ReadyItem> ReadyItems { get; set; } = [];
+
+    /// <summary>Says what was found when the table was looked over.</summary>
+    public void ShowReady(ReadyReport? report)
+    {
+        IsReady = report is { Issues.Count: 0 };
+        ReadyText = report?.Issues.Count switch
+        {
+            null => null,
+            0 => "Ready to play",
+            1 => "Look at this before you play",
+            var count => $"Look at these {count} things before you play",
+        };
+
+        var items = new List<ReadyItem>();
+        foreach (var issue in report?.Issues ?? [])
+        {
+            switch (issue)
+            {
+                case ReadyIssue.Rom when report!.OtherRom is { } rom:
+                    items.Add(Item($"{rom}.zip is a ROM for the same machine. VPX Studio can make the table use it by putting a corrected script beside the table. The table's own file stays as it is.",
+                        $"Use {rom}.zip", "The table uses the ROM in its folder now.", _ => TableScript.UseRom(_table.TablePath, rom, _services.Now())));
+                    break;
+                case ReadyIssue.Emulator:
+                    items.Add(new ReadyItem($"This table needs the {_table.Emulator} emulator, which Visual Pinball doesn't have on this computer. The machine will not start.", null, null));
+                    break;
+                case ReadyIssue.SeveralCoins:
+                    items.Add(Item($"One credit takes {report!.Coins} coins, so the first coin seems to do nothing.",
+                        "Make it one coin", "One coin buys a credit now.", program => Change(program, machine => machine.OneCoinForCredit())));
+                    break;
+                case ReadyIssue.Quiet:
+                    items.Add(Item(report!.Silent ? "The machine's volume is at zero, so it makes no sound." : "The machine's volume is so low that you may not hear it.",
+                        "Turn it up", "The volume is turned up.", program => Change(program, machine => machine.AudibleVolume())));
+                    break;
+                case ReadyIssue.OldScript:
+                    items.Add(Item("The corrected script beside this table was made for another version of it, and Visual Pinball would run it in place of the new one.",
+                        "Remove the old script", "The table runs its own script again.", _ => TableScript.RemoveOurs(_table.TablePath)));
+                    break;
+                default:
+                    // The ROM and the first setup have lines of their own on the row.
+                    break;
+            }
+        }
+
+        ReadyItems = items;
+    }
+
+    private void Change(string? program, Func<MachineSettings, IReadOnlyDictionary<string, long>> wanted)
+    {
+        var machine = MachineSettings.Load(program, _table).Settings ?? throw new InvalidOperationException("The machine's settings could not be read.");
+        machine.Save(wanted(machine), _services.Now());
+    }
+
+    private ReadyItem Item(string text, string fix, string done, Action<string?> work) => new(text, fix, new AsyncRelayCommand(() => FixAsync(done, work)));
+
+    /// <summary>Makes one change to the table's files while Visual Pinball is closed, and looks the table over again.</summary>
+    private async Task FixAsync(string done, Action<string?> work)
+    {
+        IsError = false;
+        NeedsProgram = false;
+        Status = null;
+        if (!_services.TryBeginPlaying())
+        {
+            IsError = true;
+            Status = "Visual Pinball is running. Close it first.";
+            return;
+        }
+
+        try
+        {
+            var program = _services.Settings.Read(settings => settings.VisualPinballPath);
+            var closed = await Task.Run(() =>
+            {
+                if (_services.IsVisualPinballRunning())
+                {
+                    return false;
+                }
+
+                work(program);
+                return true;
+            });
+            IsError = !closed;
+            Status = closed ? done : "Visual Pinball is running. Close it first.";
+        }
+        catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            IsError = true;
+            Status = error is InvalidOperationException ? error.Message : $"The table's files could not be changed: {error.Message}";
+        }
+        finally
+        {
+            _services.EndPlaying();
+        }
+
+        await _services.RefreshLibrary();
     }
 
     public IAsyncRelayCommand PlayCommand { get; }

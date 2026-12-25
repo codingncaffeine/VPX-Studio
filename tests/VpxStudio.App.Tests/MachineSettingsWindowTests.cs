@@ -365,7 +365,7 @@ public sealed class MachineSettingsWindowTests
     });
 
     /// <summary>A picture for looking at the design, taken only when VPXSTUDIO_SHOT names a folder.</summary>
-    private static void Picture(Window window, string name)
+    internal static void Picture(Window window, string name)
     {
         if (Environment.GetEnvironmentVariable("VPXSTUDIO_SHOT") is { Length: > 0 } shots)
         {

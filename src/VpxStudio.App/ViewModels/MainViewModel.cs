@@ -137,7 +137,7 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string ResultText { get; set; } = "";
 
     /// <summary>The ways the grid can be narrowed and ordered. The choices are lists the window shows as they are.</summary>
-    public IReadOnlyList<string> ShowChoices { get; } = ["All tables", "Installed", "Not installed"];
+    public IReadOnlyList<string> ShowChoices { get; } = ["All tables", "Installed", "Not installed", "Needs a look"];
 
     public IReadOnlyList<string> SortChoices { get; } = ["Name", "Newest first", "Oldest first", "Maker", "Last played", "Recently updated"];
 
@@ -392,6 +392,7 @@ public sealed partial class MainViewModel : ObservableObject
             ShowLibrary(card, library, now);
         }
 
+        _ = CheckReadyAsync(library, program);
         MineText = library.GameCount > 0 ? $"My tables ({library.GameCount:N0})" : "My tables";
         Selected?.ShowInstalled(_services, library.For(Selected.Game.Id));
         await ApplyQueryAsync();
@@ -407,6 +408,7 @@ public sealed partial class MainViewModel : ObservableObject
         var version = ++_searchVersion;
         var query = Query;
         var library = _services.Library;
+        var ready = _services.Ready;
         var (show, sort, maker, years) = (Show, Sort, Maker ?? AllMakers, Years ?? AnyYear);
         var decade = years.Length == 5 && int.TryParse(years.AsSpan(0, 4), out var start) ? start : (int?)null;
         IsNarrowed = show != 0 || maker != AllMakers || decade is not null;
@@ -417,6 +419,7 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 1 => games.Where(game => library.Has(game.Id)),
                 2 => games.Where(game => !library.Has(game.Id)),
+                3 => games.Where(game => NeedsLook(library, ready, game.Id)),
                 _ => games,
             };
             games = maker switch
@@ -461,6 +464,44 @@ public sealed partial class MainViewModel : ObservableObject
         Rebuild();
     }
 
+    private int _readyVersion;
+
+    /// <summary>Looks every table over, on a worker, for what would spoil a game, and shows it on the cards and the open page.</summary>
+    private async Task CheckReadyAsync(LocalLibrary library, string? program)
+    {
+        var version = ++_readyVersion;
+        var roms = _services.Roms;
+        if (string.IsNullOrWhiteSpace(program))
+        {
+            return;
+        }
+
+        var found = await Task.Run(() => library.Tables.ToDictionary(table => table.TablePath, table => ReadyCheck.Look(program, table, roms), StringComparer.Ordinal));
+        if (version != _readyVersion)
+        {
+            return;
+        }
+
+        _services.Ready = found;
+        foreach (var card in _cards.Values)
+        {
+            card.NeedsLook = NeedsLook(library, found, card.Game.Id);
+        }
+
+        foreach (var row in Selected?.Installed ?? [])
+        {
+            row.ShowReady(found.GetValueOrDefault(row.TablePath));
+        }
+
+        if (Show == 3)
+        {
+            await ApplyQueryAsync();
+        }
+    }
+
+    private static bool NeedsLook(LocalLibrary library, IReadOnlyDictionary<string, ReadyReport> ready, string game) =>
+        library.For(game).Any(table => ready.TryGetValue(table.TablePath, out var report) && report.Issues.Count > 0);
+
     /// <summary>Marks a card as one of the user's own and says when the game was last played, across its tables.</summary>
     private static void ShowLibrary(GameCard card, LocalLibrary library, DateTimeOffset now)
     {
@@ -490,6 +531,7 @@ public sealed partial class MainViewModel : ObservableObject
                 {
                     _cards[game.Id] = card = new GameCard(game, _services.Thumbnails, View);
                     ShowLibrary(card, _services.Library, _services.Now());
+                    card.NeedsLook = NeedsLook(_services.Library, _services.Ready, game.Id);
                 }
 
                 cards.Add(card);
@@ -501,6 +543,7 @@ public sealed partial class MainViewModel : ObservableObject
         Rows = rows;
         NothingFound = _search is not null && _results.Count == 0;
         NothingFoundText = Query.Trim().Length > 0 ? "No tables match your search"
+            : Show == 3 && Maker == AllMakers && Years == AnyYear ? "Nothing needs a look. Your tables are ready to play"
             : Show == 1 && Maker == AllMakers && Years == AnyYear ? "No tables of yours were found"
             : "No tables match these choices";
         ResultText = _results.Count == 1 ? "1 table" : $"{_results.Count:N0} tables";

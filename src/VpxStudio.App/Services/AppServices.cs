@@ -148,6 +148,9 @@ public sealed class AppServices
     /// <summary>Reads how Visual Pinball is set to show backglasses. Tests put a stand-in here.</summary>
     public Func<BackglassDisplay> ReadBackglassDisplay { get; set; } = () => VpxInstall.BackglassDisplay();
 
+    /// <summary>What was found when the tables were last looked over, by table file.</summary>
+    public IReadOnlyDictionary<string, VpxStudio.Core.Library.ReadyReport> Ready { get; set; } = new Dictionary<string, VpxStudio.Core.Library.ReadyReport>();
+
     /// <summary>How Visual Pinball is set to show backglasses, as last read.</summary>
     public BackglassDisplay BackglassDisplay { get; set; }
 
