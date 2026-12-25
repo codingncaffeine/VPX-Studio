@@ -10,7 +10,7 @@ Everything is self-contained: .NET ships inside.
 
 ## What's New
 
-- **Wheel view** — F11 or the Wheel view button puts your installed tables on a full-screen wheel, with a large picture of the chosen table in the center. You can use it with the keyboard, the mouse or a controller. Press F5 to download pictures for your tables.
+- **Wheel view** — F11 or the Wheel view button puts your installed tables on a full-screen wheel, with a video of the chosen table playing in the center. You can use it with the keyboard, the mouse or a controller. Press F5 to download pictures and videos for your tables. A table without a video shows a large picture instead.
 - **Controllers** — The Controls window shows the controllers you have connected by name. Click a part of the pinball machine in the picture, then press the controller button you want to use for it. Your keyboard controls keep working.
 - **Table preferences** — Right-click a table and choose Preferences to change the machine's own settings, such as the volume, the number of balls or the price of a credit. Each setting is written out in plain words, and most have an explanation. This works for many machines, but not all of them yet.
 - **Set up this table** — Some machines from the 1990s don't take coins until their factory settings have been loaded. One button now does that for you.

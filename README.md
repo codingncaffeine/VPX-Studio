@@ -50,9 +50,9 @@ A table you no longer want can be removed from the same place. VPX Studio tells 
 
 ### Wheel view
 
-The Wheel view button, or F11, puts your tables on a wheel that fills the whole screen, with a large picture of the chosen table in the center of the screen and its backglass beside it. It is meant for a TV, a cabinet or a controller. Turn the wheel with the arrow keys, the Shift keys, a mouse wheel, or a controller's D-pad, stick or triggers, and press Enter or the A button to play. When you close Visual Pinball, you are back at the wheel. On a screen that stands upright, the backglass sits above the playfield.
+The Wheel view button, or F11, puts your tables on a wheel that fills the whole screen, with a video of the chosen table playing in the center of the screen and its backglass beside it. A table without a video shows a large picture instead. It is meant for a TV, a cabinet or a controller. Turn the wheel with the arrow keys, the Shift keys, a mouse wheel, or a controller's D-pad, stick or triggers, and press Enter or the A button to play. When you close Visual Pinball, you are back at the wheel. On a screen that stands upright, the backglass sits above the playfield.
 
-If your tables have no pictures yet, press F5, or Y on a controller, and VPX Studio downloads the wheel, the playfield and the backglass for each of them. They go into a `medias` folder beside the table, under the names other front ends use, so pictures you already have are used and never replaced. Most of them come from the VPX Media Database. If you add your ScreenScraper login in Settings, VPX Studio also looks there for the ones that are missing, with as many downloads at once as your account allows.
+If your tables have no pictures or videos yet, press F5, or Y on a controller, and VPX Studio downloads the wheel, the playfield, the backglass and a short video for each of them, where there is one. They go into a `medias` folder beside the table, under the names other front ends use, so the ones you already have are used and never replaced. Most videos are between 1 and 10 megabytes. They play without sound, using the video libraries that come with Visual Pinball 10.9. Most of the pictures and all of the videos come from the VPX Media Database. If you add your ScreenScraper login in Settings, VPX Studio also looks there for the pictures that are missing, with as many downloads at once as your account allows.
 
 ### Ready to play?
 
@@ -146,7 +146,7 @@ The scripts in `packaging/` build the release downloads and check them. `packagi
 VPX Studio relies on work that the community shares openly:
 
 - The [Virtual Pinball Spreadsheet](https://virtualpinballspreadsheet.github.io/) for the table list and the preview pictures.
-- The [VPX Media Database](https://github.com/superhac/vpinmediadb) and [ScreenScraper](https://www.screenscraper.fr/) for the pictures in the wheel view, and ScreenScraper for the manuals.
+- The [VPX Media Database](https://github.com/superhac/vpinmediadb) and [ScreenScraper](https://www.screenscraper.fr/) for the pictures and videos in the wheel view, and ScreenScraper for the manuals.
 - The [Open Pinball Database](https://opdb.org/) for the facts about real machines.
 - The [VPX standalone scripts](https://github.com/jsm174/vpx-standalone-scripts) for the corrected table scripts.
 - [Visual Pinball](https://github.com/vpinball/vpinball), which plays the tables.

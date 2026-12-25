@@ -26,6 +26,7 @@ public partial class WheelWindow : Window
                 var scale = Math.Min(ClientSize.Height / DesignedHeight, ClientSize.Width / LeastWidth);
                 Scaler.LayoutTransform = new ScaleTransform(scale, scale);
                 Stand(upright: ClientSize.Height > ClientSize.Width);
+                FitVideo();
             }
         };
     }
@@ -48,6 +49,15 @@ public partial class WheelWindow : Window
         BackglassImage.MaxHeight = upright ? 620 : double.PositiveInfinity;
     }
 
+    /// <summary>The table takes up less than three quarters of the screen's height, and its video lies on its side.</summary>
+    private void FitVideo()
+    {
+        if (Model is { } model && ClientSize.Height > 0)
+        {
+            model.VideoWidth = (int)Math.Clamp(ClientSize.Height * RenderScaling * 0.75, 640, 1920);
+        }
+    }
+
     private WheelViewModel? Model => DataContext as WheelViewModel;
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -58,7 +68,9 @@ public partial class WheelWindow : Window
             return;
         }
 
+        FitVideo();
         model.CloseRequested += Close;
+        model.FrameShown += PlayfieldImage.InvalidateVisual;
         model.CameBack += () =>
         {
             if (IsVisible)

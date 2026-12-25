@@ -100,6 +100,38 @@ public sealed class TableArtTests : IDisposable
         Assert.Equal("mine", File.ReadAllText(Media(table, "(Backglass) Sample Folder.png")));
     }
 
+    [Fact]
+    public async Task AVideoIsPutBesideTheTableOnlyWhenItIsAskedForAndIsOne()
+    {
+        var (table, other) = (Table(), Table("Other Folder"));
+        Directory.CreateDirectory(Path.Combine(other.Folder, "medias"));
+        File.WriteAllText(Media(other, "(Playfield) Other Folder.f4v"), "mine");
+        var answer = "<html>"u8.ToArray();
+        var index = """{ "g1": { "1k": { "table_video": "https://pictures.example/table.mp4" } } }""";
+        var fetcher = new ArtFetcher(Client(_ => Give(answer)), cancel => Index(index, cancel));
+        var cancel = TestContext.Current.CancellationToken;
+        (LocalTable, CatalogGame)[] both = [(table, Game()), (other, Game())];
+        Assert.Equal([table.TablePath], await fetcher.LackingVideoAsync(both, cancel));
+
+        await fetcher.FetchAsync(both, cancel: cancel);
+        Assert.Empty(_asked);
+
+        // A page that says something went wrong is no video.
+        Assert.Equal(new ArtResult(0, 2, 1, null), await fetcher.FetchAsync(both, videos: true, cancel: cancel));
+        Assert.Null(TableArt.FindVideo(table, TableArt.Playfield));
+
+        answer = StandInVideo.Clip;
+        Assert.Equal(new ArtResult(1, 2, 0, null, 1), await fetcher.FetchAsync(both, videos: true, cancel: cancel));
+        Assert.Equal(StandInVideo.Clip, File.ReadAllBytes(Media(table, "(Playfield) Sample Table (Eastwick 1973).mp4")));
+        Assert.Equal(["https://pictures.example/table.mp4", "https://pictures.example/table.mp4"], _asked);
+        Assert.Equal("mine", File.ReadAllText(Media(other, "(Playfield) Other Folder.f4v")));
+        Assert.Empty(await fetcher.LackingVideoAsync(both, cancel));
+
+        // A video is no picture: that is still missing.
+        Assert.Null(TableArt.Find(table, TableArt.Playfield));
+        Assert.Contains(TableArt.Playfield, TableArt.Missing(table));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

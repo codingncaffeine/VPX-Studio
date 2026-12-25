@@ -3,8 +3,8 @@ using VpxStudio.Core.Library;
 namespace VpxStudio.Core.Media;
 
 /// <summary>
-/// The pictures that belong to a table: files in the "medias" folder beside it, named "(Type) name.png" after the table or its
-/// folder. Other front ends read and write the same files. Everything here touches the disk: call it from a worker.
+/// The pictures and videos that belong to a table: files in the "medias" folder beside it, named "(Type) name.png" after the
+/// table or its folder. Other front ends read and write the same files. Everything here touches the disk: call it from a worker.
 /// </summary>
 public static class TableArt
 {
@@ -14,8 +14,15 @@ public static class TableArt
 
     private static readonly string[] Pictures = [".png", ".apng", ".jpg", ".jpeg", ".webp", ".gif"];
 
+    private static readonly string[] Videos = [".mp4", ".mkv", ".webm", ".avi", ".mov", ".mpg", ".mpeg", ".m4v", ".f4v", ".wmv", ".flv"];
+
     /// <summary>The table's picture of a type, or null when it has none.</summary>
-    public static string? Find(LocalTable table, string type)
+    public static string? Find(LocalTable table, string type) => Find(table, type, Pictures);
+
+    /// <summary>The table's video of a type, or null when it has none.</summary>
+    public static string? FindVideo(LocalTable table, string type) => Find(table, type, Videos);
+
+    private static string? Find(LocalTable table, string type, string[] extensions)
     {
         try
         {
@@ -26,7 +33,7 @@ public static class TableArt
             }
 
             // The table's own name goes before the folder's, which several tables can share.
-            var files = Directory.EnumerateFiles(folder).Where(file => Pictures.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase)).ToList();
+            var files = Directory.EnumerateFiles(folder).Where(file => extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase)).ToList();
             return new[] { table.Name, Path.GetFileName(table.Folder) }
                 .Select(name => files.FirstOrDefault(file => Path.GetFileNameWithoutExtension(file).Equals($"({type}) {name}", StringComparison.OrdinalIgnoreCase)))
                 .FirstOrDefault(file => file is not null);
@@ -48,9 +55,27 @@ public static class TableArt
             return false;
         }
 
-        if (Find(table, type) is not null)
+        Write(table, type, picture, extension, Pictures);
+        return true;
+    }
+
+    /// <summary>Puts a video beside a table. One that is there already stays as it is; false when these bytes are no video.</summary>
+    public static bool SaveVideo(LocalTable table, string type, byte[] video)
+    {
+        if (video.Length < 12 || !video.AsSpan(4).StartsWith("ftyp"u8))
         {
-            return true;
+            return false;
+        }
+
+        Write(table, type, video, ".mp4", Videos);
+        return true;
+    }
+
+    private static void Write(LocalTable table, string type, byte[] bytes, string extension, string[] sameKind)
+    {
+        if (Find(table, type, sameKind) is not null)
+        {
+            return;
         }
 
         var folder = FolderOf(table);
@@ -59,15 +84,13 @@ public static class TableArt
         var part = path + ".part";
         try
         {
-            File.WriteAllBytes(part, picture);
+            File.WriteAllBytes(part, bytes);
             File.Move(part, path, overwrite: false);
         }
         finally
         {
             File.Delete(part);
         }
-
-        return true;
     }
 
     private static string FolderOf(LocalTable table) => Path.Combine(table.Folder, "medias");

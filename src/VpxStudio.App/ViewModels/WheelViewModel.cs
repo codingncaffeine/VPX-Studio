@@ -1,5 +1,8 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
+using Avalonia;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -73,6 +76,8 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
     private MenuAction? _held;
     private int _repeats;
     private int _pictures;
+    private int _counts;
+    private IVideoSource? _video;
 
     public WheelViewModel(AppServices services, string? startAt = null)
     {
@@ -112,6 +117,15 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
 
     /// <summary>Visual Pinball is closed again, so the view wants to be in front.</summary>
     public event Action? CameBack;
+
+    /// <summary>The playfield's video has its next picture. It is in the same bitmap as the one before.</summary>
+    public event Action? FrameShown;
+
+    /// <summary>The most dots a video's pictures are wide: about as many as the screen shows of them.</summary>
+    public int VideoWidth { get; set; } = 1280;
+
+    /// <summary>How long a table has to stay chosen before its video begins.</summary>
+    public TimeSpan VideoDelay { get; set; } = TimeSpan.FromMilliseconds(300);
 
     /// <summary>How long after a controller is found its buttons are passed over: one held down from before is no press.</summary>
     public TimeSpan Settling { get; set; } = TimeSpan.FromMilliseconds(250);
@@ -374,6 +388,7 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
     private async Task LoadPicturesAsync(bool wait)
     {
         var version = ++_pictures;
+        StopVideo();
         if (Selected is not { } item)
         {
             return;
@@ -403,7 +418,83 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
         if (version == _pictures)
         {
             (Backglass, PlayfieldAngle, Playfield) = (backglass, angle, playfield);
+            await Task.Delay(wait ? VideoDelay : TimeSpan.Zero);
+            await PlayVideoAsync(item, version);
         }
+    }
+
+    /// <summary>Plays the chosen table's video in the place of its playfield's picture, which stays until the video has begun.</summary>
+    private async Task PlayVideoAsync(WheelItem item, int version)
+    {
+        if (version != _pictures || IsPlaying)
+        {
+            return;
+        }
+
+        var (program, width) = (_services.Settings.Read(settings => settings.VisualPinballPath), VideoWidth);
+        var source = await Task.Run(() => TableArt.FindVideo(item.Table, TableArt.Playfield) is { } file ? _services.FindVideoPlayer(program)?.Invoke(file, width) : null);
+        if (source is null)
+        {
+            return;
+        }
+
+        if (version != _pictures || IsPlaying || _closed.IsCancellationRequested)
+        {
+            source.Dispose();
+            return;
+        }
+
+        StopVideo();
+        _video = source;
+        WriteableBitmap? bitmap = null;
+        source.Frame += frame =>
+        {
+            var begins = bitmap is null;
+            bitmap ??= new WriteableBitmap(new PixelSize(frame.Width, frame.Height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
+            Copy(frame, bitmap);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_video != source)
+                {
+                    return;
+                }
+
+                if (begins)
+                {
+                    (PlayfieldAngle, Playfield) = (frame.Width > frame.Height ? 90 : 0, bitmap);
+                }
+
+                FrameShown?.Invoke();
+            });
+        };
+        try
+        {
+            await Task.Run(source.Start);
+        }
+        catch (Exception error) when (error is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // The picture stays.
+        }
+
+        static void Copy(VideoFrame frame, WriteableBitmap bitmap)
+        {
+            if (bitmap.PixelSize != new PixelSize(frame.Width, frame.Height) || !MemoryMarshal.TryGetArray(frame.Pixels, out var pixels))
+            {
+                return;
+            }
+
+            using var to = bitmap.Lock();
+            for (var row = 0; row < frame.Height; row++)
+            {
+                Marshal.Copy(pixels.Array!, pixels.Offset + (row * frame.Width * 4), to.Address + (row * to.RowBytes), frame.Width * 4);
+            }
+        }
+    }
+
+    private void StopVideo()
+    {
+        _video?.Dispose();
+        _video = null;
     }
 
     private static Bitmap? Decode(string file, int width)
@@ -431,6 +522,7 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
         IsError = false;
         Status = null;
         StopListening();
+        StopVideo();
         try
         {
             await item.Row.PlayCommand.ExecuteAsync(null);
@@ -447,27 +539,53 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
         }
 
         CameBack?.Invoke();
+        _ = PlayVideoAsync(item, _pictures);
         await ListenAsync();
+    }
+
+    /// <summary>The tables a video can be downloaded for. None when there is nothing to play it with.</summary>
+    private Task<IReadOnlySet<string>> LackingVideoAsync(IReadOnlyList<(LocalTable Table, CatalogGame Game)> tables)
+    {
+        var program = _services.Settings.Read(settings => settings.VisualPinballPath);
+        return Task.Run(async () => _services.FindVideoPlayer(program) is null ? new HashSet<string>() : await _services.Art.LackingVideoAsync(tables, _closed.Token));
     }
 
     private void CountMissing()
     {
-        var tables = Items.Where(item => item.Game is not null && !_asked.Contains(item.Table.TablePath)).Select(item => item.Table).ToList();
+        var version = ++_counts;
+        var tables = Items.Where(item => item.Game is not null && !_asked.Contains(item.Table.TablePath)).Select(item => (item.Table, item.Game!)).ToList();
         _ = CountAsync();
 
         async Task CountAsync()
         {
-            var without = await Task.Run(() => tables.Count(table => TableArt.Find(table, TableArt.Wheel) is null));
-            PicturesText = without switch
+            var pictures = await Task.Run(() => tables.Where(one => TableArt.Find(one.Table, TableArt.Wheel) is null).Select(one => one.Table.TablePath).ToHashSet(StringComparer.Ordinal));
+            Offer(pictures.Count, pictures.Count > 0 ? "pictures" : null);
+
+            // The list of videos may have to be downloaded first, so the pictures don't wait for it.
+            try
             {
-                0 => null,
-                1 => "Get pictures for 1 table",
-                _ => string.Create(CultureInfo.CurrentCulture, $"Get pictures for {without:N0} tables"),
-            };
+                var videos = await LackingVideoAsync(tables);
+                if (videos.Count > 0)
+                {
+                    Offer(pictures.Union(videos).Count(), pictures.Count > 0 ? "pictures and videos" : "videos");
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // The view was closed.
+            }
+        }
+
+        void Offer(int count, string? what)
+        {
+            if (version == _counts)
+            {
+                PicturesText = what is null ? null : string.Create(CultureInfo.CurrentCulture, $"Get {what} for {count:N0} {(count == 1 ? "table" : "tables")}");
+            }
         }
     }
 
-    /// <summary>Downloads the wheel, playfield and backglass of every table that has some missing, starting with the ones in sight.</summary>
+    /// <summary>Downloads the wheel, playfield, backglass and video of every table that has some missing, starting with the ones in sight.</summary>
     private async Task GetPicturesAsync()
     {
         if (IsPlaying)
@@ -478,7 +596,17 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
         var wanted = Items.Where(item => item.Game is not null)
             .OrderBy(item => Math.Abs(Items.ToList().IndexOf(item) - SelectedIndex))
             .Select(item => (item.Table, item.Game!)).ToList();
-        wanted = await Task.Run(() => wanted.Where(one => TableArt.Missing(one.Table).Count > 0).ToList());
+        IReadOnlySet<string> lacking;
+        try
+        {
+            lacking = await LackingVideoAsync(wanted);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        wanted = await Task.Run(() => wanted.Where(one => lacking.Contains(one.Table.TablePath) || TableArt.Missing(one.Table).Count > 0).ToList());
         IsError = false;
         if (wanted.Count == 0)
         {
@@ -491,11 +619,13 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
         var progress = new Progress<ArtProgress>(OnProgress);
         try
         {
-            var result = await Task.Run(() => _services.Art.FetchAsync(wanted, progress, _closed.Token), _closed.Token);
+            var result = await Task.Run(() => _services.Art.FetchAsync(wanted, progress, lacking.Count > 0, _closed.Token), _closed.Token);
             _asked.UnionWith(wanted.Select(one => one.Table.TablePath));
             var parts = new[]
             {
-                result.Added > 0 ? Count(result.Added, "table has new pictures.", "tables have new pictures.") : "No new pictures were found.",
+                result.Added == 0 ? "No new pictures were found."
+                    : result.Videos > 0 ? Count(result.Added, "table has new pictures or a new video.", "tables have new pictures or a new video.")
+                    : Count(result.Added, "table has new pictures.", "tables have new pictures."),
                 result.Without > 0 ? Count(result.Without, "table has no wheel to download.", "tables have no wheel to download.") : null,
                 result.Failed > 0 ? Count(result.Failed, "table's pictures could not be downloaded.", "tables' pictures could not be downloaded.") : null,
                 result.Problem,
@@ -546,5 +676,6 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
     {
         _closed.Cancel();
         StopListening();
+        StopVideo();
     }
 }

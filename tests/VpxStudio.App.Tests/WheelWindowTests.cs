@@ -219,6 +219,94 @@ public sealed class WheelWindowTests
     });
 
     [Fact]
+    public Task TheVideoOfTheTableInTheMiddlePlaysInThePlaceOfItsPicture() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var side = Paint(640, 360, SKColors.SeaGreen);
+        rig.Host.Answer = uri => uri.Host != "art.example" ? null
+            : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(uri.AbsolutePath.EndsWith(".mp4", StringComparison.Ordinal) ? StandInVideo.Clip : side) };
+        rig.Services.LoadMedia = cancel => MediaIndex.LoadAsync(new MemoryStream("""
+            { "g1": { "wheel": "https://art.example/w.png", "1k": { "table": "https://art.example/t.png", "bg": "https://art.example/b.png", "table_video": "https://art.example/t.mp4" } },
+              "g2": { "wheel": "https://art.example/w.png", "1k": { "table": "https://art.example/t.png", "bg": "https://art.example/b.png" } } }
+            """u8.ToArray()), cancel);
+        var window = Open(rig, 2);
+        var model = (WheelViewModel)window.DataContext!;
+        Assert.True(Ui.PumpUntil(() => window.ShownTexts().Contains("Get pictures and videos for 2 tables")));
+        Assert.Empty(rig.Videos);
+
+        Key(window, Avalonia.Input.Key.F5);
+        Assert.True(Ui.PumpUntil(() => model.Status == "2 tables have new pictures or a new video.", 20), model.Status);
+        Assert.Contains($"table 1/medias/(Playfield) {Name(1)}.mp4", rig.Installed());
+        Assert.True(Ui.PumpUntil(() => rig.Videos.Count > 0 && rig.Videos[^1].Started));
+        var video = rig.Videos[^1];
+        Assert.EndsWith($"(Playfield) {Name(1)}.mp4", video.File, StringComparison.Ordinal);
+        Assert.Equal(675, video.Width);
+
+        // The picture stays until the video has begun. Then the middle of the screen shows one picture after the other.
+        SKColor Middle()
+        {
+            Ui.Pump(0.2);
+            var image = window.FindControl<Image>("PlayfieldImage")!;
+            var at = image.TranslatePoint(new Point(image.Bounds.Width / 2, image.Bounds.Height / 2), window)!.Value;
+            using var shown = window.CaptureRenderedFrame()!;
+            using var pixels = shown.Lock();
+            var dot = new byte[4];
+            System.Runtime.InteropServices.Marshal.Copy(pixels.Address + ((int)at.Y * pixels.RowBytes) + ((int)at.X * 4), dot, 0, 4);
+            return pixels.Format == Avalonia.Platform.PixelFormat.Rgba8888 ? new SKColor(dot[0], dot[1], dot[2]) : new SKColor(dot[2], dot[1], dot[0]);
+        }
+
+        Assert.Equal(SKColors.SeaGreen, Middle());
+        video.Show(200, 30, 40);
+        Assert.Equal(new SKColor(200, 30, 40), Middle());
+        Assert.Equal(90, model.PlayfieldAngle);
+        video.Show(20, 60, 210);
+        Assert.Equal(new SKColor(20, 60, 210), Middle());
+
+        // It ends when another table is chosen, and what still arrives from it isn't shown.
+        var before = rig.Videos.Count;
+        Key(window, Avalonia.Input.Key.Right);
+        Assert.True(Ui.PumpUntil(() => video.Disposed));
+        video.Show(200, 30, 40);
+        Ui.Pump(0.6);
+        Assert.Equal(SKColors.SeaGreen, Middle());
+        Assert.Equal(before, rig.Videos.Count);
+
+        // A game has the computer to itself, and the video is back after it.
+        Key(window, Avalonia.Input.Key.Left);
+        Assert.True(Ui.PumpUntil(() => rig.Videos.Count == before + 1 && rig.Videos[^1].Started));
+        Key(window, Avalonia.Input.Key.Enter);
+        Assert.True(Ui.PumpUntil(() => rig.Played.Count == 1));
+        Assert.True(rig.Videos[^1].Disposed);
+        Ui.Pump(0.5);
+        Assert.Equal(before + 1, rig.Videos.Count);
+        rig.Playing.SetResult(0);
+        Assert.True(Ui.PumpUntil(() => rig.Videos.Count == before + 2 && rig.Videos[^1].Started));
+
+        Key(window, Avalonia.Input.Key.Escape);
+        Assert.All(rig.Videos, one => Assert.True(one.Disposed));
+    });
+
+    [Fact]
+    public Task VideosAreOnlyOfferedWhenThereIsSomethingToPlayThemWith() => Ui.Run(() =>
+    {
+        foreach (var plays in new[] { true, false })
+        {
+            using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30))) { PlaysVideos = plays };
+            rig.Services.LoadMedia = cancel => MediaIndex.LoadAsync(new MemoryStream("""{ "g1": { "1k": { "table_video": "https://art.example/t.mp4" } } }"""u8.ToArray()), cancel);
+            rig.AddTable("table 1", Name(1) + ".vpx", "Sub Table_Init\r\nEnd Sub\r\n");
+            var medias = Directory.CreateDirectory(Path.Combine(rig.Tables, "table 1", "medias")).FullName;
+            foreach (var type in new[] { "Wheel", "Playfield", "Backglass" })
+            {
+                File.WriteAllBytes(Path.Combine(medias, $"({type}) {Name(1)}.png"), Paint(64, 36, SKColors.SeaGreen));
+            }
+
+            var window = Open(rig, 0);
+            Assert.Equal(plays, Ui.PumpUntil(() => window.ShownTexts().Contains("Get videos for 1 table"), plays ? 10 : 0.6));
+            window.Close();
+        }
+    });
+
+    [Fact]
     public Task WithoutTablesTheViewSaysSo() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(5)));

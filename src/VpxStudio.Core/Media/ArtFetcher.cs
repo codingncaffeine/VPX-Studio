@@ -13,18 +13,38 @@ public sealed record ArtProgress(int Done, int Total, LocalTable Table);
 /// <param name="Without">The tables that still have no wheel, because no source has one.</param>
 /// <param name="Failed">The tables whose pictures could not be downloaded or written.</param>
 /// <param name="Problem">Why ScreenScraper was left out, when it was.</param>
-public sealed record ArtResult(int Added, int Without, int Failed, string? Problem);
+/// <param name="Videos">The tables that got a video.</param>
+public sealed record ArtResult(int Added, int Without, int Failed, string? Problem, int Videos = 0);
 
 /// <summary>Downloads the pictures tables don't have yet and puts them beside the tables. It never replaces one that is there.</summary>
 /// <param name="halfTurn">Turns a picture upside down. Null when it can't be read. Without it, pictures that need it are left out.</param>
 public sealed class ArtFetcher(HttpClient http, Func<CancellationToken, Task<MediaIndex>> loadIndex, ScreenScraperAccount? scraper = null, Func<byte[], byte[]?>? halfTurn = null)
 {
     private const int AtOnce = 4;
+    private const string VideoKind = "1k/table_video", Video = "Video";
     private const int MostBytes = 40 * 1024 * 1024;
 
     private MediaIndex? _index;
 
-    public async Task<ArtResult> FetchAsync(IReadOnlyList<(LocalTable Table, CatalogGame Game)> tables, IProgress<ArtProgress>? progress = null, CancellationToken cancel = default)
+    /// <summary>The paths of the tables that have no video of the playfield although one can be downloaded. None when the list can't be had.</summary>
+    public async Task<IReadOnlySet<string>> LackingVideoAsync(IReadOnlyList<(LocalTable Table, CatalogGame Game)> tables, CancellationToken cancel = default)
+    {
+        try
+        {
+            var index = _index ??= await loadIndex(cancel).ConfigureAwait(false);
+            return tables.Where(one => VideoFor(index, one.Table, one.Game) is not null).Select(one => one.Table.TablePath).ToHashSet(StringComparer.Ordinal);
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or JsonException || (error is TaskCanceledException && !cancel.IsCancellationRequested))
+        {
+            return new HashSet<string>();
+        }
+    }
+
+    private static MediaAsset? VideoFor(MediaIndex index, LocalTable table, CatalogGame game) =>
+        index.Find(game.Id, VideoKind) is { } asset && TableArt.FindVideo(table, TableArt.Playfield) is null ? asset : null;
+
+    /// <param name="videos">True to download the videos of the playfields too.</param>
+    public async Task<ArtResult> FetchAsync(IReadOnlyList<(LocalTable Table, CatalogGame Game)> tables, IProgress<ArtProgress>? progress = null, bool videos = false, CancellationToken cancel = default)
     {
         MediaIndex index;
         try
@@ -48,6 +68,11 @@ public sealed class ArtFetcher(HttpClient http, Func<CancellationToken, Task<Med
                 {
                     await TakeAsync(work, type, asset, stop).ConfigureAwait(false);
                 }
+            }
+
+            if (videos && VideoFor(index, work.Table, work.Game) is { } video)
+            {
+                await TakeAsync(work, Video, video, stop).ConfigureAwait(false);
             }
 
             if (work.Missing.Count == 0)
@@ -99,7 +124,8 @@ public sealed class ArtFetcher(HttpClient http, Func<CancellationToken, Task<Med
             works.Count(work => work.GotAny),
             works.Count(work => work.Missing.Contains(TableArt.Wheel) && !work.Broke.Contains(TableArt.Wheel)),
             works.Count(work => work.Broke.Count > 0),
-            problem);
+            problem,
+            works.Count(work => work.GotVideo));
 
         void Report(Work work) => progress?.Report(new ArtProgress(Interlocked.Increment(ref done), works.Count, work.Table));
     }
@@ -112,13 +138,24 @@ public sealed class ArtFetcher(HttpClient http, Func<CancellationToken, Task<Med
         /// <summary>The types a source has but which could not be had from it.</summary>
         public HashSet<string> Broke { get; } = [];
         public bool GotAny { get; set; }
+        public bool GotVideo { get; set; }
     }
 
     private async Task TakeAsync(Work work, string type, MediaAsset asset, CancellationToken cancel)
     {
         try
         {
-            if (await DownloadAsync(asset, cancel).ConfigureAwait(false) is { } picture
+            var bytes = await DownloadAsync(asset, cancel).ConfigureAwait(false);
+            if (type == Video)
+            {
+                work.GotVideo = bytes is not null && TableArt.SaveVideo(work.Table, TableArt.Playfield, bytes);
+                if (work.GotVideo)
+                {
+                    work.GotAny = true;
+                    return;
+                }
+            }
+            else if (bytes is { } picture
                 && (asset.Kind == ScreenScraper.PlayfieldKind ? halfTurn?.Invoke(picture) : picture) is { } upright && TableArt.Save(work.Table, type, upright))
             {
                 work.Missing.Remove(type);

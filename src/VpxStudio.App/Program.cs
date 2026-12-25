@@ -4,6 +4,7 @@ using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Controls;
 using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Library;
+using VpxStudio.Core.Media;
 using VpxStudio.Core.Net;
 using VpxStudio.Core.Settings;
 using VpxStudio.Core.Sites;
@@ -25,6 +26,12 @@ internal static class Program
         if (ControllerProcess.Main(args) is { } watched)
         {
             return watched;
+        }
+
+        // Started by this program itself, to play a video.
+        if (VideoProcess.Main(args) is { } played)
+        {
+            return played;
         }
 
         if (args.Any(arg => arg is "--version" or "-V"))

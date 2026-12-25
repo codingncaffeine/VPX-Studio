@@ -57,7 +57,7 @@ public sealed class AppServices
     public SiteAccounts Accounts { get; }
     public DownloadService Downloads { get; }
 
-    /// <summary>Loads the list of pictures that can be downloaded for tables. It is only asked for when pictures are wanted.</summary>
+    /// <summary>Loads the list of pictures and videos that can be downloaded for tables. It is only asked for in the wheel view.</summary>
     public Func<CancellationToken, Task<MediaIndex>> LoadMedia { get; set; } = _ => Task.FromResult(MediaIndex.Empty);
 
     /// <summary>Loads what is known about the real machines. It is only asked for once a table is opened.</summary>
@@ -169,6 +169,13 @@ public sealed class AppServices
 
     /// <summary>Reads the controllers that are plugged in, or null when there is no Visual Pinball to read them with. Tests put a stand-in here.</summary>
     public Func<string?, IControllerSource?> OpenControllers { get; set; } = program => ControllerProcess.LibraryFor(program) is { } library ? new ControllerProcess(library) : null;
+
+    /// <summary>
+    /// Finds what plays videos with a Visual Pinball's libraries, given a file and the most dots its pictures are to be wide, or
+    /// null when that Visual Pinball has none. Tests put a stand-in here.
+    /// </summary>
+    public Func<string?, Func<string, int, IVideoSource>?> FindVideoPlayer { get; set; } =
+        program => VideoProcess.FolderFor(program) is { } folder ? (file, width) => new VideoProcess(folder, file, width) : null;
 
     /// <summary>Opens the window where buttons are given something to do. The main window sets it.</summary>
     public Func<Task> OpenControls { get; set; } = () => Task.CompletedTask;
