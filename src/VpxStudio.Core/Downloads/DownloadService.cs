@@ -67,7 +67,8 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
         {
             var target = await Task.Run(() => TargetFor(request, tables), cancel).ConfigureAwait(false);
             var report = await Installer.InstallAsync(file, request.Kind, target, cancel).ConfigureAwait(false);
-            return report with { Installed = WithInformationFiles(request, report.Installed) };
+            var shared = await Task.Run(() => WithOtherFolders(request, tables, report.Installed), cancel).ConfigureAwait(false);
+            return report with { Installed = WithInformationFiles(request, shared) };
         }
         catch (InstallException error)
         {
@@ -77,6 +78,36 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
         {
             throw new DownloadException(DownloadProblem.Failed, $"The file could not be installed: {error.Message}");
         }
+    }
+
+    /// <summary>
+    /// Copies a ROM that was just installed to the game's other tables that ask for it and don't have it. Each
+    /// table reads its ROM from its own folder, and one download is enough for all of them.
+    /// </summary>
+    private IReadOnlyList<string> WithOtherFolders(DownloadRequest request, string tables, IReadOnlyList<string> installed)
+    {
+        if (request is not { Kind: InstallKind.Rom, RomName: { } rom } || matcher() is not { } known
+            || installed.FirstOrDefault(path => Path.GetFileName(path).Equals(rom + ".zip", StringComparison.OrdinalIgnoreCase)) is not { } file)
+        {
+            return installed;
+        }
+
+        var all = installed.ToList();
+        foreach (var folder in TableFolders.Missing(tables, request.Game, known, rom))
+        {
+            try
+            {
+                var copy = Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "pinmame", "roms")).FullName, Path.GetFileName(file));
+                File.Copy(file, copy);
+                all.Add(copy);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // The first table has its ROM all the same, and this one still says that its own is missing.
+            }
+        }
+
+        return all;
     }
 
     /// <summary>
@@ -116,7 +147,7 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
     private InstallTarget TargetFor(DownloadRequest request, string tables)
     {
         var folder = matcher() is { } known
-            ? TableFolders.Resolve(tables, request.Game, known)
+            ? TableFolders.Resolve(tables, request.Game, known, request.Kind == InstallKind.Rom ? request.RomName : null)
             : Path.Combine(tables, TableFolders.StandardName(request.Game));
         var rom = request.RomName;
         if (request.Kind is InstallKind.Colors or InstallKind.Sounds or InstallKind.Videos)
@@ -227,7 +258,8 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
                 File.Delete(path);
             }
 
-            return new InstallReport(target.TableFolder, WithInformationFiles(request, installed), kept) { LeftOut = leftOut, Remark = remark };
+            var shared = await Task.Run(() => WithOtherFolders(request, tables, installed), cancel).ConfigureAwait(false);
+            return new InstallReport(target.TableFolder, WithInformationFiles(request, shared), kept) { LeftOut = leftOut, Remark = remark };
         }
         catch (AccountException error)
         {

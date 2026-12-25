@@ -75,6 +75,17 @@
     <Setter Property="Opacity" Value="0" />
   </Style>
 
+  <!-- Says that something is in place, among the buttons and as tall as they are. -->
+  <Style Selector="Border.have">
+    <Setter Property="Padding" Value="4,5" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.have TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+  </Style>
+
   <!-- The name of a table's author on its page. -->
   <Style Selector="Button.author">
     <Setter Property="Padding" Value="0,1" />

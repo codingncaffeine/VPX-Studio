@@ -10,6 +10,35 @@
         Width="1360" Height="860" MinWidth="820" MinHeight="520"
         Background="{DynamicResource BgPrimaryBrush}">
 
+  <Window.Resources>
+    <!-- How a file's download is going: its progress, what became of it, and what the user is asked on the way. -->
+    <DataTemplate x:Key="DownloadState" x:DataType="vm:FileRow">
+      <StackPanel Spacing="4">
+        <ProgressBar IsVisible="{Binding IsWorking}" Value="{Binding Progress}" Maximum="1"
+                     IsIndeterminate="{Binding IsIndeterminate}" Height="4" MinHeight="4" Margin="0,6,0,0" />
+        <TextBlock Classes="status" Classes.error="{Binding IsError}" Classes.done="{Binding IsDone}"
+                   Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" Margin="0,2,0,0" />
+        <StackPanel Classes="reveal" IsVisible="{Binding IsChoosing}" Spacing="6">
+          <ItemsControl ItemsSource="{Binding Choices}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FileChoice">
+                <CheckBox IsChecked="{Binding IsChecked}" FontSize="12" Padding="8,0,0,0">
+                  <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                </CheckBox>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="accent small" Content="Download selected" Command="{Binding ConfirmChoicesCommand}" />
+            <Button Classes="link" Content="Cancel" Command="{Binding CancelChoicesCommand}" />
+          </StackPanel>
+        </StackPanel>
+        <Button Classes="link" Content="{Binding FixText}" Command="{Binding FixCommand}"
+                IsVisible="{Binding HasFix}" Margin="0,2,0,0" />
+      </StackPanel>
+    </DataTemplate>
+  </Window.Resources>
+
   <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
 
     <!-- Top bar: the app's name, the search field, the number of tables shown. -->
@@ -308,6 +337,13 @@
                           <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6" Margin="0,3,0,0">
                             <Button Classes="link" Content="Choose your Visual Pinball program" Command="{Binding FixCommand}"
                                     IsVisible="{Binding NeedsProgram}" />
+                            <Button Classes="accent small getrom" Content="Download ROM" Command="{Binding RomFile.DownloadCommand}" IsVisible="{Binding OffersRom}"
+                                    ToolTip.Tip="{Binding RomFile.Title}" />
+                            <Button Classes="link findrom" Content="Find its ROM" Command="{Binding PlaceForRom.Command}" IsVisible="{Binding HasPlaceForRom}"
+                                    ToolTip.Tip="{Binding PlaceForRom.Text}" />
+                            <Border Classes="have" IsVisible="{Binding RomInstalled}" ToolTip.Tip="{Binding RomFile.Title}">
+                              <TextBlock Text="✓ ROM installed" />
+                            </Border>
                             <Button Classes="link machine" Content="Preferences" Command="{Binding PreferencesCommand}" IsVisible="{Binding HasMachine}"
                                     ToolTip.Tip="Volume, balls per game, free play, prices and everything else the machine lets you set" />
                             <Button Classes="link favorite" Content="{Binding FavoriteText}" Command="{Binding FavoriteCommand}" />
@@ -315,6 +351,8 @@
                             <Button Classes="link match" Content="Not this game?" Command="{Binding MatchCommand}" ToolTip.Tip="Choose which game this table is" />
                             <Button Classes="link" Content="Remove" Command="{Binding AskRemoveCommand}" IsVisible="{Binding !IsConfirmingRemove}" />
                           </WrapPanel>
+                          <ContentControl Classes="romstate" Content="{Binding RomFile}" ContentTemplate="{StaticResource DownloadState}"
+                                          IsVisible="{Binding RomFile.HasStatus, FallbackValue=False}" />
                           <StackPanel Classes="reveal" IsVisible="{Binding IsConfirmingRemove}" Spacing="6" Margin="0,4,0,0">
                             <TextBlock Classes="status" Text="{Binding RemovePrompt}" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -469,29 +507,7 @@
                                 </ItemsControl.ItemTemplate>
                               </ItemsControl>
 
-                              <ProgressBar IsVisible="{Binding IsWorking}" Value="{Binding Progress}" Maximum="1"
-                                           IsIndeterminate="{Binding IsIndeterminate}" Height="4" MinHeight="4" Margin="0,6,0,0" />
-                              <TextBlock Classes="status" Classes.error="{Binding IsError}" Classes.done="{Binding IsDone}"
-                                         Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" Margin="0,2,0,0" />
-
-                              <StackPanel Classes="reveal" IsVisible="{Binding IsChoosing}" Spacing="6">
-                                <ItemsControl ItemsSource="{Binding Choices}">
-                                  <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:FileChoice">
-                                      <CheckBox IsChecked="{Binding IsChecked}" FontSize="12" Padding="8,0,0,0">
-                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
-                                      </CheckBox>
-                                    </DataTemplate>
-                                  </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                  <Button Classes="accent small" Content="Download selected" Command="{Binding ConfirmChoicesCommand}" />
-                                  <Button Classes="link" Content="Cancel" Command="{Binding CancelChoicesCommand}" />
-                                </StackPanel>
-                              </StackPanel>
-
-                              <Button Classes="link" Content="{Binding FixText}" Command="{Binding FixCommand}"
-                                      IsVisible="{Binding HasFix}" Margin="0,2,0,0" />
+                              <ContentControl Content="{Binding}" ContentTemplate="{StaticResource DownloadState}" IsVisible="{Binding HasStatus}" />
                               <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}"
                                       IsVisible="{Binding IsDone}" Margin="0,2,0,0" />
                             </StackPanel>

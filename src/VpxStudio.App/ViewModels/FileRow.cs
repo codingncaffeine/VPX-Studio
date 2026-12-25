@@ -167,6 +167,9 @@ public sealed partial class FileRow : ObservableObject
 
     public bool HasOtherPlaces => OtherPlaces.Count > 0;
 
+    /// <summary>For a file the app cannot download itself: the first place to look for it in a browser. Null when there is none.</summary>
+    public OtherPlace? PlaceToLook => CanDownload ? null : HasLink ? new OtherPlace(LinkText, OpenCommand) : OtherPlaces.Count > 0 ? OtherPlaces[0] : null;
+
     public IAsyncRelayCommand OpenCommand { get; }
     public IAsyncRelayCommand DownloadCommand { get; }
     public IRelayCommand ConfirmChoicesCommand { get; }

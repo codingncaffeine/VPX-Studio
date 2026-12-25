@@ -55,6 +55,23 @@ public sealed class DownloadTests : IDisposable
         _accounts.SaveAndSignInAsync(site, StandInSite.Member, StandInSite.Password, Cancel);
 
     [Fact]
+    public async Task ARomGoesToEveryTableOfTheGameThatAsksForItAndLeavesTheOthersAlone()
+    {
+        var service = await ServiceAsync();
+        TableFile.Write(Path.Combine(Tables, "a", "Comet Chasers (Northwind 1987) old.vpx"), TableFile.ScriptFor("comet_l3"));
+        TableFile.Write(Path.Combine(Tables, "b", "Comet Chasers (Northwind 1987) new.vpx"), TableFile.ScriptFor("comet_l4"));
+        TableFile.Write(Path.Combine(Tables, "c", "Comet Chasers (Northwind 1987) newer.vpx"), TableFile.ScriptFor("comet_l4"));
+        var roms = _sites[SiteId.PinballNirvana];
+        roms.Files[2] = [("comet_l4.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))))];
+        await LogInAsync(KnownSites.PinballNirvana);
+
+        var report = await service.RunAsync(new DownloadRequest(_catalog.Find("g-comet")!, roms.Page(2), InstallKind.Rom, "comet_l4"), null, NoChoice, Cancel);
+
+        Assert.Equal(Path.Combine(Tables, "b"), report.Folder);
+        Assert.Equal(["b/pinmame/roms/comet_l4.zip", "c/pinmame/roms/comet_l4.zip"], Installed().Where(path => path.EndsWith(".zip", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public async Task ATableAndItsRomEndUpTogetherInANewFolderNamedAfterTheGame()
     {
         var service = await ServiceAsync();

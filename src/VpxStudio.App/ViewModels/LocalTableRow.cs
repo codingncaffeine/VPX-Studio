@@ -203,6 +203,23 @@ public sealed partial class LocalTableRow : ObservableObject
     [ObservableProperty]
     public partial bool RomMissing { get; set; }
 
+    /// <summary>The ROM the table asks for, as the list of ROMs has it: a download that is started here is followed there too, and the other way around.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OffersRom), nameof(PlaceForRom), nameof(HasPlaceForRom))]
+    public partial FileRow? RomFile { get; set; }
+
+    /// <summary>True when the ROM the table asks for is in its folder.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OffersRom), nameof(PlaceForRom), nameof(HasPlaceForRom))]
+    public partial bool RomInstalled { get; set; }
+
+    public bool OffersRom => !RomInstalled && RomFile is { CanDownload: true };
+
+    /// <summary>Where to look for a ROM that the app cannot download itself.</summary>
+    public OtherPlace? PlaceForRom => RomInstalled ? null : RomFile?.PlaceToLook;
+
+    public bool HasPlaceForRom => PlaceForRom is not null;
+
     /// <summary>Says which ROM file the table asks for. Called again when the folder has been read again.</summary>
     public void ShowRom(LocalTable table, RomCatalog emulator)
     {

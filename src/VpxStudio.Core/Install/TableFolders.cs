@@ -11,18 +11,23 @@ public static class TableFolders
     /// The folder of the table the user already has for this game, so a ROM lands beside its table whatever
     /// the folder is called. Without one, the folder is named the way the community names them.
     /// </summary>
-    public static string Resolve(string tablesRoot, CatalogGame game, TableMatcher matcher)
+    /// <param name="tablesRoot">The Tables folder.</param>
+    /// <param name="game">The game the file is for.</param>
+    /// <param name="matcher">Says which game a table is.</param>
+    /// <param name="rom">For a ROM: its name. With several tables of the game, it goes to one that asks for it.</param>
+    public static string Resolve(string tablesRoot, CatalogGame game, TableMatcher matcher, string? rom = null)
     {
-        foreach (var table in TableScanner.Scan(tablesRoot))
-        {
-            if (matcher.GameOf(table)?.Id == game.Id)
-            {
-                return table.Folder;
-            }
-        }
-
-        return Path.Combine(tablesRoot, StandardName(game));
+        var tables = TableScanner.Scan(tablesRoot).Where(table => matcher.GameOf(table)?.Id == game.Id).ToList();
+        var asking = rom is null ? [] : tables.Where(table => rom.Equals(table.RequiredRom, StringComparison.OrdinalIgnoreCase)).ToList();
+        return (asking.FirstOrDefault(table => !table.HasRequiredRom) ?? asking.FirstOrDefault() ?? tables.FirstOrDefault())?.Folder
+            ?? Path.Combine(tablesRoot, StandardName(game));
     }
+
+    /// <summary>The folders of the game's tables that ask for a ROM and don't have it.</summary>
+    public static IReadOnlyList<string> Missing(string tablesRoot, CatalogGame game, TableMatcher matcher, string rom) =>
+        TableScanner.Scan(tablesRoot)
+            .Where(table => rom.Equals(table.RequiredRom, StringComparison.OrdinalIgnoreCase) && !table.HasRequiredRom && matcher.GameOf(table)?.Id == game.Id)
+            .Select(table => table.Folder).Distinct(StringComparer.Ordinal).ToList();
 
     /// <summary>"Title (Manufacturer Year)", with the characters a folder name cannot hold left out.</summary>
     public static string StandardName(CatalogGame game)

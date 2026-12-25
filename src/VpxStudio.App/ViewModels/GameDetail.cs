@@ -82,8 +82,6 @@ public sealed partial class GameDetail : ObservableObject
                     : Has(file, "incl. ROM") ? "Its ROM comes with the download, the table list says."
                     : null,
             });
-        Add(sections, BackglassesTitle, Newest(game.B2sFiles), file =>
-            new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Backglass", Details(file), file.PageUrl(), InstallKind.Backglass));
         // One row per ROM, however many entries the list has for it: every page it is linked on, in this game
         // or another, is a place to get it.
         var roms = Newest(game.RomFiles)
@@ -106,6 +104,8 @@ public sealed partial class GameDetail : ObservableObject
                 file.RomName(),
                 pages.Skip(1));
         });
+        Add(sections, BackglassesTitle, Newest(game.B2sFiles), file =>
+            new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Backglass", Details(file), file.PageUrl(), InstallKind.Backglass));
         // What goes with the software a table runs, each in a folder Visual Pinball reads it from.
         Add(sections, "Colors for the score display", Newest(game.AltColorFiles), file =>
             new FileRow(services, game, file.Folder is { Length: > 0 } made ? $"Made for {made.ToLowerInvariant()}.zip" : "Colors", Joined(VersionOf(file), file.Type, Details(file)), file.PageUrl(), InstallKind.Colors, file.Folder));
@@ -437,7 +437,7 @@ public sealed partial class GameDetail : ObservableObject
         {
             if (_roms is null)
             {
-                Sections.Insert(Sections.Count(section => section.Title is TablesTitle or BackglassesTitle), _roms = new FileSection(RomsTitle, []));
+                Sections.Insert(Sections.Count(section => section.Title == TablesTitle), _roms = new FileSection(RomsTitle, []));
             }
 
             // Another game in the list may link it all the same, or one of the sites may be known to have it.
@@ -449,6 +449,13 @@ public sealed partial class GameDetail : ObservableObject
             _roms.Files.Add(row);
         }
 
+        // The table's own card has the button for its ROM too, so that nobody has to look for it in the list.
+        foreach (var (row, table) in Installed.Zip(tables))
+        {
+            row.RomInstalled = table.HasRequiredRom;
+            row.RomFile = _roms?.Files.FirstOrDefault(file => file.RomName is { } name && name.Equals(table.RequiredRom, StringComparison.OrdinalIgnoreCase));
+        }
+
         // With no ROM to name and no table of the user's to read one from, the section says so in words: an
         // empty space would look like something the app failed to find.
         var nothingKnown = listed.Count == 0 && _emulatorRoms.Count == 0 && tables.Count == 0;
@@ -456,7 +463,7 @@ public sealed partial class GameDetail : ObservableObject
         {
             if (_roms is null)
             {
-                Sections.Insert(Sections.Count(section => section.Title is TablesTitle or BackglassesTitle), _roms = new FileSection(RomsTitle, []));
+                Sections.Insert(Sections.Count(section => section.Title == TablesTitle), _roms = new FileSection(RomsTitle, []));
             }
 
             var files = Game.VpxTables();

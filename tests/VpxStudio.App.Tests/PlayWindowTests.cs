@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
 using VpxStudio.App.Services;
 using VpxStudio.Core.Settings;
 using VpxStudio.App.Views;
@@ -230,6 +232,61 @@ public sealed class RomHintWindowTests
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Asks for the ROM file sample_3.zip, which is in its folder.")), string.Join(" | ", detail.ShownTexts()));
         Assert.Equal("Your table asks for this ROM, and you have it.", detail.Shown<TextBlock>("note").Single().Text);
         Assert.Equal(["third/Sample Table 0003 (Eastwick 1973).vpx", "third/pinmame/roms/sample_3.zip"], rig.Installed());
+    });
+
+    [Fact]
+    public Task TheRomIsOneButtonBesideTheTablesOthersAndThenSaysItIsThere() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, withBackglass: true, romsNeedLogin: true)));
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", TableFile.ScriptFor("sample_3"));
+        rig.AddTable("third again", "Sample Table 0003 (Eastwick 1973) v2.vpx", TableFile.ScriptFor("sample_3"));
+        rig.Sites[SiteId.PinballNirvana].Files[3] = [("sample_3.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))))];
+        rig.LogIn(KnownSites.PinballNirvana);
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("getrom").Count == 2));
+        Assert.Empty(detail.Shown<Border>("have"));
+
+        // In the list the ROMs come right after the tables.
+        var sections = detail.Shown<TextBlock>("section").Select(heading => heading.Text).ToList();
+        Assert.Equal(sections.IndexOf("TABLES") + 1, sections.IndexOf("ROMS"));
+        Assert.Equal(sections.IndexOf("ROMS") + 1, sections.IndexOf("BACKGLASSES"));
+
+        // One download is enough for both tables, each of which reads the ROM from its own folder.
+        Ui.Click(window, detail.Shown<Button>("getrom")[1]);
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Border>("have").Count == 2), string.Join(" | ", detail.ShownTexts()));
+        Assert.Empty(detail.Shown<Button>("getrom"));
+        Assert.Contains("✓ ROM installed", detail.ShownTexts());
+        Assert.Contains("third/pinmame/roms/sample_3.zip", rig.Installed());
+        Assert.Contains("third again/pinmame/roms/sample_3.zip", rig.Installed());
+
+        // It can still be had again from the list.
+        Assert.Contains("Your table asks for this ROM, and you have it.", detail.ShownTexts());
+    });
+
+    [Fact]
+    public Task ARomThatCannotBeDownloadedHereIsLookedForInTheBrowserAndATableWithoutOneSaysNothing() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, withRoms: false)));
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", TableFile.ScriptFor("sample_3_x9"));
+        rig.AddTable("fifth", "Sample Table 0005 (Eastwick 1975).vpx", "Option Explicit");
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (2)"));
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("findrom").Count == 1));
+        Assert.Empty(detail.Shown<Button>("getrom"));
+        Ui.Click(window, detail.Shown<Button>("findrom")[0]);
+        Assert.Contains("sample_3_x9", Assert.Single(rig.LinksOnceOpened()).AbsoluteUri);
+
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Ui.Pump(0.2);
+        Ui.Click(window, BrowseWindowTests.Card(window, 4));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
+        Assert.Empty(detail.Shown<Button>("findrom"));
+        Assert.Empty(detail.Shown<Border>("have"));
     });
 
     [Fact]
@@ -696,10 +753,10 @@ public sealed class BackglassWindowTests
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
         Assert.Contains("In \"third\", no backglass yet", detail.ShownTexts());
 
-        // The buttons run tables, backglasses, ROMs: the second Download is the backglass's.
+        // The buttons run tables, ROMs, backglasses: the third Download is the backglass's.
         var downloads = detail.Shown<Button>("accent").Where(button => button.Content as string == "Download").ToList();
         Assert.Equal(3, downloads.Count);
-        Ui.Click(window, downloads[1]);
+        Ui.Click(window, downloads[2]);
 
         Assert.True(
             Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"third\". The table's backglass is now \"Sample Table 0003 (Eastwick 1973) v2.directb2s\".")),
