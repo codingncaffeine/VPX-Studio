@@ -104,23 +104,29 @@ public static class FirstSetup
             var tries = Menus.Select((menu, index) => TryAsync(library, rom, archive, map, Path.Combine(work, index.ToString(System.Globalization.CultureInfo.InvariantCulture)), menu, run, others.Token)).ToList();
             byte[]? memory = null;
             Exception? failure = null;
-            while (tries.Count > 0 && memory is null)
+            try
             {
-                var done = await Task.WhenAny(tries).ConfigureAwait(false);
-                tries.Remove(done);
-                try
+                while (tries.Count > 0 && memory is null)
                 {
-                    memory = await done.ConfigureAwait(false);
-                }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-                {
-                    failure = error;
+                    var done = await Task.WhenAny(tries).ConfigureAwait(false);
+                    tries.Remove(done);
+                    try
+                    {
+                        memory = await done.ConfigureAwait(false);
+                    }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+                    {
+                        failure = error;
+                    }
                 }
             }
+            finally
+            {
+                // One worked, none is left, or the player stopped it. A machine that still runs is stopped before its folder goes.
+                await others.CancelAsync().ConfigureAwait(false);
+                await Task.WhenAll(tries.Select(task => task.ContinueWith(_ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default))).ConfigureAwait(false);
+            }
 
-            // One worked, or none is left. A machine that still runs is stopped before its folder goes.
-            await others.CancelAsync().ConfigureAwait(false);
-            await Task.WhenAll(tries.Select(task => task.ContinueWith(_ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default))).ConfigureAwait(false);
             cancel.ThrowIfCancellationRequested();
             if (memory is null)
             {

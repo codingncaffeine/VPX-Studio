@@ -223,6 +223,29 @@ public sealed class MenuSettingsTests : IDisposable
     }
 
     [Fact]
+    public async Task AMachineThatTakesAMomentToStopIsWaitedForBeforeItsFolderGoes()
+    {
+        var table = Table(new byte[StandInMenu.MemorySize]);
+        using var cancel = new CancellationTokenSource();
+        var stopped = 0;
+        async Task<IReadOnlyList<int>?> Run(string library, string rom, string folder, IReadOnlyList<MachineStep> steps, CancellationToken stop)
+        {
+            // One stops at once. The other saves its memory on the way out, like a real one.
+            var slow = steps.Count(step => step.What == "press") == 4;
+            await cancel.CancelAsync();
+            await Task.Delay(slow ? 250 : 0, CancellationToken.None);
+            Directory.CreateDirectory(Path.Combine(folder, "nvram"));
+            File.WriteAllBytes(Path.Combine(folder, "nvram", rom + ".nv"), []);
+            Interlocked.Increment(ref stopped);
+            throw new OperationCanceledException(stop);
+        }
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => FirstSetup.RunAsync(Program, table, Path.Combine(_root, "work"), Now, Run, cancel.Token));
+        Assert.Equal(2, stopped);
+        Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_root, "work")));
+    }
+
+    [Fact]
     public void OtherMachinesAreNeverOfferedIt()
     {
         StandInMachine.WriteMaps(Program);
