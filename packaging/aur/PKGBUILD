@@ -18,7 +18,7 @@ optdepends=('libsecret: keep site logins in the desktop keyring'
             'glib2: move removed tables to the trash')
 options=('!strip')   # a self-contained .NET bundle: stripping breaks it
 source=("$url/releases/download/v$pkgver/VPXStudio-$pkgver-linux-x64.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('6ae593371c84d8995c60ce42b815041f4b1f1c7be85b0e07a163defd9ca07143')
 
 package() {
     local _from="$srcdir/VPXStudio-$pkgver" _lib="$pkgdir/usr/lib/vpx-studio" _id=io.github.codingncaffeine.VPXStudio
