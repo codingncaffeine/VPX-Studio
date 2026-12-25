@@ -106,7 +106,7 @@ var cache = cacheAt >= 0 && cacheAt + 1 < args.Length
         "vpx-studio");
 
 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-http.DefaultRequestHeaders.UserAgent.ParseAdd("vpx-studio/0.0.1");
+http.DefaultRequestHeaders.UserAgent.ParseAdd(VpxStudio.Core.Sites.SiteHttp.UserAgent);
 var gamesPath = Path.Combine(cache, CatalogSources.GamesFileName);
 var mediaPath = Path.Combine(cache, CatalogSources.MediaFileName);
 foreach (var (source, path) in new[] { (CatalogSources.Games, gamesPath), (CatalogSources.Media, mediaPath) })

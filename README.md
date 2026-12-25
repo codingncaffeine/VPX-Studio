@@ -56,6 +56,13 @@ VPX Studio does not host or include any tables, ROMs or artwork. Everything is d
 
 Member names are kept in the app's settings file. On Linux, passwords are stored in your desktop keyring through libsecret's `secret-tool`. The Windows version will use the Credential Manager. Passwords are never saved in a file.
 
+## Download
+
+Downloads are on the [releases page](https://github.com/codingncaffeine/VPX-Studio/releases). .NET ships inside each of them, so there is nothing else to install.
+
+- On Linux, take the AppImage, make it executable and run it. There is also a tarball that you can unpack anywhere; run `./vpxstudio` inside it.
+- On Windows, unzip the zip anywhere and run `vpxstudio.exe`.
+
 ## Building
 
 You need the .NET 11 SDK.
@@ -65,6 +72,8 @@ dotnet build VpxStudio.slnx -c Release
 dotnet test VpxStudio.slnx -c Release
 tools/dev-build.sh && bin/vpxstudio-dev/vpxstudio
 ```
+
+The scripts in `packaging/` build the release downloads and check them. `packaging/release.sh` runs all of them and publishes a release.
 
 ## Thanks
 

@@ -20,7 +20,7 @@ public sealed class SiteResponse(HttpResponseMessage message, Uri uri) : IDispos
 public sealed class SiteHttp : IDisposable
 {
     /// <summary>The app says who it is. It does not pretend to be a browser.</summary>
-    public const string UserAgent = "VPXStudio/0.0.1";
+    public static readonly string UserAgent = "VPXStudio/" + (typeof(SiteHttp).Assembly.GetName().Version?.ToString(3) ?? "0");
 
     private const int MaxRedirects = 10;
     private const int MaxPageBytes = 4 * 1024 * 1024;

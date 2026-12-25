@@ -42,8 +42,16 @@ internal static class Program
             settings.Update(current => current.VisualPinballPath = program);
         }
 
-        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        // VPXSTUDIO_OFFLINE=1 keeps a run off the network: the table list and the update check are not fetched.
+        var offline = Environment.GetEnvironmentVariable("VPXSTUDIO_OFFLINE") == "1";
+        HttpClient Client() => offline ? new HttpClient(new NoNetwork()) : new HttpClient();
+
+        var http = Client();
+        http.Timeout = TimeSpan.FromSeconds(60);
         http.DefaultRequestHeaders.UserAgent.ParseAdd(SiteHttp.UserAgent);
+
+        var updates = Client();
+        updates.DefaultRequestHeaders.UserAgent.ParseAdd(SiteHttp.UserAgent);
 
         // A profile set aside for a test run never reaches into the desktop's password store.
         ISecretStore secrets = paths.Isolated ? new InMemorySecretStore() : SecretStores.ForThisSystem();
@@ -53,7 +61,13 @@ internal static class Program
             settings,
             new SiteAccounts(settings, secrets, logFolder: paths.Logs),
             paths.Work,
-            new HttpClient { DefaultRequestHeaders = { { "User-Agent", SiteHttp.UserAgent } } },
+            updates,
             pendingFile: paths.PendingFile);
+    }
+
+    private sealed class NoNetwork : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromException<HttpResponseMessage>(new HttpRequestException("VPX Studio was started offline."));
     }
 }

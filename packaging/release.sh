@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# One command from a green main to a published release: the checks, the artifacts, every smoke test, the tag and
+# the GitHub release. It stops at the first failure, and nothing outward (the tag, the release) happens before
+# every local check has passed. Run it only when a release has been asked for.
+#
+#   packaging/release.sh     the version is VersionPrefix in Directory.Build.props, and
+#                            packaging/RELEASE-NOTES-<version>.md is the release's text
+#
+# Before it: commit and push, and let CI finish (it builds, tests and starts the app on Linux and on Windows).
+# Needs gh (logged in), podman or docker, xvfb-run, dbus-run-session and zip.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+VER=$(grep -oPm1 '(?<=<VersionPrefix>)[^<]+' Directory.Build.props)
+TAG="v$VER"
+TARBALL="packaging/out/VPXStudio-$VER-linux-x64.tar.gz"
+APPIMAGE="packaging/out/VPXStudio-$VER-x86_64.AppImage"
+ZIP="packaging/out/VPXStudio-$VER-win-x64.zip"
+NOTES="packaging/RELEASE-NOTES-$VER.md"
+SMOKE=(xvfb-run -a dbus-run-session --config-file=packaging/isolated-bus.conf -- packaging/smoke-test.sh)
+# A quarter of the cores at low priority, so a release never takes the machine over.
+JOBS=$(( $(nproc --all) / 4 )); [ "$JOBS" -ge 1 ] || JOBS=1
+say() { printf '\n── %s\n' "$*"; }
+
+say "checks for $TAG"
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "there are uncommitted changes"; exit 1; }
+git fetch -q origin
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "HEAD is not origin/main: push first"; exit 1; }
+if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then echo "the tag $TAG already exists"; exit 1; fi
+[ -f "$NOTES" ] || { echo "no $NOTES"; exit 1; }
+# Nothing of the machine it was written on: no home folder, no mounted drive, no mail address.
+if git grep -n -I -E '/home/[a-z0-9_-]+/|/run/media/|@(gmail|outlook|hotmail|yahoo)\.' -- . ':!packaging/release.sh' > /dev/null; then
+    echo "a personal path or mail address is in the repository:"; git grep -n -I -E '/home/[a-z0-9_-]+/|/run/media/|@(gmail|outlook|hotmail|yahoo)\.' -- . ':!packaging/release.sh' | head -5; exit 1
+fi
+gh auth status > /dev/null 2>&1 || { echo "gh is not logged in"; exit 1; }
+echo "ok"
+
+head=$(git rev-parse HEAD)
+say "CI for $(git rev-parse --short HEAD): a green run on Linux and Windows"
+green=$(gh run list --commit "$head" --json status,conclusion -q '[.[] | select(.status == "completed" and .conclusion == "success")] | length' 2>/dev/null || echo 0)
+[ "${green:-0}" -gt 0 ] || { echo "no green CI run for this commit yet"; exit 1; }
+echo "green"
+
+say "the full suite here"
+nice -n 10 dotnet test VpxStudio.slnx -c Release -m:"$JOBS" > "packaging/release-tests-$VER.log" 2>&1 \
+    || { grep -E '\[FAIL\]|error|Failed!' "packaging/release-tests-$VER.log" | head -30; echo "the suite failed (packaging/release-tests-$VER.log)"; exit 1; }
+grep -E 'Passed!|Failed!' "packaging/release-tests-$VER.log"
+rm -f "packaging/release-tests-$VER.log"
+
+say "artifacts"
+packaging/build-release.sh
+packaging/build-appimage.sh
+packaging/build-windows.sh
+
+say "smoke: the tarball and the AppImage, on a private screen and bus"
+"${SMOKE[@]}" "$TARBALL" "$APPIMAGE"
+
+say "the AppImage run in clean containers of several distros"
+packaging/appimage-test.sh "$APPIMAGE"
+
+say "tag $TAG"
+git tag -a "$TAG" -m "VPX Studio $VER"
+git push -q origin "$TAG"
+
+say "GitHub release"
+gh release create "$TAG" --title "VPX Studio $VER" --notes-file "$NOTES" "$TARBALL" "$APPIMAGE" "$ZIP"
+gh release view "$TAG" --json url -q .url
+
+say "released $TAG"
+sha256sum "$TARBALL" "$APPIMAGE" "$ZIP"

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=VPX Studio
+GenericName=Pinball Table Manager
+Comment=Find, install and play tables for Visual Pinball X
+Exec=vpxstudio
+Icon=io.github.codingncaffeine.VPXStudio
+Terminal=false
+Type=Application
+Categories=Game;
+Keywords=pinball;vpx;visual pinball;tables;
+StartupNotify=true
+StartupWMClass=vpxstudio

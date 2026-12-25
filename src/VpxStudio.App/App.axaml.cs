@@ -20,6 +20,9 @@ public class App : Application
         {
             var viewModel = new MainViewModel(services);
             desktop.MainWindow = new MainWindow { DataContext = viewModel };
+
+            // One line for whoever started the app from a terminal, and for the packaging checks.
+            desktop.MainWindow.Opened += (_, _) => Console.WriteLine("Window open.");
             desktop.Exit += (_, _) =>
             {
                 services.Arrivals.Stop();

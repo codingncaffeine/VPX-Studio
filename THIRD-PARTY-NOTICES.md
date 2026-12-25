@@ -1,0 +1,85 @@
+# Third-party notices
+
+VPX Studio includes or is built from the following works, each under its own license. A release also carries the
+license and notice files that these libraries ship themselves, in its `licenses` folder.
+
+## .NET
+
+The .NET runtime that a release carries is licensed under the MIT license by the .NET Foundation and contributors.
+Its license and its own third-party notices are `licenses/dotnet-LICENSE.txt` and
+`licenses/dotnet-THIRD-PARTY-NOTICES.txt`. https://github.com/dotnet/runtime
+
+## Avalonia
+
+The windows and controls are drawn with Avalonia (MIT). https://github.com/AvaloniaUI/Avalonia
+
+Copyright 2013-2026 © The AvaloniaUI Project
+
+On Windows, Avalonia draws through ANGLE (BSD 3-Clause, The ANGLE Project Authors); its license is
+`licenses/ANGLE-LICENSE.txt` in the Windows release.
+
+## Inter
+
+The interface font is Inter, through the `Avalonia.Fonts.Inter` package, under the SIL Open Font License 1.1.
+https://rsms.me/inter
+
+## SkiaSharp and HarfBuzzSharp
+
+Text is shaped with HarfBuzzSharp and drawn with SkiaSharp (both MIT). They contain Skia and HarfBuzz, whose notices
+are `licenses/SkiaSharp-THIRD-PARTY-NOTICES.txt` and `licenses/HarfBuzzSharp-THIRD-PARTY-NOTICES.txt`.
+https://github.com/mono/SkiaSharp
+
+## .NET Community Toolkit
+
+The view models use the MVVM Toolkit (MIT). Its license is `licenses/CommunityToolkit-LICENSE.md`.
+https://github.com/CommunityToolkit/dotnet
+
+Copyright © .NET Foundation and Contributors
+
+## SharpCompress
+
+Downloads that come as RAR or 7z archives are opened with SharpCompress (MIT).
+https://github.com/adamhathcock/sharpcompress
+
+Copyright (c) 2014 Adam Hathcock
+
+## MicroCom
+
+Avalonia talks to the operating system through MicroCom.Runtime (MIT). https://github.com/kekekeks/MicroCom
+
+Copyright 2021 © Nikita Tsukanov
+
+## Tmds.DBus
+
+On Linux, Avalonia talks to the desktop through Tmds.DBus.Protocol (MIT). https://github.com/tmds/Tmds.DBus
+
+Copyright (c) Tom Deseyn
+
+## The MIT license
+
+The works above that are marked MIT are used under these terms:
+
+```
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+## The table list
+
+The table list and the pictures shown while browsing come from the Virtual Pinball Spreadsheet, fetched when the app
+runs. Nothing from it is carried in a release. https://virtualpinballspreadsheet.github.io
