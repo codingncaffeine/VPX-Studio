@@ -115,6 +115,7 @@ A ScreenScraper login is optional and is only used to get pictures and manuals.
 Downloads are on the [releases page](https://github.com/codingncaffeine/VPX-Studio/releases). .NET ships inside each of them, so there is nothing else to install.
 
 - On Linux, take the AppImage, make it executable and run it. There is also a tarball that you can unpack anywhere; run `./vpxstudio` inside it.
+- On Arch Linux, install [`vpx-studio-bin`](https://aur.archlinux.org/packages/vpx-studio-bin) from the AUR.
 - On Windows, unzip the zip anywhere and run `vpxstudio.exe`.
 
 ## Building

@@ -1,8 +1,6 @@
 # Maintainer: codingncaffeine <codingncaffeine@users.noreply.github.com>
-# AUR binary package for VPX Studio: repackages the official GitHub release tarball. After a release, set pkgver, run
-# updpkgsums, and push this with the generated .SRCINFO (makepkg --printsrcinfo > .SRCINFO) to
-#   ssh://aur@aur.archlinux.org/vpx-studio-bin.git
-# It needs version 0.0.3 or later: earlier tarballs have no LICENSE file.
+# AUR binary package for VPX Studio: repackages the official GitHub release tarball. packaging/release.sh sets the
+# version and the checksum, and pushes this with its .SRCINFO to ssh://aur@aur.archlinux.org/vpx-studio-bin.git
 pkgname=vpx-studio-bin
 pkgver=0.0.3
 pkgrel=1
