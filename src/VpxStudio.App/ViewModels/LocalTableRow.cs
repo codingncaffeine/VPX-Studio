@@ -16,6 +16,7 @@ public sealed partial class LocalTableRow : ObservableObject
     {
         _services = services;
         _table = table;
+        Setup = new MachineSetup(services) { Done = () => _services.RefreshLibrary() };
         PlayCommand = new AsyncRelayCommand(PlayAsync);
         FixCommand = new AsyncRelayCommand(() => _services.OpenSettings(SettingsTab.VisualPinball));
         ShowFolderCommand = new AsyncRelayCommand(() => _services.ShowFolder(_table.Folder));
@@ -30,6 +31,9 @@ public sealed partial class LocalTableRow : ObservableObject
         });
     }
 
+    /// <summary>The offer to set the table's machine up, for one that takes no coins before that.</summary>
+    public MachineSetup Setup { get; }
+
     public string TablePath => _table.TablePath;
     public string Name => _table.Name;
     /// <summary>Where the table is, and whether it has a backglass beside it.</summary>
@@ -39,6 +43,7 @@ public sealed partial class LocalTableRow : ObservableObject
     /// <summary>Says where the table is and whether it has a backglass. Called again when the folder has been read again.</summary>
     public void ShowFiles(LocalTable table, BackglassDisplay display)
     {
+        _ = Setup.CheckAsync(table);
         Folder = $"In \"{Path.GetFileName(table.Folder)}\"" + (table.HasBackglass ? ", with a backglass" : ", no backglass yet");
 
         // Visual Pinball has no key that shows a backglass: it is a display that is on or off in its settings, and

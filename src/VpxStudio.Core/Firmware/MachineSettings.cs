@@ -14,6 +14,9 @@ public enum SettingsState
     /// <summary>The machine saves its settings when the table closes, and this table has not been played yet.</summary>
     NotPlayedYet,
 
+    /// <summary>The machine has to be set up once before it takes coins, and this one has not been.</summary>
+    NotSetUp,
+
     /// <summary>Nobody has mapped where this machine keeps its settings yet.</summary>
     NotMapped,
 
@@ -70,6 +73,7 @@ public sealed class MachineSetting
 
     internal MappedSetting? Mapped { get; init; }
     internal uint SwitchMask { get; init; }
+    internal int? MenuNumber { get; init; }
     internal Func<long, string>? Words { get; init; }
 
     /// <summary>A value in words.</summary>
@@ -94,9 +98,11 @@ public sealed class MachineSettings
     private readonly byte[] _read;
     private readonly MemoryMap? _map;
     private readonly IReadOnlyList<SwitchOption> _form;
+    private readonly string _archive;
 
-    private MachineSettings(string tablePath, string memoryPath, byte[] read, MemoryMap? map, IReadOnlyList<SwitchOption> form, IReadOnlyList<MachineSetting> settings)
+    private MachineSettings(string tablePath, string memoryPath, byte[] read, MemoryMap? map, IReadOnlyList<SwitchOption> form, IReadOnlyList<MachineSetting> settings, string archive)
     {
+        _archive = archive;
         _tablePath = tablePath;
         MemoryPath = memoryPath;
         _read = read;
@@ -129,8 +135,14 @@ public sealed class MachineSettings
         {
             var map = MemoryMap.Load(program, rom);
             var form = FormOf(program, table);
+            if (FirstSetup.IsNeeded(map, table))
+            {
+                return (SettingsState.NotSetUp, null);
+            }
+
             var fromRom = map is { Settings.Count: 0 } && RomSettings.CanRead(map.Platform);
-            if (!fromRom && map is not { Settings.Count: > 0 } && map is not { Switches.Count: > 0 } && !form.Any(option => !SettingWords.IsBlank(option.Label)))
+            var fromMenu = map is not null && FirstSetup.IsFor(map);
+            if (!fromRom && !fromMenu && map is not { Settings.Count: > 0 } && map is not { Switches.Count: > 0 } && !form.Any(option => !SettingWords.IsBlank(option.Label)))
             {
                 return (SettingsState.NotMapped, null);
             }
@@ -152,9 +164,14 @@ public sealed class MachineSettings
             var settings = new List<MachineSetting>();
             AddMapped(settings, memory, map);
             AddSwitches(settings, memory, map, form, table);
+            if (fromMenu && File.Exists(archive))
+            {
+                AddMenu(settings, GottliebMenu.Read(archive, data.AsSpan(0, data.Length - MemoryMap.Trailer)));
+            }
+
             return settings.Count == 0
                 ? (SettingsState.NotMapped, null)
-                : (SettingsState.Ready, new MachineSettings(table.TablePath, path, data, map, form, settings));
+                : (SettingsState.Ready, new MachineSettings(table.TablePath, path, data, map, form, settings, archive));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -190,7 +207,7 @@ public sealed class MachineSettings
 
         // Visual Pinball sets the switches from the table's options each time the table starts, so a change goes there too.
         var before = memory.Switches;
-        foreach (var (setting, value) in wanted.Where(change => change.Setting.Mapped is null))
+        foreach (var (setting, value) in wanted.Where(change => change.Setting.SwitchMask != 0))
         {
             memory.Switches = (memory.Switches & ~setting.SwitchMask) | (uint)value;
         }
@@ -209,16 +226,16 @@ public sealed class MachineSettings
             optionsText = TableOptions.With(File.Exists(optionsPath) ? File.ReadAllText(optionsPath) : "", options);
         }
 
-        Directory.CreateDirectory(CopiesFolder);
+        var changed = memory.ToArray();
+        ChangeInMenu(changed, wanted.Where(change => change.Setting.MenuNumber is not null).ToDictionary(change => change.Setting.MenuNumber!.Value, change => (change.Setting.Name, (int)change.Value)));
         var name = Path.GetFileNameWithoutExtension(MemoryPath);
-        var copy = Path.Combine(CopiesFolder, $"{name} {now.ToString("yyyy-MM-dd HH.mm.ss", CultureInfo.InvariantCulture)}.nv");
-        File.Copy(MemoryPath, copy, overwrite: true);
+        var copy = KeepCopy(MemoryPath, now);
         if (optionsText is not null)
         {
             Replace(optionsPath, part => File.WriteAllText(part, optionsText));
         }
 
-        Replace(MemoryPath, part => File.WriteAllBytes(part, memory.ToArray()));
+        Replace(MemoryPath, part => File.WriteAllBytes(part, changed));
         foreach (var old in Directory.GetFiles(CopiesFolder, name + " ????-??-?? ??.??.??.nv").Order(StringComparer.Ordinal).SkipLast(KeptCopies))
         {
             File.Delete(old);
@@ -227,8 +244,49 @@ public sealed class MachineSettings
         return copy;
     }
 
+    /// <summary>Copies a memory file into the folder beside it for the ones from before a change.</summary>
+    internal static string KeepCopy(string memoryPath, DateTimeOffset now)
+    {
+        var folder = Path.Combine(Path.GetDirectoryName(memoryPath)!, "before-changes");
+        Directory.CreateDirectory(folder);
+        var copy = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(memoryPath)} {now.ToString("yyyy-MM-dd HH.mm.ss", CultureInfo.InvariantCulture)}.nv");
+        File.Copy(memoryPath, copy, overwrite: true);
+        return copy;
+    }
+
+    /// <summary>Makes changes through the machine's own menu, in the menu's order: one setting can bring others along.</summary>
+    private void ChangeInMenu(byte[] memory, Dictionary<int, (string Name, int Value)> changes)
+    {
+        if (changes.Count == 0)
+        {
+            return;
+        }
+
+        var own = memory.AsSpan(0, memory.Length - MemoryMap.Trailer);
+        var menu = GottliebMenu.Read(_archive, own) ?? throw new InvalidOperationException("The table's ROM is not the one these settings were read from. Close this window and open it again.");
+        var wanted = menu.Settings.Where(setting => changes.ContainsKey(setting.Number)).ToList();
+        foreach (var setting in wanted)
+        {
+            if (!menu.Change(setting, changes[setting.Number].Value))
+            {
+                throw new InvalidOperationException($"The machine doesn't take that for \"{changes[setting.Number].Name}\".");
+            }
+        }
+
+        // A later change can have put an earlier one back, or made the machine keep something else in its place.
+        if (wanted.Count != changes.Count || wanted.Find(setting => menu.ValueOf(setting) != changes[setting.Number].Value) is not null)
+        {
+            var undone = wanted.Find(setting => menu.ValueOf(setting) != changes[setting.Number].Value);
+            throw new InvalidOperationException(undone is null
+                ? "The machine doesn't have all of these settings as it is set now. Change them one at a time."
+                : $"The machine doesn't allow that for \"{changes[undone.Number].Name}\" together with the other changes. Change them one at a time.");
+        }
+
+        menu.Memory.CopyTo(own);
+    }
+
     /// <summary>Written beside the file and moved over it, so that a failed write never costs the file.</summary>
-    private static void Replace(string path, Action<string> write)
+    internal static void Replace(string path, Action<string> write)
     {
         var part = path + ".part";
         write(part);
@@ -320,6 +378,30 @@ public sealed class MachineSettings
                 IsSlider = slider,
                 Mapped = mapped,
                 Words = Words,
+            });
+        }
+    }
+
+    private static void AddMenu(List<MachineSetting> settings, GottliebMenu? menu)
+    {
+        foreach (var setting in menu?.Settings.Where(setting => !SettingWords.IsBlank(setting.Label)) ?? [])
+        {
+            var options = setting.Choices.Select(choice => new SettingOption(SettingWords.Choice(choice.Text, setting.Label) + (setting.Label.Contains(" PERCENT ", StringComparison.Ordinal) ? "%" : ""), choice.Value)).ToList();
+            var text = SettingWords.Describe(setting.Label, setting.IsOwn);
+            if (setting.Choices.Any(choice => choice.Text == "FINE-TUNE"))
+            {
+                text = text with { Explanation = text.Explanation + " Fine-tune adds the rules it changes to this window, one by one, once you have saved it." };
+            }
+
+            settings.Add(new MachineSetting("menu:" + setting.Number.ToString(CultureInfo.InvariantCulture), text, setting.Label, setting.Value)
+            {
+                Options = setting.IsScore ? [] : WithCurrent(options, setting.Value),
+                Factory = setting.Factory,
+                Minimum = 1,
+                Maximum = 9999,
+                Scale = GottliebMenu.ScoreUnit,
+                Words = stored => (stored * GottliebMenu.ScoreUnit).ToString("N0", CultureInfo.CurrentCulture),
+                MenuNumber = setting.Number,
             });
         }
     }

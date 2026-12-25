@@ -2,6 +2,12 @@ using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Library;
 using VpxStudio.Core.Net;
 
+// Started by this program itself, to run a machine in a process of its own.
+if (VpxStudio.Core.Firmware.MachineProcess.Main(args) is { } ran)
+{
+    return ran;
+}
+
 // vpxstudio-cli scan <tables folder> [--cache <folder>]
 // Lists the tables under a folder with the catalog game each one matches. It reads the folder and writes nothing into it.
 // vpxstudio-cli vpx <Visual Pinball program>
@@ -64,7 +70,7 @@ if (args.Length == 4 && args[0] == "downloads")
     return 0;
 }
 
-// vpxstudio-cli machine <Visual Pinball program> <table file> [name=stored value ...]
+// vpxstudio-cli machine <Visual Pinball program> <table file> [name=value ...]
 // Lists the settings a table's machine keeps in its memory, in the words the app uses. With values it saves them
 // into the table's memory file, the way the app does: run it on a copy to try something out.
 if (args.Length >= 3 && args[0] == "machine")
@@ -84,11 +90,32 @@ if (args.Length >= 3 && args[0] == "machine")
         return 0;
     }
 
-    var values = args.Skip(3).Select(arg => arg.Split('=', 2)).ToDictionary(pair => machine.Settings.First(setting => setting.Name.Equals(pair[0], StringComparison.OrdinalIgnoreCase)).Id, pair => long.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture));
+    // A value is given in the words of the setting's choices, or as the machine stores it.
+    var values = new Dictionary<string, long>();
+    foreach (var pair in args.Skip(3).Select(arg => arg.Split('=', 2)))
+    {
+        var setting = machine.Settings.FirstOrDefault(setting => setting.Name.Equals(pair[0], StringComparison.OrdinalIgnoreCase));
+        if (setting is null || pair.Length < 2)
+        {
+            Console.Error.WriteLine($"There is no setting called \"{pair[0]}\".");
+            return 1;
+        }
+
+        values[setting.Id] = setting.Options.FirstOrDefault(option => option.Text.Equals(pair[1], StringComparison.OrdinalIgnoreCase))?.Value ?? long.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     if (values.Count > 0)
     {
-        Console.WriteLine("Saved. The file as it was: " + machine.Save(values, DateTimeOffset.Now));
-        return 0;
+        try
+        {
+            Console.WriteLine("Saved. The file as it was: " + machine.Save(values, DateTimeOffset.Now));
+            return 0;
+        }
+        catch (InvalidOperationException error)
+        {
+            Console.Error.WriteLine(error.Message);
+            return 1;
+        }
     }
 
     foreach (var group in machine.Settings.GroupBy(setting => setting.Topic).OrderBy(group => group.Key))
@@ -101,6 +128,45 @@ if (args.Length >= 3 && args[0] == "machine")
     }
 
     return 0;
+}
+
+// vpxstudio-cli setup <Visual Pinball program> <table file>
+// Sets up a machine that takes no coins until its memory has been set up, the way the app does: run it on a copy to
+// try it out.
+if (args.Length == 3 && args[0] == "setup")
+{
+    var file = Path.GetFullPath(args[2]);
+    if (TableScanner.Scan(Path.GetDirectoryName(file)!).FirstOrDefault(found => found.TablePath == file) is not { } table)
+    {
+        Console.Error.WriteLine("There is no table there.");
+        return 1;
+    }
+
+    if (!VpxStudio.Core.Firmware.FirstSetup.IsNeeded(args[1], table))
+    {
+        Console.WriteLine($"{table.Name}: needs no setup");
+        return 0;
+    }
+
+    var work = Path.Combine(Path.GetTempPath(), "vpxstudio-cli-" + Environment.ProcessId);
+    try
+    {
+        await VpxStudio.Core.Firmware.FirstSetup.RunAsync(args[1], table, work, DateTimeOffset.Now, VpxStudio.Core.Firmware.MachineProcess.RunAsync, CancellationToken.None);
+        Console.WriteLine($"{table.Name}: set up");
+        return 0;
+    }
+    catch (InvalidOperationException error)
+    {
+        Console.Error.WriteLine($"{table.Name}: {error.Message}");
+        return 1;
+    }
+    finally
+    {
+        if (Directory.Exists(work))
+        {
+            Directory.Delete(work, recursive: true);
+        }
+    }
 }
 
 // vpxstudio-cli vpx-install <folder>

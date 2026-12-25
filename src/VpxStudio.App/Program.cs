@@ -1,6 +1,7 @@
 using Avalonia;
 using VpxStudio.App.Services;
 using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Net;
 using VpxStudio.Core.Settings;
 using VpxStudio.Core.Sites;
@@ -12,6 +13,12 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Started by this program itself, to run a machine in a process of its own.
+        if (MachineProcess.Main(args) is { } ran)
+        {
+            return ran;
+        }
+
         if (args.Any(arg => arg is "--version" or "-V"))
         {
             Console.WriteLine($"VPX Studio {typeof(Program).Assembly.GetName().Version?.ToString(3)}");

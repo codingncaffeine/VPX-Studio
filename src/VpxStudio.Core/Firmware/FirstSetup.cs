@@ -1,0 +1,198 @@
+using VpxStudio.Core.Library;
+
+namespace VpxStudio.Core.Firmware;
+
+/// <summary>
+/// The first-time setup of a Gottlieb System 3 machine. A new one's memory is empty, and the machine takes that
+/// for its settings: no coin buys a credit. Someone has to open its menu and load the maker's settings, once.
+/// Here the machine does it on a copy, with nobody at the buttons. The result only goes to the table after
+/// a second start has shown that coins buy credits.
+/// </summary>
+public static class FirstSetup
+{
+    private const int TestButton = -8, LeftFlipper = 143, RightFlipper = 141, StartButton = 4, CoinSlot = 0, Coins = 4;
+    private const int StartTime = 9_000;
+
+    /// <summary>
+    /// The two menus these machines have. The newer one opens with a list to step through, the older one asks
+    /// for a button. Each does nothing useful with the other's presses, so both are tried and the coins decide.
+    /// </summary>
+    private static readonly MachineStep[][] Menus =
+    [
+        [
+            MachineStep.Press(TestButton, 900), MachineStep.Press(TestButton, 900),
+            MachineStep.Press(LeftFlipper, 600), MachineStep.Press(LeftFlipper, 600), MachineStep.Press(LeftFlipper, 600),
+            MachineStep.Press(RightFlipper, 1500), MachineStep.Press(StartButton, 2300), MachineStep.Press(StartButton, 4300),
+        ],
+        [
+            MachineStep.Press(TestButton, 1200), MachineStep.Press(LeftFlipper, 1500),
+            MachineStep.Press(StartButton, 2300), MachineStep.Press(StartButton, 4300),
+        ],
+    ];
+
+    /// <summary>About how long the setup takes, for the player to know.</summary>
+    public static readonly TimeSpan Duration = TimeSpan.FromMilliseconds((2 * StartTime) + Menus.Max(menu => menu.Sum(step => step.Second)) + 5_000);
+
+    /// <summary>True for the maps of machines that need this.</summary>
+    internal static bool IsFor(MemoryMap map) => map.Platform.StartsWith("gottlieb-system3", StringComparison.Ordinal) && map is { BallsAt: not null, CreditsAt: not null, Regions: [{ Address: 0 }] };
+
+    /// <summary>True when a table's machine has never been set up: it has saved nothing yet, or a game has no balls.</summary>
+    public static bool IsNeeded(string? program, LocalTable table)
+    {
+        try
+        {
+            return table.RequiredRom is { } rom && table.HasRequiredRom && (table.Emulator is null || table.Emulator.Equals("VPinMAME", StringComparison.OrdinalIgnoreCase))
+                && MachineProcess.LibraryFor(program) is not null && IsNeeded(MemoryMap.Load(program, rom), table);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    internal static bool IsNeeded(MemoryMap? map, LocalTable table)
+    {
+        if (map is null || table.RequiredRom is not { } rom || !IsFor(map))
+        {
+            return false;
+        }
+
+        var path = MachineSettings.MemoryPathFor(table, rom);
+        if (!File.Exists(path))
+        {
+            return true;
+        }
+
+        var memory = File.ReadAllBytes(path);
+        return memory.Length == map.FileLength && memory[map.BallsAt!.Value] == 0;
+    }
+
+    /// <summary>
+    /// Sets a table's machine up. Throws <see cref="InvalidOperationException"/>, with words for the player, when that
+    /// did not work; the table is as it was then.
+    /// </summary>
+    /// <param name="program">The Visual Pinball program, whose emulator runs the machine.</param>
+    /// <param name="table">The table.</param>
+    /// <param name="workFolder">Where the copies go while this runs.</param>
+    /// <param name="now">The time, for the name of the copy of the old memory.</param>
+    /// <param name="run">Runs the machine; <see cref="MachineProcess.RunAsync"/> unless a test stands in for it.</param>
+    /// <param name="cancel">Stops the setup and leaves the table as it was.</param>
+    public static async Task RunAsync(string? program, LocalTable table, string workFolder, DateTimeOffset now, MachineRunner run, CancellationToken cancel)
+    {
+        if (table.RequiredRom is not { } rom || MachineProcess.LibraryFor(program) is not { } library || MemoryMap.Load(program, rom) is not { } map || !IsFor(map))
+        {
+            throw new InvalidOperationException("This table's machine can't be set up from here.");
+        }
+
+        var archive = Path.Combine(table.Folder, "pinmame", "roms", rom + ".zip");
+        if (!File.Exists(archive))
+        {
+            throw new InvalidOperationException($"The table's ROM file, {rom}.zip, is not in its folder.");
+        }
+
+        var path = MachineSettings.MemoryPathFor(table, rom);
+        var before = File.Exists(path) ? await File.ReadAllBytesAsync(path, cancel).ConfigureAwait(false) : null;
+        if (!IsNeeded(map, table))
+        {
+            throw new InvalidOperationException("This machine has been set up already.");
+        }
+
+        var work = Path.Combine(workFolder, "setup-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var others = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            var tries = Menus.Select((menu, index) => TryAsync(library, rom, archive, map, Path.Combine(work, index.ToString(System.Globalization.CultureInfo.InvariantCulture)), menu, run, others.Token)).ToList();
+            byte[]? memory = null;
+            Exception? failure = null;
+            while (tries.Count > 0 && memory is null)
+            {
+                var done = await Task.WhenAny(tries).ConfigureAwait(false);
+                tries.Remove(done);
+                try
+                {
+                    memory = await done.ConfigureAwait(false);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+                {
+                    failure = error;
+                }
+            }
+
+            // One worked, or none is left. A machine that still runs is stopped before its folder goes.
+            await others.CancelAsync().ConfigureAwait(false);
+            await Task.WhenAll(tries.Select(task => task.ContinueWith(_ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default))).ConfigureAwait(false);
+            cancel.ThrowIfCancellationRequested();
+            if (memory is null)
+            {
+                throw new InvalidOperationException(failure is null
+                    ? "The machine still took no coins after this, so nothing was changed. The table's firmware tips have the steps to do it by hand."
+                    : $"The machine could not be run, so nothing was changed: {failure.Message}");
+            }
+
+            var after = File.Exists(path) ? await File.ReadAllBytesAsync(path, CancellationToken.None).ConfigureAwait(false) : null;
+            if ((before is null) != (after is null) || (before is not null && !before.AsSpan().SequenceEqual(after)))
+            {
+                throw new InvalidOperationException("The table was played in the meantime, so nothing was changed.");
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            if (before is not null)
+            {
+                MachineSettings.KeepCopy(path, now);
+            }
+
+            MachineSettings.Replace(path, part => File.WriteAllBytes(part, memory));
+        }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(work))
+                {
+                    Directory.Delete(work, recursive: true);
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // The work folder is emptied at the next start.
+            }
+        }
+    }
+
+    /// <summary>Goes through one menu from empty memory, then starts the machine again and puts coins in. Null when they buy nothing.</summary>
+    private static async Task<byte[]?> TryAsync(string library, string rom, string archive, MemoryMap map, string folder, MachineStep[] menu, MachineRunner run, CancellationToken cancel)
+    {
+        string Prepare(string name, byte[]? memory)
+        {
+            var own = Path.Combine(folder, name);
+            Directory.CreateDirectory(Path.Combine(own, "roms"));
+            Directory.CreateDirectory(Path.Combine(own, "nvram"));
+            Directory.CreateDirectory(Path.Combine(own, "cfg"));
+            File.Copy(archive, Path.Combine(own, "roms", rom + ".zip"));
+            if (memory is not null)
+            {
+                File.WriteAllBytes(Path.Combine(own, "nvram", rom + ".nv"), memory);
+            }
+
+            return own;
+        }
+
+        await Task.Yield();
+        var setup = Prepare("setup", null);
+        if (await run(library, rom, setup, [MachineStep.Wait(StartTime), .. menu], cancel).ConfigureAwait(false) is null)
+        {
+            return null;
+        }
+
+        var saved = Path.Combine(setup, "nvram", rom + ".nv");
+        if (!File.Exists(saved) || await File.ReadAllBytesAsync(saved, cancel).ConfigureAwait(false) is not { } memory || memory.Length != map.FileLength || memory[map.BallsAt!.Value] == 0)
+        {
+            return null;
+        }
+
+        // The coins stay behind as credits, so this runs on a copy, and the memory from before is the one to keep.
+        var coins = Enumerable.Repeat(MachineStep.Press(CoinSlot, 450), Coins);
+        var read = await run(library, rom, Prepare("coins", memory), [MachineStep.Wait(StartTime), MachineStep.Read(map.CreditsAt!.Value), .. coins, MachineStep.Wait(1_500), MachineStep.Read(map.CreditsAt.Value)], cancel).ConfigureAwait(false);
+        return read is [0, > 0] ? memory : null;
+    }
+}

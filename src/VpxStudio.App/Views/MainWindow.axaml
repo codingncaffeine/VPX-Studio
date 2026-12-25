@@ -213,16 +213,29 @@
                                        IsVisible="{Binding HasRomText}" TextWrapping="Wrap" />
                             <TextBlock Classes="status backglasshint" Classes.error="{Binding BackglassOff}" Text="{Binding BackglassHint}"
                                        IsVisible="{Binding HasBackglassHint}" TextWrapping="Wrap" />
+                            <StackPanel Classes="setup" DataContext="{Binding Setup}" x:DataType="vm:MachineSetup" Spacing="6" Margin="0,3,0,0" IsVisible="{Binding IsShown}">
+                              <TextBlock Classes="status wanted" Text="This table won't take coins until it has been set up." IsVisible="{Binding IsNeeded}" TextWrapping="Wrap" />
+                              <Button Classes="accent small setup" Content="Set up this table" Command="{Binding StartCommand}" IsVisible="{Binding IsOffered}" HorizontalAlignment="Left"
+                                      ToolTip.Tip="Loads the maker's settings into the machine's memory, which you only have to do once. It takes about 40 seconds." />
+                              <StackPanel IsVisible="{Binding IsRunning}" Spacing="6">
+                                <ProgressBar Value="{Binding Progress}" Maximum="1" Height="4" MinHeight="4" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                  <TextBlock Classes="status" Text="Setting it up…" VerticalAlignment="Center" />
+                                  <Button Classes="link cancelsetup" Content="Stop" Command="{Binding CancelCommand}" />
+                                </StackPanel>
+                              </StackPanel>
+                              <TextBlock Classes="status setupstatus" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+                            </StackPanel>
                             <TextBlock Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}"
                                        IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
-                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,3,0,0">
+                            <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6" Margin="0,3,0,0">
                               <Button Classes="link" Content="Choose your Visual Pinball program" Command="{Binding FixCommand}"
                                       IsVisible="{Binding NeedsProgram}" />
                               <Button Classes="link machine" Content="Preferences" Command="{Binding PreferencesCommand}" IsVisible="{Binding HasMachine}"
                                       ToolTip.Tip="Volume, balls per game, free play, prices and everything else the machine lets you set" />
                               <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}" />
                               <Button Classes="link" Content="Remove" Command="{Binding AskRemoveCommand}" IsVisible="{Binding !IsConfirmingRemove}" />
-                            </StackPanel>
+                            </WrapPanel>
                             <StackPanel Classes="reveal" IsVisible="{Binding IsConfirmingRemove}" Spacing="6" Margin="0,4,0,0">
                               <TextBlock Classes="status" Text="{Binding RemovePrompt}" TextWrapping="Wrap" />
                               <StackPanel Orientation="Horizontal" Spacing="8">

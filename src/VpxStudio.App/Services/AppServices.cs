@@ -1,5 +1,6 @@
 using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Downloads;
+using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Library;
 using VpxStudio.Core.Settings;
 using VpxStudio.App.ViewModels;
@@ -33,6 +34,7 @@ public sealed class AppServices
         var releases = new VpxReleases(http, releasesSource);
         LatestRelease = cancel => releases.LatestAsync(VpxReleases.ThisPlatform, cancel);
         InstallVpx = (release, folder, progress) => VpxInstaller.InstallAsync(http, release, folder, Path.Combine(workFolder, "visual-pinball"), progress);
+        WorkFolder = workFolder;
         LoadCatalog = loadCatalog;
         Thumbnails = thumbnails;
         Settings = settings;
@@ -42,6 +44,9 @@ public sealed class AppServices
 
     public Func<CancellationToken, Task<GameCatalog>> LoadCatalog { get; }
     public Thumbnails Thumbnails { get; }
+
+    /// <summary>Where files are kept while something is being done with them. It is emptied at each start.</summary>
+    public string WorkFolder { get; }
     public SettingsStore Settings { get; }
     public SiteAccounts Accounts { get; }
     public DownloadService Downloads { get; }
@@ -95,6 +100,9 @@ public sealed class AppServices
     /// when it closes. Tests put a stand-in here.
     /// </summary>
     public Func<bool> IsVisualPinballRunning { get; set; } = TableLauncher.IsAnyRunning;
+
+    /// <summary>Runs a machine's software for a moment, without a window or sound. Tests put a stand-in here.</summary>
+    public MachineRunner RunMachine { get; set; } = MachineProcess.RunAsync;
 
     /// <summary>Opens a table's preferences: the settings of the machine it runs. The main window sets it.</summary>
     public Func<LocalTable, Task> OpenPreferences { get; set; } = _ => Task.CompletedTask;

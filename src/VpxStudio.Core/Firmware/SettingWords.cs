@@ -94,7 +94,18 @@ public static partial class SettingWords
         ("tilt penalty", "What a tilt costs", "Whether a tilt ends the ball or the whole game.", SettingTopic.Rules),
         ("extra ball && special timing", "Time to collect an extra ball or special", "How long a lit extra ball or special stays lit.", SettingTopic.Awards),
         ("bonus ball feature", "Bonus ball", "Whether the game can give a bonus ball.", SettingTopic.Awards),
-        ("game mode", "Prize for a replay", "Whether reaching a replay wins a free game or an extra ball.", SettingTopic.Awards),
+        ("game mode", "Prize for a replay", "What players win for replays and specials: a free game, an extra ball or tickets, depending on the machine. Novelty gives points instead.", SettingTopic.Awards),
+        ("auto[- ]percentaging", "Replay score adjusts itself", "Whether the machine moves its replay scores by itself, so that the share of games that win a free game comes out as you set it.", SettingTopic.Awards),
+        ("game percent payout", "Share of games that win a free game", "How often a free game should be won, by score, special, high score or match. The machine only goes by it while its replay score adjusts itself.", SettingTopic.Awards),
+        ("match percent payout", "Share of games that win the match", "How often the number draw after a game should win a free game. Zero turns the draw off.", SettingTopic.Awards),
+        ("high game replays", "Free games for the best score", "How many free games a player wins for beating the highest score.", SettingTopic.HighScores),
+        ("replay level boost", "Raise the replay score after a win", "How much the replay score goes up after a good player wins a replay. It goes back down once the free games have been played. Zero or off leaves it where it is.", SettingTopic.Awards),
+        ("last ball special", "Special on the last ball", "Whether a special can light on your last ball when your score is still low.", SettingTopic.Awards),
+        ("high [a-z]+ special", "", "Whether beating this record wins a special.", SettingTopic.Awards),
+        ("(1 coin|game) buy-in bonus", "Cheaper next game", "Whether players get ten seconds after a game to buy the next one for this many coins.", SettingTopic.Credits),
+        ("extended play", "Buying one more ball", "Whether players get ten seconds after their last ball to buy one more, and for how many coins.", SettingTopic.Awards),
+        ("extended play maximum", "Most balls you can buy", "How many extra balls a player can buy in one game. With several players, each can buy only one.", SettingTopic.Awards),
+        ("extended play chutes?(\\(s\\))?", "Coin slots that buy a ball", "Which coin slots count toward buying one more ball or the cheaper next game. Coins in the others go toward a new game.", SettingTopic.Credits),
 
         // High scores.
         ("allow high scores|hi ?scores allowed", "Keep high scores", "Whether the machine keeps a list of the best scores.", SettingTopic.HighScores),
@@ -111,6 +122,8 @@ public static partial class SettingWords
         ("hstd reset count|reset h\\.?s\\.?t\\.?d\\.? every", "Games until high scores reset", "After this many games the machine puts its high scores back to the starting ones. On machines with a grand champion, that score stays.", SettingTopic.HighScores),
         ("hstd initials|high score initi?als", "Letters in a high score name", "Whether players enter three initials or a longer name.", SettingTopic.HighScores),
         ("high games to date( control)?", "Clear high scores at power-off", "Whether high scores two to five are cleared when the machine is turned off.", SettingTopic.HighScores),
+
+        ("high games 2-5", "High scores two to five at power-off", "Whether the second to fifth best scores are kept or cleared when the machine is turned off. The best score always stays.", SettingTopic.HighScores),
 
         // Sound.
         ("volume control|background volume", "Background music volume", "How loud the background music is next to everything else.", SettingTopic.Sound),
@@ -129,6 +142,7 @@ public static partial class SettingWords
 
         // Display.
         ("custom message", "Your own message", "Whether the display shows a message that was typed in through the machine's own menu.", SettingTopic.Display),
+        ("attract message( [12])?", "Your own message$1", "Whether the display shows a message that was typed in through the machine's own menu, while nobody is playing.", SettingTopic.Display),
         ("clock style|time format", "Clock", "Whether the time is shown with AM and PM or on a 24-hour clock.", SettingTopic.Display),
         ("date style", "Date", "The order the day, month and year are shown in.", SettingTopic.Display),
         ("show time \\+ date", "Show the time and date", "Whether the display shows the time and date while nobody is playing.", SettingTopic.Display),
@@ -139,6 +153,9 @@ public static partial class SettingWords
 
         // How a game runs.
         ("game ?re-?start|restart game", "Restart with the Start button", "Whether pressing Start in the middle of a game, after the first ball, ends it and begins a new one.", SettingTopic.Rules),
+        ("game inactivity timer", "End an abandoned game", "How many minutes nothing may happen on the playfield before the machine ends the game. Zero lets a game wait forever.", SettingTopic.Rules),
+        ("ball time safety", "Ball saver", "How long after launch the machine gives you the ball back if you lose it. The easier the setting, the longer it is, and Very hard turns it off.", SettingTopic.Basics),
+        ("reduced scoring", "Lower scoring", "Whether some of the game's big awards score less.", SettingTopic.Rules),
         ("timed plunger", "Launch the ball automatically", "How long the machine waits for you to launch the ball before it does it for you.", SettingTopic.Rules),
         ("flipper plunger|flipper ball launch", "Launch the ball with a flipper button", "Whether a flipper button can launch the ball too.", SettingTopic.Rules),
         ("tournament (mode|style)", "Tournament rules", "Whose tournament rules the machine follows. None is for ordinary play.", SettingTopic.Rules),
@@ -159,6 +176,9 @@ public static partial class SettingWords
         ("flash lamps?( power)?", "Flash lamp strength", "How brightly the flash lamps flash. Off means they don't flash at all.", SettingTopic.Hardware),
         ("coils? pulse( power)?", "Coil strength", "How hard the real machine's coils kick. It was made to even out weak or strong wall power.", SettingTopic.Hardware),
         ("# tickets per award", "Tickets for a prize", "How many tickets the machine pays for each prize.", SettingTopic.Hardware),
+        ("tickets to award", "Tickets for a prize", "How many tickets the machine pays for each replay, when it pays tickets.", SettingTopic.Hardware),
+        ("coin meter", "Coin counter", "Whether the real machine has a mechanical counter for its coins.", SettingTopic.Hardware),
+        ("right book(keeping)? auto-reset", "Clear the recent counts", "The machine counts recent games apart from all games. On clears the recent counts every 2,000 plays, and off lets them run to 10,000.", SettingTopic.Hardware),
         ("ticket exp\\.? board", "Ticket board fitted", "Whether the real machine has the board that runs a ticket dispenser.", SettingTopic.Hardware),
         ("ticket disp\\. installed|euro\\. token disp\\.", "Ticket or token dispenser fitted", "Whether the real machine has a dispenser for tickets or tokens.", SettingTopic.Hardware),
         ("uk coin mech\\. type", "British coin slot", "Which British coin slot the real machine has.", SettingTopic.Hardware),
@@ -180,6 +200,7 @@ public static partial class SettingWords
     /// <summary>The makers' short forms, spelled out. Longer ones first, so that "Ex. Ball" is not read as "Ex." and "Ball".</summary>
     private static readonly (Regex Pattern, string Words)[] Short = new (string, string)[]
     {
+        (@"(?<=[A-Z]):(?=[A-Z])", ": "), (@"\bAvg Min/Game\b", "average minutes per game"), (@"(?<=\d )MIL\b", "million"),
         (@"\bA\.A\.B\.", "add-a-ball "), (@"\bS\.J\.P\.|\bS\.J\.(?![A-Z]\.)", "super jackpot "), (@"\bJP\.", "jackpot "), (@"\bM\.KILL\b", "multi-kill"), (@"\bEBs\b", "extra balls"), (@"\bM-Ball\b", "multiball"), (@"\bElec\.? ?Co\b", "electric company"), (@"\bAdv\b\.?", "advance"), (@"\bEx\.\s?Balls\b", "extra balls"), (@"\bRev\.", "reverse "), (@"\bX[-.]BOWS\b", "crossbows"), (@"\bX[-.]BOW\b", "crossbow"), (@"(?<![A-Z]\.)\bS\.S\.", "skill shot "),
         (@"\bCarry\.\s*(Ball/Ball|B\. to B\.)|\bCarryover Ball/Ball", "carries over from ball to ball"), (@"\bCarry\.", "carries over"), (@"\bBall/Ball\b", "from ball to ball"),
         (@"\bAddt?l\.", "additional "), (@"\bAd\.(?=\s)", "additional "), (@"\bStr?t\.(?=\s)|\bStart\.", "starting "), (@"\bTgts?\.", "target "), (@"\bCompl\.|\bCmp\.", "completions "), (@"\bInit\.?(?=\W|$)", "at the start"),
@@ -353,16 +374,19 @@ public static partial class SettingWords
         var built = new StringBuilder(text.Length);
         foreach (var word in text.Split(' '))
         {
-            built.Append(built.Length > 0 ? " " : "").Append(shouting && word.Length > 3 && word.All(letter => char.IsAsciiLetterUpper(letter) || !char.IsAsciiLetter(letter)) ? word.ToLowerInvariant()
-                : shouting && Small().IsMatch(word) ? word.ToLowerInvariant() : word);
+            // A word of up to three letters is often short for something and is left alone, unless it is a known one.
+            built.Append(built.Length > 0 ? " " : "").Append(!shouting ? word : Small().IsMatch(word) ? word.ToLowerInvariant() : Shouted().Replace(word, run => run.Value.ToLowerInvariant()));
         }
 
         // Only the first letter is raised: a title's other capitals are left as the maker has them, since many are names.
         return built.Length == 0 ? label : char.ToUpperInvariant(built[0]) + built.ToString(1, built.Length - 1);
     }
 
-    [GeneratedRegex(@"^(ON|OFF|YES|NO|OR|AND|OF|TO|THE|AT|IN|ONE|ALL|LOW|BY|FOR|TWO|ANY|DIM|SET|PER|HIT|LIT|MODE|A)$")]
+    [GeneratedRegex(@"^(ON|OFF|YES|NO|OR|AND|OF|TO|THE|AT|IN|ONE|ALL|LOW|BY|FOR|TWO|ANY|DIM|SET|PER|HIT|LIT|MODE|TOP|CAR|ADD|A)$")]
     private static partial Regex Small();
+
+    [GeneratedRegex(@"[A-Z]{4,}|(?<=')S\b|(?<=[A-Z]-)(UP|A)\b|\bADD(?=-)")]
+    private static partial Regex Shouted();
 
     private static SettingTopic Guess(string name)
     {

@@ -359,4 +359,109 @@ public sealed class MachineSettingsWindowTests
         // Whatever the machine, one change is one change after every page has been looked at.
         Assert.Equal(1, model.ChangeCount);
     });
+
+    /// <summary>A picture for looking at the design, taken only when VPXSTUDIO_SHOT names a folder.</summary>
+    private static void Picture(Window window, string name)
+    {
+        if (Environment.GetEnvironmentVariable("VPXSTUDIO_SHOT") is { Length: > 0 } shots)
+        {
+            Ui.Pump(0.4);
+            BrowseWindowTests.Save(window, Path.Combine(shots, name + ".png"));
+        }
+    }
+
+    /// <summary>A stand-in for the machine that gets through its setup once it is let go.</summary>
+    private sealed class SetupMachine
+    {
+        public TaskCompletionSource Go { get; } = new();
+        public byte Credits { get; set; } = 2;
+
+        public async Task<IReadOnlyList<int>?> RunAsync(string library, string rom, string folder, IReadOnlyList<VpxStudio.Core.Firmware.MachineStep> steps, CancellationToken cancel)
+        {
+            await Go.Task.WaitAsync(cancel);
+            if (steps.Any(step => step.What == "read"))
+            {
+                return [0, Credits];
+            }
+
+            File.WriteAllBytes(Path.Combine(folder, "nvram", rom + ".nv"), StandInMenu.Memory());
+            return [];
+        }
+    }
+
+    /// <summary>A table whose machine was never set up, shown in the main window.</summary>
+    private static (MainWindow Main, ScrollViewer Detail, string Memory) OpenNeverSetUp(Rig rig, SetupMachine machine)
+    {
+        rig.AddTable(Folder, "Sample Table 0003 (Eastwick 1973).vpx", StandInMenu.Script());
+        StandInMenu.WriteMaps(rig.Program);
+        StandInMenu.WriteArchive(Path.Combine(rig.Tables, Folder, "pinmame", "roms", StandInMenu.Rom + ".zip"));
+        rig.Settings.Update(settings => settings.VisualPinballPath = Rig.WriteProgram(rig.Program, 7328));
+        rig.Services.RunMachine = machine.RunAsync;
+        var main = rig.OpenMain();
+        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
+        Ui.Click(main, BrowseWindowTests.Card(main, 2));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("setup").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        return (main, detail, Path.Combine(rig.Tables, Folder, "pinmame", "nvram", StandInMenu.Rom + ".nv"));
+    }
+
+    [Fact]
+    public Task AMachineThatTakesNoCoinsIsSetUpFromTheTablesRow() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var machine = new SetupMachine();
+        var (main, detail, memory) = OpenNeverSetUp(rig, machine);
+        Assert.Contains("This table won't take coins until it has been set up.", detail.ShownTexts());
+        Picture(main, "setup-offered");
+
+        // While it runs there is a way out instead of the button, and no table can be played.
+        Ui.Click(main, detail.Shown<Button>("setup").Single());
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("cancelsetup").Count == 1));
+        Assert.Empty(detail.Shown<Button>("setup"));
+        Picture(main, "setup-running");
+        Assert.False(rig.Services.TryBeginPlaying());
+        Ui.Click(main, detail.Shown<Button>("cancelsetup").Single());
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Stopped. Nothing was changed.")), string.Join(" | ", detail.ShownTexts()));
+        Assert.False(File.Exists(memory));
+
+        // Asked again, it is seen through.
+        Ui.Click(main, detail.Shown<Button>("setup").Single());
+        machine.Go.SetResult();
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("This table is set up. Coins buy credits now.")), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal(StandInMenu.Memory(), File.ReadAllBytes(memory));
+        Assert.Empty(detail.Shown<Button>("setup"));
+        Assert.DoesNotContain("This table won't take coins until it has been set up.", detail.ShownTexts());
+        Picture(main, "setup-done");
+        Assert.True(rig.Services.TryBeginPlaying());
+    });
+
+    [Fact]
+    public Task PreferencesOfferTheSetupAndThenShowTheSettings() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var machine = new SetupMachine { Credits = 0 };
+        machine.Go.SetResult();
+        var (main, detail, memory) = OpenNeverSetUp(rig, machine);
+        MachineSettingsWindow window = null!;
+        rig.Services.OpenPreferences = async table =>
+        {
+            var model = new MachineSettingsViewModel(rig.Services, table);
+            window = Ui.Show(new MachineSettingsWindow { DataContext = model });
+            await model.LoadAsync();
+        };
+        Ui.Click(main, detail.Shown<Button>("machine").Single());
+        Assert.True(Ui.PumpUntil(() => window?.Shown<Button>("setup").Count == 1));
+        Assert.StartsWith("This table won't take coins until its machine has been set up", window.FindControl<TextBlock>("Reason")!.Text);
+
+        Picture(window, "setup-preferences");
+
+        // Coins that still buy nothing leave the table as it was, and it says so.
+        Ui.Click(window, window.Shown<Button>("setup").Single());
+        Assert.True(Ui.PumpUntil(() => window.Shown<TextBlock>("setupstatus").Any(text => text.Text!.Contains("nothing was changed"))), string.Join(" | ", window.ShownTexts()));
+        Assert.False(File.Exists(memory));
+
+        machine.Credits = 3;
+        Ui.Click(window, window.Shown<Button>("setup").Single());
+        Assert.True(Ui.PumpUntil(() => Model(window) is { IsReady: true, IsLoading: false }), string.Join(" | ", window.ShownTexts()));
+        Assert.Equal(["Balls per game", "Tilt warnings", "Free play", "How hard the game is"], Names(window));
+    });
 }

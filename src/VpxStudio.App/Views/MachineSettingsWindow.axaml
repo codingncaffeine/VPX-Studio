@@ -28,8 +28,21 @@
 
     <TextBlock Grid.Row="1" Text="Reading the machine's memory…" IsVisible="{Binding IsLoading}" FontSize="14"
                HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
-    <TextBlock Grid.Row="1" x:Name="Reason" Text="{Binding Reason}" IsVisible="{Binding HasReason}" FontSize="14" LineHeight="21" TextWrapping="Wrap" MaxWidth="480"
-               TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+    <StackPanel Grid.Row="1" IsVisible="{Binding HasReason}" MaxWidth="480" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <TextBlock x:Name="Reason" Text="{Binding Reason}" FontSize="14" LineHeight="21" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+      <StackPanel Classes="setup" DataContext="{Binding Setup}" x:DataType="vm:MachineSetup" Spacing="10" IsVisible="{Binding IsShown}">
+        <Button Classes="accent small setup" Content="Set up this table" Command="{Binding StartCommand}" IsVisible="{Binding IsOffered}" HorizontalAlignment="Center"
+                ToolTip.Tip="Loads the maker's settings into the machine's memory, which you only have to do once. It takes about 40 seconds." />
+        <StackPanel IsVisible="{Binding IsRunning}" Spacing="6">
+          <ProgressBar Value="{Binding Progress}" Maximum="1" Height="4" MinHeight="4" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="status" Text="Setting it up…" VerticalAlignment="Center" />
+            <Button Classes="link cancelsetup" Content="Stop" Command="{Binding CancelCommand}" />
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Classes="status setupstatus" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+      </StackPanel>
+    </StackPanel>
 
     <Grid Grid.Row="1" ColumnDefinitions="230,*" IsVisible="{Binding IsReady}">
 

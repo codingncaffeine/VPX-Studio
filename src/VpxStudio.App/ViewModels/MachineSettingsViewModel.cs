@@ -161,6 +161,7 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
     {
         _services = services;
         _table = table;
+        Setup = new MachineSetup(services) { Done = SetUpAsync };
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => ChangeCount > 0);
         AllToFactoryCommand = new RelayCommand(AllToFactory);
         UndoAllCommand = new RelayCommand(() => _rows.ForEach(row => row.UndoCommand.Execute(null)));
@@ -173,6 +174,16 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
     }
 
     public string TableName => _table.Name;
+
+    /// <summary>The offer to set the machine up first, for one that needs it.</summary>
+    public MachineSetup Setup { get; }
+
+    private async Task SetUpAsync()
+    {
+        await LoadAsync();
+        await _services.RefreshLibrary();
+    }
+
     public ObservableCollection<SettingPage> Pages { get; } = [];
     public IAsyncRelayCommand SaveCommand { get; }
     public IRelayCommand AllToFactoryCommand { get; }
@@ -280,6 +291,7 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
         IsLoading = true;
         var program = _services.Settings.Read(settings => settings.VisualPinballPath);
         var (state, machine) = await Task.Run(() => MachineSettings.Load(program, _table));
+        await Setup.CheckAsync(_table);
         _machine = machine;
         var topic = Page?.Topic;
         _rows = machine?.Settings.Select(setting => new SettingRow(setting, Count)).ToList() ?? [];
@@ -294,6 +306,7 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
             SettingsState.Ready => null,
             SettingsState.NoMachine => "This table doesn't run a real machine's software through Visual Pinball's own emulator, so there are no machine settings to change.",
             SettingsState.NotPlayedYet => "Play this table once and close it. The machine saves its settings the first time it is turned off, and they show up here after that.",
+            SettingsState.NotSetUp => "This table won't take coins until its machine has been set up, which has to be done once. After that, its settings show up here.",
             SettingsState.NotMapped => "Where this machine keeps its settings hasn't been worked out yet, so they can't be changed here. You can still change them in the machine's own menu while you play. The table's firmware tips say which keys open it.",
             _ => "This table's memory file isn't what this machine's should look like, so it was left alone. Playing the table once more may put it right.",
         };

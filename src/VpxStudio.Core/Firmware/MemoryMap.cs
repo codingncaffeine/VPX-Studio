@@ -94,8 +94,12 @@ public sealed class MemoryMap
     public string Platform { get; }
     public bool BigEndian { get; }
 
+    /// <summary>Where the machine keeps how many balls a game has, and how many credits there are, when the map says.</summary>
+    public uint? BallsAt { get; private init; }
+    public uint? CreditsAt { get; private init; }
+
     /// <summary>The same map with settings found another way.</summary>
-    public MemoryMap With(IReadOnlyList<MappedSetting> settings) => new(Regions, Sums, Mirrors, settings, Switches, Platform, BigEndian);
+    public MemoryMap With(IReadOnlyList<MappedSetting> settings) => new(Regions, Sums, Mirrors, settings, Switches, Platform, BigEndian) { BallsAt = BallsAt, CreditsAt = CreditsAt };
 
     /// <summary>How long the emulator's file for this machine is. A file of any other length is not what the map describes.</summary>
     public int FileLength => Regions.Sum(region => region.Size) + Trailer;
@@ -217,8 +221,13 @@ public sealed class MemoryMap
             }
         }
 
-        return new MemoryMap(regions, sums, mirrors, settings, switches, platform, bigEndian);
+        return new MemoryMap(regions, sums, mirrors, settings, switches, platform, bigEndian) { BallsAt = Place(map, "ball_count"), CreditsAt = Place(map, "credits") };
     }
+
+    /// <summary>Where one of the things that change during a game is kept.</summary>
+    private static uint? Place(JsonElement map, string name) =>
+        map.TryGetProperty("game_state", out var state) && state.ValueKind == JsonValueKind.Object && state.TryGetProperty(name, out var entry)
+        && entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty("start", out var start) ? Address(start) : null;
 
     private static (List<MemorySum>, List<MemoryMirror>) Validation(JsonElement about)
     {
