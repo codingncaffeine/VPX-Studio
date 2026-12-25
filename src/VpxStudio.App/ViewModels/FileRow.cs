@@ -35,6 +35,7 @@ public sealed partial class FileRow : ObservableObject
     private SettingsTab _fixTab;
     private bool _viaBrowser;
     private Uri? _handOffPage;
+    private readonly IReadOnlyList<Uri> _sitePages;
     private string? _folder;
 
     /// <param name="kind">What the file installs as, or null for a file the app only links to.</param>
@@ -60,10 +61,12 @@ public sealed partial class FileRow : ObservableObject
         // Every other page the file is offered on is another place to get it, as is a site's own search for a
         // ROM by name: one site's daily limit, or its missing link, need not be the end of it.
         var places = new List<OtherPlace>();
+        var pages = new List<Uri>();
         var sites = new HashSet<SiteId>();
         if (Link is not null && KnownSites.ForUrl(Link) is { } first)
         {
             sites.Add(first.Id);
+            pages.Add(Link);
         }
 
         foreach (var other in (otherUrls ?? []).Distinct(StringComparer.OrdinalIgnoreCase))
@@ -77,6 +80,7 @@ public sealed partial class FileRow : ObservableObject
             if (kind is not null && KnownSites.ForUrl(page) is { } site)
             {
                 sites.Add(site.Id);
+                pages.Add(page);
                 places.Add(new OtherPlace($"Download from {site.Name}", new AsyncRelayCommand(() => DownloadAsync(page))));
             }
             else
@@ -107,8 +111,9 @@ public sealed partial class FileRow : ObservableObject
         }
 
         OtherPlaces = places;
+        _sitePages = pages;
         OpenCommand = new AsyncRelayCommand(() => Link is null ? Task.CompletedTask : CanDownload || _kind is null ? _services.OpenLink(Link) : OpenAndWaitAsync(Link));
-        DownloadCommand = new AsyncRelayCommand(() => Link is null ? Task.CompletedTask : DownloadAsync(Link));
+        DownloadCommand = new AsyncRelayCommand(() => Link is null ? Task.CompletedTask : _kind == InstallKind.Rom ? DownloadFromAnyAsync() : DownloadAsync(Link));
         ConfirmChoicesCommand = new RelayCommand(() => _choice?.TrySetResult(Choices.Where(choice => choice.IsChecked).Select(choice => choice.File).ToList()));
         CancelChoicesCommand = new RelayCommand(() => _choice?.TrySetResult([]));
         FixCommand = new AsyncRelayCommand(() => _viaBrowser ? HandOffAsync() : _services.OpenSettings(_fixTab));
@@ -234,18 +239,87 @@ public sealed partial class FileRow : ObservableObject
         Status = $"Opened {site.Name}'s search in your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.";
     }
 
+    /// <summary>
+    /// Downloads a ROM from the first site that hands it over. A ROM is the same file wherever it is offered, so
+    /// a site that has reached its daily limit, or no longer has the file, is no reason to stop. The sites the
+    /// user has a login for are asked first; one that only lets a browser in is the last resort.
+    /// </summary>
+    private async Task DownloadFromAnyAsync()
+    {
+        var pages = _sitePages
+            .Select(page => (Page: page, Site: KnownSites.ForUrl(page)!))
+            .OrderBy(place => place.Site.BrowserOnly ? 2 : _services.Accounts.Username(place.Site) is null ? 1 : 0)
+            .ToList();
+        var failures = new List<(Uri Page, SiteInfo Site, DownloadException Error)>();
+        foreach (var (page, site) in pages.Where(place => !place.Site.BrowserOnly))
+        {
+            var gone = failures.Select(failure => failure.Site.Name).ToList();
+            var error = await TryDownloadAsync(page, gone.Count == 0 ? null : $" It came from {site.Name}, because {string.Join(" and ", gone)} did not hand it over.");
+            if (error is null)
+            {
+                return;
+            }
+
+            failures.Add((page, site, error));
+            if (error.Problem == DownloadProblem.NoTablesFolder)
+            {
+                ShowFailure(page, error);
+                return;
+            }
+        }
+
+        // A site that turned the file down says more than one that was never asked for want of a login. The
+        // login is still what the user can do something about, so that is the button they get.
+        var noLogin = failures.FirstOrDefault(failure => failure.Error.Problem == DownloadProblem.NeedsLogin);
+        var refused = failures.FirstOrDefault(failure => failure.Error.Problem != DownloadProblem.NeedsLogin);
+        var browser = pages.FirstOrDefault(place => place.Site.BrowserOnly);
+        if (noLogin.Error is null && browser.Page is not null)
+        {
+            _handOffPage = browser.Page;
+            await HandOffAsync();
+            if (failures.Count > 0)
+            {
+                Status = $"{string.Join(" and ", failures.Select(failure => failure.Site.Name))} did not hand it over, so {browser.Site.Name} is open in your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.";
+            }
+        }
+        else if (refused.Error is not null)
+        {
+            ShowFailure(refused.Page, refused.Error);
+            if (noLogin.Error is not null)
+            {
+                Status = $"{refused.Error.Message} {noLogin.Site.Name} has this ROM too.";
+                (FixText, _fixTab, _viaBrowser) = ($"Add your {noLogin.Site.Name} login", SettingsTab.Logins, false);
+            }
+        }
+        else if (noLogin.Error is not null)
+        {
+            ShowFailure(noLogin.Page, noLogin.Error);
+        }
+    }
+
     private async Task DownloadAsync(Uri page)
+    {
+        if (await TryDownloadAsync(page) is { } error)
+        {
+            ShowFailure(page, error);
+        }
+    }
+
+    /// <summary>Downloads and installs the file from one page. Returns what went wrong, or null when nothing did.</summary>
+    /// <param name="page">The file's page.</param>
+    /// <param name="remark">What to add to the row once the file is installed.</param>
+    private async Task<DownloadException?> TryDownloadAsync(Uri page, string? remark = null)
     {
         if (_kind is not { } kind)
         {
-            return;
+            return null;
         }
 
         _handOffPage = page;
         if (KnownSites.ForUrl(page) is { BrowserOnly: true })
         {
             await HandOffAsync();
-            return;
+            return null;
         }
 
         IsDone = false;
@@ -281,24 +355,18 @@ public sealed partial class FileRow : ObservableObject
                 })
                 + (roms.Count > 0 ? $" It asks for the ROM file {string.Join(" or ", roms.Select(rom => rom + ".zip"))}." : "")
                 + (needsNone ? " It needs no ROM." : "")
-                + (report.Remark is { } remark ? " " + remark : "");
+                + (report.Remark is { } said ? " " + said : "")
+                + remark;
+            return null;
         }
         catch (OperationCanceledException)
         {
             Status = null;
+            return null;
         }
         catch (DownloadException error)
         {
-            IsError = true;
-            Status = error.Message + (error.Problem == DownloadProblem.Refused && HasOtherPlaces ? " Try another place for it, below." : "");
-            _viaBrowser = error.Problem == DownloadProblem.BrowserCheck;
-            (FixText, _fixTab) = error.Problem switch
-            {
-                DownloadProblem.BrowserCheck => ("Get it with your browser", SettingsTab.Logins),
-                DownloadProblem.NeedsLogin when error.Site is { } site => ($"Add your {site.Name} login", SettingsTab.Logins),
-                DownloadProblem.NoTablesFolder => ("Choose your Tables folder", SettingsTab.VisualPinball),
-                _ => (null, SettingsTab.Logins),
-            };
+            return error;
         }
         finally
         {
@@ -307,6 +375,21 @@ public sealed partial class FileRow : ObservableObject
             IsChoosing = false;
             Choices.Clear();
         }
+    }
+
+    private void ShowFailure(Uri page, DownloadException error)
+    {
+        _handOffPage = page;
+        IsError = true;
+        Status = error.Message + (error.Problem == DownloadProblem.Refused && HasOtherPlaces ? " Try another place for it, below." : "");
+        _viaBrowser = error.Problem == DownloadProblem.BrowserCheck;
+        (FixText, _fixTab) = error.Problem switch
+        {
+            DownloadProblem.BrowserCheck => ("Get it with your browser", SettingsTab.Logins),
+            DownloadProblem.NeedsLogin when error.Site is { } site => ($"Add your {site.Name} login", SettingsTab.Logins),
+            DownloadProblem.NoTablesFolder => ("Choose your Tables folder", SettingsTab.VisualPinball),
+            _ => (null, SettingsTab.Logins),
+        };
     }
 
     /// <summary>

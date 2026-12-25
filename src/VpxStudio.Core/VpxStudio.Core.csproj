@@ -5,6 +5,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Sites/RomPages.txt" LogicalName="RomPages.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="VpxStudio.Core.Tests" />
   </ItemGroup>
 

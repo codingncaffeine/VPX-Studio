@@ -59,6 +59,9 @@ public sealed class AppServices
     public SiteAccounts Accounts { get; }
     public DownloadService Downloads { get; }
 
+    /// <summary>Where the sites have the ROMs the table list has no link for.</summary>
+    public RomPages RomPages { get; set; } = RomPages.BuiltIn;
+
     /// <summary>Gets the pictures and videos the tables don't have, by itself.</summary>
     public ArtKeeper Pictures { get; }
 

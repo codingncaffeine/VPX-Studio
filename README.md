@@ -74,7 +74,7 @@ A table only starts with the ROM its script asks for, and a game often has sever
 
 The table list has no download for some ROMs. Those are named all the same: Visual Pinball ships the emulator's own list of every ROM it knows, and VPX Studio uses it to show a machine's ROM file names, and what version each one is, even when there is nothing to link to.
 
-A ROM is the same file wherever it is offered, so every place the table list links it, for this game or another, is shown on the one row. When a site turns a download down, because its daily limit is reached for example, another place is one press away. A ROM listed in one place only can be looked for on the other site: VPX Studio opens that site's search in your browser and installs the file when it lands.
+A ROM is the same file wherever it is offered, so every place that has it is shown on the one row. Besides the links in the table list, VPX Studio knows the pages of about 2,500 ROMs on Pinball Nirvana and VPUniverse. Download tries Pinball Nirvana first, which saves your daily VPUniverse downloads for tables. If a site doesn't hand the file over, because its daily limit is reached for example, the next one is tried, and VPForums is opened in your browser as the last resort. You can also pick a place yourself, or open a site's search in your browser and let VPX Studio install the file when it lands.
 
 Stern publishes the game code of its newer machines on its own site, and every ROM of such a machine has a link there, after the community sites. The emulator finds a ROM by the name of its archive, and a maker's download is named the maker's way, so VPX Studio saves it under the name the table asks for when it installs it.
 

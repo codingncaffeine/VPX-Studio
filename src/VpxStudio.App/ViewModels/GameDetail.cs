@@ -91,13 +91,10 @@ public sealed partial class GameDetail : ObservableObject
             .ToList();
         Add(sections, RomsTitle, roms, file =>
         {
-            // The place the app can download from itself comes first, the rest follow as other places.
-            var pages = (file.RomName() is { } name ? services.Listed?.PagesForRom(name) : null)
-                ?.Concat((file.Urls ?? []).Where(url => !url.Broken && !string.IsNullOrWhiteSpace(url.Url)).Select(url => url.Url!))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(Preference)
-                .ToList()
-                ?? (file.PageUrl() is { } only ? [only] : []);
+            // The places the app can download from itself come first, the rest follow as other places.
+            var linked = (file.Urls ?? []).Where(url => !url.Broken && !string.IsNullOrWhiteSpace(url.Url)).Select(url => url.Url!);
+            var elsewhere = file.RomName() is { } name ? services.Listed?.PagesForRom(name) ?? [] : [];
+            var pages = services.RomPages.PlacesFor(file.RomName() ?? "", elsewhere.Concat(linked));
             return new FileRow(
                 services,
                 game,
@@ -434,7 +431,11 @@ public sealed partial class GameDetail : ObservableObject
                 Sections.Insert(Sections.Count(section => section.Title is TablesTitle or BackglassesTitle), _roms = new FileSection(RomsTitle, []));
             }
 
-            var row = new FileRow(services, Game, rom + ".zip", null, null, InstallKind.Rom, rom) { LinkText = "The table list has no download for this ROM." };
+            // Another game in the list may link it all the same, or one of the sites may be known to have it.
+            var pages = services.RomPages.PlacesFor(rom, services.Listed?.PagesForRom(rom) ?? []);
+            var row = pages.Count > 0
+                ? new FileRow(services, Game, rom + ".zip", null, pages[0], InstallKind.Rom, rom, pages.Skip(1))
+                : new FileRow(services, Game, rom + ".zip", null, null, InstallKind.Rom, rom) { LinkText = "The table list has no download for this ROM." };
             _emulatorRoms[rom] = row;
             _roms.Files.Add(row);
         }
@@ -504,19 +505,6 @@ public sealed partial class GameDetail : ObservableObject
 
     [ObservableProperty]
     public partial bool IsLoadingPreview { get; set; }
-
-    /// <summary>
-    /// Where a page stands among the places a file can be had from: the sites the app downloads from itself
-    /// first, then the one it hands to the browser, then anywhere else.
-    /// </summary>
-    private static int Preference(string page) =>
-        !Uri.TryCreate(page, UriKind.Absolute, out var uri) ? 9 : VpxStudio.Core.Sites.KnownSites.ForUrl(uri)?.Id switch
-        {
-            VpxStudio.Core.Sites.SiteId.VpUniverse => 0,
-            VpxStudio.Core.Sites.SiteId.PinballNirvana => 1,
-            VpxStudio.Core.Sites.SiteId.VpForums => 2,
-            _ => 3,
-        };
 
     private static string? VersionOf(CatalogFile file) => file.Version is { Length: > 0 } version ? "Version " + version : null;
 

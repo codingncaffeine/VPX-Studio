@@ -217,22 +217,129 @@ public sealed class OtherPlacesWindowTests
 
         // Two entries of this game and one of another game name the same ROM: it is one row.
         Assert.Single(detail.ShownTexts(), text => text == "smpl_a.zip");
-        // The site the app downloads from itself has the main button; the others follow in the same order of preference.
-        Assert.Equal(["Download from Pinball Nirvana", "Download from VPForums", "Open on roms.example"], Places(detail));
+        // The site with room for many downloads has the main button; the others follow, the browser's site last.
+        Assert.Equal(["Download from VPUniverse", "Download from VPForums", "Open on roms.example"], Places(detail));
 
-        // The first place has reached its daily limit; the row says so and points at the others.
-        Ui.Click(window, detail.Shown<Button>("accent").Single(button => button.Content as string == "Download"));
+        // One place can be asked for by itself. It has reached its daily limit; the row says so and points at the others.
+        Ui.Click(window, Place(detail, "Download from VPUniverse"));
         Assert.True(
             Ui.PumpUntil(() => detail.ShownTexts().Any(text => text?.EndsWith("You will be able to download this file after 12/25/26 10:04 AM. Try another place for it, below.", StringComparison.Ordinal) == true)),
             string.Join(" | ", detail.ShownTexts()));
         Assert.Empty(rig.Installed());
 
-        Ui.Click(window, Place(detail, "Download from Pinball Nirvana"));
+        Ui.Click(window, Download(detail));
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"First Sample (Eastwick 1990)\".")), string.Join(" | ", detail.ShownTexts()));
         Assert.Equal(["First Sample (Eastwick 1990)/pinmame/roms/smpl_a.zip"], rig.Installed());
 
         Ui.Click(window, Place(detail, "Open on roms.example"));
         Assert.Equal([new Uri("https://roms.example/smpl_a")], rig.LinksOnceOpened());
+    });
+
+    private static Button Download(ScrollViewer detail) => detail.Shown<Button>("accent").Single(button => button.Content as string == "Download");
+
+    private static readonly (string Name, byte[] Bytes) Rom = ("smpl_c.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))));
+
+    /// <summary>A rig whose third sample's ROM, which the table list links in one place, is known to be on another page too.</summary>
+    private static Rig WithRomPages(string line)
+    {
+        var rig = new Rig(_ => Task.FromResult(Catalog()));
+        rig.Services.RomPages = RomPages.Read(new StringReader(line));
+        return rig;
+    }
+
+    [Fact]
+    public Task ARomIsFetchedFromAPageTheTableListDoesNotLink() => Ui.Run(() =>
+    {
+        using var rig = WithRomPages("smpl_c 31 -");
+        rig.Sites[SiteId.PinballNirvana].Files[31] = [Rom];
+        rig.LogIn(KnownSites.VpUniverse);
+        rig.LogIn(KnownSites.PinballNirvana);
+        var window = rig.OpenMain();
+        var detail = Open(window, "Third Sample");
+        Assert.Equal(["Download from VPUniverse", "Look for it on VPForums"], Places(detail));
+        var before = rig.Sites[SiteId.VpUniverse].Requests;
+
+        Ui.Click(window, Download(detail));
+
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"Third Sample (Eastwick 1991)\".")), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal(["Third Sample (Eastwick 1991)/pinmame/roms/smpl_c.zip"], rig.Installed());
+        Assert.Equal(before, rig.Sites[SiteId.VpUniverse].Requests);
+    });
+
+    [Fact]
+    public Task WhenTheFirstSiteDoesNotHandTheRomOverTheNextOneIsAsked() => Ui.Run(() =>
+    {
+        // The first site no longer has the file.
+        using var rig = WithRomPages("smpl_c 31 -");
+        rig.Sites[SiteId.VpUniverse].Files[21] = [Rom];
+        rig.LogIn(KnownSites.VpUniverse);
+        rig.LogIn(KnownSites.PinballNirvana);
+        var window = rig.OpenMain();
+        var detail = Open(window, "Third Sample");
+
+        Ui.Click(window, Download(detail));
+
+        Assert.True(
+            Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"Third Sample (Eastwick 1991)\". It came from VPUniverse, because Pinball Nirvana did not hand it over.")),
+            string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal(["Third Sample (Eastwick 1991)/pinmame/roms/smpl_c.zip"], rig.Installed());
+        Assert.DoesNotContain("error", detail.Shown<TextBlock>("status").Single().Classes);
+    });
+
+    [Fact]
+    public Task ASiteWithoutALoginIsPassedOverForOneThatHasIt() => Ui.Run(() =>
+    {
+        using var rig = WithRomPages("smpl_c 31 -");
+        rig.Sites[SiteId.VpUniverse].Files[21] = [Rom];
+        rig.LogIn(KnownSites.VpUniverse);
+        var window = rig.OpenMain();
+        var detail = Open(window, "Third Sample");
+
+        Ui.Click(window, Download(detail));
+
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"Third Sample (Eastwick 1991)\".")), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal(0, rig.Sites[SiteId.PinballNirvana].Requests);
+    });
+
+    [Fact]
+    public Task WhenOnlyASiteWithoutALoginIsLeftTheRowSaysSoAndLeadsToTheLogins() => Ui.Run(() =>
+    {
+        using var rig = WithRomPages("smpl_c 31 -");
+        rig.Sites[SiteId.VpUniverse].Files[21] = [Rom];
+        rig.Sites[SiteId.VpUniverse].DailyLimitReached = true;
+        rig.LogIn(KnownSites.VpUniverse);
+        var window = rig.OpenMain();
+        var detail = Open(window, "Third Sample");
+
+        Ui.Click(window, Download(detail));
+
+        Assert.True(
+            Ui.PumpUntil(() => detail.ShownTexts().Any(text => text?.EndsWith("You will be able to download this file after 12/25/26 10:04 AM. Pinball Nirvana has this ROM too.", StringComparison.Ordinal) == true)),
+            string.Join(" | ", detail.ShownTexts()));
+        Ui.Click(window, detail.Shown<Button>("link").Single(button => button.Content as string == "Add your Pinball Nirvana login"));
+        Assert.Equal([SettingsTab.Logins], rig.OpenedSettings);
+        Assert.Empty(rig.Installed());
+        Assert.Empty(rig.OpenedLinks);
+    });
+
+    [Fact]
+    public Task WhenNoSiteHandsTheRomOverTheBrowserIsTheLastResort() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Catalog()));
+        rig.LogIn(KnownSites.VpUniverse);
+        rig.LogIn(KnownSites.PinballNirvana);
+        rig.Sites[SiteId.VpUniverse].Files[11] = [Rom];
+        rig.Sites[SiteId.VpUniverse].DailyLimitReached = true;
+        var window = rig.OpenMain();
+        var detail = Open(window, "First Sample");
+
+        Ui.Click(window, Download(detail));
+
+        Assert.True(
+            Ui.PumpUntil(() => detail.ShownTexts().Contains("Pinball Nirvana and VPUniverse did not hand it over, so VPForums is open in your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.")),
+            string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal([new Uri("https://www.vpforums.org/index.php?app=downloads&showfile=12")], rig.LinksOnceOpened());
+        Assert.Empty(rig.Installed());
     });
 
     [Fact]
