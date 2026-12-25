@@ -110,7 +110,7 @@ public sealed class WheelWindowTests
         var window = Open(rig, 24);
         var model = (WheelViewModel)window.DataContext!;
         Assert.True(Ui.PumpUntil(() => model.ControllerName == "Sample Pad"));
-        Assert.Equal(["D-pad", "A", "Y", "B"], window.All<Border>("key").Select(key => ((TextBlock)key.Child!).Text));
+        Assert.Equal(["D-pad", "A", "B"], window.All<Border>("key").Select(key => ((TextBlock)key.Child!).Text));
 
         rig.Controllers.Press(StandInPad.Id, 0x101);
         Ui.Pump(0.1);
@@ -163,7 +163,7 @@ public sealed class WheelWindowTests
     });
 
     [Fact]
-    public Task PicturesAreDownloadedWhenAskedForAndShown() => Ui.Run(() =>
+    public Task PicturesArriveByThemselvesAndAreShown() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
         var wheel = Paint(300, 300, SKColors.SteelBlue);
@@ -180,19 +180,12 @@ public sealed class WheelWindowTests
         rig.Services.LoadMedia = cancel => MediaIndex.LoadAsync(new MemoryStream(Encoding.UTF8.GetBytes(index.ToString())), cancel);
         var window = Open(rig, 24);
         var model = (WheelViewModel)window.DataContext!;
-        Assert.True(Ui.PumpUntil(() => window.ShownTexts().Contains("Get pictures for 22 tables")));
-
-        // Nothing is written beside the tables before it is asked for.
-        Assert.DoesNotContain(rig.Installed(), file => file.Contains("medias", StringComparison.Ordinal));
-        Key(window, Avalonia.Input.Key.F5);
-
-        Assert.True(Ui.PumpUntil(() => model.Status == "21 tables have new pictures. 1 table has no wheel to download.", 20), model.Status);
+        // No key is pressed for it: the last of the 22 tables is the one no source has anything for.
+        Assert.True(Ui.PumpUntil(() => rig.Installed().Count(file => file.Contains("medias", StringComparison.Ordinal)) == 63, 20));
         Assert.Contains($"table 1/medias/(Wheel) {Name(1)}.png", rig.Installed());
-        Assert.Equal(63, rig.Installed().Count(file => file.Contains("medias", StringComparison.Ordinal)));
         Assert.True(Ui.PumpUntil(() => model is { Selected.Wheel: not null, Backglass: not null, Playfield: not null }));
 
-        // The one no source has a wheel for is not offered again.
-        Assert.True(Ui.PumpUntil(() => !window.FindControl<Button>("PicturesHint")!.IsVisible));
+        Assert.True(Ui.PumpUntil(() => rig.Services.Pictures.Text is null));
         Ui.Pump(0.3);
 
         // A playfield lies on its side in the file and stands upright here.
@@ -231,11 +224,8 @@ public sealed class WheelWindowTests
             """u8.ToArray()), cancel);
         var window = Open(rig, 2);
         var model = (WheelViewModel)window.DataContext!;
-        Assert.True(Ui.PumpUntil(() => window.ShownTexts().Contains("Get pictures and videos for 2 tables")));
-        Assert.Empty(rig.Videos);
-
-        Key(window, Avalonia.Input.Key.F5);
-        Assert.True(Ui.PumpUntil(() => model.Status == "2 tables have new pictures or a new video.", 20), model.Status);
+        Assert.True(Ui.PumpUntil(() => rig.Installed().Count(file => file.Contains("medias", StringComparison.Ordinal)) == 7, 20));
+        Assert.True(Ui.PumpUntil(() => model is { Selected.Wheel: not null, Playfield: not null }));
         Assert.Contains($"table 1/medias/(Playfield) {Name(1)}.mp4", rig.Installed());
         Assert.True(Ui.PumpUntil(() => rig.Videos.Count > 0 && rig.Videos[^1].Started));
         var video = rig.Videos[^1];
@@ -284,26 +274,6 @@ public sealed class WheelWindowTests
 
         Key(window, Avalonia.Input.Key.Escape);
         Assert.All(rig.Videos, one => Assert.True(one.Disposed));
-    });
-
-    [Fact]
-    public Task VideosAreOnlyOfferedWhenThereIsSomethingToPlayThemWith() => Ui.Run(() =>
-    {
-        foreach (var plays in new[] { true, false })
-        {
-            using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30))) { PlaysVideos = plays };
-            rig.Services.LoadMedia = cancel => MediaIndex.LoadAsync(new MemoryStream("""{ "g1": { "1k": { "table_video": "https://art.example/t.mp4" } } }"""u8.ToArray()), cancel);
-            rig.AddTable("table 1", Name(1) + ".vpx", "Sub Table_Init\r\nEnd Sub\r\n");
-            var medias = Directory.CreateDirectory(Path.Combine(rig.Tables, "table 1", "medias")).FullName;
-            foreach (var type in new[] { "Wheel", "Playfield", "Backglass" })
-            {
-                File.WriteAllBytes(Path.Combine(medias, $"({type}) {Name(1)}.png"), Paint(64, 36, SKColors.SeaGreen));
-            }
-
-            var window = Open(rig, 0);
-            Assert.Equal(plays, Ui.PumpUntil(() => window.ShownTexts().Contains("Get videos for 1 table"), plays ? 10 : 0.6));
-            window.Close();
-        }
     });
 
     [Fact]

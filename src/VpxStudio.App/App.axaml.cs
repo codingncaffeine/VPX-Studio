@@ -26,6 +26,7 @@ public class App : Application
             desktop.Exit += (_, _) =>
             {
                 services.Arrivals.Stop();
+                services.Pictures.Stop();
                 services.Accounts.Dispose();
             };
             _ = viewModel.LoadAsync();

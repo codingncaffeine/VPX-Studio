@@ -45,6 +45,8 @@ public sealed class AppServices
         Accounts = accounts;
         ScreenScraper = new ScreenScraperAccount(new ScreenScraper(http), settings, accounts.Secrets);
         Art = new ArtFetcher(http, cancel => LoadMedia(cancel), ScreenScraper, PictureTurner.HalfTurn);
+        ArtLog = new ArtLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "pictures-asked.json"), () => Now());
+        Pictures = new ArtKeeper(this);
         Downloads = new DownloadService(accounts, settings, () => Volatile.Read(ref _matcher), workFolder, game => Roms.For(game, game.RomNames).Select(set => set.Id).ToList());
     }
 
@@ -57,7 +59,13 @@ public sealed class AppServices
     public SiteAccounts Accounts { get; }
     public DownloadService Downloads { get; }
 
-    /// <summary>Loads the list of pictures and videos that can be downloaded for tables. It is only asked for in the wheel view.</summary>
+    /// <summary>Gets the pictures and videos the tables don't have, by itself.</summary>
+    public ArtKeeper Pictures { get; }
+
+    /// <summary>The tables ScreenScraper had nothing for.</summary>
+    public ArtLog ArtLog { get; }
+
+    /// <summary>Loads the list of pictures and videos that can be downloaded for tables.</summary>
     public Func<CancellationToken, Task<MediaIndex>> LoadMedia { get; set; } = _ => Task.FromResult(MediaIndex.Empty);
 
     /// <summary>Loads what is known about the real machines. It is only asked for once a table is opened.</summary>

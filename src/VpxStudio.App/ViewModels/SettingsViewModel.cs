@@ -136,6 +136,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _ = CheckProgramAsync(ProgramPath, save: false);
         DownloadsFolder = services.Settings.Read(settings => settings.DownloadsFolder) ?? "";
         RemoveDownloads = !services.Settings.Read(settings => settings.KeepDownloads);
+        GetPictures = !services.Settings.Read(settings => settings.SkipPictures);
         BrowseDownloadsCommand = new AsyncRelayCommand(async () =>
         {
             if (await PickFolder() is { Length: > 0 } picked)
@@ -162,6 +163,21 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnRemoveDownloadsChanged(bool value) =>
         _ = Task.Run(() => _services.Settings.Update(settings => settings.KeepDownloads = !value));
+
+    /// <summary>When set, the pictures and videos the tables don't have are downloaded without asking.</summary>
+    [ObservableProperty]
+    public partial bool GetPictures { get; set; }
+
+    partial void OnGetPicturesChanged(bool value) => _ = SetPicturesAsync(value);
+
+    private async Task SetPicturesAsync(bool get)
+    {
+        if (_services.Settings.Read(settings => settings.SkipPictures) == get)
+        {
+            await Task.Run(() => _services.Settings.Update(settings => settings.SkipPictures = !get));
+            _services.Pictures.Look();
+        }
+    }
 
     /// <summary>The folder watched for files the browser fetches. Empty means the system's own Downloads folder.</summary>
     [ObservableProperty]

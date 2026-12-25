@@ -20,6 +20,9 @@ public sealed class AppSettings
     /// <summary>When set, a file the browser fetched stays in the Downloads folder after it is installed. It is removed otherwise.</summary>
     public bool KeepDownloads { get; set; }
 
+    /// <summary>When set, no pictures and videos are downloaded for the tables.</summary>
+    public bool SkipPictures { get; set; }
+
     /// <summary>How the grid was narrowed and ordered when the app was last used.</summary>
     public int GridShow { get; set; }
     public int GridSort { get; set; }

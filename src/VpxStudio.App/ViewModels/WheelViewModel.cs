@@ -69,14 +69,12 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
     private readonly AppServices _services;
     private readonly CancellationTokenSource _closed = new();
     private readonly DispatcherTimer _repeat = new();
-    private readonly HashSet<string> _asked = new(StringComparer.Ordinal);
     private IControllerSource? _source;
     private MenuInput _input = new(null);
     private DateTime _deafUntil;
     private MenuAction? _held;
     private int _repeats;
     private int _pictures;
-    private int _counts;
     private IVideoSource? _video;
 
     public WheelViewModel(AppServices services, string? startAt = null)
@@ -89,7 +87,7 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
             .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ThenBy(item => item.Table.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
         PlayCommand = new AsyncRelayCommand(PlayAsync, () => Selected is not null);
-        GetPicturesCommand = new AsyncRelayCommand(GetPicturesAsync);
+        services.Pictures.Arrived += OnArrived;
         CloseCommand = new RelayCommand(() => CloseRequested?.Invoke());
         _repeat.Tick += (_, _) => Repeat();
 
@@ -103,13 +101,11 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
 
         SelectedIndex = start;
         OnSelectedIndexChanged(start);
-        CountMissing();
     }
 
     public IReadOnlyList<WheelItem> Items { get; }
     public bool HasNoTables => Items.Count == 0;
     public IAsyncRelayCommand PlayCommand { get; }
-    public IAsyncRelayCommand GetPicturesCommand { get; }
     public IRelayCommand CloseCommand { get; }
 
     /// <summary>The view is to close.</summary>
@@ -152,7 +148,7 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool IsPlaying { get; set; }
 
-    /// <summary>What went wrong or how far something is.</summary>
+    /// <summary>What went wrong.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
     public partial string? Status { get; set; }
@@ -162,20 +158,12 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool IsError { get; set; }
 
-    /// <summary>The offer to download pictures, or null when every table has a wheel.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(OffersPictures))]
-    public partial string? PicturesText { get; set; }
-
-    public bool OffersPictures => PicturesText is not null && !IsGettingPictures;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(OffersPictures))]
-    public partial bool IsGettingPictures { get; set; }
+    /// <summary>Gets the pictures and videos that are missing. The view says how far it is.</summary>
+    public ArtKeeper Pictures => _services.Pictures;
 
     /// <summary>True when a controller is plugged in, so that its buttons are shown and not the keys.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PlayKey), nameof(CloseKey), nameof(PicturesKey), nameof(TurnKey))]
+    [NotifyPropertyChangedFor(nameof(PlayKey), nameof(CloseKey), nameof(TurnKey))]
     public partial string? ControllerName { get; set; }
 
     private Controller? _controller;
@@ -183,7 +171,6 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
     public string TurnKey => _controller?.ByRole("dpleft") is null ? "← →" : "D-pad";
     public string PlayKey => _controller?.ByRole("south")?.Name ?? "Enter";
     public string CloseKey => _controller?.ByRole("east")?.Name ?? "Esc";
-    public string PicturesKey => _controller?.ByRole("north")?.Name ?? "F5";
 
     /// <summary>Starts listening to the controllers.</summary>
     public async Task ListenAsync()
@@ -274,9 +261,6 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
             case MenuAction.Back:
                 CloseCommand.Execute(null);
                 break;
-            case MenuAction.More:
-                GetPicturesCommand.Execute(null);
-                break;
             default:
                 _held = press.Action;
                 _repeats = 0;
@@ -345,11 +329,8 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
     {
         Selected = value >= 0 && value < Items.Count ? Items[value] : null;
         OnPropertyChanged(nameof(PlaceText));
-        if (!IsGettingPictures)
-        {
-            Status = null;
-            IsError = false;
-        }
+        Status = null;
+        IsError = false;
 
         LoadWheels();
         _ = LoadPicturesAsync(wait: true);
@@ -543,130 +524,16 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
         await ListenAsync();
     }
 
-    /// <summary>The tables a video can be downloaded for. None when there is nothing to play it with.</summary>
-    private Task<IReadOnlySet<string>> LackingVideoAsync(IReadOnlyList<(LocalTable Table, CatalogGame Game)> tables)
+    /// <summary>A table's pictures are there: they are shown at once when it is in sight.</summary>
+    private void OnArrived(LocalTable table)
     {
-        var program = _services.Settings.Read(settings => settings.VisualPinballPath);
-        return Task.Run(async () => _services.FindVideoPlayer(program) is null ? new HashSet<string>() : await _services.Art.LackingVideoAsync(tables, _closed.Token));
-    }
-
-    private void CountMissing()
-    {
-        var version = ++_counts;
-        var tables = Items.Where(item => item.Game is not null && !_asked.Contains(item.Table.TablePath)).Select(item => (item.Table, item.Game!)).ToList();
-        _ = CountAsync();
-
-        async Task CountAsync()
-        {
-            var pictures = await Task.Run(() => tables.Where(one => TableArt.Find(one.Table, TableArt.Wheel) is null).Select(one => one.Table.TablePath).ToHashSet(StringComparer.Ordinal));
-            Offer(pictures.Count, pictures.Count > 0 ? "pictures" : null);
-
-            // The list of videos may have to be downloaded first, so the pictures don't wait for it.
-            try
-            {
-                var videos = await LackingVideoAsync(tables);
-                if (videos.Count > 0)
-                {
-                    Offer(pictures.Union(videos).Count(), pictures.Count > 0 ? "pictures and videos" : "videos");
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                // The view was closed.
-            }
-        }
-
-        void Offer(int count, string? what)
-        {
-            if (version == _counts)
-            {
-                PicturesText = what is null ? null : string.Create(CultureInfo.CurrentCulture, $"Get {what} for {count:N0} {(count == 1 ? "table" : "tables")}");
-            }
-        }
-    }
-
-    /// <summary>Downloads the wheel, playfield, backglass and video of every table that has some missing, starting with the ones in sight.</summary>
-    private async Task GetPicturesAsync()
-    {
-        if (IsPlaying)
-        {
-            return;
-        }
-
-        var wanted = Items.Where(item => item.Game is not null)
-            .OrderBy(item => Math.Abs(Items.ToList().IndexOf(item) - SelectedIndex))
-            .Select(item => (item.Table, item.Game!)).ToList();
-        IReadOnlySet<string> lacking;
-        try
-        {
-            lacking = await LackingVideoAsync(wanted);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-
-        wanted = await Task.Run(() => wanted.Where(one => lacking.Contains(one.Table.TablePath) || TableArt.Missing(one.Table).Count > 0).ToList());
-        IsError = false;
-        if (wanted.Count == 0)
-        {
-            Status = "Every table has its pictures.";
-            return;
-        }
-
-        IsGettingPictures = true;
-        Status = string.Create(CultureInfo.CurrentCulture, $"Getting pictures… 0 of {wanted.Count:N0} tables");
-        var progress = new Progress<ArtProgress>(OnProgress);
-        try
-        {
-            var result = await Task.Run(() => _services.Art.FetchAsync(wanted, progress, lacking.Count > 0, _closed.Token), _closed.Token);
-            _asked.UnionWith(wanted.Select(one => one.Table.TablePath));
-            var parts = new[]
-            {
-                result.Added == 0 ? "No new pictures were found."
-                    : result.Videos > 0 ? Count(result.Added, "table has new pictures or a new video.", "tables have new pictures or a new video.")
-                    : Count(result.Added, "table has new pictures.", "tables have new pictures."),
-                result.Without > 0 ? Count(result.Without, "table has no wheel to download.", "tables have no wheel to download.") : null,
-                result.Failed > 0 ? Count(result.Failed, "table's pictures could not be downloaded.", "tables' pictures could not be downloaded.") : null,
-                result.Problem,
-            };
-            IsGettingPictures = false;
-            IsError = result.Failed > 0 || result.Problem is not null;
-            Status = string.Join(" ", parts.Where(part => part is not null));
-            CountMissing();
-        }
-        catch (OperationCanceledException)
-        {
-            // The view was closed. What had arrived stays.
-        }
-        catch (InvalidOperationException error)
-        {
-            IsError = true;
-            Status = error.Message;
-        }
-        finally
-        {
-            IsGettingPictures = false;
-        }
-
-        static string Count(int count, string one, string more) => string.Create(CultureInfo.CurrentCulture, $"{count:N0} {(count == 1 ? one : more)}");
-    }
-
-    private void OnProgress(ArtProgress step)
-    {
-        if (!IsGettingPictures)
-        {
-            return;
-        }
-
-        Status = string.Create(CultureInfo.CurrentCulture, $"Getting pictures… {step.Done:N0} of {step.Total:N0} tables");
-        if (Items.FirstOrDefault(item => item.Table.TablePath == step.Table.TablePath) is { Wheel: null } item)
+        if (Items.FirstOrDefault(item => item.Table.TablePath == table.TablePath) is { Wheel: null } item)
         {
             item.Looked = false;
             LoadWheels();
         }
 
-        if (Selected?.Table.TablePath == step.Table.TablePath)
+        if (Selected?.Table.TablePath == table.TablePath && !IsPlaying)
         {
             _ = LoadPicturesAsync(wait: false);
         }
@@ -674,6 +541,7 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _services.Pictures.Arrived -= OnArrived;
         _closed.Cancel();
         StopListening();
         StopVideo();

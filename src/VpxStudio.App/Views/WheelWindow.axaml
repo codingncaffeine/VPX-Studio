@@ -86,7 +86,10 @@
         </v:WheelStrip>
 
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto,*" Margin="40,0,40,14">
-          <TextBlock Grid.Column="0" x:Name="WheelPlace" Text="{Binding PlaceText}" Classes="does" />
+          <DockPanel Grid.Column="0" Margin="0,0,24,0">
+            <TextBlock DockPanel.Dock="Left" x:Name="WheelPlace" Text="{Binding PlaceText}" Classes="does" />
+            <TextBlock x:Name="WheelArt" Text="{Binding Pictures.Text}" Classes="does" FontSize="16" Margin="24,0,0,0" TextTrimming="CharacterEllipsis" />
+          </DockPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16">
             <StackPanel Orientation="Horizontal" Spacing="9">
               <Border Classes="key"><TextBlock Text="{Binding TurnKey}" /></Border>
@@ -96,12 +99,6 @@
               <StackPanel Orientation="Horizontal" Spacing="9">
                 <Border Classes="key"><TextBlock Text="{Binding PlayKey}" /></Border>
                 <TextBlock Classes="does" Text="Play" />
-              </StackPanel>
-            </Button>
-            <Button Classes="hint" x:Name="PicturesHint" Command="{Binding GetPicturesCommand}" IsVisible="{Binding OffersPictures}">
-              <StackPanel Orientation="Horizontal" Spacing="9">
-                <Border Classes="key"><TextBlock Text="{Binding PicturesKey}" /></Border>
-                <TextBlock Classes="does" Text="{Binding PicturesText}" />
               </StackPanel>
             </Button>
             <Button Classes="hint" x:Name="CloseHint" Command="{Binding CloseCommand}">
@@ -114,7 +111,7 @@
           <TextBlock Grid.Column="2" x:Name="WheelController" Text="{Binding ControllerName}" Classes="does" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
         </Grid>
 
-        <!-- What went wrong, or how far the pictures are. -->
+        <!-- What went wrong. -->
         <Border Grid.Row="0" IsVisible="{Binding HasStatus}" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,22,0,0"
                 Background="#E6272729" CornerRadius="10" Padding="22,12" MaxWidth="1000">
           <TextBlock x:Name="WheelStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" FontSize="19" TextWrapping="Wrap" />

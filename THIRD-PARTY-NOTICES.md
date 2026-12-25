@@ -87,8 +87,8 @@ runs. Nothing from it is carried in a release. https://virtualpinballspreadsheet
 ## Pictures and videos for the wheel view
 
 The wheel, playfield and backglass pictures come from the VPX Media Database and from ScreenScraper, and the videos come
-from the VPX Media Database. They are played with the video libraries of the user's own Visual Pinball, and are only
-downloaded when the user asks for them. None of them is carried in a release. https://github.com/superhac/vpinmediadb and
+from the VPX Media Database. The videos are played with the video libraries of the user's own Visual Pinball. The app
+downloads them for the user's tables when it runs. None of them is carried in a release. https://github.com/superhac/vpinmediadb and
 https://www.screenscraper.fr
 
 ## Facts about real machines

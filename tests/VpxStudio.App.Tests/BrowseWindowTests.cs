@@ -62,6 +62,9 @@ internal sealed class Rig : IDisposable
     /// <summary>The controllers a test plugs in. None of the computer's own is looked at.</summary>
     public StandInControllers Controllers { get; } = new();
 
+    /// <summary>Whether the drive has room for pictures.</summary>
+    public bool HasRoom { get; set; } = true;
+
     /// <summary>Whether the Visual Pinball here has what plays videos, and the videos that were opened with it.</summary>
     public bool PlaysVideos { get; set; } = true;
     public List<StandInVideo> Videos { get; } = [];
@@ -97,6 +100,7 @@ internal sealed class Rig : IDisposable
         services.ReadBackglassDisplay = () => BackglassDisplay;
         services.FindControlsFile = () => ControlsFile;
         services.OpenControllers = _ => Controllers;
+        services.Pictures.HasRoom = _ => HasRoom;
         services.FindVideoPlayer = _ => PlaysVideos ? (file, width) =>
         {
             var video = new StandInVideo(file, width);

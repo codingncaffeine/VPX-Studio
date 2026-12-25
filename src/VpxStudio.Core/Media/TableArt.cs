@@ -55,8 +55,7 @@ public static class TableArt
             return false;
         }
 
-        Write(table, type, picture, extension, Pictures);
-        return true;
+        return Write(table, type, picture, extension, Pictures);
     }
 
     /// <summary>Puts a video beside a table. One that is there already stays as it is; false when these bytes are no video.</summary>
@@ -67,15 +66,20 @@ public static class TableArt
             return false;
         }
 
-        Write(table, type, video, ".mp4", Videos);
-        return true;
+        return Write(table, type, video, ".mp4", Videos);
     }
 
-    private static void Write(LocalTable table, string type, byte[] bytes, string extension, string[] sameKind)
+    /// <summary>False when the table is gone by now: its folder must not come back.</summary>
+    private static bool Write(LocalTable table, string type, byte[] bytes, string extension, string[] sameKind)
     {
+        if (!File.Exists(table.TablePath))
+        {
+            return false;
+        }
+
         if (Find(table, type, sameKind) is not null)
         {
-            return;
+            return true;
         }
 
         var folder = FolderOf(table);
@@ -91,6 +95,8 @@ public static class TableArt
         {
             File.Delete(part);
         }
+
+        return true;
     }
 
     private static string FolderOf(LocalTable table) => Path.Combine(table.Folder, "medias");

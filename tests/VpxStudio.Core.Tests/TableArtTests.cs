@@ -101,6 +101,48 @@ public sealed class TableArtTests : IDisposable
     }
 
     [Fact]
+    public async Task ATableThatWasRemovedMeanwhileDoesNotComeBack()
+    {
+        var table = Table();
+        var http = Client(_ =>
+        {
+            Directory.Delete(table.Folder, recursive: true);
+            return Give(Png);
+        });
+
+        await new ArtFetcher(http, cancel => Index("""{ "g1": { "wheel": "https://pictures.example/wheel.png" } }""", cancel)).FetchAsync([(table, Game())], cancel: TestContext.Current.CancellationToken);
+
+        Assert.Single(_asked);
+        Assert.False(Directory.Exists(table.Folder));
+    }
+
+    [Fact]
+    public async Task ScreenScraperIsNotAskedAgainAtEveryStartForWhatItDoesNotHave()
+    {
+        var (table, now) = (Table(), new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var http = Client(uri => uri.AbsolutePath.EndsWith("ssuserInfos.php", StringComparison.Ordinal) ? Say("""{ "response": { "ssuser": { "id": "ada" } } }""") : Say(Found(name: "Other Machine")));
+        var scraper = Scraper(http);
+        Assert.True((await scraper.SaveAndSignInAsync("ada", "pass")).Ok);
+        async Task<int> StartAsync()
+        {
+            _asked.Clear();
+            var log = new ArtLog(Path.Combine(_root, "config", "asked.json"), () => now);
+            await new ArtFetcher(http, cancel => Index("{}", cancel), scraper).FetchAsync([(table, Game())], log: log, cancel: TestContext.Current.CancellationToken);
+            return _asked.Count(address => address.Contains("jeuRecherche", StringComparison.Ordinal));
+        }
+
+        Assert.True(await StartAsync() > 0);
+        Assert.Equal(0, await StartAsync());
+        Assert.Empty(_asked);
+        now += TimeSpan.FromDays(31);
+        Assert.True(await StartAsync() > 0);
+
+        // A damaged list is one that says nothing.
+        File.WriteAllText(Path.Combine(_root, "config", "asked.json"), "{ no");
+        Assert.True(await StartAsync() > 0);
+    }
+
+    [Fact]
     public async Task AVideoIsPutBesideTheTableOnlyWhenItIsAskedForAndIsOne()
     {
         var (table, other) = (Table(), Table("Other Folder"));
@@ -338,7 +380,6 @@ public sealed class TableArtTests : IDisposable
     [Theory]
     [InlineData(0, MenuAction.Accept)]
     [InlineData(1, MenuAction.Back)]
-    [InlineData(3, MenuAction.More)]
     [InlineData(4, MenuAction.PageLeft)]
     [InlineData(0x100, MenuAction.Left)]
     [InlineData(0x101, MenuAction.Right)]

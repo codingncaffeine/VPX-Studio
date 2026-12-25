@@ -128,9 +128,6 @@ public partial class WheelWindow : Window
             case Key.Enter or Key.Space:
                 model.PlayCommand.Execute(null);
                 break;
-            case Key.F5:
-                model.GetPicturesCommand.Execute(null);
-                break;
             case Key.Escape or Key.F11:
                 model.CloseCommand.Execute(null);
                 break;

@@ -9,7 +9,6 @@ public enum MenuAction
     PageRight,
     Accept,
     Back,
-    More,
 }
 
 /// <summary>An action that begins or ends: a button held down is one press.</summary>
@@ -27,13 +26,13 @@ public sealed class MenuInput(ControlSettings? settings)
     {
         ["dpleft"] = MenuAction.Left, ["dpright"] = MenuAction.Right, ["lefttrigger"] = MenuAction.Left, ["righttrigger"] = MenuAction.Right,
         ["leftshoulder"] = MenuAction.PageLeft, ["rightshoulder"] = MenuAction.PageRight,
-        ["south"] = MenuAction.Accept, ["start"] = MenuAction.Accept, ["east"] = MenuAction.Back, ["back"] = MenuAction.Back, ["north"] = MenuAction.More,
+        ["south"] = MenuAction.Accept, ["start"] = MenuAction.Accept, ["east"] = MenuAction.Back, ["back"] = MenuAction.Back,
     };
 
     private static readonly (string Id, MenuAction Action)[] InGame =
     [
         ("LeftFlipper", MenuAction.Left), ("RightFlipper", MenuAction.Right), ("LeftMagna", MenuAction.PageLeft), ("RightMagna", MenuAction.PageRight),
-        ("Start", MenuAction.Accept), ("LaunchBall", MenuAction.Accept), ("ExitGame", MenuAction.Back), ("Credit1", MenuAction.More),
+        ("Start", MenuAction.Accept), ("LaunchBall", MenuAction.Accept), ("ExitGame", MenuAction.Back),
     ];
 
     private readonly HashSet<(string Device, int Number, MenuAction Action)> _held = [];

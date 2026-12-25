@@ -472,6 +472,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _ = CheckReadyAsync(library, program);
+        _services.Pictures.Look();
         UnmatchedText = library.Unmatched.Count switch
         {
             0 => null,

@@ -44,7 +44,8 @@ public sealed class ArtFetcher(HttpClient http, Func<CancellationToken, Task<Med
         index.Find(game.Id, VideoKind) is { } asset && TableArt.FindVideo(table, TableArt.Playfield) is null ? asset : null;
 
     /// <param name="videos">True to download the videos of the playfields too.</param>
-    public async Task<ArtResult> FetchAsync(IReadOnlyList<(LocalTable Table, CatalogGame Game)> tables, IProgress<ArtProgress>? progress = null, bool videos = false, CancellationToken cancel = default)
+    /// <param name="log">The tables ScreenScraper needn't be asked for again. Null to ask for all of them.</param>
+    public async Task<ArtResult> FetchAsync(IReadOnlyList<(LocalTable Table, CatalogGame Game)> tables, IProgress<ArtProgress>? progress = null, bool videos = false, ArtLog? log = null, CancellationToken cancel = default)
     {
         MediaIndex index;
         try
@@ -84,8 +85,9 @@ public sealed class ArtFetcher(HttpClient http, Func<CancellationToken, Task<Med
         // What is still missing is looked for at ScreenScraper, as many tables at once as the account may have requests running:
         // a table never has more than one, whether that is a search or a picture.
         var left = works.Where(work => work.Missing.Count > 0).ToList();
+        var asked = left.Where(work => log?.MayAsk(work.Table.TablePath) != false).ToHashSet();
         var allowed = 0;
-        if (scraper is not null && left.Count > 0)
+        if (scraper is not null && asked.Count > 0)
         {
             try
             {
@@ -99,7 +101,7 @@ public sealed class ArtFetcher(HttpClient http, Func<CancellationToken, Task<Med
 
         await Parallel.ForEachAsync(left, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, allowed), CancellationToken = cancel }, async (work, stop) =>
         {
-            if (allowed > 0 && Volatile.Read(ref problem) is null)
+            if (allowed > 0 && asked.Contains(work) && Volatile.Read(ref problem) is null)
             {
                 try
                 {
@@ -109,6 +111,11 @@ public sealed class ArtFetcher(HttpClient http, Func<CancellationToken, Task<Med
                         {
                             await TakeAsync(work, type, asset, stop).ConfigureAwait(false);
                         }
+                    }
+
+                    if (work.Missing.Count > 0 && work.Broke.Count == 0)
+                    {
+                        log?.Add(work.Table.TablePath);
                     }
                 }
                 catch (ScreenScraperException error)
@@ -120,6 +127,7 @@ public sealed class ArtFetcher(HttpClient http, Func<CancellationToken, Task<Med
             Report(work);
         }).ConfigureAwait(false);
 
+        log?.Save();
         return new ArtResult(
             works.Count(work => work.GotAny),
             works.Count(work => work.Missing.Contains(TableArt.Wheel) && !work.Broke.Contains(TableArt.Wheel)),
@@ -131,8 +139,10 @@ public sealed class ArtFetcher(HttpClient http, Func<CancellationToken, Task<Med
     }
 
     /// <summary>One table's pictures, worked on by one task at a time.</summary>
-    private sealed record Work(LocalTable Table, CatalogGame Game)
+    private sealed class Work(LocalTable table, CatalogGame game)
     {
+        public LocalTable Table { get; } = table;
+        public CatalogGame Game { get; } = game;
         public List<string> Missing { get; } = [];
 
         /// <summary>The types a source has but which could not be had from it.</summary>
