@@ -45,13 +45,16 @@ public sealed class SavedMemory
     }
 
     /// <summary>True when every sum over the setting's memory is right now. If one is not, the machine is not using this memory as the map describes.</summary>
-    public bool IsSound(MappedSetting setting) => setting.IsProven
-        ? _map!.Sums.All(sum => Stored(sum) == Computed(sum))
-        : Copies(setting).All(address => _map!.Sums.Where(sum => Covers(sum, address)).All(sum => Stored(sum) == Computed(sum)));
+    public bool IsSound(MappedSetting setting) => _map!.IsUnchecked ? _map.Settings.All(IsWithinLimits) : setting.IsProven
+        ? _map.Sums.All(sum => Stored(sum) == Computed(sum))
+        : Copies(setting).All(address => _map.Sums.Where(sum => Covers(sum, address)).All(sum => Stored(sum) == Computed(sum)));
 
     /// <summary>True when the setting's memory is guarded by a sum or kept in copies, so that a change can be made the way the machine makes it.</summary>
-    public bool IsGuarded(MappedSetting setting) => setting.IsProven ||
-        _map!.Sums.Any(sum => Covers(sum, setting.Start)) || _map.Mirrors.Any(mirror => mirror.Starts.Any(start => setting.Start >= start && setting.Start < start + (uint)mirror.Length));
+    public bool IsGuarded(MappedSetting setting) => setting.IsProven || _map!.IsUnchecked ||
+        _map.Sums.Any(sum => Covers(sum, setting.Start)) || _map.Mirrors.Any(mirror => mirror.Starts.Any(start => setting.Start >= start && setting.Start < start + (uint)mirror.Length));
+
+    private bool IsWithinLimits(MappedSetting setting) => Read(setting) is var value
+        && (setting.Kind == ValueKind.Choice ? value < setting.Values.Count : (setting.Minimum is not { } low || value >= low) && (setting.Maximum is not { } high || value <= high));
 
     public void Write(MappedSetting setting, long value)
     {

@@ -94,6 +94,12 @@ public sealed class MemoryMap
     public string Platform { get; }
     public bool BigEndian { get; }
 
+    /// <summary>
+    /// True for the oldest machines of one family, which believe whatever is in their memory: they keep neither a sum
+    /// nor a copy. Their maps cover every setting, so the settings themselves show whether the map fits.
+    /// </summary>
+    public bool IsUnchecked => Platform == "dataeast" && Sums.Count == 0 && Mirrors.Count == 0 && Settings.Count >= 40;
+
     /// <summary>Where the machine keeps how many balls a game has, and how many credits there are, when the map says.</summary>
     public uint? BallsAt { get; private init; }
     public uint? CreditsAt { get; private init; }
@@ -329,6 +335,11 @@ public sealed class MemoryMap
 
         long? Optional(string name) => entry.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.Number or JsonValueKind.String ? Number(value) : null;
 
+        // Limits are given as they are stored or as they are shown. What does not fit into the memory was meant to be shown.
+        var scale = Optional("scale") ?? 1;
+        var most = encoding == "bcd" ? Math.Pow(100, length) : Math.Pow(256, length);
+        var shown = scale > 1 && Optional("max") >= most ? scale : 1;
+
         return new MappedSetting(
             group,
             label.Trim(),
@@ -337,11 +348,11 @@ public sealed class MemoryMap
             length,
             encoding == "bcd",
             Text(entry, "endian") is { } order ? order != "little" : bigEndian,
-            Optional("min"),
-            Optional("max"),
+            Optional("min") / shown,
+            Optional("max") / shown,
             Math.Max(1, Optional("multiple_of") ?? 1),
-            Optional("default"),
-            Optional("scale") ?? 1,
+            Optional("default") / shown,
+            scale,
             Optional("offset") ?? 0,
             Text(entry, "prefix") ?? "",
             Text(entry, "suffix") ?? "",

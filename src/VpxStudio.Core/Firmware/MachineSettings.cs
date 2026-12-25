@@ -314,7 +314,15 @@ public sealed class MachineSettings
 
     private static void AddMapped(List<MachineSetting> settings, SavedMemory memory, MemoryMap? map)
     {
-        foreach (var mapped in map?.Settings ?? [])
+        var all = map?.Settings ?? [];
+        if (map is { IsUnchecked: true })
+        {
+            // Two entries with one name can't be told apart, and neither can be offered.
+            all = all.Where(one => !RomSettings.IsAction(one.Label) && all.Count(other => other.Label == one.Label) == 1)
+                .Select(one => one with { Label = RomSettings.LaterName(one.Label), Suffix = one.Label == "Replay Manual" ? "%" : one.Suffix }).ToList();
+        }
+
+        foreach (var mapped in all)
         {
             // A setting is offered only where the machine's own checks agree with the map: then a change made the same way holds.
             if (SettingWords.IsBlank(mapped.Label) || !memory.IsGuarded(mapped) || !memory.IsSound(mapped) || settings.Any(other => other.Mapped?.Start == mapped.Start))

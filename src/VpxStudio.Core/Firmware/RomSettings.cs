@@ -61,7 +61,7 @@ public static partial class RomSettings
         var first = (int)block.Start;
         if (FindTable(files, first, first + Math.Max(block.Length, 0x90)) is not { } table || (FindNames(files) ?? FindNames(Joined(files))) is not { } names)
         {
-            return [];
+            return ReadLetters(files, map, memory, first, block.Length);
         }
 
         var lists = Lists(names);
