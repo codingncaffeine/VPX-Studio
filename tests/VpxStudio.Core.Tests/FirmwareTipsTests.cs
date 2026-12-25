@@ -148,5 +148,12 @@ public sealed class FirmwareTipsTests : IDisposable
         Assert.Equal("Before your first game", first.Title);
         Assert.Equal(4, first.Steps.Count);
         Assert.Contains("Game Adjustments", first.Steps[1]);
+
+        // The older machines of that maker have no such menu: their prices are switches, and the tip says where those are.
+        var older = FirmwareTips.For(MachineHardware.GottliebSystem80)[0];
+        Assert.True(older.BeforePlaying);
+        Assert.Equal("If a coin gives no credit", older.Title);
+        Assert.Contains("in-game menu (F12)", older.Text);
+        Assert.Empty(older.Steps);
     }
 }

@@ -45,6 +45,12 @@ public static class FirmwareTips
         "Some machines set up their memory the first time they run. Close the table and start it again.",
         []);
 
+    private static readonly FirmwareTip CoinsPerCredit = new(
+        "If a coin gives no credit",
+        "These machines set their prices with switches on the circuit board, not in a menu, and a table can start out asking for several coins per credit. Press the coin key (5) a few more times: four coins is the most it asks for. To change it for good, open Visual Pinball's in-game menu (F12), find the table's DIP options, and set each coin chute to 1/1, which is one coin for one credit.",
+        [],
+        BeforePlaying: true);
+
     private static readonly FirmwareTip AdvanceMenu = new(
         "The machine's menu",
         "Press 8 to step through the machine's tests and settings. Press 7 to switch between stepping forward and backward.",
@@ -76,8 +82,8 @@ public static class FirmwareTips
                 BeforePlaying: true),
             OwnVolumeKeys,
         ]),
-        [MachineHardware.GottliebSystem80] = ("Gottlieb System 80", [SecondStart, OwnVolumeKeys]),
-        [MachineHardware.GottliebSystem1] = ("Gottlieb System 1", [SecondStart, OwnVolumeKeys]),
+        [MachineHardware.GottliebSystem80] = ("Gottlieb System 80", [CoinsPerCredit, SecondStart, OwnVolumeKeys]),
+        [MachineHardware.GottliebSystem1] = ("Gottlieb System 1", [CoinsPerCredit, SecondStart, OwnVolumeKeys]),
         [MachineHardware.Bally6803] = ("Bally 6803",
         [
             new FirmwareTip(
@@ -90,7 +96,7 @@ public static class FirmwareTips
         [
             new FirmwareTip(
                 "Balls per game and other settings",
-                "These machines have no settings menu. Balls per game, free play and the like are switches on the circuit board. Visual Pinball shows them in its in-game menu (F12), with the table's options.",
+                "These machines have no settings menu. Balls per game, free play and the like are switches on the circuit board. Visual Pinball shows them in its in-game menu (F12), with the table's options. If a coin gives no credit, the coins per credit setting is there too.",
                 []),
         ]),
         [MachineHardware.WilliamsEarly] = ("Williams System 3 to 7", [SecondStart, AdvanceMenu]),
