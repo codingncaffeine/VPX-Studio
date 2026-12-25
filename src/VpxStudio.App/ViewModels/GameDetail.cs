@@ -37,10 +37,16 @@ public sealed class TipRow(VpxStudio.Core.Library.FirmwareTip tip)
 
 public sealed record TipStep(string Number, string Text);
 
+/// <summary>One thing that is known about a game or a table.</summary>
+public sealed record FactRow(string Label, string Text);
+
 /// <summary>The selected game: a large picture, its facts and its files.</summary>
 public sealed partial class GameDetail : ObservableObject
 {
     private const int MostPictures = 16;
+    private const int MostLinks = 14;
+    private const string TablesTitle = "Tables";
+    private const string BackglassesTitle = "Backglasses";
     private const string RomsTitle = "ROMs";
 
     /// <summary>How many of the emulator's ROMs are listed for a game the table list has none for.</summary>
@@ -67,7 +73,7 @@ public sealed partial class GameDetail : ObservableObject
         Designers = game.Designers is { Count: > 0 } designers ? "Designed by " + string.Join(", ", designers) : null;
 
         var sections = new List<FileSection>();
-        Add(sections, "Tables", game.VpxTables(), file =>
+        Add(sections, TablesTitle, game.VpxTables(), file => _tableRows[file.Id] =
             new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Table", Details(file), file.PageUrl(), InstallKind.Table)
             {
                 // The table list marks tables that need no ROM, and ones whose download brings its ROM along.
@@ -75,7 +81,7 @@ public sealed partial class GameDetail : ObservableObject
                     : Has(file, "incl. ROM") ? "Its ROM comes with the download, the table list says."
                     : null,
             });
-        Add(sections, "Backglasses", Newest(game.B2sFiles), file =>
+        Add(sections, BackglassesTitle, Newest(game.B2sFiles), file =>
             new FileRow(services, game, file.Version is { Length: > 0 } version ? "Version " + version : "Backglass", Details(file), file.PageUrl(), InstallKind.Backglass));
         // One row per ROM, however many entries the list has for it: every page it is linked on, in this game
         // or another, is a place to get it.
@@ -102,10 +108,23 @@ public sealed partial class GameDetail : ObservableObject
                 file.RomName(),
                 pages.Skip(1));
         });
+        // What goes with the software a table runs, each in a folder Visual Pinball reads it from.
+        Add(sections, "Colors for the score display", Newest(game.AltColorFiles), file =>
+            new FileRow(services, game, file.Folder is { Length: > 0 } made ? $"Made for {made.ToLowerInvariant()}.zip" : "Colors", Joined(VersionOf(file), file.Type, Details(file)), file.PageUrl(), InstallKind.Colors, file.Folder));
+        Add(sections, "Other sounds", Newest(game.AltSoundFiles), file =>
+            new FileRow(services, game, "Sound set", Joined(VersionOf(file), Details(file)), file.PageUrl(), InstallKind.Sounds));
+        Add(sections, "Video packs", Newest(game.PupPackFiles), file =>
+            new FileRow(services, game, "PuP pack", Joined(VersionOf(file), Details(file)), file.PageUrl(), InstallKind.Videos));
+        Add(sections, "View files", Newest(game.PovFiles), file =>
+            new FileRow(services, game, "View file", Joined(VersionOf(file), Details(file)), file.PageUrl(), null) { Note = file.Comment });
         _listedRoms = sections.FirstOrDefault(section => section.Title == RomsTitle)?.Files.Where(file => file.RomName is not null).ToList() ?? [];
         _roms = sections.FirstOrDefault(section => section.Title == RomsTitle);
         Sections = new System.Collections.ObjectModel.ObservableCollection<FileSection>(sections);
         ShowInstalled(services, services.Library.For(game.Id));
+
+        OffersManual = services.ScreenScraper.IsAvailable && !game.Manufacturer.Trim().Equals("Original", StringComparison.OrdinalIgnoreCase);
+        ManualCommand = new AsyncRelayCommand(() => OpenManualAsync(services));
+        _ = ShowFactsAsync(services);
 
         Pictures = PicturesOf(game, services.Thumbnails, Show);
         NextPictureCommand = new RelayCommand(() => Turn(1));
@@ -116,6 +135,147 @@ public sealed partial class GameDetail : ObservableObject
         {
             Show(Pictures[0]);
         }
+    }
+
+    private readonly Dictionary<string, FileRow> _tableRows = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string?> _tableNotes = new(StringComparer.Ordinal);
+
+    /// <summary>Says on each table in the list whether the user has it, and in which version.</summary>
+    private void ShowVersions(AppServices services, IReadOnlyList<VpxStudio.Core.Library.LocalTable> tables)
+    {
+        var mine = tables.Select(table => services.Library.VersionOf(table.TablePath)).OfType<VpxStudio.Core.Library.TableVersion>().ToLookup(version => version.File.Id);
+        foreach (var (id, row) in _tableRows)
+        {
+            _tableNotes.TryAdd(id, row.Note);
+            var version = mine[id].OrderBy(one => one.IsNewer).FirstOrDefault();
+            row.IsPresent = version is { IsNewer: false };
+            row.IsWanted = version is { IsNewer: true };
+            row.Note = Joined(version switch
+            {
+                null => null,
+                { IsNewer: true } => $"This is newer than the one you have ({version.Installed}).",
+                { IsCertain: true } => "You have this one.",
+                _ => "This looks like the one you have.",
+            }, _tableNotes[id]);
+        }
+    }
+
+    /// <summary>What is known about the game, a line for each thing: from the table list, and for a real machine from the machines' database too.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasGameFacts))]
+    public partial IReadOnlyList<FactRow> GameFacts { get; set; } = [];
+
+    /// <summary>Pages with rules, tutorials and more.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OtherPlace> GameLinks { get; set; } = [];
+
+    [ObservableProperty]
+    public partial string FactsSource { get; set; } = "";
+
+    public bool HasGameFacts => GameFacts.Count > 0;
+
+    private async Task ShowFactsAsync(AppServices services)
+    {
+        ShowFacts(services, null);
+        if (Game.IpdbNumber() is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if ((await services.MachinesAsync()).For(Game) is { } machine)
+            {
+                ShowFacts(services, machine);
+            }
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or OperationCanceledException)
+        {
+            // The page does with what the table list says.
+        }
+    }
+
+    /// <summary>Gets the machine's manual when it is not on this computer yet, and opens it.</summary>
+    public IAsyncRelayCommand ManualCommand { get; }
+
+    /// <summary>True for a real machine, when there is a place to get its manual from.</summary>
+    public bool OffersManual { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasManualStatus))]
+    public partial string? ManualStatus { get; set; }
+
+    public bool HasManualStatus => !string.IsNullOrEmpty(ManualStatus);
+
+    private async Task OpenManualAsync(AppServices services)
+    {
+        ManualStatus = "Looking for the manual…";
+        var tables = services.Library.For(Game.Id);
+        try
+        {
+            var path = await Task.Run(() => services.Manuals.Find(Game, tables));
+            if (path is null && services.ScreenScraper.Username is null)
+            {
+                ManualStatus = "Manuals come from ScreenScraper. Add your ScreenScraper login in Settings to get them.";
+                await services.OpenSettings(SettingsTab.Logins);
+                return;
+            }
+
+            path ??= await Task.Run(() => services.Manuals.GetAsync(Game, tables));
+            ManualStatus = path is null ? "ScreenScraper has no manual for this machine." : null;
+            if (path is not null)
+            {
+                await services.OpenFile(path);
+            }
+        }
+        catch (Exception error) when (error is VpxStudio.Core.Media.ScreenScraperException or IOException or UnauthorizedAccessException)
+        {
+            ManualStatus = error is VpxStudio.Core.Media.ScreenScraperException ? error.Message : $"The manual could not be saved: {error.Message}";
+        }
+    }
+
+    private void ShowFacts(AppServices services, MachineFacts? machine)
+    {
+        var rows = new List<FactRow>();
+        void Add(string label, string? text)
+        {
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                rows.Add(new FactRow(label, text));
+            }
+        }
+
+        var original = Game.Manufacturer.Trim().Equals("Original", StringComparison.OrdinalIgnoreCase);
+        Add("Maker", original ? null : Game.Manufacturer);
+        Add("Made", machine?.Made?.ToString("MMMM yyyy", CultureInfo.CurrentCulture) ?? (Game.Year > 0 ? Game.Year.ToString(CultureInfo.InvariantCulture) : null));
+        Add("Kind", original ? "Original table, never built as a machine" : TypeName(Game.Type));
+        Add("Players", Game.Players is > 0 ? Game.Players.Value.ToString(CultureInfo.CurrentCulture) : null);
+        Add("Theme", Game.Theme is { Count: > 0 } theme ? string.Join(", ", theme) : null);
+        Add("Score", machine?.Display);
+        if (machine is null || machine.People.All(role => role.Role != "Design"))
+        {
+            Add("Design", Game.Designers is { Count: > 0 } designers ? string.Join(", ", designers) : null);
+        }
+
+        foreach (var (role, names) in machine?.People ?? [])
+        {
+            Add(role, names);
+        }
+
+        Add("Features", machine is { Features.Count: > 0 } ? string.Join(", ", machine.Features) : null);
+        GameFacts = rows;
+        FactsSource = machine is null ? "From the Virtual Pinball Spreadsheet." : "From the Virtual Pinball Spreadsheet and the Open Pinball Database.";
+
+        var links = new List<(string Title, string? Page)>();
+        links.AddRange((machine?.Links ?? []).Select(link => (link.Title, (string?)link.Page.AbsoluteUri)));
+        links.AddRange((Game.TutorialFiles ?? []).Select(file => (file.Title?.Trim() is { Length: > 0 } title ? title : "Tutorial",
+            file.PageUrl() ?? file.Url ?? (file.YoutubeId is { Length: > 0 } video ? "https://www.youtube.com/watch?v=" + Uri.EscapeDataString(video) : null))));
+        links.AddRange((Game.RuleFiles ?? []).Select(file => ("Rule card" + (file.Authors is [var by, ..] ? " by " + by : ""), file.PageUrl())));
+        links.Add(("Internet Pinball Database", Game.IpdbNumber() is null ? null : Game.IpdbUrl));
+        GameLinks = links
+            .Where(link => Uri.TryCreate(link.Page, UriKind.Absolute, out var page) && (page.Scheme == Uri.UriSchemeHttps || page.Scheme == Uri.UriSchemeHttp))
+            .DistinctBy(link => link.Page, StringComparer.OrdinalIgnoreCase).Take(MostLinks)
+            .Select(link => new OtherPlace(link.Title, new AsyncRelayCommand(() => services.OpenLink(new Uri(link.Page!))))).ToList();
     }
 
     private readonly Thumbnails _thumbnails;
@@ -241,9 +401,11 @@ public sealed partial class GameDetail : ObservableObject
             row.ShowStats(table);
             row.ShowFiles(table, services.BackglassDisplay);
             row.ShowReady(services.Ready.GetValueOrDefault(table.TablePath));
+            _ = row.ShowAboutAsync();
             return row;
         }).ToList();
 
+        ShowVersions(services, tables);
         var wanted = tables.Select(table => table.RequiredRom).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
         var present = tables.SelectMany(table => table.RomNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var listed = _listedRoms.Select(file => file.RomName!).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -269,7 +431,7 @@ public sealed partial class GameDetail : ObservableObject
         {
             if (_roms is null)
             {
-                Sections.Add(_roms = new FileSection(RomsTitle, []));
+                Sections.Insert(Sections.Count(section => section.Title is TablesTitle or BackglassesTitle), _roms = new FileSection(RomsTitle, []));
             }
 
             var row = new FileRow(services, Game, rom + ".zip", null, null, InstallKind.Rom, rom) { LinkText = "The table list has no download for this ROM." };
@@ -284,7 +446,7 @@ public sealed partial class GameDetail : ObservableObject
         {
             if (_roms is null)
             {
-                Sections.Add(_roms = new FileSection(RomsTitle, []));
+                Sections.Insert(Sections.Count(section => section.Title is TablesTitle or BackglassesTitle), _roms = new FileSection(RomsTitle, []));
             }
 
             var files = Game.VpxTables();
@@ -355,6 +517,22 @@ public sealed partial class GameDetail : ObservableObject
             VpxStudio.Core.Sites.SiteId.VpForums => 2,
             _ => 3,
         };
+
+    private static string? VersionOf(CatalogFile file) => file.Version is { Length: > 0 } version ? "Version " + version : null;
+
+    private static string? Joined(params ReadOnlySpan<string?> parts)
+    {
+        var text = new List<string>();
+        foreach (var part in parts)
+        {
+            if (!string.IsNullOrWhiteSpace(part))
+            {
+                text.Add(part);
+            }
+        }
+
+        return text.Count > 0 ? string.Join(" · ", text) : null;
+    }
 
     private static bool Has(CatalogFile file, string feature) =>
         (file.Features ?? []).Contains(feature, StringComparer.OrdinalIgnoreCase);

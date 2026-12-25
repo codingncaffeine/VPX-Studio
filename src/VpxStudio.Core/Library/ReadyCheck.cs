@@ -22,6 +22,9 @@ public enum ReadyIssue
 
     /// <summary>A corrected script lies beside the table that was made for another version of it.</summary>
     OldScript,
+
+    /// <summary>The table's script is known not to run on this system, and a corrected one is published.</summary>
+    ScriptFix,
 }
 
 /// <summary>What was found when a table was looked over.</summary>
@@ -34,6 +37,9 @@ public sealed record ReadyReport(IReadOnlyList<ReadyIssue> Issues)
     /// <summary>How many coins one credit takes, when that is more than one.</summary>
     public int Coins { get; init; }
 
+    /// <summary>The corrected script that is published for the table.</summary>
+    public ScriptFix? Fix { get; init; }
+
     /// <summary>True when the volume is at nothing at all.</summary>
     public bool Silent { get; init; }
 }
@@ -43,8 +49,9 @@ public static class ReadyCheck
 {
     private const string BuiltIn = "VPinMAME";
 
-    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms)
+    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms, ScriptFixes? fixes = null)
     {
+        var fix = fixes?.For(table);
         var issues = new List<ReadyIssue>();
         string? other = null;
         var (coins, silent) = (0, false);
@@ -61,6 +68,11 @@ public static class ReadyCheck
                 issues.Add(ReadyIssue.Rom);
                 other = builtIn ? OtherRom(table, rom, roms) : null;
             }
+        }
+
+        if (fix is not null)
+        {
+            issues.Add(ReadyIssue.ScriptFix);
         }
 
         try
@@ -93,7 +105,7 @@ public static class ReadyCheck
             }
         }
 
-        return new ReadyReport(issues) { OtherRom = other, Coins = coins > 1 ? coins : 0, Silent = silent };
+        return new ReadyReport(issues) { OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent };
     }
 
     /// <summary>

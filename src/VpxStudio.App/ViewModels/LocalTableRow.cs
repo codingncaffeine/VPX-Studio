@@ -32,6 +32,9 @@ public sealed partial class LocalTableRow : ObservableObject
             await _services.OpenPreferences(_table);
             await _services.RefreshLibrary();
         });
+        MatchCommand = new AsyncRelayCommand(() => _services.OpenMatch([_table]));
+        NotesCommand = new RelayCommand(() => ShowsNotes = !ShowsNotes);
+        FavoriteCommand = new AsyncRelayCommand(ToggleFavoriteAsync);
         AskRemoveCommand = new AsyncRelayCommand(AskRemoveAsync);
         ConfirmRemoveCommand = new AsyncRelayCommand(() => RemoveAsync(forGood: !_services.TrashAvailable));
         DeleteForGoodCommand = new AsyncRelayCommand(() => RemoveAsync(forGood: true));
@@ -57,6 +60,10 @@ public sealed partial class LocalTableRow : ObservableObject
         _table = table;
         _ = Setup.CheckAsync(table);
         OnPropertyChanged(nameof(HasMachine));
+        IsFavorite = table.IsFavorite;
+        VersionText = _services.Library.VersionOf(table.TablePath) is { IsNewer: true } version
+            ? $"A newer version is out: {version.File.Version}" + (version.File.Authors is [var author, ..] ? $" by {author}" : "") + $". You have {version.Installed}."
+            : null;
         Folder = $"In \"{Path.GetFileName(table.Folder)}\"" + (table.HasBackglass ? ", with a backglass" : ", no backglass yet");
 
         // Visual Pinball has no key that shows a backglass: it is a display that is on or off in its settings, and
@@ -65,6 +72,106 @@ public sealed partial class LocalTableRow : ObservableObject
         BackglassHint = BackglassOff
             ? "The backglass will not show yet: Visual Pinball's backglass display is turned off. To turn it on, open the in-game menu while playing (F12), then Display Settings, then Backglass Display."
             : null;
+    }
+
+    /// <summary>Says that a newer version of the table is out, when there is one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasVersionText))]
+    public partial string? VersionText { get; set; }
+
+    public bool HasVersionText => VersionText is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FavoriteText))]
+    public partial bool IsFavorite { get; set; }
+
+    public string FavoriteText => IsFavorite ? "★ Favorite" : "☆ Favorite";
+
+    /// <summary>Marks the table as a favorite, or takes the mark away. It is kept in the file beside the table that other frontends read too.</summary>
+    public IAsyncRelayCommand FavoriteCommand { get; }
+
+    public IRelayCommand NotesCommand { get; }
+
+    /// <summary>Asks which game the table is.</summary>
+    public IAsyncRelayCommand MatchCommand { get; }
+
+    private async Task ToggleFavoriteAsync()
+    {
+        var (path, favorite) = (_table.TablePath, !IsFavorite);
+        var game = _services.Library.GameOf(path);
+        try
+        {
+            await Task.Run(() => TableInfoFile.SetFavorite(path, game, favorite));
+            IsError = false;
+            Status = null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            IsError = true;
+            Status = $"This could not be saved beside the table: {error.Message}";
+            return;
+        }
+
+        await _services.RefreshLibrary();
+    }
+
+    /// <summary>What the table's own file says about it, a line for each thing.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAbout))]
+    public partial IReadOnlyList<FactRow> About { get; set; } = [];
+
+    public bool HasAbout => About.Count > 0;
+
+    /// <summary>The description and the rules its author wrote into it. They can be long, so they are opened on request.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotes))]
+    public partial IReadOnlyList<FactRow> Notes { get; set; } = [];
+
+    public bool HasNotes => Notes.Count > 0;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NotesText))]
+    public partial bool ShowsNotes { get; set; }
+
+    public string NotesText => ShowsNotes ? "Hide the author's notes" : "Show the author's notes";
+
+    private (string Path, DateTime Written)? _aboutFor;
+
+    /// <summary>Reads what the table's file says about itself, unless that was read before.</summary>
+    public async Task ShowAboutAsync()
+    {
+        var path = _table.TablePath;
+        var (details, written) = await Task.Run(() =>
+        {
+            var stamp = File.GetLastWriteTimeUtc(path);
+            return (_aboutFor == (path, stamp) ? null : VpxFile.ReadDetails(path), stamp);
+        });
+        if (details is null)
+        {
+            return;
+        }
+
+        _aboutFor = (path, written);
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var about = new List<FactRow> { new("File", _table.FileName) };
+        void Add(List<FactRow> to, string label, string? text)
+        {
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                to.Add(new FactRow(label, text));
+            }
+        }
+
+        Add(about, "Size", details.Bytes > 0 ? Size(details.Bytes) : null);
+        Add(about, "Author", details.Author);
+        Add(about, "Release", details.Released);
+        Add(about, "Last saved", details.Saved?.ToString("D", culture));
+        Add(about, "About it", details.Blurb);
+        About = about;
+        var notes = new List<FactRow>();
+        Add(notes, "Description", details.Description);
+        Add(notes, "Rules", details.Rules);
+        Notes = notes;
     }
 
     /// <summary>For a table whose backglass Visual Pinball is not set to show: that it will not show, and where to turn it on.</summary>
@@ -183,6 +290,10 @@ public sealed partial class LocalTableRow : ObservableObject
                     items.Add(Item(report!.Silent ? "The machine's volume is at zero, so it makes no sound." : "The machine's volume is so low that you may not hear it.",
                         "Turn it up", "The volume is turned up.", program => Change(program, machine => machine.AudibleVolume())));
                     break;
+                case ReadyIssue.ScriptFix when report!.Fix is { } fix:
+                    items.Add(Item("This table's script is known to have trouble outside Windows, and a corrected one is published. VPX Studio can put it beside the table. The table's own file stays as it is.",
+                        "Get the corrected script", "The table uses the corrected script now.", _ => _services.InstallScriptFix(_table.TablePath, fix)));
+                    break;
                 case ReadyIssue.OldScript:
                     items.Add(Item("The corrected script beside this table was made for another version of it, and Visual Pinball would run it in place of the new one.",
                         "Remove the old script", "The table runs its own script again.", _ => TableScript.RemoveOurs(_table.TablePath)));
@@ -202,10 +313,16 @@ public sealed partial class LocalTableRow : ObservableObject
         machine.Save(wanted(machine), _services.Now());
     }
 
-    private ReadyItem Item(string text, string fix, string done, Action<string?> work) => new(text, fix, new AsyncRelayCommand(() => FixAsync(done, work)));
+    private ReadyItem Item(string text, string fix, string done, Action<string?> work) => Item(text, fix, done, program =>
+    {
+        work(program);
+        return Task.CompletedTask;
+    });
+
+    private ReadyItem Item(string text, string fix, string done, Func<string?, Task> work) => new(text, fix, new AsyncRelayCommand(() => FixAsync(done, work)));
 
     /// <summary>Makes one change to the table's files while Visual Pinball is closed, and looks the table over again.</summary>
-    private async Task FixAsync(string done, Action<string?> work)
+    private async Task FixAsync(string done, Func<string?, Task> work)
     {
         IsError = false;
         NeedsProgram = false;
@@ -220,14 +337,14 @@ public sealed partial class LocalTableRow : ObservableObject
         try
         {
             var program = _services.Settings.Read(settings => settings.VisualPinballPath);
-            var closed = await Task.Run(() =>
+            var closed = await Task.Run(async () =>
             {
                 if (_services.IsVisualPinballRunning())
                 {
                     return false;
                 }
 
-                work(program);
+                await work(program);
                 return true;
             });
             IsError = !closed;

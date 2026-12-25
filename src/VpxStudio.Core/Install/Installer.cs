@@ -8,6 +8,15 @@ public enum InstallKind
     Table,
     Rom,
     Backglass,
+
+    /// <summary>Colors for a table's score display.</summary>
+    Colors,
+
+    /// <summary>Another set of sounds for a machine's software.</summary>
+    Sounds,
+
+    /// <summary>A pack of videos that plays along with a table.</summary>
+    Videos,
 }
 
 /// <summary>Where a download goes: the table's folder, and the ROM names the game is known to use.</summary>
@@ -57,7 +66,7 @@ public sealed class InstallException(string message) : Exception(message);
 /// Puts a downloaded file where Visual Pinball looks for it. Archives come from the internet, so every
 /// name in them is checked: nothing is ever written outside the table's folder.
 /// </summary>
-public static class Installer
+public static partial class Installer
 {
     /// <summary>An archive that would unpack to more than this is refused.</summary>
     internal const long MaxBytes = 64L * 1024 * 1024 * 1024;
@@ -90,6 +99,10 @@ public static class Installer
             else if (kind == InstallKind.Backglass)
             {
                 remark = InstallBackglass(file, target, installed, kept, cancel);
+            }
+            else if (kind is InstallKind.Colors or InstallKind.Sounds or InstallKind.Videos)
+            {
+                remark = InstallExtra(file, kind, target, installed, kept, cancel);
             }
             else if (IsArchive(file))
             {

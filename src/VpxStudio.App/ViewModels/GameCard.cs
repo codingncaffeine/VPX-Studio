@@ -49,7 +49,17 @@ public sealed partial class GameCard : ObservableObject, IThumbnailHolder
     [NotifyPropertyChangedFor(nameof(BadgeText))]
     public partial bool NeedsLook { get; set; }
 
-    public string BadgeText => NeedsLook ? "Needs a look" : "Installed";
+    /// <summary>True when a newer version of one of the user's tables of this game is out.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BadgeText))]
+    public partial bool HasNewer { get; set; }
+
+    /// <summary>True when one of the user's tables of this game is a favorite.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BadgeText))]
+    public partial bool IsFavorite { get; set; }
+
+    public string BadgeText => (IsFavorite ? "★ " : "") + (NeedsLook ? "Needs a look" : HasNewer ? "Newer version" : "Installed");
 
     /// <summary>For a game the user has: when it was last played and for how long. Empty otherwise.</summary>
     [ObservableProperty]

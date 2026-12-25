@@ -42,6 +42,7 @@ public sealed partial class MainViewModel : ObservableObject
         OpenPictureCommand = new RelayCommand(() => IsPictureOpen = Selected is { HasNoPicture: false });
         BackCommand = new RelayCommand(Back);
         _services.RefreshLibrary = RefreshLibraryAsync;
+        MatchCommand = new AsyncRelayCommand(() => _services.OpenMatch(_services.Library.Unmatched));
         ClearChoicesCommand = new RelayCommand(() =>
         {
             Show = 0;
@@ -141,7 +142,7 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string ResultText { get; set; } = "";
 
     /// <summary>The ways the grid can be narrowed and ordered. The choices are lists the window shows as they are.</summary>
-    public IReadOnlyList<string> ShowChoices { get; } = ["All tables", "Installed", "Not installed", "Needs a look"];
+    public IReadOnlyList<string> ShowChoices { get; } = ["All tables", "Installed", "Not installed", "Needs a look", "Favorites", "Newer version out"];
 
     public IReadOnlyList<string> SortChoices { get; } = ["Name", "Newest first", "Oldest first", "Maker", "Last played", "Recently updated"];
 
@@ -170,6 +171,78 @@ public sealed partial class MainViewModel : ObservableObject
     public partial bool IsNarrowed { get; set; }
 
     public IRelayCommand ClearChoicesCommand { get; private set; } = null!;
+
+    /// <summary>Says that some of the user's tables were not recognized, when there are any.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnmatched))]
+    public partial string? UnmatchedText { get; set; }
+
+    public bool HasUnmatched => UnmatchedText is not null;
+
+    /// <summary>Asks which games the tables that were not recognized are.</summary>
+    public IAsyncRelayCommand MatchCommand { get; }
+
+    private bool _restored;
+    private Task _saving = Task.CompletedTask;
+
+    /// <summary>Narrows and orders the grid the way it was when the app was closed.</summary>
+    private void RestoreChoices()
+    {
+        if (_restored)
+        {
+            return;
+        }
+
+        var (show, sort, maker, years) = _services.Settings.Read(settings => (settings.GridShow, settings.GridSort, settings.GridMaker, settings.GridYears));
+        Show = show > 0 && show < ShowChoices.Count ? show : 0;
+        Sort = sort > 0 && sort < SortChoices.Count ? sort : 0;
+        Maker = maker is not null && MakerChoices.Contains(maker) ? maker : AllMakers;
+        Years = years is not null && YearChoices.Contains(years) ? years : AnyYear;
+        _restored = true;
+    }
+
+    private void SaveChoices()
+    {
+        if (!_restored)
+        {
+            return;
+        }
+
+        // One write after the other, so that the last choice is the one that stays.
+        var (show, sort, maker, years) = (Show, Sort, Maker == AllMakers ? null : Maker, Years == AnyYear ? null : Years);
+        _saving = _saving.ContinueWith(_ =>
+        {
+            try
+            {
+                if (_services.Settings.Read(settings => (settings.GridShow, settings.GridSort, settings.GridMaker, settings.GridYears)) != (show, sort, maker, years))
+                {
+                    _services.Settings.Update(settings => (settings.GridShow, settings.GridSort, settings.GridMaker, settings.GridYears) = (show, sort, maker, years));
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // They are choices for the next start, and nothing to bother the user with.
+            }
+        }, TaskScheduler.Default);
+    }
+
+    /// <summary>Loads the list of corrected scripts and looks the tables over again when there are any.</summary>
+    private async Task LoadScriptFixesAsync()
+    {
+        try
+        {
+            _services.ScriptFixes = await Task.Run(() => _services.LoadScriptFixes(CancellationToken.None));
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or UnauthorizedAccessException or JsonException or OperationCanceledException)
+        {
+            return;
+        }
+
+        if (_services.ScriptFixes.Count > 0)
+        {
+            await CheckReadyAsync(_services.Library, _services.Settings.Read(settings => settings.VisualPinballPath));
+        }
+    }
 
     /// <summary>When set, the grid only shows the games the user has a table of.</summary>
     [ObservableProperty]
@@ -235,7 +308,9 @@ public sealed partial class MainViewModel : ObservableObject
             });
             MakerChoices = _makers;
             YearChoices = _years;
+            RestoreChoices();
             await RefreshLibraryAsync();
+            _ = LoadScriptFixesAsync();
 
             // The list is on screen. What follows (the downloads handed to the browser, the update check) goes on behind it.
             IsLoading = false;
@@ -397,6 +472,12 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _ = CheckReadyAsync(library, program);
+        UnmatchedText = library.Unmatched.Count switch
+        {
+            0 => null,
+            1 => "1 table isn't matched to a game",
+            var count => $"{count:N0} tables aren't matched to a game",
+        };
         MineText = library.GameCount > 0 ? $"My tables ({library.GameCount:N0})" : "My tables";
         Selected?.ShowInstalled(_services, library.For(Selected.Game.Id));
         await ApplyQueryAsync();
@@ -415,6 +496,7 @@ public sealed partial class MainViewModel : ObservableObject
         var ready = _services.Ready;
         var (show, sort, maker, years) = (Show, Sort, Maker ?? AllMakers, Years ?? AnyYear);
         var decade = years.Length == 5 && int.TryParse(years.AsSpan(0, 4), out var start) ? start : (int?)null;
+        SaveChoices();
         IsNarrowed = show != 0 || maker != AllMakers || decade is not null;
         var found = await Task.Run(() =>
         {
@@ -424,6 +506,8 @@ public sealed partial class MainViewModel : ObservableObject
                 1 => games.Where(game => library.Has(game.Id)),
                 2 => games.Where(game => !library.Has(game.Id)),
                 3 => games.Where(game => NeedsLook(library, ready, game.Id)),
+                4 => games.Where(game => library.For(game.Id).Any(table => table.IsFavorite)),
+                5 => games.Where(game => library.HasNewer(game.Id)),
                 _ => games,
             };
             games = maker switch
@@ -475,12 +559,13 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var version = ++_readyVersion;
         var roms = _services.Roms;
+        var fixes = _services.ScriptFixes;
         if (string.IsNullOrWhiteSpace(program))
         {
             return;
         }
 
-        var found = await Task.Run(() => library.Tables.ToDictionary(table => table.TablePath, table => ReadyCheck.Look(program, table, roms), StringComparer.Ordinal));
+        var found = await Task.Run(() => library.Tables.ToDictionary(table => table.TablePath, table => ReadyCheck.Look(program, table, roms, fixes), StringComparer.Ordinal));
         if (version != _readyVersion)
         {
             return;
@@ -511,6 +596,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var tables = library.For(card.Game.Id);
         card.IsInstalled = tables.Count > 0;
+        card.IsFavorite = tables.Any(table => table.IsFavorite);
+        card.HasNewer = library.HasNewer(card.Game.Id);
         if (tables.Count == 0)
         {
             card.Played = "";
@@ -549,6 +636,8 @@ public sealed partial class MainViewModel : ObservableObject
         NothingFoundText = Query.Trim().Length > 0 ? "No tables match your search"
             : Show == 3 && Maker == AllMakers && Years == AnyYear ? "Nothing needs a look. Your tables are ready to play"
             : Show == 1 && Maker == AllMakers && Years == AnyYear ? "No tables of yours were found"
+            : Show == 4 && Maker == AllMakers && Years == AnyYear ? "You have no favorites yet. The star is on a table's page"
+            : Show == 5 && Maker == AllMakers && Years == AnyYear ? "No newer versions of your tables were found"
             : "No tables match these choices";
         ResultText = _results.Count == 1 ? "1 table" : $"{_results.Count:N0} tables";
     }

@@ -10,8 +10,9 @@ What it needs
   Manager, where you can see and remove them yourself. A table you remove goes to the Recycle Bin.
 
 What it talks to
-  The public table list and its pictures, github.com for Visual Pinball's releases, and the sites you sign
-  in to yourself. Set VPXSTUDIO_OFFLINE=1 to start it without the list and the update check.
+  The public table list and its pictures, the Open Pinball Database, the VPX Media Database, github.com for
+  Visual Pinball's releases and corrected table scripts, and the sites you sign in to yourself.
+  Set VPXSTUDIO_OFFLINE=1 to start it without the lists and the update check.
 
 Options
   set VPXSTUDIO_HOME=DIR         keep every setting and cached file under DIR

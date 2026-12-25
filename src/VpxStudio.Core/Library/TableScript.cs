@@ -52,7 +52,9 @@ public static class TableScript
         var beside = Beside(tablePath);
         var own = VpxFile.ReadScript(tablePath) is { } read ? Encoding.Latin1.GetBytes(read) : null;
         var ours = beside is not null && SourceOf(File.ReadAllBytes(beside)) is not null;
-        var script = beside is not null && !ours ? File.ReadAllBytes(beside) : own;
+
+        // A script the app put there may be a corrected one, so the change goes on top of it, unless it is for an older version of the table.
+        var script = beside is null || IsOutdated(tablePath) ? own : WithoutMark(File.ReadAllBytes(beside));
         if (script is null || own is null || VpxFile.WithRom(Encoding.Latin1.GetString(script), rom) is not { } changed)
         {
             throw new InvalidOperationException("The table's script could not be changed: the place where it names its ROM was not found.");
@@ -95,6 +97,12 @@ public static class TableScript
     }
 
     internal static string Checksum(byte[] script) => Convert.ToHexStringLower(SHA256.HashData(script));
+
+    private static byte[] WithoutMark(byte[] script)
+    {
+        var at = Encoding.Latin1.GetString(script).LastIndexOf("\r\n" + Mark, StringComparison.Ordinal);
+        return at < 0 ? script : script[..at];
+    }
 
     /// <summary>The checksum in the mark at the end of a script this app wrote, or null for anybody else's.</summary>
     private static string? SourceOf(byte[] script)

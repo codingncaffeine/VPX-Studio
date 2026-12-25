@@ -29,6 +29,12 @@ public sealed partial class ScreenScraper(HttpClient http, (string Id, string Pa
     /// <summary>Its playfields lie the other way round from everybody else's: they need half a turn.</summary>
     internal const string PlayfieldKind = "sstable";
 
+    /// <summary>The machine's manual, among the things it has of a game.</summary>
+    internal const string Manual = "Manual";
+
+    /// <summary>Which edition of a manual is taken first. The rest follow in the order they come in.</summary>
+    private static readonly string[] Regions = ["wor", "us", "uk", "eu"];
+
     private readonly (string Id, string Password) _key = key ?? ScreenScraperKey.Read();
 
     /// <summary>False in a build without the program's own login, which ScreenScraper would not answer.</summary>
@@ -82,13 +88,14 @@ public sealed partial class ScreenScraper(HttpClient http, (string Id, string Pa
         Take(TableArt.Wheel, "wheel-tarcisios", "wheel-steel", "wheel");
         Take(TableArt.Backglass, "ssfronton1-1");
         Take(TableArt.Playfield, PlayfieldKind);
+        Take(Manual, "manuel");
         return found;
 
         void Take(string type, params string[] kinds)
         {
             foreach (var kind in kinds)
             {
-                foreach (var media in medias.Where(one => Text(one, "type") == kind))
+                foreach (var media in medias.Where(one => Text(one, "type") == kind).OrderBy(one => kind == "manuel" && Array.IndexOf(Regions, Text(one, "region")) is >= 0 and var at ? at : Regions.Length))
                 {
                     if (Text(media, "url") is { } url && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
                     {
@@ -220,7 +227,7 @@ public sealed class ScreenScraperAccount(ScreenScraper scraper, SettingsStore se
 
     public string Name => "ScreenScraper";
     public string Address => "screenscraper.fr";
-    public string? Note => "This one is optional. VPX Studio uses it to get pictures of your tables that its usual source doesn't have.";
+    public string? Note => "This one is optional. VPX Studio uses it to get manuals, and pictures of your tables that its usual source doesn't have.";
     public bool IsAvailable => scraper.IsAvailable;
     public string? Username => settings.Read(current => current.Usernames.GetValueOrDefault(Key));
     public bool IsSignedIn { get; private set; }

@@ -182,7 +182,7 @@ public sealed class MachineSettingsWindowTests
         RightClick(main, BrowseWindowTests.Card(main, 2));
         Assert.Equal("Sample Table 0003", main.FindControl<TextBlock>("DetailTitle")!.Text);
         var menu = Menu(main)!;
-        Assert.Equal(["View table", "Play", "Preferences…", "Show folder", "Remove…"], Entries(menu));
+        Assert.Equal(["View table", "Play", "Preferences…", "Add to favorites", "Choose its game…", "Show folder", "Remove…"], Entries(menu));
         Assert.False(main.FindControl<Grid>("TablePage")!.IsVisible);
         menu.Items.OfType<MenuItem>().ElementAt(2).Command!.Execute(null);
         Ui.Pump(0.1);
@@ -198,14 +198,14 @@ public sealed class MachineSettingsWindowTests
         row.BringIntoView();
         Ui.Pump(0.1);
         RightClick(main, row);
-        Assert.Equal(["Play", "Preferences…", "Show folder", "Remove…"], Entries(Menu(main)!));
+        Assert.Equal(["Play", "Preferences…", "Add to favorites", "Choose its game…", "Show folder", "Remove…"], Entries(Menu(main)!));
         Menu(main)!.Close();
 
         // A game with two tables names them; a game the player has none of can only be looked at.
         RightClick(main, BrowseWindowTests.Card(main, 4));
         menu = Menu(main)!;
         Assert.Equal(["Sample Table 0005 (Eastwick 1975)", "Sample Table 0005 (Eastwick 1975) v2", "View table"], Entries(menu).Order());
-        Assert.Equal(["Play", "Preferences…", "Show folder", "Remove…"], Entries(menu.Items.OfType<MenuItem>().Last()));
+        Assert.Equal(["Play", "Preferences…", "Add to favorites", "Choose its game…", "Show folder", "Remove…"], Entries(menu.Items.OfType<MenuItem>().Last()));
         menu.Close();
         Opened = null;
         RightClick(main, BrowseWindowTests.Card(main, 0));
@@ -282,7 +282,7 @@ public sealed class MachineSettingsWindowTests
         Ui.Click(window, window.FindControl<Button>("Save")!);
         Assert.True(Ui.PumpUntil(() => Status(window)?.StartsWith("The table has been played since", StringComparison.Ordinal) == true), Status(window));
         Assert.Equal(played, File.ReadAllBytes(MemoryPath(rig)));
-        Assert.True(rig.Services.TryBeginPlaying());
+        Assert.True(Ui.PumpUntil(rig.Services.TryBeginPlaying));
         rig.Services.EndPlaying();
     });
 
@@ -435,7 +435,7 @@ public sealed class MachineSettingsWindowTests
         Assert.Empty(detail.Shown<Button>("setup"));
         Assert.DoesNotContain("This table won't take coins until it has been set up.", detail.ShownTexts());
         Picture(main, "setup-done");
-        Assert.True(rig.Services.TryBeginPlaying());
+        Assert.True(Ui.PumpUntil(rig.Services.TryBeginPlaying));
     });
 
     [Fact]

@@ -128,6 +128,8 @@ public partial class MainWindow : Window
         });
         menu.Items.Add(new MenuItem { Header = "Preferences…", Command = row.PreferencesCommand });
         menu.Items.Add(new Separator());
+        menu.Items.Add(new MenuItem { Header = row.IsFavorite ? "Remove from favorites" : "Add to favorites", Command = row.FavoriteCommand });
+        menu.Items.Add(new MenuItem { Header = "Choose its game…", Command = row.MatchCommand });
         menu.Items.Add(new MenuItem { Header = "Show folder", Command = row.ShowFolderCommand });
         menu.Items.Add(new MenuItem
         {
@@ -217,6 +219,7 @@ public partial class MainWindow : Window
             var services = viewModel.Services;
             services.OpenLink = async uri => await Launcher.LaunchUriAsync(uri);
             services.ShowFolder = async folder => await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));
+            services.OpenFile = async file => await Launcher.LaunchFileInfoAsync(new FileInfo(file));
             services.OpenSetup = () => new SetupWindow { DataContext = new SetupViewModel(services) }.ShowDialog(this);
             services.OpenSettings = async tab =>
             {
@@ -251,6 +254,7 @@ public partial class MainWindow : Window
                 };
                 _wheel.Show();
             };
+            services.OpenMatch = tables => tables.Count == 0 ? Task.CompletedTask : new MatchWindow { DataContext = new MatchViewModel(services, tables) }.ShowDialog(this);
             services.OpenPreferences = async table =>
             {
                 var machine = new MachineSettingsViewModel(services, table);

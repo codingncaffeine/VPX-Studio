@@ -11,6 +11,9 @@ public sealed record TableStats(DateTimeOffset? LastPlayed, TimeSpan? PlayTime, 
     public static TableStats None { get; } = new(null, null, null);
 }
 
+/// <summary>An entry of the table list that a table was installed from, and its version at the time.</summary>
+public sealed record InstalledFile(string Id, string Version);
+
 /// <summary>
 /// A table's information file: a small JSON file beside the table that frontends share. Visual Pinball itself
 /// keeps a "VPX" section in it up to date (plays, last run, time played) whenever the file exists, whoever
@@ -113,22 +116,7 @@ public static class TableInfoFile
             var info = new JsonObject { ["Title"] = game?.Name ?? Path.GetFileNameWithoutExtension(tablePath) };
             if (game is not null)
             {
-                if (game.Manufacturer.Length > 0)
-                {
-                    info["Manufacturer"] = game.Manufacturer;
-                }
-
-                if (game.Year > 0)
-                {
-                    info["Year"] = game.Year;
-                }
-
-                info["VPSId"] = game.Id;
-                if (game.IpdbUrl is { } ipdb && ipdb.LastIndexOf("id=", StringComparison.OrdinalIgnoreCase) is >= 0 and var at
-                    && new string(ipdb[(at + 3)..].TakeWhile(char.IsAsciiDigit).ToArray()) is { Length: > 0 } number)
-                {
-                    info["IPDBId"] = number;
-                }
+                Describe(info, game);
             }
 
             Save(path, new JsonObject { ["Info"] = info, ["User"] = new JsonObject(), ["VPX"] = new JsonObject() });
@@ -138,6 +126,107 @@ public static class TableInfoFile
         {
             return false;
         }
+    }
+
+    private static void Describe(JsonObject info, CatalogGame game)
+    {
+        if (game.Manufacturer.Length > 0)
+        {
+            info["Manufacturer"] = game.Manufacturer;
+        }
+
+        if (game.Year > 0)
+        {
+            info["Year"] = game.Year;
+        }
+
+        info["VPSId"] = game.Id;
+        if (game.IpdbNumber() is { } number)
+        {
+            info["IPDBId"] = number.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    /// <summary>
+    /// Writes down which game a table is, because the user said so. A file that several tables share is left
+    /// alone: the table gets one of its own, with everything the shared one has.
+    /// </summary>
+    public static void SetGame(string tablePath, CatalogGame game) => Change(tablePath, game, info =>
+    {
+        if (info["Info"] is not JsonObject about)
+        {
+            info["Info"] = about = new JsonObject();
+        }
+
+        // What it said about the game it was taken for goes; the rest stays.
+        foreach (var name in new[] { "Manufacturer", "Year", "IPDBId" })
+        {
+            about.Remove(name);
+        }
+
+        about["Title"] = game.Name;
+        Describe(about, game);
+    });
+
+    /// <summary>True when the table is marked as a favorite, here or in another frontend.</summary>
+    public static bool IsFavorite(string tablePath) => Read(tablePath, info => info["User"] is JsonObject user && Number(user, "Favorite") > 0);
+
+    public static void SetFavorite(string tablePath, CatalogGame? game, bool favorite) => Change(tablePath, game, info =>
+    {
+        if (info["User"] is not JsonObject user)
+        {
+            info["User"] = user = new JsonObject();
+        }
+
+        user["Favorite"] = favorite ? 1 : 0;
+    });
+
+    /// <summary>The entry of the table list this app installed the table from, or null when it did not.</summary>
+    public static InstalledFile? ReadInstalled(string tablePath) => Read(tablePath, info =>
+        info[Own] is JsonObject own && own[Path.GetFileName(tablePath)] is JsonObject file && Text(file, "Id") is { Length: > 0 } id
+            ? new InstalledFile(id, Text(file, "Version") ?? "")
+            : null);
+
+    /// <summary>Notes which entry of the table list a table was installed from, to tell when a newer version is out.</summary>
+    public static void SetInstalled(string tablePath, CatalogGame game, CatalogFile file) => Change(tablePath, game, info =>
+    {
+        if (info[Own] is not JsonObject own)
+        {
+            info[Own] = own = new JsonObject();
+        }
+
+        own[Path.GetFileName(tablePath)] = new JsonObject { ["Id"] = file.Id, ["Version"] = file.Version ?? "" };
+    }, shared: true);
+
+    private const string Own = "VPXStudio";
+
+    private static T? Read<T>(string tablePath, Func<JsonObject, T?> read)
+    {
+        try
+        {
+            return Load(PathFor(tablePath)) is { } info ? read(info) : default;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return default;
+        }
+    }
+
+    /// <summary>Changes a table's information file, making it first when there is none. Throws when it cannot be written or read.</summary>
+    private static void Change(string tablePath, CatalogGame? game, Action<JsonObject> change, bool shared = false)
+    {
+        EnsureExists(tablePath, game);
+        var path = PathFor(tablePath);
+        var info = Load(path) ?? throw new IOException($"\"{Path.GetFileName(path)}\" is not an information file.");
+        var own = Path.Combine(Path.GetDirectoryName(tablePath)!, Path.GetFileNameWithoutExtension(tablePath) + ".info");
+        if (!shared && !path.Equals(own, StringComparison.OrdinalIgnoreCase)
+            && Directory.GetFiles(Path.GetDirectoryName(tablePath)!, "*.vpx", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).Length > 1)
+        {
+            path = own;
+        }
+
+        change(info);
+        Save(path, info);
     }
 
     /// <summary>

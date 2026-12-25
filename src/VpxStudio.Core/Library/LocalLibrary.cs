@@ -7,11 +7,20 @@ public sealed class LocalLibrary
 {
     private readonly Dictionary<string, List<LocalTable>> _byGame;
     private readonly Dictionary<string, CatalogGame> _games;
+    private readonly Dictionary<string, TableVersion> _versions = new(StringComparer.Ordinal);
 
     private LocalLibrary(Dictionary<string, List<LocalTable>> byGame, IReadOnlyList<LocalTable> unmatched, Dictionary<string, CatalogGame>? games = null)
     {
         _games = games ?? [];
         _byGame = byGame;
+        foreach (var table in Tables)
+        {
+            if (GameOf(table.TablePath) is { } game && TableVersions.Of(table, game) is { } version)
+            {
+                _versions[table.TablePath] = version;
+            }
+        }
+
         Unmatched = unmatched;
     }
 
@@ -20,10 +29,16 @@ public sealed class LocalLibrary
     /// <summary>The number of games the user has at least one table of.</summary>
     public int GameCount => _byGame.Count;
 
-    /// <summary>Tables the list has no sure match for. They are not shown as games yet.</summary>
+    /// <summary>Tables the list has no sure match for. The user can say which game each one is.</summary>
     public IReadOnlyList<LocalTable> Unmatched { get; }
 
     public bool Has(string gameId) => _byGame.ContainsKey(gameId);
+
+    /// <summary>Which entry of the list a table is, and whether a newer version of it is out. Null when that can't be told.</summary>
+    public TableVersion? VersionOf(string tablePath) => _versions.GetValueOrDefault(tablePath);
+
+    /// <summary>True when a newer version of one of the user's tables of a game is out.</summary>
+    public bool HasNewer(string gameId) => For(gameId).Any(table => VersionOf(table.TablePath) is { IsNewer: true });
 
     /// <summary>Every table on this computer that was matched to a game.</summary>
     public IEnumerable<LocalTable> Tables => _byGame.Values.SelectMany(tables => tables);

@@ -4,7 +4,7 @@
 # crash. A packaging slip (a narrowed copy, uncompiled XAML, a missing native library) unpacks cleanly and only
 # shows when the app runs.
 #
-# Usage: packaging/smoke-test.sh <artifact> [...]     a release .tar.gz or an .AppImage
+# Usage: packaging/smoke-test.sh <artifact> [...]     a release .tar.gz, an .AppImage or an Arch package
 # On a desktop machine run it as:
 #   xvfb-run -a dbus-run-session --config-file=packaging/isolated-bus.conf -- packaging/smoke-test.sh <artifact>
 # (a private screen, then a private bus that starts no services, so nothing reaches the desktop); it refuses a
@@ -32,7 +32,7 @@ smoke_one() {
     trap 'rm -rf "$tmp"; trap - RETURN' RETURN
 
     case $artifact in
-        *.tar.gz) bsdtar -xf "$artifact" -C "$tmp" 2>/dev/null || tar -xf "$artifact" -C "$tmp" ;;
+        *.tar.gz|*.pkg.tar.zst) bsdtar -xf "$artifact" -C "$tmp" 2>/dev/null || tar -xf "$artifact" -C "$tmp" ;;
         # Unpacked by its own runtime, so the check needs no FUSE (a container has none).
         *.AppImage) [[ -x $artifact ]] || fail "the image is not executable"; (cd "$tmp" && "$artifact" --appimage-extract > /dev/null 2>&1) ;;
         *) fail "unrecognized artifact type"; return 1 ;;
@@ -46,7 +46,7 @@ smoke_one() {
     n=$(find "$payload" -maxdepth 1 -name '*.dll' | wc -l)
     if (( n < MIN_ASSEMBLIES )); then fail "only $n managed assemblies (expected >= $MIN_ASSEMBLIES)"; else ok "$n managed assemblies"; fi
     for f in vpxstudio.dll VpxStudio.Core.dll vpxstudio.runtimeconfig.json vpxstudio.deps.json SharpCompress.dll \
-             libcoreclr.so libhostfxr.so libSkiaSharp.so libHarfBuzzSharp.so README.txt THIRD-PARTY-NOTICES.md; do
+             libcoreclr.so libhostfxr.so libSkiaSharp.so libHarfBuzzSharp.so README.txt LICENSE THIRD-PARTY-NOTICES.md; do
         [[ -f $payload/$f ]] || fail "$f missing"
     done
     (( FAILED )) || ok "core files present"

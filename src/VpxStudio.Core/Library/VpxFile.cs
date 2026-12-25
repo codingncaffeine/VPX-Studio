@@ -1,9 +1,15 @@
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
 namespace VpxStudio.Core.Library;
+
+/// <summary>What a table's file says about itself, in its author's words.</summary>
+/// <param name="Bytes">The size of the file.</param>
+/// <param name="Saved">When the author last saved it.</param>
+public sealed record TableDetails(long Bytes, DateTime? Saved, string? Author, string? Released, string? Blurb, string? Description, string? Rules);
 
 /// <summary>
 /// Reads what is needed from a table file without running anything: the table's script, and from it the
@@ -17,7 +23,7 @@ public static partial class VpxFile
     private const uint MaxRegular = 0xFFFFFFFA;
     private const int MaxScriptBytes = 32 * 1024 * 1024;
 
-    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Beside, DateTime BesideWritten, string? Rom, string? Emulator, string? HardwareScript, bool HasScript)> Known = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Beside, DateTime BesideWritten, string? Rom, string? Emulator, string? HardwareScript, bool HasScript, string? Checksum)> Known = new(StringComparer.Ordinal);
 
     /// <summary>The script names its ROM in a line like: Const cGameName = "abc_123"</summary>
     [GeneratedRegex(@"\bcGameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
@@ -48,14 +54,17 @@ public static partial class VpxFile
     /// </summary>
     public static string? HardwareScript(string tablePath) => Describe(tablePath).HardwareScript;
 
-    private static (string? Rom, string? Emulator, string? HardwareScript, bool HasScript) Describe(string tablePath)
+    /// <summary>The checksum of the script inside the table's own file, or null when it cannot be read or a script beside the table is used.</summary>
+    public static string? ScriptChecksum(string tablePath) => Describe(tablePath).Checksum;
+
+    private static (string? Rom, string? Emulator, string? HardwareScript, bool HasScript, string? Checksum) Describe(string tablePath)
     {
         try
         {
             var info = new FileInfo(tablePath);
             if (!info.Exists)
             {
-                return (null, null, null, false);
+                return (null, null, null, false, null);
             }
 
             // A script beside the table is the one that runs, so it is the one that is read.
@@ -64,19 +73,20 @@ public static partial class VpxFile
             if (Known.TryGetValue(tablePath, out var known) && known.Length == info.Length && known.Written == info.LastWriteTimeUtc
                 && known.Beside == beside && known.BesideWritten == besideWritten)
             {
-                return (known.Rom, known.Emulator, known.HardwareScript, known.HasScript);
+                return (known.Rom, known.Emulator, known.HardwareScript, known.HasScript, known.Checksum);
             }
 
             var script = TableScript.InUse(tablePath);
             var rom = script is null ? null : RomIn(script);
             var emulator = script is null ? null : EmulatorIn(script);
             var hardware = script is null ? null : HardwareScriptIn(script);
-            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, beside, besideWritten, rom, emulator, hardware, script is not null);
-            return (rom, emulator, hardware, script is not null);
+            var checksum = script is null || beside is not null ? null : TableScript.Checksum(Encoding.Latin1.GetBytes(script));
+            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, beside, besideWritten, rom, emulator, hardware, script is not null, checksum);
+            return (rom, emulator, hardware, script is not null, checksum);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return (null, null, null, false);
+            return (null, null, null, false, null);
         }
     }
 
@@ -174,6 +184,33 @@ public static partial class VpxFile
         return !script.AsSpan(lineStart, match.Index - lineStart).Contains('\'');
     }
 
+    /// <summary>What a table's file says about itself. Empty for a file that says nothing or cannot be read.</summary>
+    public static TableDetails ReadDetails(string tablePath)
+    {
+        try
+        {
+            using var file = File.OpenRead(tablePath);
+            string? Read(string name) =>
+                ReadStream(file, name) is { Length: < MostDetailBytes } data && PictureLink().Replace(Encoding.Unicode.GetString(data), "").Trim('\0', ' ', '\r', '\n', '\t') is { Length: > 0 } text ? text : null;
+
+            // The program writes the date as "Thu Jun 11 22:09:31 2026".
+            var saved = Read("TableSaveDate") is { } date
+                && DateTime.TryParseExact(date, ["ddd MMM d HH:mm:ss yyyy", "ddd MMM  d HH:mm:ss yyyy"], CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var at) ? at : (DateTime?)null;
+            return new TableDetails(file.Length, saved, Read("AuthorName"), Read("ReleaseDate"), Read("TableBlurb"), Read("TableDescription"), Read("TableRules"));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or EndOfStreamException
+            or ArgumentException or IndexOutOfRangeException or OverflowException)
+        {
+            return new TableDetails(0, null, null, null, null, null, null);
+        }
+    }
+
+    private const int MostDetailBytes = 256 * 1024;
+
+    /// <summary>A link to a picture inside the table, which some authors have in place of the rules: ![Rules](card)</summary>
+    [GeneratedRegex(@"!\[[^\]\r\n]*\]\([^)\r\n]*\)", RegexOptions.CultureInvariant)]
+    private static partial Regex PictureLink();
+
     /// <summary>The script inside the table's own file, or null when the file is not a table this can read.</summary>
     public static string? ReadScript(string tablePath)
     {
@@ -233,6 +270,7 @@ public static partial class VpxFile
     private static byte[]? ReadStream(Stream file, string name)
     {
         var header = new byte[512];
+        file.Position = 0;
         file.ReadExactly(header);
         if (!header.AsSpan(0, 8).SequenceEqual(new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 }))
         {

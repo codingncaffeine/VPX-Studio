@@ -36,7 +36,9 @@ public sealed class AppServices
         var releases = new VpxReleases(http, releasesSource);
         LatestRelease = cancel => releases.LatestAsync(VpxReleases.ThisPlatform, cancel);
         InstallVpx = (release, folder, progress) => VpxInstaller.InstallAsync(http, release, folder, Path.Combine(workFolder, "visual-pinball"), progress);
+        InstallScriptFix = (table, fix) => ScriptFixes.InstallAsync(http, table, fix);
         WorkFolder = workFolder;
+        _http = http;
         LoadCatalog = loadCatalog;
         Thumbnails = thumbnails;
         Settings = settings;
@@ -58,11 +60,50 @@ public sealed class AppServices
     /// <summary>Loads the list of pictures that can be downloaded for tables. It is only asked for when pictures are wanted.</summary>
     public Func<CancellationToken, Task<MediaIndex>> LoadMedia { get; set; } = _ => Task.FromResult(MediaIndex.Empty);
 
+    /// <summary>Loads what is known about the real machines. It is only asked for once a table is opened.</summary>
+    public Func<CancellationToken, Task<MachineFactsIndex>> LoadMachines { get; set; } = _ => Task.FromResult(MachineFactsIndex.Empty);
+
+    private Task<MachineFactsIndex>? _machines;
+
+    /// <summary>What is known about the real machines, loaded once. Nothing is known when it can't be loaded; the next table asks again.</summary>
+    public Task<MachineFactsIndex> MachinesAsync()
+    {
+        if (_machines is null or { IsFaulted: true } or { IsCanceled: true })
+        {
+            _machines = Task.Run(() => LoadMachines(CancellationToken.None));
+        }
+
+        return _machines;
+    }
+
+    /// <summary>
+    /// Loads the list of corrected scripts. On Windows every script runs as it is, so there it is empty.
+    /// </summary>
+    public Func<CancellationToken, Task<ScriptFixes>> LoadScriptFixes { get; set; } = _ => Task.FromResult(ScriptFixes.Empty);
+
+    /// <summary>The corrected scripts, once their list is in.</summary>
+    public ScriptFixes ScriptFixes { get; set; } = ScriptFixes.Empty;
+
+    /// <summary>Downloads a corrected script and puts it beside its table.</summary>
+    public Func<string, ScriptFix, Task> InstallScriptFix { get; }
+
+    /// <summary>Asks which game each of these tables is. The main window sets it.</summary>
+    public Func<IReadOnlyList<LocalTable>, Task> OpenMatch { get; set; } = _ => Task.CompletedTask;
+
     /// <summary>The user's ScreenScraper login, a second source of pictures.</summary>
     public ScreenScraperAccount ScreenScraper { get; set; }
 
     /// <summary>Downloads the pictures that tables don't have yet.</summary>
     public ArtFetcher Art { get; set; }
+
+    private readonly HttpClient _http;
+    private Manuals? _manuals;
+
+    /// <summary>Downloads the manuals of real machines.</summary>
+    public Manuals Manuals => _manuals ??= new Manuals(_http, ScreenScraper, Path.Combine(WorkFolder, "manuals"));
+
+    /// <summary>Opens a file with the program the user has for it. The main window sets it.</summary>
+    public Func<string, Task> OpenFile { get; set; } = _ => Task.CompletedTask;
 
     /// <summary>Opens the wheel view, on a table when one is given. The main window sets it.</summary>
     public Action<string?> OpenWheel { get; set; } = _ => { };

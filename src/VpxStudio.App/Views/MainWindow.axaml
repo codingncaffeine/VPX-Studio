@@ -54,7 +54,9 @@
           <ComboBox x:Name="SortBox" Classes="choice" ItemsSource="{Binding SortChoices}" SelectedIndex="{Binding Sort}" MinWidth="148" />
         </StackPanel>
         <Button x:Name="ClearChoices" Classes="link" Content="Show everything" Command="{Binding ClearChoicesCommand}"
-                IsVisible="{Binding IsNarrowed}" VerticalAlignment="Center" />
+                IsVisible="{Binding IsNarrowed}" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <Button x:Name="Unmatched" Classes="link" Content="{Binding UnmatchedText}" Command="{Binding MatchCommand}"
+                IsVisible="{Binding HasUnmatched}" VerticalAlignment="Center" ToolTip.Tip="Say which game it is, and it shows up with your tables" />
       </WrapPanel>
     </Border>
 
@@ -188,7 +190,8 @@
         </Grid>
 
         <ScrollViewer Grid.Column="1" x:Name="DetailScroll">
-          <v:ColumnsPanel DataContext="{Binding Selected}" x:DataType="vm:GameDetail" Margin="24,0,24,24" HorizontalAlignment="Left">
+          <!-- For a table the user doesn't have, where to get it comes before what is known about it. -->
+          <v:ColumnsPanel DataContext="{Binding Selected}" x:DataType="vm:GameDetail" LastFirst="{Binding !HasInstalled}" Margin="24,0,24,24" HorizontalAlignment="Left">
             <StackPanel>
               <!-- The user's own tables of this game: one press of the launch button plays one. -->
               <StackPanel IsVisible="{Binding HasInstalled}">
@@ -209,6 +212,7 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                             <TextBlock Classes="played" Text="{Binding Played}" FontSize="12" TextWrapping="Wrap"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Classes="status wanted newer" Text="{Binding VersionText}" IsVisible="{Binding HasVersionText}" TextWrapping="Wrap" />
                             <TextBlock Classes="ready" Classes.look="{Binding !IsReady}" Text="{Binding ReadyText}" IsVisible="{Binding HasReadyText}" TextWrapping="Wrap"
                                        ToolTip.Tip="VPX Studio looks at the ROM, the emulator, the machine's setup, the coins for a credit and the volume." />
                             <TextBlock Classes="status" Classes.error="{Binding RomMissing}" Text="{Binding RomText}"
@@ -247,7 +251,9 @@
                                       IsVisible="{Binding NeedsProgram}" />
                               <Button Classes="link machine" Content="Preferences" Command="{Binding PreferencesCommand}" IsVisible="{Binding HasMachine}"
                                       ToolTip.Tip="Volume, balls per game, free play, prices and everything else the machine lets you set" />
+                              <Button Classes="link favorite" Content="{Binding FavoriteText}" Command="{Binding FavoriteCommand}" />
                               <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}" />
+                              <Button Classes="link match" Content="Not this game?" Command="{Binding MatchCommand}" ToolTip.Tip="Choose which game this table is" />
                               <Button Classes="link" Content="Remove" Command="{Binding AskRemoveCommand}" IsVisible="{Binding !IsConfirmingRemove}" />
                             </WrapPanel>
                             <StackPanel Classes="reveal" IsVisible="{Binding IsConfirmingRemove}" Spacing="6" Margin="0,4,0,0">
@@ -259,6 +265,31 @@
                             </StackPanel>
                             <Button Classes="link" Content="Delete it for good instead" Command="{Binding DeleteForGoodCommand}"
                                     IsVisible="{Binding CanDeleteForGood}" HorizontalAlignment="Left" />
+                            <StackPanel Classes="about" IsVisible="{Binding HasAbout}" Margin="0,10,0,0">
+                              <ItemsControl ItemsSource="{Binding About}">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate x:DataType="vm:FactRow">
+                                    <Grid ColumnDefinitions="84,*" Margin="0,0,0,4">
+                                      <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                      <SelectableTextBlock Grid.Column="1" Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                              <Button Classes="link notes" Content="{Binding NotesText}" Command="{Binding NotesCommand}" IsVisible="{Binding HasNotes}" HorizontalAlignment="Left" Margin="0,2,0,6" />
+                              <StackPanel IsVisible="{Binding ShowsNotes}">
+                              <ItemsControl ItemsSource="{Binding Notes}">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate x:DataType="vm:FactRow">
+                                    <Grid ColumnDefinitions="84,*" Margin="0,0,0,4">
+                                      <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                      <SelectableTextBlock Grid.Column="1" Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                              </StackPanel>
+                            </StackPanel>
                           </StackPanel>
                         </Grid>
                       </Border>
@@ -267,6 +298,40 @@
                 </ItemsControl>
               </StackPanel>
 
+              <!-- What is known about the game. -->
+              <StackPanel x:Name="FactsPanel" IsVisible="{Binding HasGameFacts}">
+                <TextBlock Classes="section" Text="ABOUT THIS GAME" />
+                <Border Background="{DynamicResource BgTertiaryBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                  <StackPanel Spacing="4">
+                    <ItemsControl ItemsSource="{Binding GameFacts}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FactRow">
+                          <Grid ColumnDefinitions="84,*" Margin="0,0,0,4">
+                            <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button x:Name="ManualButton" Classes="accent small" Content="Manual" Command="{Binding ManualCommand}" IsVisible="{Binding OffersManual}" HorizontalAlignment="Left" Margin="0,2,0,4"
+                            ToolTip.Tip="Downloads the machine's manual from ScreenScraper and opens it" />
+                    <TextBlock x:Name="ManualStatus" Classes="status" Text="{Binding ManualStatus}" IsVisible="{Binding HasManualStatus}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                    <ItemsControl ItemsSource="{Binding GameLinks}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OtherPlace">
+                          <Button Classes="link place" Content="{Binding Text}" Command="{Binding Command}" Margin="0,0,8,4" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding FactsSource}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
               <!-- What the machine's own software needs from the player: set-up steps, volume, menu keys. -->
               <StackPanel x:Name="TipsPanel" IsVisible="{Binding HasTips}">
                 <TextBlock Classes="section" Text="TABLE FIRMWARE TIPS" />
@@ -299,6 +364,7 @@
                   </StackPanel>
                 </Border>
               </StackPanel>
+
             </StackPanel>
 
             <ItemsControl ItemsSource="{Binding Sections}">

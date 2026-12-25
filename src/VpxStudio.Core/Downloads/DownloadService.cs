@@ -53,10 +53,10 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
     private static string BrowserOnly(SiteInfo site) =>
         $"{site.Name} only lets a real browser in, so VPX Studio cannot fetch this itself.";
 
-    /// <summary>Installs a file the user downloaded with their browser. The file is left where it is.</summary>
-    public async Task<InstallReport> InstallFileAsync(CatalogGame game, InstallKind kind, string? romName, string file, CancellationToken cancel = default)
+    /// <summary>Installs a file the user downloaded with their browser, from a page when that is known. The file is left where it is.</summary>
+    public async Task<InstallReport> InstallFileAsync(CatalogGame game, InstallKind kind, string? romName, string file, CancellationToken cancel = default, Uri? page = null)
     {
-        var request = new DownloadRequest(game, new Uri("file://" + Path.GetFullPath(file)), kind, romName);
+        var request = new DownloadRequest(game, page ?? new Uri("file://" + Path.GetFullPath(file)), kind, romName);
         var tables = settings.Read(current => current.TablesFolder);
         if (string.IsNullOrWhiteSpace(tables) || !Directory.Exists(tables))
         {
@@ -94,6 +94,19 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
                 {
                     all.Add(TableInfoFile.PathFor(table));
                 }
+
+                // Which version this is gets written down too, so that the app can tell when a newer one is out.
+                if (request.Game.TableOn(request.Page.OriginalString) is { } listed)
+                {
+                    try
+                    {
+                        TableInfoFile.SetInstalled(table, request.Game, listed);
+                    }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                    {
+                        // The table is installed all the same.
+                    }
+                }
             }
         }
 
@@ -105,7 +118,22 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
         var folder = matcher() is { } known
             ? TableFolders.Resolve(tables, request.Game, known)
             : Path.Combine(tables, TableFolders.StandardName(request.Game));
-        return new InstallTarget(folder, request.Game.RomNames.ToList(), request.RomName)
+        var rom = request.RomName;
+        if (request.Kind is InstallKind.Colors or InstallKind.Sounds or InstallKind.Videos)
+        {
+            // These go by the ROM the user's own table runs, which may be another version than the one they were made for.
+            var own = Directory.Exists(folder)
+                ? Directory.GetFiles(folder, "*.vpx", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).Order(StringComparer.OrdinalIgnoreCase).ToList()
+                : [];
+            if (own.Count == 0)
+            {
+                throw new DownloadException(DownloadProblem.Failed, "Install the table first. This goes into the table's folder.");
+            }
+
+            rom = own.Select(VpxFile.RequiredRom).FirstOrDefault(name => name is not null) ?? rom;
+        }
+
+        return new InstallTarget(folder, request.Game.RomNames.ToList(), rom)
         {
             CoreScripts = InstallTarget.ScriptsOf(settings.Read(current => current.VisualPinballPath)),
             KnownRoms = knownRoms?.Invoke(request.Game) ?? [],

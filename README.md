@@ -4,7 +4,7 @@
 
 VPX Studio is one place to manage your Visual Pinball X tables. It is a desktop app for Visual Pinball X 10.9 that lets you browse the community's table list with a picture of every table, download tables and ROMs from the sites they are shared on, and play the tables you have.
 
-The app is in early development. It runs on Linux today, and a Windows version is planned.
+The app is in early development. It runs on Linux and Windows. The Windows build has had little testing so far.
 
 ## What it does
 
@@ -13,6 +13,16 @@ The app is in early development. It runs on Linux today, and a Windows version i
 Every Visual Pinball X table in the Virtual Pinball Spreadsheet is shown as a card with its preview picture. Type a name, a manufacturer, a year or an author to narrow the grid. The row of choices above the grid narrows it further, to installed or not installed tables, to one maker, to original tables or real machines, or to a decade, and orders it by name, year, maker, when you last played, or how recently a table was updated.
 
 Click a table, or right-click it and choose View table, and it gets the whole window: a large picture, a row of the other pictures the list has of it and its backglasses, and beside them your own copy, its versions, its backglasses and the ROMs it needs, each with a link to the page it is shared on. Click the picture to see it as large as the window allows. Escape or the back button on your mouse takes you back to the grid, right where you left it.
+
+The page also tells you about the game itself: who made it and when, its theme, how it keeps score, and the people who worked on its design, art, music and software, along with links to tutorials, rule sheets and instruction cards. For a table you have, it shows what the author wrote into the file, such as the rules and the date it was last changed. If you add your ScreenScraper login in Settings, the Manual button downloads the real machine's manual and opens it. The manual is kept in the table's `medias` folder, so it is only downloaded once.
+
+### Your tables
+
+Mark the tables you like best as favorites, and list them with the Show menu. The mark is kept in the information file beside the table, where other front ends can read it too.
+
+When the table list has a newer version of a table you have, its card says so, and the Show menu lists all of them. VPX Studio notes the version of each table it installs. For your other tables it goes by the author and version in the file name, and says nothing when those leave it unsure.
+
+If VPX Studio can't tell which game a table is, a link at the top of the grid lets you choose it from the list. You can also correct a wrong match from the table's page.
 
 ### Download and install
 
@@ -23,6 +33,8 @@ Some sites only let a real browser in. For those, the Download button opens the 
 VPX Studio also recognizes tables, ROMs and backglasses in your Downloads folder that it was not waiting for, and offers to install those too. Once a download is installed it is moved to the trash, so downloads do not pile up, and one that is installed already is offered for clearing away. Nothing is installed or removed without a press of a button, and a setting keeps downloads where they are if you prefer.
 
 Backglasses download the same way. Visual Pinball 10.9 draws a backglass itself when its file sits beside the table under the table's name, so VPX Studio names it that way and keeps the one it replaces.
+
+Colors for the score display, replacement sound sets and video packs are listed on a table's page as well, and are installed into the folders where Visual Pinball expects them. They need the table to be installed first, because they go by the ROM your table uses.
 
 Files are placed where Visual Pinball 10.9 looks for them, whatever folders the download's author used. A table gets a folder of its own under your Tables folder, its ROM goes into that folder's `pinmame/roms`, and music, backglasses and the rest go to their own places beside it. Settings and scores you already have in the folder are left alone, and old copies of the scripts that Visual Pinball ships itself are left out.
 
@@ -38,7 +50,7 @@ A table you no longer want can be removed from the same place. VPX Studio tells 
 
 ### Wheel view
 
-The Wheel view button, or F11, puts your tables on a wheel that fills the whole screen, with the playfield and the backglass of the one in the middle above it. It is meant for a TV, a cabinet or a controller. Turn the wheel with the arrow keys, the Shift keys, a mouse wheel, or a controller's D-pad, stick or triggers, and press Enter or the A button to play. When you close Visual Pinball, you are back at the wheel. On a screen that stands upright, the backglass sits above the playfield.
+The Wheel view button, or F11, puts your tables on a wheel that fills the whole screen, with a large picture of the chosen table in the center of the screen and its backglass beside it. It is meant for a TV, a cabinet or a controller. Turn the wheel with the arrow keys, the Shift keys, a mouse wheel, or a controller's D-pad, stick or triggers, and press Enter or the A button to play. When you close Visual Pinball, you are back at the wheel. On a screen that stands upright, the backglass sits above the playfield.
 
 If your tables have no pictures yet, press F5, or Y on a controller, and VPX Studio downloads the wheel, the playfield and the backglass for each of them. They go into a `medias` folder beside the table, under the names other front ends use, so pictures you already have are used and never replaced. Most of them come from the VPX Media Database. If you add your ScreenScraper login in Settings, VPX Studio also looks there for the ones that are missing, with as many downloads at once as your account allows.
 
@@ -47,6 +59,8 @@ If your tables have no pictures yet, press F5, or Y on a controller, and VPX Stu
 VPX Studio looks over every table you have and tells you when something would spoil a game: a ROM that is missing or has the wrong name, a machine that has never been set up, a credit that takes several coins, a volume that is turned all the way down, or an emulator you don't have. Those tables are marked "Needs a look" in the grid, and you can list them with the Show menu. Where VPX Studio can fix the problem, there is a button for it on the table's page.
 
 When a table asks for a ROM by the wrong name, the fix is a corrected script beside the table. The table's own file is never changed.
+
+Some table scripts only run on Windows. The community keeps a list of corrected ones, and on Linux VPX Studio checks your tables against it. When there is a correction for the exact script your table has, one button puts it beside the table.
 
 ### Controllers
 
@@ -94,7 +108,7 @@ VPX Studio does not host or include any tables, ROMs or artwork. Everything is d
 
 Member names are kept in the app's settings file. On Linux, passwords are stored in your desktop keyring through libsecret's `secret-tool`. The Windows version will use the Credential Manager. Passwords are never saved in a file.
 
-A ScreenScraper login is optional and is only used to get pictures.
+A ScreenScraper login is optional and is only used to get pictures and manuals.
 
 ## Download
 
@@ -131,5 +145,11 @@ The scripts in `packaging/` build the release downloads and check them. `packagi
 VPX Studio relies on work that the community shares openly:
 
 - The [Virtual Pinball Spreadsheet](https://virtualpinballspreadsheet.github.io/) for the table list and the preview pictures.
-- The [VPX Media Database](https://github.com/superhac/vpinmediadb) and [ScreenScraper](https://www.screenscraper.fr/) for the pictures in the wheel view.
+- The [VPX Media Database](https://github.com/superhac/vpinmediadb) and [ScreenScraper](https://www.screenscraper.fr/) for the pictures in the wheel view, and ScreenScraper for the manuals.
+- The [Open Pinball Database](https://opdb.org/) for the facts about real machines.
+- The [VPX standalone scripts](https://github.com/jsm174/vpx-standalone-scripts) for the corrected table scripts.
 - [Visual Pinball](https://github.com/vpinball/vpinball), which plays the tables.
+
+## License
+
+VPX Studio is free software under the [GNU General Public License](LICENSE), version 3 or later. The works it includes are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

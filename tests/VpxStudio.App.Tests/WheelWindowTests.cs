@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -199,6 +200,22 @@ public sealed class WheelWindowTests
         var shown = window.FindControl<LayoutTransformControl>("PlayfieldTurner")!.Bounds;
         Assert.True(shown.Height > shown.Width && shown.Height > 300, shown.ToString());
         MachineSettingsWindowTests.Picture(window, "wheel-art");
+
+        // On every shape of screen the table stands in the middle, all of it to be seen but for the edge behind the wheel.
+        foreach (var (width, height, name) in new[] { (1600, 900, "usual"), (1280, 720, "small"), (2580, 1080, "wide"), (1080, 1920, "tall") })
+        {
+            (window.Width, window.Height) = (width, height);
+            Ui.Pump(0.3);
+            MachineSettingsWindowTests.Picture(window, "wheel-" + name);
+            Rect PlaceOf(Control control) =>
+                new(control.TranslatePoint(default, window)!.Value, control.TranslatePoint(new Point(control.Bounds.Width, control.Bounds.Height), window)!.Value);
+            var place = PlaceOf(window.FindControl<LayoutTransformControl>("PlayfieldTurner")!);
+            Assert.InRange(place.Center.X, (width / 2) - 3, (width / 2) + 3);
+            Assert.True(place.Top >= 0 && place.Height > height * 0.35, $"{name}: {place}");
+            var words = PlaceOf(window.FindControl<TextBlock>("WheelTitle")!);
+            Assert.False(words.Intersects(place), $"{name}: {words} {place}");
+            Assert.True(words.Left >= 0 && words.Right <= width, $"{name}: {words}");
+        }
     });
 
     [Fact]

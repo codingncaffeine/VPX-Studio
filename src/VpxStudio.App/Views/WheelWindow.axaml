@@ -51,24 +51,23 @@
     <!-- Laid out for a screen of 1920 by 1080 and scaled to the one there is, so it looks the same on every screen. -->
     <LayoutTransformControl x:Name="Scaler">
       <Grid x:Name="Stage" RowDefinitions="*,340,64">
-        <!-- Side by side on a wide screen; the backglass over the playfield on one that stands upright, as in a cabinet. -->
-        <Grid Grid.Row="0" x:Name="Upper" ColumnDefinitions="Auto,56,*" Margin="64,40,64,12">
-          <Border Grid.Column="0" x:Name="PlayfieldSide" CornerRadius="14" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 12 48 0 #A0000000">
+        <!-- The table stands in the middle and the wheel covers a little of its lower end. On a wide screen the backglass
+             and the name are at its sides; on one that stands upright they are above it, as in a cabinet. -->
+        <Grid Grid.Row="0" x:Name="Upper">
+          <Border x:Name="BackglassSide" CornerRadius="14" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 12 48 0 #A0000000">
+            <Image x:Name="BackglassImage" Source="{Binding Backglass}" Stretch="Uniform" />
+          </Border>
+          <Border x:Name="PlayfieldSide" CornerRadius="14" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Bottom" BoxShadow="0 12 48 0 #A0000000">
             <LayoutTransformControl x:Name="PlayfieldTurner">
               <Image x:Name="PlayfieldImage" Source="{Binding Playfield}" Stretch="Uniform" />
             </LayoutTransformControl>
           </Border>
-          <Grid Grid.Column="2" x:Name="BackglassSide" RowDefinitions="*,Auto">
-            <Border Grid.Row="0" CornerRadius="14" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 12 48 0 #A0000000">
-              <Image x:Name="BackglassImage" Source="{Binding Backglass}" Stretch="Uniform" />
-            </Border>
-            <StackPanel Grid.Row="1" DataContext="{Binding Selected}" x:DataType="vm:WheelItem" Spacing="4" Margin="0,20,0,8">
-              <TextBlock x:Name="WheelTitle" Text="{Binding Name}" FontSize="46" FontWeight="Bold" TextAlignment="Center" TextTrimming="CharacterEllipsis"
-                         Foreground="{DynamicResource TextPrimaryBrush}" />
-              <TextBlock x:Name="WheelCaption" Text="{Binding Caption}" FontSize="23" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#C8C8CC" />
-              <TextBlock x:Name="WheelPlayed" Text="{Binding Played}" FontSize="18" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#9A9AA0" />
-            </StackPanel>
-          </Grid>
+          <StackPanel x:Name="WheelNames" DataContext="{Binding Selected}" x:DataType="vm:WheelItem" Spacing="6" VerticalAlignment="Center">
+            <TextBlock x:Name="WheelTitle" Text="{Binding Name}" FontSize="46" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock x:Name="WheelCaption" Text="{Binding Caption}" FontSize="23" TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Foreground="#C8C8CC" />
+            <TextBlock x:Name="WheelPlayed" Text="{Binding Played}" FontSize="18" TextAlignment="Center" TextWrapping="Wrap" Foreground="#A8A8AE" />
+          </StackPanel>
         </Grid>
 
         <v:WheelStrip Grid.Row="1" x:Name="Strip" Items="{Binding Items}" SelectedIndex="{Binding SelectedIndex}" Margin="0,8">

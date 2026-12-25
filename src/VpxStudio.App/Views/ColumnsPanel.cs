@@ -13,7 +13,16 @@ public sealed class ColumnsPanel : Panel
     public static readonly StyledProperty<double> MaxColumnWidthProperty = AvaloniaProperty.Register<ColumnsPanel, double>(nameof(MaxColumnWidth), 760);
     public static readonly StyledProperty<double> SpacingProperty = AvaloniaProperty.Register<ColumnsPanel, double>(nameof(Spacing), 24);
 
-    static ColumnsPanel() => AffectsMeasure<ColumnsPanel>(MinColumnWidthProperty, MaxColumnWidthProperty, SpacingProperty);
+    /// <summary>When set, what is last comes first.</summary>
+    public static readonly StyledProperty<bool> LastFirstProperty = AvaloniaProperty.Register<ColumnsPanel, bool>(nameof(LastFirst));
+
+    static ColumnsPanel() => AffectsMeasure<ColumnsPanel>(MinColumnWidthProperty, MaxColumnWidthProperty, SpacingProperty, LastFirstProperty);
+
+    public bool LastFirst
+    {
+        get => GetValue(LastFirstProperty);
+        set => SetValue(LastFirstProperty, value);
+    }
 
     public double MinColumnWidth
     {
@@ -57,7 +66,7 @@ public sealed class ColumnsPanel : Panel
     {
         var (count, width) = Columns(finalSize.Width);
         double left = 0, top = 0;
-        foreach (var child in Children)
+        foreach (var child in LastFirst ? Children.Reverse() : Children)
         {
             if (child.DesiredSize.Height <= 0)
             {

@@ -339,7 +339,7 @@ public sealed partial class Arrivals : ObservableObject
         arrival.SecondaryText = null;
         try
         {
-            var report = await Task.Run(() => _services.Downloads.InstallFileAsync(arrival.Game, arrival.Kind, arrival.RomName, file));
+            var report = await Task.Run(() => _services.Downloads.InstallFileAsync(arrival.Game, arrival.Kind, arrival.RomName, file, page: arrival.Wait is { } from ? new Uri(from.Page) : null));
 
             // The download is only cleared away once what it held is seen to be in place.
             var confirmed = report.Installed.Count > 0 && await Task.Run(() => report.Installed.All(File.Exists));
@@ -444,6 +444,9 @@ public sealed partial class Arrivals : ObservableObject
     {
         InstallKind.Rom => arrival.RomName is { } rom ? $"the ROM {rom}.zip" : "the ROM",
         InstallKind.Backglass => "the backglass",
+        InstallKind.Colors => "the display colors",
+        InstallKind.Sounds => "the sound set",
+        InstallKind.Videos => "the video pack",
         _ => "the table",
     };
 
@@ -451,6 +454,9 @@ public sealed partial class Arrivals : ObservableObject
     {
         InstallKind.Rom => "the ROM",
         InstallKind.Backglass => "a backglass",
+        InstallKind.Colors => "display colors",
+        InstallKind.Sounds => "a sound set",
+        InstallKind.Videos => "a video pack",
         _ => "a table",
     };
 }

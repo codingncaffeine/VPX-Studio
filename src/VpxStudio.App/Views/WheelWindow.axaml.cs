@@ -32,10 +32,19 @@ public partial class WheelWindow : Window
 
     private void Stand(bool upright)
     {
-        Upper.ColumnDefinitions = new ColumnDefinitions(upright ? "*" : "Auto,56,*");
-        Upper.RowDefinitions = new RowDefinitions(upright ? "Auto,36,*" : "*");
-        Grid.SetColumn(BackglassSide, upright ? 0 : 2);
-        Grid.SetRow(PlayfieldSide, upright ? 2 : 0);
+        // The space below lets the table reach down behind the wheel.
+        Upper.Margin = upright ? new Thickness(48, 32, 48, -70) : new Thickness(48, 20, 48, -90);
+        Upper.ColumnDefinitions = new ColumnDefinitions(upright ? "*" : "*,40,Auto,40,*");
+        Upper.RowDefinitions = new RowDefinitions(upright ? "Auto,14,Auto,20,*" : "*");
+        void Put(Control part, int place)
+        {
+            Grid.SetColumn(part, upright ? 0 : place);
+            Grid.SetRow(part, upright ? place : 0);
+        }
+
+        Put(BackglassSide, 0);
+        Put(PlayfieldSide, upright ? 4 : 2);
+        Put(WheelNames, upright ? 2 : 4);
         BackglassImage.MaxHeight = upright ? 620 : double.PositiveInfinity;
     }
 

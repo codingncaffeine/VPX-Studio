@@ -271,7 +271,7 @@ public sealed class RomHintWindowTests
             Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"Sample Table 0003 (Eastwick 1973)\". It asks for the ROM file sample_3.zip.")),
             string.Join(" | ", detail.ShownTexts()));
         Assert.Contains("Asks for the ROM file sample_3.zip, which is not in its folder.", detail.ShownTexts());
-        Assert.Equal("Your table asks for this ROM.", detail.Shown<TextBlock>("note").Single().Text);
+        Assert.Equal(["You have this one.", "Your table asks for this ROM."], detail.Shown<TextBlock>("note").Select(note => note.Text));
     });
 }
 

@@ -25,6 +25,17 @@ public sealed class CatalogFile
     /// <summary>For table files: the program the table is made for ("VPX", "FP" and so on).</summary>
     public string? TableFormat { get; init; }
     public long UpdatedAt { get; init; }
+
+    /// <summary>For the colors of a score display: the ROM they are made for.</summary>
+    public string? Folder { get; init; }
+
+    /// <summary>For the colors of a score display: the format they come in.</summary>
+    public string? Type { get; init; }
+
+    /// <summary>For a tutorial: what it is called, and where it is when it has no list of links.</summary>
+    public string? Title { get; init; }
+    public string? Url { get; init; }
+    public string? YoutubeId { get; init; }
 }
 
 /// <summary>One game of the Virtual Pinball Spreadsheet database.</summary>
@@ -53,6 +64,7 @@ public sealed class CatalogGame
     public List<CatalogFile>? MediaPackFiles { get; init; }
     public List<CatalogFile>? PovFiles { get; init; }
     public List<CatalogFile>? RuleFiles { get; init; }
+    public List<CatalogFile>? TutorialFiles { get; init; }
 
     /// <summary>The ROM set names listed for this game, lower case.</summary>
     [JsonIgnore]

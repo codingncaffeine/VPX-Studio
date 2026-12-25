@@ -23,7 +23,7 @@ public static class TableFile
         File.WriteAllBytes(path, Bytes(script, sectorSize, padding));
     }
 
-    public static byte[] Bytes(string? script, int sectorSize = 4096, int padding = 6000)
+    public static byte[] Bytes(string? script, int sectorSize = 4096, int padding = 6000, params (string Name, string Text)[] details)
     {
         using var data = new MemoryStream();
         void Record(string tag, byte[] payload)
@@ -44,7 +44,8 @@ public static class TableFile
         }
 
         Record("ENDB", []);
-        return Compound(sectorSize, ("GameData", data.ToArray()), ("Version", [0x2C, 0x04, 0, 0]), ("TableName", Encoding.Unicode.GetBytes("Sample")));
+        return Compound(sectorSize, [("GameData", data.ToArray()), ("Version", [0x2C, 0x04, 0, 0]), ("TableName", Encoding.Unicode.GetBytes("Sample")),
+            .. details.Select(one => (one.Name, Encoding.Unicode.GetBytes(one.Text)))]);
     }
 
     private static byte[] Compound(int sectorSize, params (string Name, byte[] Bytes)[] streams)

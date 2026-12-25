@@ -12,8 +12,9 @@ What it needs
     gio or kioclient          so a table you remove goes to the trash and can be brought back.
 
 What it talks to
-  The public table list and its pictures, github.com for Visual Pinball's releases, and the sites you sign
-  in to yourself. VPXSTUDIO_OFFLINE=1 starts it without the list and the update check.
+  The public table list and its pictures, the Open Pinball Database, the VPX Media Database, github.com for
+  Visual Pinball's releases and corrected table scripts, and the sites you sign in to yourself.
+  VPXSTUDIO_OFFLINE=1 starts it without the lists and the update check.
 
 Options
   vpxstudio --version            print the version

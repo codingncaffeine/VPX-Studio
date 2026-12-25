@@ -89,3 +89,18 @@ runs. Nothing from it is carried in a release. https://virtualpinballspreadsheet
 The wheel, playfield and backglass pictures come from the VPX Media Database and from ScreenScraper, and are only
 downloaded when the user asks for them. None of them is carried in a release. https://github.com/superhac/vpinmediadb and
 https://www.screenscraper.fr
+
+## Facts about real machines
+
+What a table's page says about a real machine comes from the Open Pinball Database, fetched when the app runs. Nothing
+from it is carried in a release. https://opdb.org
+
+## Corrected table scripts
+
+The list of corrected scripts comes from the vpx-standalone-scripts project. A script is only downloaded when the user
+asks for it, and none of them is carried in a release. https://github.com/jsm174/vpx-standalone-scripts
+
+## Manuals
+
+Manuals of real machines come from ScreenScraper and are only downloaded when the user asks for them. None of them is
+carried in a release. https://www.screenscraper.fr

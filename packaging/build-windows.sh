@@ -25,6 +25,7 @@ if ! grep -qa CompiledAvaloniaXaml "$PUB/vpxstudio.dll"; then
 fi
 
 cp packaging/README-windows.txt "$PUB/README.txt"
+cp LICENSE "$PUB/LICENSE"
 cp THIRD-PARTY-NOTICES.md "$PUB/THIRD-PARTY-NOTICES.md"
 packaging/collect-licenses.sh "$PUB" win-x64
 

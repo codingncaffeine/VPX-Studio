@@ -9,6 +9,15 @@ public static class CatalogGameExtensions
             .OrderByDescending(file => file.UpdatedAt)
             .ToList();
 
+    /// <summary>The game's number in the Internet Pinball Database, or null for one that is not in it.</summary>
+    public static int? IpdbNumber(this CatalogGame game) =>
+        game.IpdbUrl is { } page && page.LastIndexOf("id=", StringComparison.OrdinalIgnoreCase) is >= 0 and var at
+        && int.TryParse(string.Concat(page[(at + 3)..].TakeWhile(char.IsAsciiDigit)), out var number) ? number : null;
+
+    /// <summary>The table file that is offered on a page, or null when the page is not one of the game's.</summary>
+    public static CatalogFile? TableOn(this CatalogGame game, string page) =>
+        game.VpxTables().FirstOrDefault(file => (file.Urls ?? []).Any(url => string.Equals(url.Url, page, StringComparison.OrdinalIgnoreCase)));
+
     /// <summary>A picture of the table: the newest table file's own, else the game's.</summary>
     public static string? PreviewUrl(this CatalogGame game) =>
         game.VpxTables().Select(file => file.ImgUrl).FirstOrDefault(url => !string.IsNullOrEmpty(url))

@@ -23,6 +23,22 @@ public static class CatalogLoader
         return await MediaIndex.LoadAsync(path, cancel).ConfigureAwait(false);
     }
 
+    public static async Task<MachineFactsIndex> LoadMachinesAsync(HttpClient http, string cacheFolder, CancellationToken cancel = default)
+    {
+        var path = Path.Combine(cacheFolder, CatalogSources.MachinesFileName);
+        await RefreshOrKeepAsync(http, CatalogSources.Machines, path, cancel).ConfigureAwait(false);
+        await using var stream = File.OpenRead(path);
+        return await MachineFactsIndex.LoadAsync(stream, cancel).ConfigureAwait(false);
+    }
+
+    public static async Task<Library.ScriptFixes> LoadScriptFixesAsync(HttpClient http, string cacheFolder, CancellationToken cancel = default)
+    {
+        var path = Path.Combine(cacheFolder, Library.ScriptFixes.FileName);
+        await RefreshOrKeepAsync(http, Library.ScriptFixes.Source, path, cancel).ConfigureAwait(false);
+        await using var stream = File.OpenRead(path);
+        return await Library.ScriptFixes.LoadAsync(stream, cancel).ConfigureAwait(false);
+    }
+
     private static async Task RefreshOrKeepAsync(HttpClient http, Uri source, string path, CancellationToken cancel)
     {
         try

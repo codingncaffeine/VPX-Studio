@@ -6,8 +6,8 @@ namespace VpxStudio.Core.Downloads;
 /// </summary>
 public static class BrowserHandoff
 {
-    // A maker's game code can come as a bare .bin; it only counts for a file that is being waited for.
-    private static readonly HashSet<string> Wanted = new(StringComparer.OrdinalIgnoreCase) { ".zip", ".rar", ".7z", ".vpx", ".directb2s", ".bin" };
+    // A maker's game code can come as a bare .bin, and colors as a file of their own; they only count for a file that is being waited for.
+    private static readonly HashSet<string> Wanted = new(StringComparer.OrdinalIgnoreCase) { ".zip", ".rar", ".7z", ".vpx", ".directb2s", ".bin", ".cromc", ".crz" };
 
     /// <summary>What browsers call a file while it is still coming in.</summary>
     private static readonly string[] Unfinished = [".part", ".crdownload", ".download", ".tmp", ".partial"];

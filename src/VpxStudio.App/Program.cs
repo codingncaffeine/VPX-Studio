@@ -3,6 +3,7 @@ using VpxStudio.App.Services;
 using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Controls;
 using VpxStudio.Core.Firmware;
+using VpxStudio.Core.Library;
 using VpxStudio.Core.Net;
 using VpxStudio.Core.Settings;
 using VpxStudio.Core.Sites;
@@ -79,6 +80,8 @@ internal static class Program
             pendingFile: paths.PendingFile)
         {
             LoadMedia = cancel => CatalogLoader.LoadMediaAsync(http, paths.Cache, cancel),
+            LoadMachines = cancel => CatalogLoader.LoadMachinesAsync(http, paths.Cache, cancel),
+            LoadScriptFixes = cancel => OperatingSystem.IsWindows() ? Task.FromResult(ScriptFixes.Empty) : CatalogLoader.LoadScriptFixesAsync(http, paths.Cache, cancel),
         };
     }
 
