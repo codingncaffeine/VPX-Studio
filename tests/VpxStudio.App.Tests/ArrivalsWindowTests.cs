@@ -51,7 +51,7 @@ public sealed class ArrivalsWindowTests
 
         Assert.True(Ui.PumpUntil(() => Lines(window).Count == 1), string.Join(" | ", Lines(window)));
         Assert.Equal(["Waiting for your browser to download the ROM sample_3.zip for Sample Table 0003."], Lines(window));
-        Assert.Equal([new Uri("https://www.vpforums.org/index.php?app=downloads&showfile=3")], rig.OpenedLinks);
+        Assert.Equal([new Uri("https://www.vpforums.org/index.php?app=downloads&showfile=3")], rig.LinksOnceOpened());
         Assert.Contains(
             "Handed to your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.",
             detail.ShownTexts());

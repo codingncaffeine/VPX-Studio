@@ -197,6 +197,13 @@ internal sealed class Rig : IDisposable
     public AppServices Services { get; private set; }
     public Dictionary<SiteId, StandInSite> Sites { get; } = KnownSites.All.ToDictionary(site => site.Id, site => new StandInSite(site));
     public List<Uri> OpenedLinks { get; } = [];
+
+    /// <summary>The links opened so far, once there are as many as expected: a link is opened after what the app does first (noting what is in the Downloads folder, say).</summary>
+    public List<Uri> LinksOnceOpened(int count = 1)
+    {
+        Assert.True(Ui.PumpUntil(() => OpenedLinks.Count >= count), $"{OpenedLinks.Count} links were opened, not {count}.");
+        return OpenedLinks;
+    }
     public List<string> ShownFolders { get; } = [];
     public List<SettingsTab> OpenedSettings { get; } = [];
 
@@ -424,7 +431,7 @@ public sealed class BrowseWindowTests
         Assert.Equal(2, detail.Shown<Button>("accent").Count(button => button.Content as string == "Download"));
 
         Ui.Click(window, links[1]);
-        Assert.Equal([new Uri("https://tables.example/files/3")], rig.OpenedLinks);
+        Assert.Equal([new Uri("https://tables.example/files/3")], rig.LinksOnceOpened());
     });
 
     [Fact]

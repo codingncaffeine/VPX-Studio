@@ -92,6 +92,9 @@ public sealed partial class Arrivals : ObservableObject
     private readonly Dictionary<string, long> _sizes = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _stop = new();
     private PendingState _state = new();
+
+    /// <summary>Done once what the last run left waiting has been read. A new wait is added after that, never under it.</summary>
+    private Task _ready = Task.CompletedTask;
     private GameCatalog? _catalog;
     private LocalLibrary? _judgedWith;
     private bool _started;
@@ -107,15 +110,20 @@ public sealed partial class Arrivals : ObservableObject
     public bool HasItems => Items.Count > 0;
 
     /// <summary>Picks up where the last run stopped and starts looking at the Downloads folder. Called once the table list is in.</summary>
-    public async Task StartAsync(GameCatalog catalog)
+    public Task StartAsync(GameCatalog catalog)
     {
         _catalog = catalog;
-        if (_started)
+        if (!_started)
         {
-            return;
+            _started = true;
+            _ready = ResumeAsync(catalog);
         }
 
-        _started = true;
+        return _ready;
+    }
+
+    private async Task ResumeAsync(GameCatalog catalog)
+    {
         _state = await Task.Run(() => PendingStore.Load(_storePath, DateTimeOffset.UtcNow));
         foreach (var record in _state.Waits.ToList())
         {
@@ -137,6 +145,7 @@ public sealed partial class Arrivals : ObservableObject
     /// <summary>Remembers that the user was sent to their browser for a file, and waits for it to land.</summary>
     public async Task WatchAsync(CatalogGame game, Uri page, InstallKind kind, string? romName)
     {
+        await _ready;
         var folder = _services.DownloadsFolder();
         var record = new PendingRecord
         {
@@ -168,6 +177,7 @@ public sealed partial class Arrivals : ObservableObject
             return;
         }
 
+        await _ready;
         var folder = _services.DownloadsFolder();
         var library = _services.Library;
         var known = Items.Where(item => item.File is not null).Select(item => item.File!).ToHashSet(StringComparer.Ordinal);

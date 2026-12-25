@@ -86,9 +86,15 @@ public sealed partial class MainViewModel : ObservableObject
         ShowNotice();
         if (!vpx.HasProgram && !_services.Settings.Read(settings => settings.SetupDismissed))
         {
+            var before = _services.Settings.Read(settings => (settings.TablesFolder, settings.VisualPinballPath));
             await _services.OpenSetup();
             await vpx.CheckAsync();
-            await RefreshLibraryAsync();
+
+            // The tables are read again only when the setup changed where they or the program are.
+            if (_services.Settings.Read(settings => (settings.TablesFolder, settings.VisualPinballPath)) != before)
+            {
+                await RefreshLibraryAsync();
+            }
         }
     }
 
@@ -222,6 +228,9 @@ public sealed partial class MainViewModel : ObservableObject
             MakerChoices = _makers;
             YearChoices = _years;
             await RefreshLibraryAsync();
+
+            // The list is on screen. What follows (the downloads handed to the browser, the update check) goes on behind it.
+            IsLoading = false;
             if (_services.Listed is { } listedGames)
             {
                 await _services.Arrivals.StartAsync(listedGames);

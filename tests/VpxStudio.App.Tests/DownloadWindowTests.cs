@@ -231,7 +231,7 @@ public sealed class OtherPlacesWindowTests
         Assert.Equal(["First Sample (Eastwick 1990)/pinmame/roms/smpl_a.zip"], rig.Installed());
 
         Ui.Click(window, Place(detail, "Open on roms.example"));
-        Assert.Equal([new Uri("https://roms.example/smpl_a")], rig.OpenedLinks);
+        Assert.Equal([new Uri("https://roms.example/smpl_a")], rig.LinksOnceOpened());
     });
 
     [Fact]
@@ -300,7 +300,7 @@ public sealed class MakerSiteWindowTests
         Assert.DoesNotContain(detail.Shown<Button>("accent"), button => button.Content as string == "Download");
         Ui.Click(window, detail.Shown<Button>("link").Single(button => button.Content as string == "Open on wp.sternpinball.com"));
 
-        Assert.Equal([new Uri("https://wp.sternpinball.com/?post_type=game_code&s=sample")], rig.OpenedLinks);
+        Assert.Equal([new Uri("https://wp.sternpinball.com/?post_type=game_code&s=sample")], rig.LinksOnceOpened());
         Assert.Contains("Opened in your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.", detail.ShownTexts());
         var bar = window.FindControl<Border>("ArrivalsBar")!;
         Assert.True(Ui.PumpUntil(() => bar.IsEffectivelyVisible && bar.Shown<TextBlock>("arrival").Any(text => text.Text == "Waiting for your browser to download the ROM smpl_180.zip for The Sample Machine (Pro).")));
@@ -328,7 +328,7 @@ public sealed class MakerSiteWindowTests
         Assert.Contains("secnd_117h.zip", detail.ShownTexts());
         Assert.Equal(["Look for it on VPUniverse", "Look for it on VPForums", "Look for it on Stern's site"], Places(detail));
         Ui.Click(window, detail.Shown<Button>("place").Single(button => button.Content as string == "Look for it on Stern's site"));
-        Assert.Equal([new Uri("https://wp.sternpinball.com/?post_type=game_code&s=Second%20Machine")], rig.OpenedLinks);
+        Assert.Equal([new Uri("https://wp.sternpinball.com/?post_type=game_code&s=Second%20Machine")], rig.LinksOnceOpened());
 
         // The one that already links there does not get a second link to the same place.
         detail = Open(window, "The Sample Machine (Pro)");
