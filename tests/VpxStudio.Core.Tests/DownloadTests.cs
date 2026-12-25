@@ -59,11 +59,11 @@ public sealed class DownloadTests : IDisposable
     {
         var service = await ServiceAsync();
         var tables = _sites[SiteId.VpUniverse];
-        var roms = _sites[SiteId.VpForums];
+        var roms = _sites[SiteId.PinballNirvana];
         tables.Files[1] = [("Comet Chasers 2.0.zip", StandInSite.Zip(("Comet Chasers (Northwind 1987) 2.0.vpx", StandInSite.Bytes("table"))))];
         roms.Files[2] = [("comet_l4.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))))];
         await LogInAsync(KnownSites.VpUniverse);
-        await LogInAsync(KnownSites.VpForums);
+        await LogInAsync(KnownSites.PinballNirvana);
         var game = _catalog.Find("g-comet")!;
         var stages = new List<DownloadStage>();
 
@@ -214,14 +214,14 @@ public sealed class DownloadTests : IDisposable
         Assert.Null(await _secrets.LoadAsync("vpuniverse", StandInSite.Member, Cancel));
         Assert.False(_accounts.IsSignedIn(KnownSites.VpUniverse));
 
-        Assert.Equal("Enter both your member name and your password.", (await _accounts.SaveAndSignInAsync(KnownSites.VpForums, " ", "x", Cancel)).Message);
+        Assert.Equal("Enter both your member name and your password.", (await _accounts.SaveAndSignInAsync(KnownSites.PinballNirvana, " ", "x", Cancel)).Message);
     }
 
     [Fact]
     public async Task ASiteBehindABrowserCheckIsHandedToTheBrowserWhetherOrNotThereIsALogin()
     {
         var service = await ServiceAsync();
-        var site = _sites[SiteId.VpForums];
+        var site = _sites[SiteId.PinballNirvana];
         site.Files[2] = [("comet_l4.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))))];
         var request = new DownloadRequest(_catalog.Find("g-comet")!, site.Page(2), InstallKind.Rom, "comet_l4");
 
@@ -229,14 +229,20 @@ public sealed class DownloadTests : IDisposable
         site.BrowserCheck = true;
         var withoutLogin = await Assert.ThrowsAsync<DownloadException>(() => service.RunAsync(request, null, NoChoice, Cancel));
         Assert.Equal(DownloadProblem.BrowserCheck, withoutLogin.Problem);
-        Assert.Equal("VPForums only lets a real browser in, so VPX Studio cannot fetch this itself.", withoutLogin.Message);
+        Assert.Equal("Pinball Nirvana only lets a real browser in, so VPX Studio cannot fetch this itself.", withoutLogin.Message);
 
         // A site that starts checking after a login was saved is handed over the same way.
         site.BrowserCheck = false;
-        await LogInAsync(KnownSites.VpForums);
+        await LogInAsync(KnownSites.PinballNirvana);
         site.BrowserCheck = true;
         site.EndSessions();
         Assert.Equal(DownloadProblem.BrowserCheck, (await Assert.ThrowsAsync<DownloadException>(() => service.RunAsync(request, null, NoChoice, Cancel))).Problem);
+
+        // One that is known for it is not even asked.
+        var known = _sites[SiteId.VpForums];
+        var error = await Assert.ThrowsAsync<DownloadException>(() => service.RunAsync(request with { Page = known.Page(2) }, null, NoChoice, Cancel));
+        Assert.Equal(DownloadProblem.BrowserCheck, error.Problem);
+        Assert.Empty(known.UserAgents);
 
         // The file the browser fetched is installed from where it landed, and left there.
         var downloads = Directory.CreateDirectory(Path.Combine(_root, "Downloads")).FullName;

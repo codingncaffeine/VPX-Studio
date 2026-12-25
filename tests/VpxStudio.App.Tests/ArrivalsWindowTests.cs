@@ -31,8 +31,6 @@ public sealed class ArrivalsWindowTests
     private static void AskForRom(MainWindow window, ScrollViewer detail)
     {
         Ui.Click(window, detail.Shown<Button>("accent").Where(button => button.Content as string == "Download").Last());
-        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("link").Any(button => button.Content as string == "Get it with your browser")), string.Join(" | ", detail.ShownTexts()));
-        Ui.Click(window, detail.Shown<Button>("link").First(button => button.Content as string == "Get it with your browser"));
     }
 
     private static byte[] Rom => StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip")));
@@ -41,7 +39,6 @@ public sealed class ArrivalsWindowTests
     public Task AFileHandedToTheBrowserIsOfferedWhenItLandsInstalledAndClearedOutOfDownloads() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
-        rig.Sites[SiteId.VpForums].BrowserCheck = true;
         File.WriteAllText(Path.Combine(rig.Downloads, "from last week.zip"), "already here");
         var window = rig.OpenMain();
         var detail = OpenThird(window);
@@ -87,7 +84,6 @@ public sealed class ArrivalsWindowTests
     public Task ADownloadThatLandedWhileTheAppWasClosedIsOfferedWhenItIsOpenedAgain() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
-        rig.Sites[SiteId.VpForums].BrowserCheck = true;
         var window = rig.OpenMain();
         AskForRom(window, OpenThird(window));
         Assert.True(Ui.PumpUntil(() => Lines(window).Count == 1));
@@ -197,7 +193,6 @@ public sealed class ArrivalsWindowTests
     public Task AWaitCanBeForgotten() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
-        rig.Sites[SiteId.VpForums].BrowserCheck = true;
         var window = rig.OpenMain();
         AskForRom(window, OpenThird(window));
         Assert.True(Ui.PumpUntil(() => Lines(window).Count == 1));

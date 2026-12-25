@@ -207,10 +207,10 @@ public sealed class RomHintWindowTests
     [Fact]
     public Task TheRomATableAsksForIsNamedMarkedInTheListAndPutFirst() => Ui.Run(() =>
     {
-        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, twoRoms: true)));
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, twoRoms: true, romsNeedLogin: true)));
         rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", TableFile.ScriptFor("Sample_3"));
-        rig.Sites[SiteId.VpForums].Files[3] = [("sample_3.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))))];
-        rig.LogIn(KnownSites.VpForums);
+        rig.Sites[SiteId.PinballNirvana].Files[3] = [("sample_3.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))))];
+        rig.LogIn(KnownSites.PinballNirvana);
         var window = rig.OpenMain();
         var detail = OpenThird(rig, window);
 

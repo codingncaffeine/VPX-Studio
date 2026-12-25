@@ -26,7 +26,7 @@ internal abstract partial class SiteDriver(SiteInfo site)
 {
     public SiteInfo Site { get; } = site;
 
-    protected Uri Home => new($"https://{(Site.Id == SiteId.VpForums ? "www." : "")}{Site.Host}/");
+    protected Uri Home => new($"https://{Site.Host}/");
 
     public abstract Task<SignInResult> SignInAsync(SiteHttp http, string username, string password, CancellationToken cancel);
 
@@ -74,7 +74,6 @@ internal abstract partial class SiteDriver(SiteInfo site)
     public static SiteDriver For(SiteInfo site) => site.Id switch
     {
         SiteId.VpUniverse => new InvisionDriver(site),
-        SiteId.VpForums => new LegacyBoardDriver(site),
         SiteId.PinballNirvana => new XenForoDriver(site),
         _ => throw new ArgumentOutOfRangeException(nameof(site)),
     };
@@ -161,39 +160,6 @@ internal abstract partial class SiteDriver(SiteInfo site)
 
         public override bool ShowsSignInForm(string html) =>
             html.Contains("_processLogin", StringComparison.Ordinal);
-    }
-
-    /// <summary>The older forum software VPForums runs.</summary>
-    private sealed partial class LegacyBoardDriver(SiteInfo site) : SiteDriver(site)
-    {
-        [GeneratedRegex(@"[?&](section|do)=[a-z_]*download", RegexOptions.IgnoreCase)]
-        private static partial Regex DownloadStep();
-
-        public override Task<SignInResult> SignInAsync(SiteHttp http, string username, string password, CancellationToken cancel) =>
-            SubmitAsync(
-                http,
-                new Uri(Home, "index.php?app=core&module=global&section=login"),
-                new Uri(Home, "index.php?app=core&module=global&section=login&do=process"),
-                "auth_key",
-                token =>
-                [
-                    Field("auth_key", token),
-                    Field("referer", Home.AbsoluteUri),
-                    Field("ips_username", username),
-                    Field("ips_password", password),
-                    Field("rememberMe", "1"),
-                ],
-                () => http.HasCookie(Home, cookie => cookie.Name.EndsWith("member_id", StringComparison.Ordinal) && cookie.Value is not ("" or "0")),
-                "error",
-                cancel);
-
-        public override bool IsDownloadLink(Uri link) =>
-            Site.Owns(link)
-            && link.Query.Contains("app=downloads", StringComparison.OrdinalIgnoreCase)
-            && DownloadStep().IsMatch(link.Query);
-
-        public override bool ShowsSignInForm(string html) =>
-            html.Contains("ips_password", StringComparison.Ordinal);
     }
 
     /// <summary>The forum software Pinball Nirvana runs.</summary>

@@ -110,7 +110,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         _services = services;
         SelectedTab = (int)tab;
-        Logins = KnownSites.All.Select(site => new SiteLogin(site, services.Accounts)).Cast<ILogin>()
+        Logins = KnownSites.WithLogins.Select(site => new SiteLogin(site, services.Accounts)).Cast<ILogin>()
             .Concat(services.ScreenScraper.IsAvailable ? [services.ScreenScraper] : [])
             .Select(login => new LoginViewModel(login)).ToList();
         SecretsNote = services.Accounts.Secrets.Remembers

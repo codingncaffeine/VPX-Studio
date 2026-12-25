@@ -301,7 +301,7 @@ internal sealed class Rig : IDisposable
     /// table, one a year from 1971. Each has a table on one member site, an older one on
     /// a site the app cannot sign in to, a backglass with no web link, and a ROM on another member site.
     /// </summary>
-    public static GameCatalog Catalog(int games, bool twoRoms = false, bool withRoms = true, bool withBackglass = false)
+    public static GameCatalog Catalog(int games, bool twoRoms = false, bool withRoms = true, bool withBackglass = false, bool romsNeedLogin = false)
     {
         var json = new StringBuilder("[");
         for (var i = 1; i <= games; i++)
@@ -321,7 +321,7 @@ internal sealed class Rig : IDisposable
                     { "id": "b{{i}}", "version": "2.0", "updatedAt": 1, "urls": [ { "url": "ftp://files.example/{{i}}" } ] } ],
                   "romFiles": {{(withRoms ? "" : "[], \"unused\": ")}}[ {{(twoRoms ? $"{{ \"id\": \"n{i}\", \"version\": \"sample_{i}_new\", \"updatedAt\": 9, \"urls\": [ {{ \"url\": \"https://www.vpforums.org/index.php?app=downloads&showfile={i + 1000}\" }} ] }}," : "")}}
                     { "id": "r{{i}}", "version": "sample_{{i}}", "updatedAt": 1,
-                      "urls": [ { "url": "https://www.vpforums.org/index.php?app=downloads&showfile={{i}}" } ] } ]
+                      "urls": [ { "url": "{{(romsNeedLogin ? $"https://pinballnirvana.com/forums/resources/sample.{i}/" : $"https://www.vpforums.org/index.php?app=downloads&showfile={i}")}}" } ] } ]
                 }
                 """);
         }

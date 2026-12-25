@@ -9,7 +9,7 @@ public sealed class SiteTests : IDisposable
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    public static TheoryData<SiteId> EverySite => [SiteId.VpUniverse, SiteId.VpForums, SiteId.PinballNirvana];
+    public static TheoryData<SiteId> EverySite => [SiteId.VpUniverse, SiteId.PinballNirvana];
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -37,7 +37,6 @@ public sealed class SiteTests : IDisposable
 
     [Theory]
     [InlineData(SiteId.VpUniverse, "The display name or password was incorrect.")]
-    [InlineData(SiteId.VpForums, "Username or password incorrect.")]
     [InlineData(SiteId.PinballNirvana, "Incorrect password. Please try again.")]
     public async Task AWrongPasswordIsRefusedInTheSitesOwnWords(SiteId id, string message)
     {

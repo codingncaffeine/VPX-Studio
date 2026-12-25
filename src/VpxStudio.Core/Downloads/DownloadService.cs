@@ -155,6 +155,11 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
 
         var site = KnownSites.ForUrl(request.Page)
             ?? throw new DownloadException(DownloadProblem.Failed, "VPX Studio cannot download from this site. Open the page in your browser instead.");
+        if (site.BrowserOnly)
+        {
+            throw new DownloadException(DownloadProblem.BrowserCheck, BrowserOnly(site), site);
+        }
+
         var work = Path.Combine(workFolder, Guid.NewGuid().ToString("N"));
         var downloads = new List<OpenDownload>();
         try

@@ -242,6 +242,11 @@ public sealed partial class FileRow : ObservableObject
         }
 
         _handOffPage = page;
+        if (KnownSites.ForUrl(page) is { BrowserOnly: true })
+        {
+            await HandOffAsync();
+            return;
+        }
 
         IsDone = false;
         IsError = false;

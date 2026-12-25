@@ -30,11 +30,11 @@ public sealed class DownloadWindowTests
     [Fact]
     public Task DownloadingATableAndItsRomPutsThemTogetherUnderTheTablesFolder() => Ui.Run(() =>
     {
-        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, romsNeedLogin: true)));
         rig.Sites[SiteId.VpUniverse].Files[3] = [("Sample Table 0003 v1.3.zip", StandInSite.Zip(("Sample Table 0003/Sample Table 0003.vpx", StandInSite.Bytes("table"))))];
-        rig.Sites[SiteId.VpForums].Files[3] = [("sample_3.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))))];
+        rig.Sites[SiteId.PinballNirvana].Files[3] = [("sample_3.zip", StandInSite.Zip(("u6.rom", StandInSite.Bytes("chip"))))];
         rig.LogIn(KnownSites.VpUniverse);
-        rig.LogIn(KnownSites.VpForums);
+        rig.LogIn(KnownSites.PinballNirvana);
         var (window, detail) = OpenThirdTable(rig);
 
         Ui.Click(window, Downloads(detail)[0]);

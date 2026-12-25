@@ -7,8 +7,9 @@ public enum SiteId
     PinballNirvana,
 }
 
-/// <summary>A community site that offers files to its signed-in members.</summary>
-public sealed record SiteInfo(SiteId Id, string Key, string Name, string Host)
+/// <summary>A community site that offers files to its members.</summary>
+/// <param name="BrowserOnly">True for a site that lets nothing but a real browser in: the app has no use for a login there.</param>
+public sealed record SiteInfo(SiteId Id, string Key, string Name, string Host, bool BrowserOnly = false)
 {
     public bool Owns(Uri uri) =>
         uri.Host.Equals(Host, StringComparison.OrdinalIgnoreCase) || uri.Host.EndsWith("." + Host, StringComparison.OrdinalIgnoreCase);
@@ -17,10 +18,13 @@ public sealed record SiteInfo(SiteId Id, string Key, string Name, string Host)
 public static class KnownSites
 {
     public static readonly SiteInfo VpUniverse = new(SiteId.VpUniverse, "vpuniverse", "VPUniverse", "vpuniverse.com");
-    public static readonly SiteInfo VpForums = new(SiteId.VpForums, "vpforums", "VPForums", "vpforums.org");
+    public static readonly SiteInfo VpForums = new(SiteId.VpForums, "vpforums", "VPForums", "vpforums.org", BrowserOnly: true);
     public static readonly SiteInfo PinballNirvana = new(SiteId.PinballNirvana, "pinballnirvana", "Pinball Nirvana", "pinballnirvana.com");
 
     public static IReadOnlyList<SiteInfo> All { get; } = [VpUniverse, VpForums, PinballNirvana];
+
+    /// <summary>The sites the app can sign in to.</summary>
+    public static IReadOnlyList<SiteInfo> WithLogins { get; } = All.Where(site => !site.BrowserOnly).ToList();
 
     /// <summary>
     /// The address of a site's own search for a file by name, limited to its downloads. Null for a site whose
@@ -59,6 +63,6 @@ public static class KnownSites
         return title.Length == 0 ? null : ("Stern", new Uri("https://wp.sternpinball.com/?post_type=game_code&s=" + Uri.EscapeDataString(title)));
     }
 
-    /// <summary>The site a link belongs to, or null when it is somewhere the app cannot sign in to.</summary>
+    /// <summary>The site a link belongs to, or null when it is none the app knows.</summary>
     public static SiteInfo? ForUrl(Uri uri) => All.FirstOrDefault(site => site.Owns(uri));
 }

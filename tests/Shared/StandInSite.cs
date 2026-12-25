@@ -90,7 +90,7 @@ public sealed class StandInSite(SiteInfo site) : HttpMessageHandler
             return site.Id switch
             {
                 SiteId.VpUniverse => Invision(request.Method, uri, query, form, cookies.Contains($"ips4_member_id={_session}", StringComparison.Ordinal)),
-                SiteId.VpForums => Legacy(request.Method, uri, query, form, cookies.Contains($"member_id={_session}", StringComparison.Ordinal)),
+                SiteId.VpForums => throw new InvalidOperationException("The app has no business on a site that only lets a browser in."),
                 _ => XenForo(request.Method, uri, form, cookies.Contains($"xf_user={_session}", StringComparison.Ordinal)),
             };
         }
@@ -152,49 +152,6 @@ public sealed class StandInSite(SiteInfo site) : HttpMessageHandler
         }
 
         return Attachment(files[query["r"] is { } r ? int.Parse(r, System.Globalization.CultureInfo.InvariantCulture) - 1 : 0]);
-    }
-
-    private HttpResponseMessage Legacy(HttpMethod method, Uri uri, System.Collections.Specialized.NameValueCollection query, System.Collections.Specialized.NameValueCollection form, bool member)
-    {
-        const string Head = """<html><head><base href="https://www.vpforums.org/" /></head><body>""";
-        const string LoginForm = """<form action='index.php?app=core&amp;module=global&amp;section=login&amp;do=process' method='post'><input type='hidden' name='auth_key' value='a1' /><input name='ips_username' /><input name='ips_password' type='password' /></form>""";
-        if (query["section"] == "login")
-        {
-            if (method == HttpMethod.Get)
-            {
-                return Page(HttpStatusCode.OK, Head + LoginForm);
-            }
-
-            return query["do"] == "process" && form["auth_key"] == "a1" && form["ips_username"] == Member && form["ips_password"] == Password
-                ? SignedIn("/", $"member_id={_session}; path=/", "pass_hash=abc; path=/")
-                : Page(HttpStatusCode.OK, Head + "<p class='message error'>Username or password incorrect.</p>" + LoginForm);
-        }
-
-        if (query["app"] != "downloads")
-        {
-            return Page(HttpStatusCode.OK, Head + "<h1>Home</h1>");
-        }
-
-        if (query["showfile"] is { } shown)
-        {
-            return TryId(shown, out _)
-                ? Page(HttpStatusCode.OK, Head + $"<h1>Sample</h1><a href='index.php?app=downloads&amp;module=display&amp;section=download&amp;do=confirm_download&amp;id={shown}' class='download_button'>Download</a>")
-                : Page(HttpStatusCode.NotFound, Head + "<h1>Not found</h1>");
-        }
-
-        if (!member)
-        {
-            return Page(HttpStatusCode.OK, Head + "<p>You must sign in to download.</p>" + LoginForm);
-        }
-
-        if (!TryId(query["id"] ?? "", out var files))
-        {
-            return Page(HttpStatusCode.NotFound, Head + "<h1>Not found</h1>");
-        }
-
-        return query["do"] == "confirm_download"
-            ? Page(HttpStatusCode.OK, Head + $"<table><tr><td>{files[0].Name}</td><td><a href='https://www.vpforums.org/index.php?app=downloads&amp;module=display&amp;section=download&amp;do=do_download&amp;id={query["id"]}&amp;hash=h1'>Download</a></td></tr></table>")
-            : Attachment(files[0]);
     }
 
     private HttpResponseMessage XenForo(HttpMethod method, Uri uri, System.Collections.Specialized.NameValueCollection form, bool member)

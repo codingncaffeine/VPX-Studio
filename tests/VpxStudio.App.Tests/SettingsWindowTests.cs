@@ -33,9 +33,9 @@ public sealed class SettingsWindowTests
         Assert.Equal(["Logins", "Visual Pinball"], window.All<TabItem>().Select(tab => tab.Header as string));
         var texts = window.ShownTexts();
         Assert.Contains("VPUniverse", texts);
-        Assert.Contains("VPForums", texts);
+        Assert.DoesNotContain("VPForums", texts);
         Assert.Contains("Pinball Nirvana", texts);
-        Assert.Equal(4, Panels(window).Count);
+        Assert.Equal(3, Panels(window).Count);
         Assert.Contains("ScreenScraper", texts);
         Assert.All(Panels(window), panel => Assert.Equal("Not set up.", Status(panel)));
         Assert.StartsWith("No system password store was found", window.FindControl<TextBlock>("SecretsNote")!.Text);
@@ -86,7 +86,7 @@ public sealed class SettingsWindowTests
                 ? new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("""{ "response": { "ssuser": { "maxthreads": "6" } } }""") }
                 : new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden) { Content = new StringContent("Erreur de login : Verifier les identifiants utilisateurs !") };
         var window = rig.OpenSettings();
-        var panel = Panels(window)[3];
+        var panel = Panels(window)[2];
         var boxes = panel.Shown<TextBox>("field");
         var signIn = panel.Shown<Button>("accent").Single();
 
@@ -110,7 +110,7 @@ public sealed class SettingsWindowTests
 
         var window = rig.OpenSettings();
 
-        var panel = Panels(window)[2];
+        var panel = Panels(window)[1];
         Assert.Equal(StandInSite.Member, panel.Shown<TextBox>("field")[0].Text);
         Assert.Equal("", panel.Shown<TextBox>("field")[1].Text);
         Assert.Equal("Signed in.", Status(panel));
@@ -120,7 +120,7 @@ public sealed class SettingsWindowTests
     public Task ABrowserCheckIsExplainedInsteadOfBlamingThePassword() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(1)));
-        rig.Sites[SiteId.VpForums].BrowserCheck = true;
+        rig.Sites[SiteId.PinballNirvana].BrowserCheck = true;
         var window = rig.OpenSettings();
         var panel = Panels(window)[1];
 
@@ -128,8 +128,8 @@ public sealed class SettingsWindowTests
         Type(window, panel.Shown<TextBox>("field")[1], StandInSite.Password);
         Ui.Click(window, panel.Shown<Button>("accent").Single());
 
-        Assert.True(Ui.PumpUntil(() => Status(panel).StartsWith("VPForums asked for a browser check", StringComparison.Ordinal)), Status(panel));
-        Assert.Null(rig.Services.Accounts.Username(KnownSites.VpForums));
+        Assert.True(Ui.PumpUntil(() => Status(panel).StartsWith("Pinball Nirvana asked for a browser check", StringComparison.Ordinal)), Status(panel));
+        Assert.Null(rig.Services.Accounts.Username(KnownSites.PinballNirvana));
     });
 
     [Fact]
