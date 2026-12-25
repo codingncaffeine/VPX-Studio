@@ -66,6 +66,8 @@ jobs:
       - name: The published app starts (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y -q xvfb libarchive-tools > /dev/null
+          # The package list a runner starts with can be out of date: refresh it before installing from it.
+          sudo apt-get update -qq
+          sudo apt-get install -y -q xvfb > /dev/null
           packaging/build-release.sh
           XVFB_OK=1 xvfb-run -a dbus-run-session -- packaging/smoke-test.sh packaging/out/VPXStudio-*-linux-x64.tar.gz
