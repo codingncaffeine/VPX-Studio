@@ -13,7 +13,7 @@ public sealed class DownloadWindowTests
     {
         var window = rig.OpenMain();
         Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count > 2));
-        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.IsEffectivelyVisible && Downloads(detail).Count == 2));
         return (window, detail);

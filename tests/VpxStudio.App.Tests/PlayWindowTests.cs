@@ -14,7 +14,7 @@ public sealed class PlayWindowTests
 
     private static ScrollViewer OpenTable(MainWindow window, int index)
     {
-        Ui.Click(window, BrowseWindowTests.Cards(window)[index]);
+        Ui.Click(window, BrowseWindowTests.Card(window, index));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.IsEffectivelyVisible));
         return detail;
@@ -32,7 +32,7 @@ public sealed class PlayWindowTests
 
         // The installed game is marked in the full grid, and it is the only one left when the switch is on.
         Assert.Equal("30 tables", Count(window));
-        Assert.Equal(1, BrowseWindowTests.Cards(window).Count(card => card.Shown<Border>("badge").Count == 1));
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count(card => card.Shown<Border>("badge").Count == 1) == 1));
         Ui.Click(window, toggle);
         Assert.True(Ui.PumpUntil(() => Count(window) == "1 table"), Count(window));
         Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count == 1));
@@ -46,6 +46,8 @@ public sealed class PlayWindowTests
 
         Ui.Click(window, detail.Shown<Button>("launch").Single());
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Playing. Close Visual Pinball to come back here.")), string.Join(" | ", detail.ShownTexts()));
+        // The program is started on a worker, a moment after the row says so.
+        Assert.True(Ui.PumpUntil(() => rig.Played.Count == 1));
         Assert.Equal([(rig.Program, table)], rig.Played);
         Assert.False(detail.Shown<Button>("launch").Single().IsEffectivelyEnabled);
 
@@ -108,7 +110,7 @@ public sealed class PlayWindowTests
 
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1), string.Join(" | ", detail.ShownTexts()));
         Assert.Equal("My tables (1)", window.FindControl<ToggleButton>("MineToggle")!.Content as string);
-        Assert.Single(BrowseWindowTests.Cards(window)[2].Shown<Border>("badge"));
+        Assert.Single(BrowseWindowTests.Card(window, 2).Shown<Border>("badge"));
 
         Ui.Click(window, detail.Shown<Button>("launch").Single());
         Assert.True(Ui.PumpUntil(() => rig.Played.Count == 1));
@@ -134,8 +136,8 @@ public sealed class PlayWindowTests
         // The play button is on the page the table was downloaded from, and the badge on that game's card.
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1), string.Join(" | ", detail.ShownTexts()));
         Assert.Contains("Sample Table 0009 (Eastwick 1979) 1.02", detail.ShownTexts());
-        Assert.Single(BrowseWindowTests.Cards(window)[2].Shown<Border>("badge"));
-        Assert.Empty(BrowseWindowTests.Cards(window)[8].Shown<Border>("badge"));
+        Assert.Single(BrowseWindowTests.Card(window, 2).Shown<Border>("badge"));
+        Assert.Empty(BrowseWindowTests.Card(window, 8).Shown<Border>("badge"));
         Assert.Equal("My tables (1)", window.FindControl<ToggleButton>("MineToggle")!.Content as string);
     });
 
@@ -190,7 +192,7 @@ public sealed class RomHintWindowTests
     private static ScrollViewer OpenThird(Rig rig, MainWindow window)
     {
         Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
-        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
         return detail;
@@ -257,7 +259,7 @@ public sealed class RomHintWindowTests
         rig.LogIn(KnownSites.VpUniverse);
         var window = rig.OpenMain();
         Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count > 2));
-        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("accent").Any(button => button.Content as string == "Download")));
 
@@ -276,7 +278,7 @@ public sealed class RemoveTableWindowTests
     private static ScrollViewer OpenThird(MainWindow window)
     {
         Assert.True(Ui.PumpUntil(() => (window.FindControl<ToggleButton>("MineToggle")!.Content as string)?.StartsWith("My tables (", StringComparison.Ordinal) == true));
-        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count >= 1));
         return detail;
@@ -316,7 +318,7 @@ public sealed class RemoveTableWindowTests
         Assert.Equal(["ninth/Sample Table 0009 (Eastwick 1979).vpx"], rig.Installed());
         Assert.Equal(["third one/Sample Table 0003 (Eastwick 1973).vpx", "third one/pinmame/roms/sample_3.zip"], rig.Trashed());
         Assert.Equal("My tables (1)", window.FindControl<ToggleButton>("MineToggle")!.Content as string);
-        Assert.Empty(BrowseWindowTests.Cards(window)[2].Shown<Border>("badge"));
+        Assert.Empty(BrowseWindowTests.Card(window, 2).Shown<Border>("badge"));
         Assert.DoesNotContain("ON THIS COMPUTER", detail.ShownTexts());
     });
 
@@ -410,7 +412,7 @@ public sealed class PlayHistoryWindowTests
     private static ScrollViewer OpenThird(MainWindow window)
     {
         Assert.True(Ui.PumpUntil(() => (window.FindControl<ToggleButton>("MineToggle")!.Content as string)?.StartsWith("My tables (", StringComparison.Ordinal) == true));
-        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count >= 1));
         return detail;
@@ -429,9 +431,9 @@ public sealed class PlayHistoryWindowTests
         var detail = OpenThird(window);
 
         Assert.Equal("Last played 2 days ago · 1 h 5 min in total · 4 plays", Played(detail));
-        Assert.Equal("Played 2 days ago · 1 h 5 min", Played(BrowseWindowTests.Cards(window)[2]));
-        Assert.Equal("Not played yet", Played(BrowseWindowTests.Cards(window)[8]));
-        Assert.Null(Played(BrowseWindowTests.Cards(window)[0]));
+        Assert.Equal("Played 2 days ago · 1 h 5 min", Played(BrowseWindowTests.Card(window, 2)));
+        Assert.Equal("Not played yet", Played(BrowseWindowTests.Card(window, 8)));
+        Assert.Null(Played(BrowseWindowTests.Card(window, 0)));
     });
 
     [Fact]
@@ -454,7 +456,7 @@ public sealed class PlayHistoryWindowTests
 
         rig.Playing.SetResult(0);
         Assert.True(Ui.PumpUntil(() => Played(detail) == "Last played just now · under a minute in total · 1 play"), Played(detail));
-        Assert.Equal("Played just now · under a minute", Played(BrowseWindowTests.Cards(window)[2]));
+        Assert.Equal("Played just now · under a minute", Played(BrowseWindowTests.Card(window, 2)));
         info = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.ChangeExtension(table, ".info")))!;
         Assert.Equal(1, (int?)info["User"]!["StartCount"]);
     });
@@ -467,7 +469,7 @@ public sealed class PlayHistoryWindowTests
         rig.LogIn(KnownSites.VpUniverse);
         var window = rig.OpenMain();
         Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count > 2));
-        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("accent").Any(button => button.Content as string == "Download")));
 
@@ -504,7 +506,7 @@ public sealed class EmulatorRomListWindowTests
     {
         Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count > card));
         Ui.Pump(0.3);
-        Ui.Click(window, BrowseWindowTests.Cards(window)[card]);
+        Ui.Click(window, BrowseWindowTests.Card(window, card));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.IsEffectivelyVisible && detail.ShownTexts().Contains("TABLES")));
         return detail;
@@ -534,7 +536,7 @@ public sealed class EmulatorRomListWindowTests
         Assert.Empty(detail.Shown<TextBlock>("sectionnote"));
 
         // A game neither list knows says so in words, and what happens once a table is downloaded.
-        Ui.Click(window, BrowseWindowTests.Cards(window)[4]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 4));
         Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("DetailTitle")!.Text == "Sample Table 0005"));
         Assert.True(Ui.PumpUntil(() => detail.Shown<TextBlock>("sectionnote").Count == 1), string.Join(" | ", detail.ShownTexts()));
         Assert.Contains("ROMS", detail.ShownTexts());
@@ -624,7 +626,7 @@ public sealed class EmulatorRomListWindowTests
         Assert.Equal(["Needs no ROM, the table list says.", "Needs no ROM, the table list says."], detail.Shown<TextBlock>("note").Select(note => note.Text));
         Assert.Equal("The table list says the tables of this game need no ROM.", detail.Shown<TextBlock>("sectionnote").Single().Text);
 
-        Ui.Click(window, BrowseWindowTests.Cards(window)[1]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 1));
         Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("DetailTitle")!.Text == "Second Sample"));
         Assert.True(Ui.PumpUntil(() => detail.Shown<TextBlock>("note").Count == 1), string.Join(" | ", detail.ShownTexts()));
         Assert.Equal("Its ROM comes with the download, the table list says.", detail.Shown<TextBlock>("note").Single().Text);
@@ -648,7 +650,7 @@ public sealed class EmulatorRomListWindowTests
         Assert.Contains("Needs no ROM. Its script runs the game itself, without an emulator.", detail.ShownTexts());
         Assert.DoesNotContain("ROMS", detail.ShownTexts());
 
-        Ui.Click(window, BrowseWindowTests.Cards(window)[4]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 4));
         Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("DetailTitle")!.Text == "Sample Table 0005"));
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains(
             "Uses a ROM, but its script picks the name from the table's own options, so it cannot be read here. Its folder has smpl5_303.zip.")),
@@ -687,7 +689,7 @@ public sealed class BackglassWindowTests
         rig.LogIn(KnownSites.VpUniverse);
         var window = rig.OpenMain();
         Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
-        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
         Assert.Contains("In \"third\", no backglass yet", detail.ShownTexts());
@@ -716,7 +718,7 @@ public sealed class BackglassWindowTests
         rig.AddTable("fifth", "Sample Table 0005 (Eastwick 1975).vpx");
         var window = rig.OpenMain();
         Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (2)"));
-        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
         Assert.Contains("In \"third\", with a backglass", detail.ShownTexts());
@@ -736,7 +738,7 @@ public sealed class BackglassWindowTests
         }
 
         // A table without a backglass has nothing to say about showing one.
-        Ui.Click(window, BrowseWindowTests.Cards(window)[4]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 4));
         Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("DetailTitle")!.Text == "Sample Table 0005"));
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("In \"fifth\", no backglass yet")));
         Assert.Empty(detail.Shown<TextBlock>("backglasshint"));

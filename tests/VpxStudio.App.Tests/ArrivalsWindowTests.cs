@@ -21,7 +21,7 @@ public sealed class ArrivalsWindowTests
     {
         Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count > 2));
         Ui.Pump(0.2);
-        Ui.Click(window, BrowseWindowTests.Cards(window)[2]);
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("accent").Count(button => button.Content as string == "Download") == 2));
         return detail;

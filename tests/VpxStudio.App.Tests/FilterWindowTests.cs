@@ -9,7 +9,7 @@ public sealed class FilterWindowTests
     private static string Count(MainWindow window) => window.FindControl<TextBlock>("ResultCount")!.Text ?? "";
 
     private static string FirstCard(MainWindow window) =>
-        BrowseWindowTests.Cards(window)[0].All<TextBlock>().First(text => text.FontSize == 13 && text.IsVisible).Text ?? "";
+        BrowseWindowTests.Card(window, 0).All<TextBlock>().First(text => text.FontSize == 13 && text.IsVisible).Text ?? "";
 
     private static void Choose(MainWindow window, string box, string choice)
     {

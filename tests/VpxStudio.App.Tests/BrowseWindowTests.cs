@@ -343,6 +343,13 @@ public sealed class BrowseWindowTests
 {
     internal static List<Button> Cards(MainWindow window) => window.All<Button>("card").ToList();
 
+    /// <summary>One card of the grid, once the grid has built that many: the cards come a moment after the count above them.</summary>
+    internal static Button Card(MainWindow window, int index)
+    {
+        Assert.True(Ui.PumpUntil(() => Cards(window).Count > index), $"The grid has {Cards(window).Count} cards, so there is no card {index}.");
+        return Cards(window)[index];
+    }
+
     private static string Text(MainWindow window, string name) => window.FindControl<TextBlock>(name)!.Text ?? "";
 
     [Fact]
@@ -401,7 +408,7 @@ public sealed class BrowseWindowTests
         Assert.True(Ui.PumpUntil(() => Cards(window).Count > 0));
         Assert.Contains("Pick a table", window.ShownTexts());
 
-        var card = Cards(window)[2];
+        var card = Card(window, 2);
         Ui.Click(window, card);
 
         var title = window.FindControl<TextBlock>("DetailTitle")!;
@@ -532,7 +539,7 @@ public sealed class BrowseWindowTests
                     Ui.PumpUntil(() => viewModel.Arrivals.HasItems, 5);
                 }
 
-                Ui.Click(window, Cards(window)[0]);
+                Ui.Click(window, Card(window, 0));
             }
 
             Ui.PumpUntil(() => Cards(window).Take(10).All(card => card.All<Image>().Single().Source is not null)
