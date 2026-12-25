@@ -64,6 +64,45 @@ if (args.Length == 4 && args[0] == "downloads")
     return 0;
 }
 
+// vpxstudio-cli machine <Visual Pinball program> <table file> [name=stored value ...]
+// Lists the settings a table's machine keeps in its memory, in the words the app uses. With values it saves them
+// into the table's memory file, the way the app does: run it on a copy to try something out.
+if (args.Length >= 3 && args[0] == "machine")
+{
+    var folder = Path.GetDirectoryName(Path.GetFullPath(args[2]))!;
+    var table = TableScanner.Scan(folder).FirstOrDefault(found => found.TablePath == Path.GetFullPath(args[2]));
+    if (table is null)
+    {
+        Console.Error.WriteLine("There is no table there.");
+        return 1;
+    }
+
+    var (state, machine) = VpxStudio.Core.Firmware.MachineSettings.Load(args[1], table);
+    Console.WriteLine($"{table.Name}: {state}");
+    if (machine is null)
+    {
+        return 0;
+    }
+
+    var values = args.Skip(3).Select(arg => arg.Split('=', 2)).ToDictionary(pair => machine.Settings.First(setting => setting.Name.Equals(pair[0], StringComparison.OrdinalIgnoreCase)).Id, pair => long.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture));
+    if (values.Count > 0)
+    {
+        Console.WriteLine("Saved. The file as it was: " + machine.Save(values, DateTimeOffset.Now));
+        return 0;
+    }
+
+    foreach (var group in machine.Settings.GroupBy(setting => setting.Topic).OrderBy(group => group.Key))
+    {
+        Console.WriteLine("== " + VpxStudio.Core.Firmware.SettingWords.TitleOf(group.Key));
+        foreach (var setting in group)
+        {
+            Console.WriteLine($"{(setting.Explanation is null ? "?" : " ")} {setting.Name} = {setting.Show(setting.Value)}{(setting.Factory is { } factory && factory != setting.Value ? $" (factory: {setting.Show(factory)})" : "")}  [{setting.MakersLabel}]");
+        }
+    }
+
+    return 0;
+}
+
 // vpxstudio-cli vpx-install <folder>
 // Downloads the newest build into a folder that is empty, new, or already holds a Visual Pinball (which it updates).
 if (args.Length == 2 && args[0] == "vpx-install")

@@ -1,0 +1,126 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VpxStudio.App.ViewModels"
+        xmlns:core="using:VpxStudio.Core.Firmware"
+        x:Class="VpxStudio.App.Views.MachineSettingsWindow"
+        x:DataType="vm:MachineSettingsViewModel"
+        Title="Preferences"
+        Icon="/Assets/icon.png"
+        Width="920" Height="760" MinWidth="720" MinHeight="460"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgPrimaryBrush}">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- Which table, and what these settings are. -->
+    <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,0,0,1" Padding="24,16">
+      <Grid ColumnDefinitions="*,24,260">
+        <StackPanel Grid.Column="0" Spacing="4">
+          <TextBlock x:Name="TableName" Text="{Binding TableName}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource TextPrimaryBrush}" />
+          <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                     Text="The settings the machine keeps in its own memory. On a real one you would open the coin door to change them." />
+        </StackPanel>
+        <TextBox Grid.Column="2" x:Name="FindBox" Classes="field" Text="{Binding Query}" PlaceholderText="Find a setting"
+                 IsVisible="{Binding IsReady}" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+
+    <TextBlock Grid.Row="1" Text="Reading the machine's memory…" IsVisible="{Binding IsLoading}" FontSize="14"
+               HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+    <TextBlock Grid.Row="1" x:Name="Reason" Text="{Binding Reason}" IsVisible="{Binding HasReason}" FontSize="14" LineHeight="21" TextWrapping="Wrap" MaxWidth="480"
+               TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+
+    <Grid Grid.Row="1" ColumnDefinitions="230,*" IsVisible="{Binding IsReady}">
+
+      <!-- What the settings are about. -->
+      <Border Grid.Column="0" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,0,1,0">
+        <ListBox x:Name="PageList" Classes="pages" ItemsSource="{Binding Pages}" SelectedItem="{Binding Page}" Margin="8,12">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SettingPage">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding Title}" FontSize="13" TextWrapping="Wrap" />
+                <Border Grid.Column="1" Classes="count" IsVisible="{Binding HasChanges}" ToolTip.Tip="Changes that aren't saved yet" Margin="8,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Changes}" />
+                </Border>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+
+      <ScrollViewer Grid.Column="1" x:Name="RowsScroll">
+        <StackPanel Margin="24,20,24,24" Spacing="4">
+          <TextBlock x:Name="ShownTitle" Text="{Binding ShownTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <TextBlock Text="{Binding ShownNote}" IsVisible="{Binding HasShownNote}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+          <TextBlock x:Name="PartNote" Text="{Binding PartNote}" IsVisible="{Binding HasPartNote}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+          <ItemsControl x:Name="RowList" ItemsSource="{Binding Shown}" Margin="0,10,0,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SettingRow">
+                <Border Classes="setting" Classes.changed="{Binding IsChanged}">
+                  <Grid ColumnDefinitions="*,24,240">
+                    <!-- The words are always there to read; resting the pointer on them adds the limits and the maker's name for it. -->
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Background="Transparent" ToolTip.Tip="{Binding Details}" ToolTip.ShowDelay="350">
+                      <TextBlock Classes="name" Text="{Binding Name}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      <TextBlock Classes="what" Text="{Binding Explanation}" FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center">
+                      <ComboBox Classes="value" ItemsSource="{Binding Options}" SelectedItem="{Binding Choice}" IsVisible="{Binding IsChoice}"
+                                HorizontalAlignment="Stretch" MaxDropDownHeight="360" ToolTip.Tip="{Binding Choice.Text}">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate x:DataType="core:SettingOption">
+                            <TextBlock Text="{Binding Text}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                      <StackPanel IsVisible="{Binding IsSlider}">
+                        <Slider Classes="value" Minimum="{Binding SliderMinimum}" Maximum="{Binding SliderMaximum}" Value="{Binding SliderValue}"
+                                TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="5" />
+                        <TextBlock Text="{Binding SliderText}" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      </StackPanel>
+                      <NumericUpDown Classes="value" IsVisible="{Binding IsNumber}" Value="{Binding Number}" Minimum="{Binding NumberMinimum}" Maximum="{Binding NumberMaximum}"
+                                     Increment="{Binding NumberStep}" FormatString="N0" ClipValueToMinMax="True" FontSize="13" />
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Classes="was" Text="{Binding WasText}" IsVisible="{Binding IsChanged}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource WarningBrush}" />
+                        <Button Grid.Column="1" Classes="text undo" Content="Undo" Command="{Binding UndoCommand}" IsVisible="{Binding IsChanged}" ToolTip.Tip="Put this one back to what it was" />
+                      </Grid>
+                      <Button Classes="text factory" Content="{Binding FactoryText}" Command="{Binding ToFactoryCommand}" IsVisible="{Binding IsNotFactory}"
+                              HorizontalAlignment="Left" ToolTip.Tip="Use the setting the machine left the factory with" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- What is about to be saved, and how it went. -->
+    <Border Grid.Row="2" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,1,0,0" Padding="24,12"
+            IsVisible="{Binding IsReady}">
+      <Panel>
+        <Grid ColumnDefinitions="Auto,16,*,16,Auto" IsVisible="{Binding !IsAskingToDiscard}">
+          <Button Grid.Column="0" x:Name="AllToFactory" Classes="link" Content="Maker's settings for everything" Command="{Binding AllToFactoryCommand}" IsVisible="{Binding HasFactorySettings}"
+                  ToolTip.Tip="Sets every setting to what the machine left the factory with. Nothing is saved until you press Save." VerticalAlignment="Center" />
+          <Panel Grid.Column="2" VerticalAlignment="Center">
+            <TextBlock x:Name="ChangeText" Text="{Binding ChangeText}" IsVisible="{Binding HasChanges}" FontSize="13" HorizontalAlignment="Right"
+                       Foreground="{DynamicResource TextPrimaryBrush}" Classes.hidden="{Binding HasStatus}" />
+            <TextBlock x:Name="Status" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+          </Panel>
+          <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button x:Name="UndoAll" Classes="link" Content="Undo all" Command="{Binding UndoAllCommand}" IsVisible="{Binding HasChanges}" ToolTip.Tip="Put everything back to what it was when you opened this window" VerticalAlignment="Center" />
+            <Button x:Name="Save" Classes="accent small" Content="Save" Command="{Binding SaveCommand}" ToolTip.Tip="Write the changes into the machine's memory. A copy of the old settings is kept." VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto,8,Auto,8,Auto" IsVisible="{Binding IsAskingToDiscard}">
+          <TextBlock Grid.Column="0" x:Name="DiscardText" Text="{Binding ChangeText, StringFormat='{}{0}. Close anyway?'}" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <Button Grid.Column="1" Classes="link" Content="Keep editing" Command="{Binding KeepEditingCommand}" />
+          <Button Grid.Column="3" x:Name="Discard" Classes="link" Content="Close without saving" Command="{Binding DiscardCommand}" />
+          <Button Grid.Column="5" Classes="accent small" Content="Save" Command="{Binding SaveCommand}" />
+        </Grid>
+      </Panel>
+    </Border>
+  </Grid>
+</Window>

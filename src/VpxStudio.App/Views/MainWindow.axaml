@@ -218,6 +218,8 @@
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,3,0,0">
                               <Button Classes="link" Content="Choose your Visual Pinball program" Command="{Binding FixCommand}"
                                       IsVisible="{Binding NeedsProgram}" />
+                              <Button Classes="link machine" Content="Preferences" Command="{Binding PreferencesCommand}" IsVisible="{Binding HasMachine}"
+                                      ToolTip.Tip="Volume, balls per game, free play, prices and everything else the machine lets you set" />
                               <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}" />
                               <Button Classes="link" Content="Remove" Command="{Binding AskRemoveCommand}" IsVisible="{Binding !IsConfirmingRemove}" />
                             </StackPanel>

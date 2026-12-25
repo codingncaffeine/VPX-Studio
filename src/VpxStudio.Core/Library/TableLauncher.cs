@@ -31,4 +31,26 @@ public static class TableLauncher
             throw new InvalidOperationException($"Visual Pinball could not be started: {error.Message}", error);
         }
     }
+
+    /// <summary>True while any Visual Pinball is open, whoever started it.</summary>
+    public static bool IsAnyRunning()
+    {
+        var found = false;
+        foreach (var process in Process.GetProcesses())
+        {
+            using (process)
+            {
+                try
+                {
+                    found |= process.ProcessName.StartsWith("VPinballX", StringComparison.OrdinalIgnoreCase);
+                }
+                catch (InvalidOperationException)
+                {
+                    // It ended while the list was being read.
+                }
+            }
+        }
+
+        return found;
+    }
 }

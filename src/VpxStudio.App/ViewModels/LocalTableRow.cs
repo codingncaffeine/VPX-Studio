@@ -19,6 +19,7 @@ public sealed partial class LocalTableRow : ObservableObject
         PlayCommand = new AsyncRelayCommand(PlayAsync);
         FixCommand = new AsyncRelayCommand(() => _services.OpenSettings(SettingsTab.VisualPinball));
         ShowFolderCommand = new AsyncRelayCommand(() => _services.ShowFolder(_table.Folder));
+        PreferencesCommand = new AsyncRelayCommand(() => _services.OpenPreferences(_table));
         AskRemoveCommand = new AsyncRelayCommand(AskRemoveAsync);
         ConfirmRemoveCommand = new AsyncRelayCommand(() => RemoveAsync(forGood: !_services.TrashAvailable));
         DeleteForGoodCommand = new AsyncRelayCommand(() => RemoveAsync(forGood: true));
@@ -120,6 +121,11 @@ public sealed partial class LocalTableRow : ObservableObject
     public IAsyncRelayCommand PlayCommand { get; }
     public IAsyncRelayCommand FixCommand { get; }
     public IAsyncRelayCommand ShowFolderCommand { get; }
+    public IAsyncRelayCommand PreferencesCommand { get; }
+
+    /// <summary>True for a table that runs a real machine's software, which has settings of its own.</summary>
+    public bool HasMachine => _table.RequiredRom is not null && (_table.Emulator is null || _table.Emulator.Equals("VPinMAME", StringComparison.OrdinalIgnoreCase));
+
     public IAsyncRelayCommand AskRemoveCommand { get; }
     public IAsyncRelayCommand ConfirmRemoveCommand { get; }
     public IAsyncRelayCommand DeleteForGoodCommand { get; }

@@ -1,0 +1,376 @@
+using System.Globalization;
+using System.Text.Json;
+
+namespace VpxStudio.Core.Firmware;
+
+/// <summary>Which part of a stored byte counts: machines with 4-bit memory use one half of each.</summary>
+public enum Nibble
+{
+    Both,
+    Low,
+    High,
+}
+
+/// <summary>A run of a machine's battery-backed memory, and where it sits in the file the emulator saves.</summary>
+public sealed record SavedRegion(uint Address, int Size, int FileOffset, Nibble Nibble);
+
+/// <summary>A sum over a run of memory that the machine checks at power-up. A run with a wrong sum is thrown away.</summary>
+public sealed record MemorySum(uint Start, int Length, uint StoredAt, int StoredBytes, int Bits, bool Complement);
+
+/// <summary>Copies of the same memory that the machine compares with each other at power-up.</summary>
+public sealed record MemoryMirror(IReadOnlyList<uint> Starts, int Length);
+
+public enum ValueKind
+{
+    Choice,
+    Number,
+}
+
+public enum TimeUnit
+{
+    None,
+    Seconds,
+    Minutes,
+}
+
+/// <summary>One of a machine's settings as its map describes it: where it is stored, how, and what it may be.</summary>
+public sealed record MappedSetting(
+    string Group,
+    string Label,
+    ValueKind Kind,
+    uint Start,
+    int Length,
+    bool Decimal,
+    bool BigEndian,
+    long? Minimum,
+    long? Maximum,
+    long Step,
+    long? Default,
+    long Scale,
+    long Offset,
+    string Prefix,
+    string Suffix,
+    TimeUnit Time,
+    IReadOnlyList<string> Values,
+    IReadOnlyDictionary<long, string> SpecialValues);
+
+/// <summary>Switches on a machine's circuit board that set one thing together. The first switch counts the most.</summary>
+public sealed record MappedSwitches(string Label, IReadOnlyList<int> Switches, IReadOnlyList<string> Values);
+
+/// <summary>
+/// The map of one machine's saved memory. Visual Pinball ships these maps with its PinMAME plugin: they say
+/// where a machine keeps each of its settings, and which sums and copies have to agree for the machine to
+/// believe them. The app reads them from the install and carries none of its own.
+/// </summary>
+public sealed class MemoryMap
+{
+    /// <summary>The bytes the emulator adds after the memory itself: 40 for moving parts, then 6 for the switches.</summary>
+    public const int Trailer = 46;
+
+    private MemoryMap(IReadOnlyList<SavedRegion> regions, IReadOnlyList<MemorySum> sums, IReadOnlyList<MemoryMirror> mirrors,
+        IReadOnlyList<MappedSetting> settings, IReadOnlyList<MappedSwitches> switches, string platform, bool bigEndian)
+    {
+        Regions = regions;
+        Sums = sums;
+        Mirrors = mirrors;
+        Settings = settings;
+        Switches = switches;
+        Platform = platform;
+        BigEndian = bigEndian;
+    }
+
+    public IReadOnlyList<SavedRegion> Regions { get; }
+    public IReadOnlyList<MemorySum> Sums { get; }
+    public IReadOnlyList<MemoryMirror> Mirrors { get; }
+    public IReadOnlyList<MappedSetting> Settings { get; }
+    public IReadOnlyList<MappedSwitches> Switches { get; }
+    public string Platform { get; }
+    public bool BigEndian { get; }
+
+    /// <summary>How long the emulator's file for this machine is. A file of any other length is not what the map describes.</summary>
+    public int FileLength => Regions.Sum(region => region.Size) + Trailer;
+
+    /// <summary>Where the maps are in a Visual Pinball install, given the install's program.</summary>
+    public static string FolderFor(string program) =>
+        Path.Combine(Path.GetDirectoryName(Path.GetFullPath(program))!, "plugins", "pinmame", "memmaps");
+
+    /// <summary>The map for a ROM, or null when the install has none for it or it cannot be understood.</summary>
+    public static MemoryMap? Load(string? program, string rom)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(program))
+            {
+                return null;
+            }
+
+            var folder = FolderFor(program);
+            var index = Path.Combine(folder, "index.json");
+            if (!File.Exists(index))
+            {
+                return null;
+            }
+
+            using var names = Read(index);
+            if (names.RootElement.ValueKind != JsonValueKind.Object || Text(names.RootElement, rom.ToLowerInvariant()) is not { } file || Inside(folder, file) is not { } path)
+            {
+                return null;
+            }
+
+            using var map = Read(path);
+            if (!map.RootElement.TryGetProperty("_metadata", out var about) || Text(about, "platform") is not { } platform
+                || Inside(folder, Path.Combine("platforms", platform + ".json")) is not { } platformPath)
+            {
+                return null;
+            }
+
+            using var machine = Read(platformPath);
+            return Parse(map.RootElement, machine.RootElement, platform);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or FormatException or OverflowException
+            or InvalidOperationException or KeyNotFoundException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private static JsonDocument Read(string path)
+    {
+        using var file = File.OpenRead(path);
+        return JsonDocument.Parse(file);
+    }
+
+    /// <summary>A path the maps' index names, only when it stays inside the maps' folder and is there.</summary>
+    private static string? Inside(string folder, string relative)
+    {
+        var root = Path.GetFullPath(folder) + Path.DirectorySeparatorChar;
+        var full = Path.GetFullPath(Path.Combine(root, relative));
+        return full.StartsWith(root, StringComparison.Ordinal) && File.Exists(full) ? full : null;
+    }
+
+    internal static MemoryMap Parse(JsonElement map, JsonElement machine, string platform)
+    {
+        var bigEndian = Text(machine, "endian") != "little";
+        var regions = new List<SavedRegion>();
+        var offset = 0;
+        foreach (var region in machine.GetProperty("memory_layout").EnumerateArray())
+        {
+            if (Text(region, "type") == "nvram")
+            {
+                var size = checked((int)Number(region.GetProperty("size")));
+                regions.Add(new SavedRegion(Address(region.GetProperty("address")), size, offset, Text(region, "nibble") switch { "low" => Nibble.Low, "high" => Nibble.High, _ => Nibble.Both }));
+                offset += size;
+            }
+        }
+
+        var about = map.GetProperty("_metadata");
+        var (sums, mirrors) = Validation(about);
+        var shared = about.TryGetProperty("values", out var values) && values.ValueKind == JsonValueKind.Object ? values : default;
+        var settings = new List<MappedSetting>();
+        if (map.TryGetProperty("game_state", out var state) && state.ValueKind == JsonValueKind.Object
+            && state.TryGetProperty("volume", out var volume) && volume.ValueKind == JsonValueKind.Object
+            && Setting("", volume, shared, bigEndian) is { } loudness)
+        {
+            settings.Add(loudness);
+        }
+
+        if (map.TryGetProperty("adjustments", out var groups) && groups.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var group in groups.EnumerateObject().Where(group => !group.Name.StartsWith('_') && group.Value.ValueKind == JsonValueKind.Object))
+            {
+                foreach (var entry in group.Value.EnumerateObject().Where(entry => !entry.Name.StartsWith('_') && entry.Value.ValueKind == JsonValueKind.Object))
+                {
+                    if (Setting(group.Name, entry.Value, shared, bigEndian) is { } setting)
+                    {
+                        settings.Add(setting);
+                    }
+                }
+            }
+        }
+
+        // Only what the emulator saves can be changed in its file.
+        settings.RemoveAll(setting => !regions.Any(region => setting.Start >= region.Address && setting.Start + setting.Length <= region.Address + (uint)region.Size));
+
+        var switches = new List<MappedSwitches>();
+        if (map.TryGetProperty("dip_switches", out var dips) && dips.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var entry in dips.EnumerateObject().Where(entry => !entry.Name.StartsWith('_') && entry.Value.ValueKind == JsonValueKind.Object))
+            {
+                if (Text(entry.Value, "label") is { } label && entry.Value.TryGetProperty("offsets", out var numbers) && Names(entry.Value, shared) is { Count: > 1 } names)
+                {
+                    var used = numbers.EnumerateArray().Select(number => checked((int)Number(number))).ToList();
+                    if (used.Count is > 0 and <= 8 && used.All(number => number is >= 1 and <= 48))
+                    {
+                        switches.Add(new MappedSwitches(label, used, names));
+                    }
+                }
+            }
+        }
+
+        return new MemoryMap(regions, sums, mirrors, settings, switches, platform, bigEndian);
+    }
+
+    private static (List<MemorySum>, List<MemoryMirror>) Validation(JsonElement about)
+    {
+        var sums = new List<MemorySum>();
+        var mirrors = new List<MemoryMirror>();
+        if (!about.TryGetProperty("validation", out var validation) || validation.ValueKind != JsonValueKind.Object)
+        {
+            return (sums, mirrors);
+        }
+
+        if (validation.TryGetProperty("checksum", out var checksums))
+        {
+            foreach (var sum in checksums.EnumerateArray())
+            {
+                var start = Address(sum.GetProperty("start"));
+                var length = LengthOf(sum, start);
+                var bits = sum.TryGetProperty("bits", out var size) ? checked((int)Number(size)) : 8;
+                var stored = bits == 16 ? 2 : 1;
+                var complement = sum.TryGetProperty("complement", out var flag) && flag.ValueKind == JsonValueKind.True;
+                foreach (var shift in Repeats(sum))
+                {
+                    // The sum follows the memory it covers, unless the map says it is kept somewhere else.
+                    var (covered, at) = sum.TryGetProperty("checksum", out var elsewhere)
+                        ? (length, Address(elsewhere) + shift)
+                        : (length - stored, start + shift + (uint)(length - stored));
+                    if (covered > 0)
+                    {
+                        sums.Add(new MemorySum(start + shift, covered, at, stored, bits, complement));
+                    }
+                }
+            }
+        }
+
+        if (validation.TryGetProperty("mirror", out var copies))
+        {
+            foreach (var mirror in copies.EnumerateArray())
+            {
+                var start = mirror.TryGetProperty("start", out var from) ? Address(from) : 0;
+                var length = checked((int)Number(mirror.GetProperty("length")));
+                foreach (var shift in Repeats(mirror))
+                {
+                    mirrors.Add(new MemoryMirror(mirror.GetProperty("offsets").EnumerateArray().Select(at => start + shift + Address(at)).ToList(), length));
+                }
+            }
+        }
+
+        return (sums, mirrors);
+    }
+
+    private static IEnumerable<uint> Repeats(JsonElement entry)
+    {
+        var (count, step) = entry.TryGetProperty("repeat", out var repeat)
+            ? (Math.Clamp(Number(repeat.GetProperty("count")), 1, 65536), Number(repeat.GetProperty("step")))
+            : (1, 0);
+        for (long index = 0; index < count; index++)
+        {
+            yield return checked((uint)(index * step));
+        }
+    }
+
+    private static int LengthOf(JsonElement entry, uint start) =>
+        entry.TryGetProperty("length", out var length) ? checked((int)Number(length))
+        : entry.TryGetProperty("end", out var end) ? checked((int)(Address(end) - start) + 1)
+        : 1;
+
+    private static MappedSetting? Setting(string group, JsonElement entry, JsonElement shared, bool bigEndian)
+    {
+        var encoding = Text(entry, "encoding");
+        if (Text(entry, "label") is not { Length: > 0 } label || !entry.TryGetProperty("start", out var at) || entry.TryGetProperty("offsets", out _)
+            || entry.TryGetProperty("mask", out _) || entry.TryGetProperty("nibble", out _) || encoding is not ("enum" or "int" or "bcd"))
+        {
+            return null;
+        }
+
+        var start = Address(at);
+        var length = LengthOf(entry, start);
+        if (length is < 1 or > 6)
+        {
+            return null;
+        }
+
+        var names = encoding == "enum" ? Names(entry, shared) : [];
+        if (encoding == "enum" && names is not { Count: > 0 })
+        {
+            return null;
+        }
+
+        var special = new Dictionary<long, string>();
+        if (entry.TryGetProperty("special_values", out var specials) && specials.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var value in specials.EnumerateObject())
+            {
+                if (long.TryParse(value.Name, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number))
+                {
+                    special[number] = Words(value.Value);
+                }
+            }
+        }
+
+        long? Optional(string name) => entry.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.Number or JsonValueKind.String ? Number(value) : null;
+
+        return new MappedSetting(
+            group,
+            label.Trim(),
+            encoding == "enum" ? ValueKind.Choice : ValueKind.Number,
+            start,
+            length,
+            encoding == "bcd",
+            Text(entry, "endian") is { } order ? order != "little" : bigEndian,
+            Optional("min"),
+            Optional("max"),
+            Math.Max(1, Optional("multiple_of") ?? 1),
+            Optional("default"),
+            Optional("scale") ?? 1,
+            Optional("offset") ?? 0,
+            Text(entry, "prefix") ?? "",
+            Text(entry, "suffix") ?? "",
+            Text(entry, "units") switch { "seconds" => TimeUnit.Seconds, "minutes" => TimeUnit.Minutes, _ => TimeUnit.None },
+            names ?? [],
+            special);
+    }
+
+    /// <summary>The words for each value: a list of the entry's own, or the name of one the map shares.</summary>
+    private static List<string>? Names(JsonElement entry, JsonElement shared)
+    {
+        if (!entry.TryGetProperty("values", out var values))
+        {
+            return null;
+        }
+
+        if (values.ValueKind == JsonValueKind.String && (shared.ValueKind != JsonValueKind.Object || !shared.TryGetProperty(values.GetString()!, out values)))
+        {
+            return null;
+        }
+
+        return values.ValueKind == JsonValueKind.Array ? values.EnumerateArray().Select(Words).ToList() : null;
+    }
+
+    private static string Words(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.String => value.GetString()!,
+        JsonValueKind.True => "Yes",
+        JsonValueKind.False => "No",
+        _ => value.GetRawText(),
+    };
+
+    private static string? Text(JsonElement entry, string name) =>
+        entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static uint Address(JsonElement value) => checked((uint)Number(value));
+
+    /// <summary>The maps write numbers plainly or as "0x…" text.</summary>
+    private static long Number(JsonElement value)
+    {
+        if (value.ValueKind == JsonValueKind.Number)
+        {
+            return value.TryGetInt64(out var whole) ? whole : throw new FormatException("Not a whole number.");
+        }
+
+        var text = value.GetString() ?? throw new FormatException("Not a number.");
+        return text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+            ? long.Parse(text.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture)
+            : long.Parse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+    }
+}

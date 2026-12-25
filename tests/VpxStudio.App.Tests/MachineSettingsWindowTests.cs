@@ -1,0 +1,362 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using VpxStudio.App.ViewModels;
+using VpxStudio.App.Views;
+using VpxStudio.Tests.Shared;
+
+namespace VpxStudio.App.Tests;
+
+public sealed class MachineSettingsWindowTests
+{
+    private const string Folder = "third";
+
+    private static string MemoryPath(Rig rig) => Path.Combine(rig.Tables, Folder, "pinmame", "nvram", StandInMachine.Rom + ".nv");
+
+    /// <summary>Opens the window the way a player does: the game, then the button on its table's row.</summary>
+    private static MachineSettingsWindow Open(Rig rig, byte[]? memory, string? script = null)
+    {
+        rig.AddTable(Folder, "Sample Table 0003 (Eastwick 1973).vpx", script ?? StandInMachine.Script());
+        StandInMachine.WriteMaps(rig.Program);
+        rig.Settings.Update(settings => settings.VisualPinballPath = Rig.WriteProgram(rig.Program, 7328));
+        if (memory is not null)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(MemoryPath(rig))!);
+            File.WriteAllBytes(MemoryPath(rig), memory);
+        }
+
+        var main = rig.OpenMain();
+        MachineSettingsWindow? opened = null;
+        rig.Services.OpenPreferences = async table =>
+        {
+            var machine = new MachineSettingsViewModel(rig.Services, table);
+            opened = Ui.Show(new MachineSettingsWindow { DataContext = machine });
+            await machine.LoadAsync();
+        };
+        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
+        Ui.Click(main, BrowseWindowTests.Card(main, 2));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("machine").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Ui.Click(main, detail.Shown<Button>("machine").Single());
+        Assert.True(Ui.PumpUntil(() => opened?.DataContext is MachineSettingsViewModel { IsLoading: false }));
+        Ui.Pump(0.2);
+        return opened!;
+    }
+
+    private static MachineSettingsViewModel Model(MachineSettingsWindow window) => (MachineSettingsViewModel)window.DataContext!;
+
+    private static List<string?> Names(MachineSettingsWindow window) => window.Shown<TextBlock>("name").Select(text => text.Text).ToList();
+
+    private static Border Row(MachineSettingsWindow window, string name) =>
+        window.Shown<Border>("setting").Single(row => row.All<TextBlock>("name").Single().Text == name);
+
+    /// <summary>Picks a choice from a row's list with the mouse.</summary>
+    private static void Pick(MachineSettingsWindow window, string name, string choice)
+    {
+        var list = Row(window, name).Shown<ComboBox>().Single();
+        list.Focus();
+        var options = ((IEnumerable<VpxStudio.Core.Firmware.SettingOption>)list.ItemsSource!).Select(option => option.Text).ToList();
+        for (var step = options.IndexOf(choice) - list.SelectedIndex; step != 0; step -= Math.Sign(step))
+        {
+            window.KeyPressQwerty(step > 0 ? PhysicalKey.ArrowDown : PhysicalKey.ArrowUp, RawInputModifiers.None);
+            Ui.Pump(0.03);
+        }
+
+        Assert.Equal(choice, ((VpxStudio.Core.Firmware.SettingOption)list.SelectedItem!).Text);
+    }
+
+    private static string? Status(MachineSettingsWindow window) => window.FindControl<TextBlock>("Status")!.Text;
+
+    [Fact]
+    public Task SettingsAreReadChangedAndSavedFromTheTablesRow() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = Open(rig, StandInMachine.Memory());
+
+        // The basics are up first, each with what it does in words beside it.
+        Assert.Equal(["Volume", "Balls per game", "Free play"], Names(window));
+        Assert.Contains("How many balls each player gets in a game.", window.ShownTexts());
+        Assert.Contains("40 of 63", window.ShownTexts());
+        var tip = (string)ToolTip.GetTip(Row(window, "Balls per game").Shown<StackPanel>().First(panel => ToolTip.GetTip(panel) is string))!;
+        Assert.Contains("How many balls each player gets in a game.", tip);
+        Assert.Contains("The maker set it to: 3.", tip);
+        Assert.Contains("The machine's own name for it: Balls Per Game", tip);
+        var save = window.FindControl<Button>("Save")!;
+        Assert.False(save.IsEffectivelyEnabled);
+
+        // A change is marked, counted, and nothing is written until it is saved.
+        Pick(window, "Balls per game", "5");
+        Pick(window, "Free play", "Yes");
+        Row(window, "Volume").Shown<Slider>().Single().Focus();
+        window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+        Ui.Pump(0.1);
+        Assert.Contains("41 of 63", window.ShownTexts());
+        Assert.Equal("3 changes, not saved yet", window.FindControl<TextBlock>("ChangeText")!.Text);
+        Assert.Equal(["Was: 40", "Was: 3", "Was: No"], window.Shown<TextBlock>("was").Select(text => text.Text));
+        Assert.Equal(StandInMachine.Memory(), File.ReadAllBytes(MemoryPath(rig)));
+
+        // One of them is taken back.
+        Ui.Click(window, Row(window, "Free play").Shown<Button>("undo").Single());
+        Assert.Equal("2 changes, not saved yet", window.FindControl<TextBlock>("ChangeText")!.Text);
+
+        Ui.Click(window, save);
+        Assert.True(Ui.PumpUntil(() => Status(window)?.StartsWith("Saved. The 2 changes will be there the next time you play.", StringComparison.Ordinal) == true), Status(window));
+        var saved = File.ReadAllBytes(MemoryPath(rig));
+        Assert.Equal((41, 5, 0), (saved[0], saved[2], saved[4]));
+        Assert.Equal((byte)~saved[0], saved[1]);
+        Assert.Single(Directory.GetFiles(Path.Combine(Path.GetDirectoryName(MemoryPath(rig))!, "before-changes")));
+        Assert.Empty(window.Shown<TextBlock>("was"));
+        Assert.False(save.IsEffectivelyEnabled);
+
+        // The maker's own setting is one press away.
+        var factory = Row(window, "Balls per game").Shown<Button>("factory").Single();
+        Assert.Equal("Maker's setting: 3", factory.Content);
+        Ui.Click(window, factory);
+        Assert.Equal("1 change, not saved yet", window.FindControl<TextBlock>("ChangeText")!.Text);
+    });
+
+    [Fact]
+    public Task HeadingsAndTheSearchFindASettingByWhatItDoes() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = Open(rig, StandInMachine.Memory());
+        var pages = window.FindControl<ListBox>("PageList")!;
+        Assert.Equal(["The basics", "Free games and extra balls", "High scores", "How this game plays", "The real machine's hardware"], Model(window).Pages.Select(page => page.Title));
+
+        Ui.Click(window, pages.Shown<ListBoxItem>()[3]);
+        Assert.Equal(["Wozzle Kick Style"], Names(window));
+        Assert.Contains("A setting of this game's own. The machine's menu calls it \"Wozzle Kick Style\", and doesn't say more about it.", window.ShownTexts());
+        Ui.Click(window, pages.Shown<ListBoxItem>()[4]);
+        Assert.Contains("These were made for the real machine's parts. Most make no difference in Visual Pinball.", window.ShownTexts());
+
+        // Words from the explanation find it, and so does the maker's own short label.
+        window.FindControl<TextBox>("FindBox")!.Focus();
+        window.KeyTextInput("without putting in coins");
+        Assert.True(Ui.PumpUntil(() => Names(window).SequenceEqual(["Free play"])), string.Join(" | ", Names(window)));
+        window.FindControl<TextBox>("FindBox")!.Text = "";
+        window.KeyTextInput("B.I.P.");
+        Assert.True(Ui.PumpUntil(() => Names(window).SequenceEqual(["Most extra balls won on one ball"])));
+        window.FindControl<TextBox>("FindBox")!.Text = "";
+        window.KeyTextInput("zebra");
+        Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("ShownTitle")!.Text == "Nothing here is about \"zebra\""));
+
+        // A heading ends the search.
+        Ui.Click(window, pages.Shown<ListBoxItem>()[2]);
+        Assert.Equal(["Best score after a reset"], Names(window));
+        Assert.Equal("", window.FindControl<TextBox>("FindBox")!.Text);
+    });
+
+    private static void RightClick(Window window, Control control)
+    {
+        var point = control.TranslatePoint(new Avalonia.Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(point);
+        window.MouseDown(point, MouseButton.Right);
+        window.MouseUp(point, MouseButton.Right);
+        Ui.Pump(0.2);
+    }
+
+    private static ContextMenu? Menu(Window window) =>
+        window.All<Control>().Select(control => control.ContextMenu).Append(Opened).FirstOrDefault(menu => menu?.IsOpen == true);
+
+    private static ContextMenu? Opened { get; set; }
+
+    [Fact]
+    public Task ARightClickOnATableOffersItsPreferences() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.AddTable(Folder, "Sample Table 0003 (Eastwick 1973).vpx", StandInMachine.Script());
+        rig.AddTable("fifth a", "Sample Table 0005 (Eastwick 1975).vpx", StandInMachine.Script());
+        rig.AddTable("fifth b", "Sample Table 0005 (Eastwick 1975) v2.vpx", StandInMachine.Script());
+        using var watch = ContextMenu.OpenedEvent.AddClassHandler<ContextMenu>((menu, _) => Opened = menu);
+        var main = rig.OpenMain();
+        var asked = new List<string>();
+        rig.Services.OpenPreferences = table =>
+        {
+            asked.Add(table.Name);
+            return Task.CompletedTask;
+        };
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(main).Count(card => card.Shown<Border>("badge").Count == 1) == 2));
+        static List<string?> Entries(ItemsControl menu) => menu.Items.OfType<MenuItem>().Select(item => item.Header is TextBlock text ? text.Text : item.Header as string).ToList();
+
+        // On a card in the grid: the game is picked, and its table's preferences are one entry away.
+        RightClick(main, BrowseWindowTests.Card(main, 2));
+        Assert.Equal("Sample Table 0003", main.FindControl<TextBlock>("DetailTitle")!.Text);
+        var menu = Menu(main)!;
+        Assert.Equal(["Play", "Preferences…", "Show folder", "Remove…"], Entries(menu));
+        menu.Items.OfType<MenuItem>().ElementAt(1).Command!.Execute(null);
+        Ui.Pump(0.1);
+        Assert.Equal(["Sample Table 0003 (Eastwick 1973)"], asked);
+        menu.Close();
+
+        // On the table's own row beside the picture.
+        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
+        var row = detail.Shown<Button>("launch").Single();
+        row.BringIntoView();
+        Ui.Pump(0.1);
+        RightClick(main, row);
+        Assert.Equal(["Play", "Preferences…", "Show folder", "Remove…"], Entries(Menu(main)!));
+        Menu(main)!.Close();
+
+        // A game with two tables names them; a game the player has none of offers nothing.
+        RightClick(main, BrowseWindowTests.Card(main, 4));
+        menu = Menu(main)!;
+        Assert.Equal(["Sample Table 0005 (Eastwick 1975)", "Sample Table 0005 (Eastwick 1975) v2"], Entries(menu).Order());
+        Assert.Equal(["Play", "Preferences…", "Show folder", "Remove…"], Entries(menu.Items.OfType<MenuItem>().First()));
+        menu.Close();
+        Opened = null;
+        RightClick(main, BrowseWindowTests.Card(main, 0));
+        Assert.Null(Menu(main));
+    });
+
+    [Fact]
+    public Task LookingAtSettingsChangesNone() => Ui.Run(() =>
+    {
+        // Every kind of setting, each standing somewhere other than at its first choice.
+        var memory = StandInMachine.Memory();
+        (memory[4], memory[5]) = (1, 254);
+        (memory[^6], memory[^5], memory[^3]) = (0x4D, 0x80, 0x02);
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = Open(rig, memory, StandInMachine.Script(withForm: true));
+        var pages = window.FindControl<ListBox>("PageList")!;
+        foreach (var turn in new[] { 0, 1 })
+        {
+            for (var page = 0; page < Model(window).Pages.Count; page++)
+            {
+                Ui.Click(window, pages.Shown<ListBoxItem>()[page]);
+                Ui.Pump(0.1);
+                Assert.True(Model(window).ChangeCount == 0, $"round {turn}, {Model(window).Pages[page].Title}: " + string.Join(", ", Model(window).Shown.Where(row => row.IsChanged).Select(row => row.Name + " " + row.WasText)));
+            }
+        }
+
+        // What the lists show is what the machine has.
+        Ui.Click(window, pages.Shown<ListBoxItem>()[0]);
+        Assert.Equal("Yes", ((VpxStudio.Core.Firmware.SettingOption)Row(window, "Free play").Shown<ComboBox>().Single().SelectedItem!).Text);
+
+        // One change is one change, wherever the player looks next.
+        Pick(window, "Balls per game", "4");
+        for (var page = 0; page < Model(window).Pages.Count; page++)
+        {
+            Ui.Click(window, pages.Shown<ListBoxItem>()[page]);
+            Ui.Pump(0.1);
+        }
+
+        Assert.Equal(1, Model(window).ChangeCount);
+    });
+
+    [Fact]
+    public Task ATypedScoreBecomesOneTheMachineCanKeep() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = Open(rig, StandInMachine.Memory());
+        Ui.Click(window, window.FindControl<ListBox>("PageList")!.Shown<ListBoxItem>()[2]);
+        var number = window.Shown<NumericUpDown>().Single();
+        Assert.Equal(75_000_000, number.Value);
+        number.Value = 82_400_000;
+        Ui.Pump(0.1);
+        Assert.Equal(82_000_000, number.Value);
+        number.Value = null;
+        Ui.Pump(0.1);
+        Assert.Equal(82_000_000, Model(window).Shown.Single().Stored);
+    });
+
+    [Fact]
+    public Task NothingIsSavedWhileVisualPinballIsOpenOrOverANewerGame() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = Open(rig, StandInMachine.Memory());
+        Pick(window, "Balls per game", "4");
+        rig.VisualPinballRunning = true;
+        Ui.Click(window, window.FindControl<Button>("Save")!);
+        Assert.True(Ui.PumpUntil(() => Status(window)?.StartsWith("Visual Pinball is running. Close it first", StringComparison.Ordinal) == true), Status(window));
+        Assert.Equal(StandInMachine.Memory(), File.ReadAllBytes(MemoryPath(rig)));
+
+        // The change is still there to save, but the machine has written its memory since.
+        rig.VisualPinballRunning = false;
+        var played = StandInMachine.Memory();
+        played[0x39] = 1;
+        File.WriteAllBytes(MemoryPath(rig), played);
+        Ui.Click(window, window.FindControl<Button>("Save")!);
+        Assert.True(Ui.PumpUntil(() => Status(window)?.StartsWith("The table has been played since", StringComparison.Ordinal) == true), Status(window));
+        Assert.Equal(played, File.ReadAllBytes(MemoryPath(rig)));
+        Assert.True(rig.Services.TryBeginPlaying());
+        rig.Services.EndPlaying();
+    });
+
+    [Fact]
+    public Task ClosingWithChangesAsksFirst() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = Open(rig, StandInMachine.Memory());
+        Pick(window, "Free play", "Yes");
+        window.Close();
+        Ui.Pump(0.1);
+        Assert.True(window.IsVisible);
+        Assert.Equal("1 change, not saved yet. Close anyway?", window.FindControl<TextBlock>("DiscardText")!.Text);
+        Ui.Click(window, window.FindControl<Button>("Discard")!);
+        Assert.True(Ui.PumpUntil(() => !window.IsVisible));
+        Assert.Equal(StandInMachine.Memory(), File.ReadAllBytes(MemoryPath(rig)));
+    });
+
+    [Fact]
+    public Task ATableThatWasNeverPlayedSaysWhatToDo() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = Open(rig, memory: null);
+        Assert.StartsWith("Play this table once and close it.", window.FindControl<TextBlock>("Reason")!.Text);
+        Assert.False(window.FindControl<Button>("Save")!.IsEffectivelyVisible);
+    });
+
+    [Fact]
+    public Task ATableWithoutAMachineHasNoSuchButton() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.AddTable(Folder, "Sample Table 0003 (Eastwick 1973).vpx", "Sub Table_Init\r\nEnd Sub\r\n");
+        var main = rig.OpenMain();
+        Ui.Click(main, BrowseWindowTests.Card(main, 2));
+        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
+        Assert.Empty(detail.Shown<Button>("machine"));
+    });
+
+    /// <summary>
+    /// Pictures of the window for looking at the design, taken only when asked: VPXSTUDIO_SHOT is a folder,
+    /// VPXSTUDIO_SHOT_MACHINE a table file to read (a copy, with its memory), VPXSTUDIO_SHOT_PROGRAM a Visual Pinball.
+    /// </summary>
+    [Fact]
+    public Task SavesPicturesOfTheMachineSettingsWhenAsked() => Ui.Run(() =>
+    {
+        var (shots, table, program) = (Environment.GetEnvironmentVariable("VPXSTUDIO_SHOT"), Environment.GetEnvironmentVariable("VPXSTUDIO_SHOT_MACHINE"), Environment.GetEnvironmentVariable("VPXSTUDIO_SHOT_PROGRAM"));
+        if (string.IsNullOrEmpty(shots) || string.IsNullOrEmpty(table) || string.IsNullOrEmpty(program))
+        {
+            return;
+        }
+
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(1)));
+        rig.Settings.Update(settings => settings.VisualPinballPath = program);
+        var found = VpxStudio.Core.Library.TableScanner.Scan(Path.GetDirectoryName(table)!).Single(entry => entry.TablePath == table);
+        var model = new MachineSettingsViewModel(rig.Services, found);
+        var window = Ui.Show(new MachineSettingsWindow { DataContext = model });
+        Ui.Wait(model.LoadAsync());
+        void Shoot(string name)
+        {
+            Ui.Pump(0.3);
+            BrowseWindowTests.Save(window, Path.Combine(shots, name + ".png"));
+        }
+
+        Shoot("machine-basics");
+        var changed = model.Shown.First(row => row.IsChoice && row.Options.Count > 1);
+        changed.Choice = changed.Options.First(option => option.Value != changed.Stored);
+        Shoot("machine-changed");
+        for (var page = 1; page < model.Pages.Count; page++)
+        {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            model.Page = model.Pages[page];
+            Ui.Pump(0.01);
+            TestContext.Current.TestOutputHelper?.WriteLine($"{model.Pages[page].Title}: {model.Shown.Count} settings in {timer.ElapsedMilliseconds} ms");
+            Shoot("machine-page-" + page);
+        }
+
+        // Whatever the machine, one change is one change after every page has been looked at.
+        Assert.Equal(1, model.ChangeCount);
+    });
+}

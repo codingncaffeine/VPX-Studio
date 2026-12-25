@@ -79,6 +79,7 @@ internal sealed class Rig : IDisposable
         services.HandoffInterval = TimeSpan.FromMilliseconds(40);
         services.Now = () => Now;
         services.ReadBackglassDisplay = () => BackglassDisplay;
+        services.IsVisualPinballRunning = () => VisualPinballRunning;
 
         // The trash is a folder of the test's own: nothing here reaches the desktop's.
         services.TrashAvailable = true;
@@ -135,6 +136,9 @@ internal sealed class Rig : IDisposable
 
     /// <summary>How the stand-in Visual Pinball is set to show backglasses.</summary>
     public BackglassDisplay BackglassDisplay { get; set; } = BackglassDisplay.InPlayfield;
+
+    /// <summary>Whether a Visual Pinball the app did not start is open.</summary>
+    public bool VisualPinballRunning { get; set; }
 
     /// <summary>The moment the app believes it is.</summary>
     public DateTimeOffset Now { get; set; } = new(2026, 12, 24, 18, 0, 0, TimeSpan.Zero);
@@ -593,7 +597,7 @@ public sealed class BrowseWindowTests
         }
     });
 
-    private static void Save(Window window, string path)
+    internal static void Save(Window window, string path)
     {
         Ui.Pump(0.4);
         using var frame = window.CaptureRenderedFrame();

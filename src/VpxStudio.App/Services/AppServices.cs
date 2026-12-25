@@ -90,6 +90,15 @@ public sealed class AppServices
     /// <summary>Moves a file or folder to the trash; false when the system would not take it. Tests put a stand-in here.</summary>
     public Func<string, Task<bool>> MoveToTrash { get; set; } = Trash.MoveAsync;
 
+    /// <summary>
+    /// True while any Visual Pinball is open, also one this app did not start: it writes the machine's memory
+    /// when it closes. Tests put a stand-in here.
+    /// </summary>
+    public Func<bool> IsVisualPinballRunning { get; set; } = TableLauncher.IsAnyRunning;
+
+    /// <summary>Opens a table's preferences: the settings of the machine it runs. The main window sets it.</summary>
+    public Func<LocalTable, Task> OpenPreferences { get; set; } = _ => Task.CompletedTask;
+
     /// <summary>Only one table plays at a time. False when one already is.</summary>
     public bool TryBeginPlaying() => Interlocked.CompareExchange(ref _playing, 1, 0) == 0;
 
