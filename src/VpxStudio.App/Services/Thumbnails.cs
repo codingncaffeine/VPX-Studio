@@ -64,8 +64,11 @@ public sealed class Thumbnails(ImageCache cache)
         });
     }
 
-    /// <summary>Downloads (once) and decodes a picture at the given width. Runs on the caller's thread: call it from a worker.</summary>
-    public async Task<Bitmap?> DecodeAsync(string url, int width)
+    /// <summary>
+    /// Downloads (once) and decodes a picture at the given width, or as it is without one. Runs on the caller's
+    /// thread: call it from a worker.
+    /// </summary>
+    public async Task<Bitmap?> DecodeAsync(string url, int? width = null)
     {
         try
         {
@@ -76,7 +79,7 @@ public sealed class Thumbnails(ImageCache cache)
             }
 
             await using var stream = File.OpenRead(path);
-            return Bitmap.DecodeToWidth(stream, width);
+            return width is { } wanted ? Bitmap.DecodeToWidth(stream, wanted) : new Bitmap(stream);
         }
         catch (Exception error) when (error is IOException or ArgumentException or InvalidOperationException or UriFormatException)
         {

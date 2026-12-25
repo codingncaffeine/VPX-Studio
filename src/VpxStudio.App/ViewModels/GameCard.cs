@@ -19,7 +19,7 @@ public sealed partial class GameCard : ObservableObject, IThumbnailHolder
     private bool _requested;
     private bool _failed;
 
-    public GameCard(CatalogGame game, Thumbnails thumbnails, Action<GameCard> select)
+    public GameCard(CatalogGame game, Thumbnails thumbnails, Action<GameCard> view)
     {
         Game = game;
         _thumbnails = thumbnails;
@@ -27,13 +27,15 @@ public sealed partial class GameCard : ObservableObject, IThumbnailHolder
         Caption = game.Year > 0
             ? $"{game.Manufacturer} · {game.Year.ToString(CultureInfo.InvariantCulture)}"
             : game.Manufacturer;
-        SelectCommand = new RelayCommand(() => select(this));
+        ViewCommand = new RelayCommand(() => view(this));
     }
 
     public CatalogGame Game { get; }
     public string Name => Game.Name;
     public string Caption { get; }
-    public IRelayCommand SelectCommand { get; }
+
+    /// <summary>Gives the whole window to this game.</summary>
+    public IRelayCommand ViewCommand { get; }
 
     [ObservableProperty]
     public partial bool IsSelected { get; set; }

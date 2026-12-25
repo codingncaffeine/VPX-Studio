@@ -55,7 +55,8 @@ public sealed class PlayWindowTests
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Single().IsEffectivelyEnabled));
         Assert.DoesNotContain("Playing. Close Visual Pinball to come back here.", detail.ShownTexts());
 
-        // Searching still works inside "My tables", and turning the switch off brings everything back.
+        // Turning the switch off brings everything back.
+        BrowseWindowTests.Back(window);
         Ui.Click(window, toggle);
         Assert.True(Ui.PumpUntil(() => Count(window) == "30 tables"), Count(window));
     });
@@ -92,7 +93,7 @@ public sealed class PlayWindowTests
         Ui.Click(window, detail.Shown<Button>("launch").Single());
 
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Visual Pinball closed right away (exit code 134).")), string.Join(" | ", detail.ShownTexts()));
-        Assert.True(detail.Shown<Button>("launch").Single().IsEffectivelyEnabled);
+        Assert.True(OpenTable(window, 2).Shown<Button>("launch").Single().IsEffectivelyEnabled);
     });
 
     [Fact]
@@ -111,6 +112,7 @@ public sealed class PlayWindowTests
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1), string.Join(" | ", detail.ShownTexts()));
         Assert.Equal("My tables (1)", window.FindControl<ToggleButton>("MineToggle")!.Content as string);
         Assert.Single(BrowseWindowTests.Card(window, 2).Shown<Border>("badge"));
+        OpenTable(window, 2);
 
         Ui.Click(window, detail.Shown<Button>("launch").Single());
         Assert.True(Ui.PumpUntil(() => rig.Played.Count == 1));

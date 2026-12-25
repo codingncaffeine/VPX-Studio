@@ -189,6 +189,7 @@ public sealed class OtherPlacesWindowTests
 
     private static ScrollViewer Open(MainWindow window, string title)
     {
+        BrowseWindowTests.Back(window);
         Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count == 3));
         Ui.Pump(0.2);
         var card = BrowseWindowTests.Cards(window).Single(button => button.All<TextBlock>().Any(text => text.Text == title && text.FontSize == 13));
@@ -279,6 +280,7 @@ public sealed class MakerSiteWindowTests
 
     private static ScrollViewer Open(MainWindow window, string title)
     {
+        BrowseWindowTests.Back(window);
         Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count == 3));
         Ui.Pump(0.2);
         Ui.Click(window, BrowseWindowTests.Cards(window).Single(button => button.All<TextBlock>().Any(text => text.Text == title && text.FontSize == 13)));

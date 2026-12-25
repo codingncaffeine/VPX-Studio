@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
 using VpxStudio.App.ViewModels;
 
@@ -28,6 +29,24 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         AddHandler(ContextRequestedEvent, OnContextRequested, RoutingStrategies.Bubble);
+        AddHandler(KeyDownEvent, OnPageKey, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, OnPagePointer, RoutingStrategies.Tunnel);
+        PictureView.Tapped += (_, e) =>
+        {
+            if ((e.Source as Control)?.FindAncestorOfType<Button>(includeSelf: true) is null)
+            {
+                Model?.BackCommand.Execute(null);
+            }
+        };
+
+        // A wide picture leaves room for the rest of the page.
+        TablePage.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == BoundsProperty)
+            {
+                PictureSide.MaxWidth = Math.Max(240, TablePage.Bounds.Width * 0.46);
+            }
+        };
 
         // The grid fits as many cards to a row as its width allows.
         GridScroll.PropertyChanged += (_, change) =>
@@ -39,46 +58,45 @@ public partial class MainWindow : Window
         };
     }
 
-    /// <summary>
-    /// A right-click on a table, in the grid or beside its picture, offers what can be done with it. A game the
-    /// player has no table of has nothing to offer and shows no menu.
-    /// </summary>
+    private MainViewModel? Model => DataContext as MainViewModel;
+
+    /// <summary>A right-click on a table, in the grid or on its page, offers what can be done with it.</summary>
     private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
     {
         var over = (e.Source as Control)?.GetSelfAndVisualAncestors().OfType<Control>().FirstOrDefault(control => control.DataContext is GameCard or LocalTableRow);
-        IReadOnlyList<LocalTableRow> rows;
-        switch (over?.DataContext)
-        {
-            case LocalTableRow row:
-                rows = [row];
-                break;
-            case GameCard card:
-                // The game is picked as a click would, so that what the menu does shows up beside its picture.
-                card.SelectCommand.Execute(null);
-                rows = (DataContext as MainViewModel)?.Selected?.Installed ?? [];
-                break;
-            default:
-                return;
-        }
-
-        if (rows.Count == 0)
+        if (over is null || Model is not { } model)
         {
             return;
         }
 
         var menu = new ContextMenu();
-        if (rows.Count == 1)
+        if (over.DataContext is LocalTableRow one)
         {
-            Fill(menu, rows[0]);
+            Fill(menu, one, model);
         }
-        else
+        else if (over.DataContext is GameCard card)
         {
-            // A game can have several tables: each gets a menu of its own under its name.
-            foreach (var row in rows)
+            model.Select(card);
+            menu.Items.Add(new MenuItem { Header = "View table", Command = card.ViewCommand });
+            var rows = model.Selected?.Installed ?? [];
+            if (rows.Count > 0)
             {
-                var item = new MenuItem { Header = new TextBlock { Text = row.Name } };
-                Fill(item, row);
-                menu.Items.Add(item);
+                menu.Items.Add(new Separator());
+            }
+
+            if (rows.Count == 1)
+            {
+                Fill(menu, rows[0], model);
+            }
+            else
+            {
+                // A game can have several tables: each gets a menu of its own under its name.
+                foreach (var row in rows)
+                {
+                    var item = new MenuItem { Header = new TextBlock { Text = row.Name } };
+                    Fill(item, row, model);
+                    menu.Items.Add(item);
+                }
             }
         }
 
@@ -86,13 +104,92 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private static void Fill(ItemsControl menu, LocalTableRow row)
+    private static void Fill(ItemsControl menu, LocalTableRow row, MainViewModel model)
     {
-        menu.Items.Add(new MenuItem { Header = "Play", Command = row.PlayCommand });
+        menu.Items.Add(new MenuItem
+        {
+            Header = "Play",
+            Command = new AsyncRelayCommand(async () =>
+            {
+                await row.PlayCommand.ExecuteAsync(null);
+
+                // Why it did not start is said on the table's page.
+                model.IsViewing |= row.IsError;
+            }, () => row.PlayCommand.CanExecute(null)),
+        });
         menu.Items.Add(new MenuItem { Header = "Preferences…", Command = row.PreferencesCommand });
         menu.Items.Add(new Separator());
         menu.Items.Add(new MenuItem { Header = "Show folder", Command = row.ShowFolderCommand });
-        menu.Items.Add(new MenuItem { Header = "Remove…", Command = row.AskRemoveCommand });
+        menu.Items.Add(new MenuItem
+        {
+            Header = "Remove…",
+            Command = new AsyncRelayCommand(async () =>
+            {
+                // The question is asked on the table's page.
+                model.IsViewing = true;
+                await row.AskRemoveCommand.ExecuteAsync(null);
+            }),
+        });
+    }
+
+    /// <summary>Escape and Alt+Left go one step back; the arrows turn to the next picture while one has the whole window.</summary>
+    private void OnPageKey(object? sender, KeyEventArgs e)
+    {
+        if (Model is not { IsViewing: true } model)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Escape || (e.Key == Key.Left && e.KeyModifiers == KeyModifiers.Alt) || e.Key == Key.BrowserBack)
+        {
+            model.BackCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if (model.IsPictureOpen && e.Key is Key.Left or Key.Right && e.KeyModifiers == KeyModifiers.None)
+        {
+            (e.Key == Key.Left ? model.Selected?.PreviousPictureCommand : model.Selected?.NextPictureCommand)?.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private void OnPagePointer(object? sender, PointerPressedEventArgs e)
+    {
+        if (Model is { IsViewing: true } model && e.GetCurrentPoint(this).Properties.IsXButton1Pressed)
+        {
+            model.BackCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// The page starts at its top with the keyboard on its Back button; closing it puts the keyboard back on the
+    /// table it was opened from. What the page covers can't be reached until then.
+    /// </summary>
+    private void OnModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (sender is not MainViewModel model || e.PropertyName != nameof(MainViewModel.IsViewing))
+        {
+            return;
+        }
+
+        foreach (var covered in new Control[] { TopBar, ChoicesBar, GridArea })
+        {
+            KeyboardNavigation.SetTabNavigation(covered, model.IsViewing ? KeyboardNavigationMode.None : KeyboardNavigationMode.Continue);
+        }
+
+        // The keyboard can only go to what is on screen already.
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (model.IsViewing)
+            {
+                DetailScroll.Offset = default;
+                BackButton.Focus();
+                return;
+            }
+
+            var card = RowsList.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.DataContext is GameCard { IsSelected: true });
+            (card ?? (Control)SearchBox).Focus();
+        }, Avalonia.Threading.DispatcherPriority.Loaded);
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -100,6 +197,7 @@ public partial class MainWindow : Window
         base.OnDataContextChanged(e);
         if (DataContext is MainViewModel viewModel)
         {
+            viewModel.PropertyChanged += OnModelChanged;
             var services = viewModel.Services;
             services.OpenLink = async uri => await Launcher.LaunchUriAsync(uri);
             services.ShowFolder = async folder => await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));

@@ -347,11 +347,24 @@ public sealed class BrowseWindowTests
 {
     internal static List<Button> Cards(MainWindow window) => window.All<Button>("card").ToList();
 
-    /// <summary>One card of the grid, once the grid has built that many: the cards come a moment after the count above them.</summary>
+    /// <summary>
+    /// One card of the grid, once the grid has built that many: the cards come a moment after the count above them.
+    /// A table's page that covers the grid is left first, the way a player would.
+    /// </summary>
     internal static Button Card(MainWindow window, int index)
     {
+        Back(window);
         Assert.True(Ui.PumpUntil(() => Cards(window).Count > index), $"The grid has {Cards(window).Count} cards, so there is no card {index}.");
         return Cards(window)[index];
+    }
+
+    /// <summary>Leaves a table's page, when one is open.</summary>
+    internal static void Back(MainWindow window)
+    {
+        if (window.FindControl<Grid>("TablePage")!.IsVisible)
+        {
+            Ui.Click(window, window.FindControl<Button>("BackButton")!);
+        }
     }
 
     private static string Text(MainWindow window, string name) => window.FindControl<TextBlock>(name)!.Text ?? "";
@@ -366,8 +379,8 @@ public sealed class BrowseWindowTests
         Assert.Equal("600 tables", Text(window, "ResultCount"));
         Assert.False(window.FindControl<TextBlock>("LoadingText")!.IsVisible);
 
-        // 1360 wide, less the 400 wide detail pane and the grid's padding, fits five cards to a row.
-        Assert.Equal(120, ((MainViewModel)window.DataContext!).Rows.Count);
+        // 1360 wide, less the grid's padding, fits seven cards to a row.
+        Assert.Equal(86, ((MainViewModel)window.DataContext!).Rows.Count);
         var cards = Cards(window);
         Assert.Equal("Sample Table 0001", cards[0].All<TextBlock>().First(text => text.FontSize == 13 && text.IsVisible).Text);
         Assert.InRange(cards.Count, 10, 40);
@@ -410,7 +423,7 @@ public sealed class BrowseWindowTests
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
         var window = rig.OpenMain();
         Assert.True(Ui.PumpUntil(() => Cards(window).Count > 0));
-        Assert.Contains("Pick a table", window.ShownTexts());
+        Assert.False(window.FindControl<Grid>("TablePage")!.IsVisible);
 
         var card = Card(window, 2);
         Ui.Click(window, card);
@@ -422,8 +435,7 @@ public sealed class BrowseWindowTests
 
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         var texts = detail.ShownTexts();
-        Assert.Contains("Eastwick · 1973 · Solid state · 4 players", texts);
-        Assert.Contains("Designed by Ada Fields", texts);
+        Assert.Contains("Eastwick · 1973 · Solid state · 4 players · Designed by Ada Fields", window.FindControl<Grid>("TablePage")!.ShownTexts());
         Assert.Contains("TABLES", texts);
         Assert.Contains("Version 1.3", texts);
         Assert.Contains("by quillmaker · updated Jan 2026 · VR", texts);
@@ -547,8 +559,22 @@ public sealed class BrowseWindowTests
             }
 
             Ui.PumpUntil(() => Cards(window).Take(10).All(card => card.All<Image>().Single().Source is not null)
-                && window.FindControl<Image>("DetailPreview")!.Source is not null, 30);
+                && viewModel.Selected is null or { IsLoadingPreview: false }, 30);
+            Ui.Pump(1);
+            foreach (var (name, width, height) in new[] { ("table-small", window.MinWidth, window.MinHeight), ("table-large", 1920, 1080), ("table", 1360, 860) })
+            {
+                (window.Width, window.Height) = (width, height);
+                Ui.Pump(0.4);
+                Save(window, Path.Combine(shots, name + ".png"));
+            }
+
+            Ui.Click(window, window.FindControl<Button>("PictureButton")!);
+            Save(window, Path.Combine(shots, "picture.png"));
+            viewModel.BackCommand.Execute(null);
+            Back(window);
             Save(window, Path.Combine(shots, "browse.png"));
+            viewModel.IsViewing = true;
+            Ui.Pump(0.2);
 
             // The tips about the machine's own software, when the table shown has any.
             if (window.FindControl<StackPanel>("TipsPanel") is { IsEffectivelyVisible: true })

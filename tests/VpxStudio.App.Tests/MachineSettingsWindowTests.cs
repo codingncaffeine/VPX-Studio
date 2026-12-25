@@ -182,13 +182,17 @@ public sealed class MachineSettingsWindowTests
         RightClick(main, BrowseWindowTests.Card(main, 2));
         Assert.Equal("Sample Table 0003", main.FindControl<TextBlock>("DetailTitle")!.Text);
         var menu = Menu(main)!;
-        Assert.Equal(["Play", "Preferences…", "Show folder", "Remove…"], Entries(menu));
-        menu.Items.OfType<MenuItem>().ElementAt(1).Command!.Execute(null);
+        Assert.Equal(["View table", "Play", "Preferences…", "Show folder", "Remove…"], Entries(menu));
+        Assert.False(main.FindControl<Grid>("TablePage")!.IsVisible);
+        menu.Items.OfType<MenuItem>().ElementAt(2).Command!.Execute(null);
         Ui.Pump(0.1);
         Assert.Equal(["Sample Table 0003 (Eastwick 1973)"], asked);
         menu.Close();
 
-        // On the table's own row beside the picture.
+        // "View table" gives it the whole window, where the table's own row has the same menu.
+        menu.Items.OfType<MenuItem>().First().Command!.Execute(null);
+        Ui.Pump(0.1);
+        Assert.True(main.FindControl<Grid>("TablePage")!.IsVisible);
         var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
         var row = detail.Shown<Button>("launch").Single();
         row.BringIntoView();
@@ -197,15 +201,15 @@ public sealed class MachineSettingsWindowTests
         Assert.Equal(["Play", "Preferences…", "Show folder", "Remove…"], Entries(Menu(main)!));
         Menu(main)!.Close();
 
-        // A game with two tables names them; a game the player has none of offers nothing.
+        // A game with two tables names them; a game the player has none of can only be looked at.
         RightClick(main, BrowseWindowTests.Card(main, 4));
         menu = Menu(main)!;
-        Assert.Equal(["Sample Table 0005 (Eastwick 1975)", "Sample Table 0005 (Eastwick 1975) v2"], Entries(menu).Order());
-        Assert.Equal(["Play", "Preferences…", "Show folder", "Remove…"], Entries(menu.Items.OfType<MenuItem>().First()));
+        Assert.Equal(["Sample Table 0005 (Eastwick 1975)", "Sample Table 0005 (Eastwick 1975) v2", "View table"], Entries(menu).Order());
+        Assert.Equal(["Play", "Preferences…", "Show folder", "Remove…"], Entries(menu.Items.OfType<MenuItem>().Last()));
         menu.Close();
         Opened = null;
         RightClick(main, BrowseWindowTests.Card(main, 0));
-        Assert.Null(Menu(main));
+        Assert.Equal(["View table"], Entries(Menu(main)!));
     });
 
     [Fact]

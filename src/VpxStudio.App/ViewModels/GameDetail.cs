@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
 using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Install;
@@ -39,7 +40,7 @@ public sealed record TipStep(string Number, string Text);
 /// <summary>The selected game: a large picture, its facts and its files.</summary>
 public sealed partial class GameDetail : ObservableObject
 {
-    private const int PreviewWidth = 640;
+    private const int MostPictures = 16;
     private const string RomsTitle = "ROMs";
 
     /// <summary>How many of the emulator's ROMs are listed for a game the table list has none for.</summary>
@@ -49,7 +50,10 @@ public sealed partial class GameDetail : ObservableObject
     private readonly Dictionary<string, FileRow> _emulatorRoms = new(StringComparer.OrdinalIgnoreCase);
     private FileSection? _roms;
 
-    public GameDetail(CatalogGame game, AppServices services)
+    /// <param name="game">The game to show.</param>
+    /// <param name="services">The app's services.</param>
+    /// <param name="first">A small picture to show until the large one is there.</param>
+    public GameDetail(CatalogGame game, AppServices services, Bitmap? first = null)
     {
         Game = game;
         Title = game.Name;
@@ -103,26 +107,92 @@ public sealed partial class GameDetail : ObservableObject
         Sections = new System.Collections.ObjectModel.ObservableCollection<FileSection>(sections);
         ShowInstalled(services, services.Library.For(game.Id));
 
-        if (game.PreviewUrl() is { } url)
+        Pictures = PicturesOf(game, services.Thumbnails, Show);
+        NextPictureCommand = new RelayCommand(() => Turn(1));
+        PreviousPictureCommand = new RelayCommand(() => Turn(-1));
+        _thumbnails = services.Thumbnails;
+        Preview = first;
+        if (Pictures.Count > 0)
         {
-            IsLoadingPreview = true;
-            _ = Task.Run(async () =>
-            {
-                var bitmap = await services.Thumbnails.DecodeAsync(url, PreviewWidth).ConfigureAwait(false);
-                Dispatcher.UIThread.Post(() =>
-                {
-                    Preview = bitmap;
-                    IsLoadingPreview = false;
-                });
-            });
+            Show(Pictures[0]);
         }
+    }
+
+    private readonly Thumbnails _thumbnails;
+    private TablePicture? _current;
+
+    /// <summary>Every picture the table list has of the game: its tables', newest first, then its backglasses'.</summary>
+    public IReadOnlyList<TablePicture> Pictures { get; }
+    public bool HasSeveralPictures => Pictures.Count > 1;
+    public IRelayCommand NextPictureCommand { get; }
+    public IRelayCommand PreviousPictureCommand { get; }
+
+    /// <summary>What the large picture is of.</summary>
+    [ObservableProperty]
+    public partial string? PictureCaption { get; set; }
+
+    /// <summary>True when there is no picture to show or to wait for.</summary>
+    [ObservableProperty]
+    public partial bool HasNoPicture { get; set; } = true;
+
+    private void Show(TablePicture picture)
+    {
+        if (_current == picture)
+        {
+            return;
+        }
+
+        _current?.IsCurrent = false;
+        _current = picture;
+        picture.IsCurrent = true;
+        PictureCaption = picture.Caption;
+        HasNoPicture = false;
+        IsLoadingPreview = true;
+
+        // The one before stays until this one is ready, unless another is picked in the meantime.
+        _ = Task.Run(async () =>
+        {
+            var bitmap = await _thumbnails.DecodeAsync(picture.Url).ConfigureAwait(false);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_current != picture)
+                {
+                    return;
+                }
+
+                Preview = bitmap;
+                HasNoPicture = bitmap is null;
+                IsLoadingPreview = false;
+            });
+        });
+    }
+
+    private void Turn(int by)
+    {
+        if (_current is not null && Pictures.Count > 1)
+        {
+            Show(Pictures[(Pictures.ToList().IndexOf(_current) + by + Pictures.Count) % Pictures.Count]);
+        }
+    }
+
+    private static List<TablePicture> PicturesOf(CatalogGame game, Thumbnails thumbnails, Action<TablePicture> show)
+    {
+        static string Caption(CatalogFile file, string what) =>
+            (file.Version is { Length: > 0 } version ? $"{what} {version}" : what) + (file.Authors is { Count: > 0 } authors ? " by " + string.Join(", ", authors) : "");
+
+        var found = game.VpxTables().Select(file => (file.ImgUrl, Caption(file, "Table"))).Append((game.ImgUrl, game.Name))
+            .Concat(Newest(game.B2sFiles).Select(file => (file.ImgUrl, Caption(file, "Backglass"))));
+        return found.Where(one => !string.IsNullOrEmpty(one.ImgUrl)).DistinctBy(one => one.ImgUrl, StringComparer.Ordinal).Take(MostPictures)
+            .Select(one => new TablePicture(one.ImgUrl!, one.Item2, thumbnails, show)).ToList();
     }
 
     public CatalogGame Game { get; }
     public string Title { get; }
     public string Subtitle { get; }
     public string? Designers { get; }
-    public bool HasDesigners => Designers is not null;
+
+    /// <summary>The maker, year, kind, players and designers on one line.</summary>
+    public string Facts => Designers is null ? Subtitle : $"{Subtitle} · {Designers}";
     public System.Collections.ObjectModel.ObservableCollection<FileSection> Sections { get; }
 
     /// <summary>The user's own tables of this game, each with its play button.</summary>

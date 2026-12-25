@@ -7,7 +7,7 @@ using VpxStudio.Core.Library;
 
 namespace VpxStudio.App.ViewModels;
 
-/// <summary>The browse window: the searchable grid of tables and the selected game beside it.</summary>
+/// <summary>The browse window: the searchable grid of tables, and the page of the game that was opened from it.</summary>
 public sealed partial class MainViewModel : ObservableObject
 {
     /// <summary>The card's width and the gap to the next one, as the window draws them.</summary>
@@ -37,6 +37,8 @@ public sealed partial class MainViewModel : ObservableObject
         _services = services;
         RetryCommand = new AsyncRelayCommand(LoadAsync);
         SettingsCommand = new AsyncRelayCommand(() => _services.OpenSettings(SettingsTab.Logins));
+        OpenPictureCommand = new RelayCommand(() => IsPictureOpen = Selected is { HasNoPicture: false });
+        BackCommand = new RelayCommand(Back);
         _services.RefreshLibrary = RefreshLibraryAsync;
         ClearChoicesCommand = new RelayCommand(() =>
         {
@@ -259,6 +261,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>Marks a card and gets its page ready, without opening it.</summary>
     public void Select(GameCard card)
     {
         if (_selectedCard == card)
@@ -269,7 +272,39 @@ public sealed partial class MainViewModel : ObservableObject
         _selectedCard?.IsSelected = false;
         _selectedCard = card;
         card.IsSelected = true;
-        Selected = new GameDetail(card.Game, _services);
+        Selected = new GameDetail(card.Game, _services, card.Thumbnail);
+    }
+
+    /// <summary>Opens a game's page over the whole window.</summary>
+    public void View(GameCard card)
+    {
+        Select(card);
+        IsViewing = true;
+    }
+
+    /// <summary>True while a game's page covers the grid. The grid stays as it was underneath.</summary>
+    [ObservableProperty]
+    public partial bool IsViewing { get; set; }
+
+    /// <summary>True while a picture on the page has the whole window.</summary>
+    [ObservableProperty]
+    public partial bool IsPictureOpen { get; set; }
+
+    public IRelayCommand OpenPictureCommand { get; }
+
+    /// <summary>One step back: from the picture to the page, or from the page to the grid.</summary>
+    public IRelayCommand BackCommand { get; }
+
+    private void Back()
+    {
+        if (IsPictureOpen)
+        {
+            IsPictureOpen = false;
+        }
+        else
+        {
+            IsViewing = false;
+        }
     }
 
     partial void OnQueryChanged(string value) => _ = ApplyQueryAsync();
@@ -451,7 +486,7 @@ public sealed partial class MainViewModel : ObservableObject
                 var game = _results[i];
                 if (!_cards.TryGetValue(game.Id, out var card))
                 {
-                    _cards[game.Id] = card = new GameCard(game, _services.Thumbnails, Select);
+                    _cards[game.Id] = card = new GameCard(game, _services.Thumbnails, View);
                     ShowLibrary(card, _services.Library, _services.Now());
                 }
 

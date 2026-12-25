@@ -20,6 +20,7 @@ public sealed class FirmwareTipsWindowTests
 
     private static ScrollViewer Open(MainWindow window, string title)
     {
+        BrowseWindowTests.Back(window);
         Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count == 3));
         Ui.Pump(0.2);
         Ui.Click(window, BrowseWindowTests.Cards(window).Single(button => button.All<TextBlock>().Any(text => text.Text == title && text.FontSize == 13)));
@@ -46,7 +47,7 @@ public sealed class FirmwareTipsWindowTests
         Assert.Equal(["1.", "2.", "3.", "4."], texts.Where(text => text is { Length: 2 } && text[1] == '.').ToList());
         Assert.Contains("Start the table and press 7 to open the machine's menu.", texts);
         Assert.Contains("Close the table completely and start it again.", texts);
-        Assert.True(texts.IndexOf("Designed by Ada Fields") < texts.IndexOf("TABLE FIRMWARE TIPS"));
+        Assert.Contains("Designed by Ada Fields", window.FindControl<Grid>("TablePage")!.ShownTexts().First(text => text?.Contains("Gottlieb", StringComparison.Ordinal) == true)!, StringComparison.Ordinal);
         Assert.True(texts.IndexOf("TABLE FIRMWARE TIPS") < texts.IndexOf("TABLES"));
 
         // A game whose machine is not known, and a machine with no electronics, show no such section.

@@ -41,6 +41,35 @@
     <Setter Property="BorderThickness" Value="2" />
   </Style>
 
+  <!-- The large picture on a table's page, and the row of small ones under it. -->
+  <Style Selector="Button.picture, Button.thumb">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.thumb">
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Opacity" Value="0.7" />
+  </Style>
+  <Style Selector="Button.thumb:pointerover, Button.thumb.current">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Button.thumb.current /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.picture:pressed, Button.thumb:pressed">
+    <Setter Property="RenderTransform" Value="none" />
+  </Style>
+  <Style Selector="Button.link.turn">
+    <Setter Property="Padding" Value="14,18" />
+    <Setter Property="Margin" Value="20" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
   <!-- A link to a download page. -->
   <Style Selector="Button.link">
     <Setter Property="Padding" Value="10,5" />

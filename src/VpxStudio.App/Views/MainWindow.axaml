@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:VpxStudio.App.ViewModels"
+        xmlns:v="using:VpxStudio.App.Views"
         x:Class="VpxStudio.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="VPX Studio"
@@ -11,7 +12,7 @@
   <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
 
     <!-- Top bar: the app's name, the search field, the number of tables shown. -->
-    <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}"
+    <Border Grid.Row="0" x:Name="TopBar" Background="{DynamicResource BgSecondaryBrush}"
             BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,0,0,1" Padding="24,12">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
@@ -30,7 +31,7 @@
     </Border>
 
     <!-- Narrowing and ordering the grid. -->
-    <Border Grid.Row="1" Background="{DynamicResource BgPrimaryBrush}"
+    <Border Grid.Row="1" x:Name="ChoicesBar" Background="{DynamicResource BgPrimaryBrush}"
             BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="24,8">
       <!-- The choices wrap onto a second line in a narrow window. -->
       <WrapPanel Orientation="Horizontal">
@@ -55,10 +56,10 @@
       </WrapPanel>
     </Border>
 
-    <Grid Grid.Row="2" ColumnDefinitions="*,400">
+    <Grid Grid.Row="2" x:Name="GridArea">
 
       <!-- The grid of tables: rows of cards, only the rows on screen exist. -->
-      <ScrollViewer Grid.Column="0" x:Name="GridScroll" Background="{DynamicResource ContentBgBrush}"
+      <ScrollViewer x:Name="GridScroll" Background="{DynamicResource ContentBgBrush}"
                     HorizontalScrollBarVisibility="Disabled">
         <ItemsControl x:Name="RowsList" ItemsSource="{Binding Rows}" Margin="24,24,8,8">
           <ItemsControl.ItemsPanel>
@@ -76,7 +77,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:GameCard">
-                    <Button Classes="card" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}"
+                    <Button Classes="card" Classes.selected="{Binding IsSelected}" Command="{Binding ViewCommand}"
                             Width="168" Margin="0,0,16,0" VerticalAlignment="Top"
                             ToolTip.Tip="{Binding Name}">
                       <StackPanel Spacing="8">
@@ -111,85 +112,82 @@
       </ScrollViewer>
 
       <!-- What the grid shows in place of tables. -->
-      <TextBlock Grid.Column="0" x:Name="LoadingText" Text="Loading the table list…" IsVisible="{Binding IsLoading}"
+      <TextBlock x:Name="LoadingText" Text="Loading the table list…" IsVisible="{Binding IsLoading}"
                  HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15"
                  Foreground="{DynamicResource TextSecondaryBrush}" />
-      <StackPanel Grid.Column="0" IsVisible="{Binding NothingFound}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+      <StackPanel IsVisible="{Binding NothingFound}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
         <TextBlock Text="{Binding NothingFoundText}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"
                    Foreground="{DynamicResource TextPrimaryBrush}" />
         <TextBlock Text="Try fewer words, or part of the table's name." FontSize="13" HorizontalAlignment="Center"
                    Foreground="{DynamicResource TextSecondaryBrush}" />
       </StackPanel>
-      <StackPanel Grid.Column="0" IsVisible="{Binding HasError}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" MaxWidth="420">
+      <StackPanel IsVisible="{Binding HasError}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" MaxWidth="420">
         <TextBlock x:Name="ErrorText" Text="{Binding Error}" FontSize="14" TextWrapping="Wrap" TextAlignment="Center"
                    Foreground="{DynamicResource TextPrimaryBrush}" />
         <Button Classes="accent" Content="Try again" Command="{Binding RetryCommand}" HorizontalAlignment="Center" />
       </StackPanel>
+    </Grid>
 
-      <!-- The selected table. -->
-      <Border Grid.Column="1" Background="{DynamicResource BgSecondaryBrush}"
-              BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="1,0,0,0">
-        <Panel>
-          <StackPanel IsVisible="{Binding !HasSelection}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" Margin="32">
-            <TextBlock Text="Pick a table" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"
+    <!-- The opened table: it has the whole window, and the grid keeps its place underneath. -->
+    <Grid Grid.Row="0" Grid.RowSpan="3" x:Name="TablePage" IsVisible="{Binding IsViewing}" RowDefinitions="Auto,*" Background="{DynamicResource BgPrimaryBrush}">
+      <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}"
+              BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,0,0,1" Padding="24,10">
+        <Grid ColumnDefinitions="Auto,20,*">
+          <Button Grid.Column="0" x:Name="BackButton" Classes="link" Command="{Binding BackCommand}" VerticalAlignment="Center" ToolTip.Tip="Back to the tables (Esc)">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <Path Data="M 6,0 L 0,5 L 6,10" Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="1.6" VerticalAlignment="Center" />
+              <TextBlock Text="All tables" />
+            </StackPanel>
+          </Button>
+          <StackPanel Grid.Column="2" DataContext="{Binding Selected}" x:DataType="vm:GameDetail" Spacing="1" VerticalAlignment="Center">
+            <TextBlock x:Name="DetailTitle" Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource TextPrimaryBrush}" />
-            <TextBlock Text="Its picture, versions and download pages show up here." FontSize="13" TextWrapping="Wrap"
-                       TextAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBlock Text="{Binding Facts}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondaryBrush}" />
           </StackPanel>
+        </Grid>
+      </Border>
 
-          <ScrollViewer IsVisible="{Binding HasSelection}" x:Name="DetailScroll">
-            <StackPanel DataContext="{Binding Selected}" x:DataType="vm:GameDetail" Margin="24,24,24,32">
-              <Border CornerRadius="10" ClipToBounds="True" Background="{DynamicResource BgTertiaryBrush}"
-                      BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="1"
-                      Width="270" Height="480" HorizontalAlignment="Center">
-                <Panel>
-                  <TextBlock Text="Loading the picture…" IsVisible="{Binding IsLoadingPreview}" FontSize="12"
-                             HorizontalAlignment="Center" VerticalAlignment="Center"
-                             Foreground="{DynamicResource TextMutedBrush}" />
-                  <Image x:Name="DetailPreview" Source="{Binding Preview}" Stretch="UniformToFill" />
-                </Panel>
-              </Border>
+      <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+        <!-- As large as the window's height allows. -->
+        <Grid Grid.Column="0" x:Name="PictureSide" RowDefinitions="*,Auto" Margin="24,20,0,20" DataContext="{Binding Selected}" x:DataType="vm:GameDetail">
+          <Button Grid.Row="0" x:Name="PictureButton" Classes="picture" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenPictureCommand}"
+                  VerticalAlignment="Top" HorizontalAlignment="Center" ToolTip.Tip="{Binding PictureCaption}">
+            <Border CornerRadius="10" ClipToBounds="True" Background="{DynamicResource BgTertiaryBrush}"
+                    BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="1" MinWidth="240" MinHeight="180">
+              <Panel>
+                <TextBlock Text="Loading the picture…" IsVisible="{Binding IsLoadingPreview}" FontSize="12"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Text="The table list has no picture of this table." IsVisible="{Binding HasNoPicture}" FontSize="12" Margin="16" TextWrapping="Wrap"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
+                <Image x:Name="DetailPreview" Source="{Binding Preview}" Stretch="Uniform" />
+              </Panel>
+            </Border>
+          </Button>
+          <StackPanel Grid.Row="1" IsVisible="{Binding HasSeveralPictures}" Spacing="6" Margin="0,10,0,0">
+            <TextBlock x:Name="PictureCaption" Text="{Binding PictureCaption}" FontSize="12" TextTrimming="CharacterEllipsis" TextAlignment="Center"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalAlignment="Center">
+              <ItemsControl ItemsSource="{Binding Pictures}" Margin="0,0,0,8">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="6" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TablePicture">
+                    <Button Classes="thumb" Classes.current="{Binding IsCurrent}" Command="{Binding ShowCommand}" ToolTip.Tip="{Binding Caption}">
+                      <Image Source="{Binding Thumbnail}" Height="68" MinWidth="38" Stretch="Uniform" />
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </StackPanel>
+        </Grid>
 
-              <TextBlock x:Name="DetailTitle" Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
-                         Margin="0,20,0,0" Foreground="{DynamicResource TextPrimaryBrush}" />
-              <TextBlock Text="{Binding Subtitle}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
-                         Foreground="{DynamicResource TextSecondaryBrush}" />
-              <TextBlock Text="{Binding Designers}" IsVisible="{Binding HasDesigners}" FontSize="13" TextWrapping="Wrap"
-                         Margin="0,2,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
-
-              <!-- What the machine's own software needs from the player: set-up steps, volume, menu keys. -->
-              <StackPanel x:Name="TipsPanel" IsVisible="{Binding HasTips}">
-                <TextBlock Classes="section" Text="TABLE FIRMWARE TIPS" />
-                <Border Background="{DynamicResource BgTertiaryBrush}" CornerRadius="8" Padding="12,10,12,2" Margin="0,0,0,8">
-                  <StackPanel>
-                    <TextBlock x:Name="TipsFor" Text="{Binding TipsFor}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <ItemsControl ItemsSource="{Binding Tips}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:TipRow">
-                          <StackPanel Spacing="3" Margin="0,0,0,10">
-                            <TextBlock Classes="tip" Classes.first="{Binding BeforePlaying}" Text="{Binding Title}" TextWrapping="Wrap" />
-                            <TextBlock Classes="tiptext" Text="{Binding Text}" TextWrapping="Wrap" />
-                            <ItemsControl ItemsSource="{Binding Steps}" IsVisible="{Binding HasSteps}" Margin="0,3,0,0">
-                              <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:TipStep">
-                                  <Grid ColumnDefinitions="18,*" Margin="0,0,0,4">
-                                    <TextBlock Grid.Column="0" Classes="tiptext" Text="{Binding Number}" />
-                                    <TextBlock Grid.Column="1" Classes="tiptext step" Text="{Binding Text}" TextWrapping="Wrap" />
-                                  </Grid>
-                                </DataTemplate>
-                              </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                          </StackPanel>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Text="The keys are Visual Pinball's own, unless you changed them." FontSize="11" TextWrapping="Wrap"
-                               Margin="0,0,0,8" Foreground="{DynamicResource TextMutedBrush}" />
-                  </StackPanel>
-                </Border>
-              </StackPanel>
-
+        <ScrollViewer Grid.Column="1" x:Name="DetailScroll">
+          <v:ColumnsPanel DataContext="{Binding Selected}" x:DataType="vm:GameDetail" Margin="24,0,24,24" HorizontalAlignment="Left">
+            <StackPanel>
               <!-- The user's own tables of this game: one press of the launch button plays one. -->
               <StackPanel IsVisible="{Binding HasInstalled}">
                 <TextBlock Classes="section" Text="ON THIS COMPUTER" />
@@ -253,83 +251,116 @@
                 </ItemsControl>
               </StackPanel>
 
-              <ItemsControl ItemsSource="{Binding Sections}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:FileSection">
-                    <StackPanel>
-                      <TextBlock Classes="section" Text="{Binding Title, Converter={x:Static vm:Converters.Upper}}" />
-                      <ItemsControl ItemsSource="{Binding Files}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="vm:FileRow">
-                            <Border Background="{DynamicResource BgTertiaryBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
-                              <StackPanel Spacing="4">
-                                <!-- The title can be selected and copied: a ROM's exact file name is what a download may need renaming to. -->
-                                <SelectableTextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
-                                                     Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Text="{Binding Details}" IsVisible="{Binding HasDetails}" FontSize="12" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <TextBlock Classes="status note" Classes.wanted="{Binding IsWanted}" Classes.done="{Binding IsPresent}"
-                                           Text="{Binding Note}" IsVisible="{Binding HasNote}" TextWrapping="Wrap" />
-                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0" IsVisible="{Binding HasLink}">
-                                  <Button Classes="accent small" Content="Download" Command="{Binding DownloadCommand}"
-                                          IsVisible="{Binding CanDownload}" />
-                                  <Button Classes="link" Content="{Binding LinkText}" Command="{Binding OpenCommand}" />
-                                </StackPanel>
-                                <TextBlock Text="{Binding LinkText}" IsVisible="{Binding !HasLink}" FontSize="12"
-                                           Foreground="{DynamicResource TextMutedBrush}" />
+              <!-- What the machine's own software needs from the player: set-up steps, volume, menu keys. -->
+              <StackPanel x:Name="TipsPanel" IsVisible="{Binding HasTips}">
+                <TextBlock Classes="section" Text="TABLE FIRMWARE TIPS" />
+                <Border Background="{DynamicResource BgTertiaryBrush}" CornerRadius="8" Padding="12,10,12,2" Margin="0,0,0,8">
+                  <StackPanel>
+                    <TextBlock x:Name="TipsFor" Text="{Binding TipsFor}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <ItemsControl ItemsSource="{Binding Tips}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TipRow">
+                          <StackPanel Spacing="3" Margin="0,0,0,10">
+                            <TextBlock Classes="tip" Classes.first="{Binding BeforePlaying}" Text="{Binding Title}" TextWrapping="Wrap" />
+                            <TextBlock Classes="tiptext" Text="{Binding Text}" TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding Steps}" IsVisible="{Binding HasSteps}" Margin="0,3,0,0">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TipStep">
+                                  <Grid ColumnDefinitions="18,*" Margin="0,0,0,4">
+                                    <TextBlock Grid.Column="0" Classes="tiptext" Text="{Binding Number}" />
+                                    <TextBlock Grid.Column="1" Classes="tiptext step" Text="{Binding Text}" TextWrapping="Wrap" />
+                                  </Grid>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="The keys are Visual Pinball's own, unless you changed them." FontSize="11" TextWrapping="Wrap"
+                               Margin="0,0,0,8" Foreground="{DynamicResource TextMutedBrush}" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </StackPanel>
 
-                                <ItemsControl ItemsSource="{Binding OtherPlaces}" IsVisible="{Binding HasOtherPlaces}" Margin="0,2,0,0">
-                                  <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                      <WrapPanel Orientation="Horizontal" />
-                                    </ItemsPanelTemplate>
-                                  </ItemsControl.ItemsPanel>
+            <ItemsControl ItemsSource="{Binding Sections}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FileSection">
+                  <StackPanel>
+                    <TextBlock Classes="section" Text="{Binding Title, Converter={x:Static vm:Converters.Upper}}" />
+                    <ItemsControl ItemsSource="{Binding Files}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FileRow">
+                          <Border Background="{DynamicResource BgTertiaryBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                            <StackPanel Spacing="4">
+                              <!-- The title can be selected and copied: a ROM's exact file name is what a download may need renaming to. -->
+                              <SelectableTextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                              <TextBlock Text="{Binding Details}" IsVisible="{Binding HasDetails}" FontSize="12" TextWrapping="Wrap"
+                                         Foreground="{DynamicResource TextSecondaryBrush}" />
+                              <TextBlock Classes="status note" Classes.wanted="{Binding IsWanted}" Classes.done="{Binding IsPresent}"
+                                         Text="{Binding Note}" IsVisible="{Binding HasNote}" TextWrapping="Wrap" />
+                              <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0" IsVisible="{Binding HasLink}">
+                                <Button Classes="accent small" Content="Download" Command="{Binding DownloadCommand}"
+                                        IsVisible="{Binding CanDownload}" />
+                                <Button Classes="link" Content="{Binding LinkText}" Command="{Binding OpenCommand}" />
+                              </StackPanel>
+                              <TextBlock Text="{Binding LinkText}" IsVisible="{Binding !HasLink}" FontSize="12"
+                                         Foreground="{DynamicResource TextMutedBrush}" />
+
+                              <ItemsControl ItemsSource="{Binding OtherPlaces}" IsVisible="{Binding HasOtherPlaces}" Margin="0,2,0,0">
+                                <ItemsControl.ItemsPanel>
+                                  <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                  </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate x:DataType="vm:OtherPlace">
+                                    <Button Classes="link place" Content="{Binding Text}" Command="{Binding Command}" Margin="0,0,8,4" />
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+
+                              <ProgressBar IsVisible="{Binding IsWorking}" Value="{Binding Progress}" Maximum="1"
+                                           IsIndeterminate="{Binding IsIndeterminate}" Height="4" MinHeight="4" Margin="0,6,0,0" />
+                              <TextBlock Classes="status" Classes.error="{Binding IsError}" Classes.done="{Binding IsDone}"
+                                         Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" Margin="0,2,0,0" />
+
+                              <StackPanel Classes="reveal" IsVisible="{Binding IsChoosing}" Spacing="6">
+                                <ItemsControl ItemsSource="{Binding Choices}">
                                   <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:OtherPlace">
-                                      <Button Classes="link place" Content="{Binding Text}" Command="{Binding Command}" Margin="0,0,8,4" />
+                                    <DataTemplate x:DataType="vm:FileChoice">
+                                      <CheckBox IsChecked="{Binding IsChecked}" FontSize="12" Padding="8,0,0,0">
+                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                      </CheckBox>
                                     </DataTemplate>
                                   </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-
-                                <ProgressBar IsVisible="{Binding IsWorking}" Value="{Binding Progress}" Maximum="1"
-                                             IsIndeterminate="{Binding IsIndeterminate}" Height="4" MinHeight="4" Margin="0,6,0,0" />
-                                <TextBlock Classes="status" Classes.error="{Binding IsError}" Classes.done="{Binding IsDone}"
-                                           Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" Margin="0,2,0,0" />
-
-                                <StackPanel Classes="reveal" IsVisible="{Binding IsChoosing}" Spacing="6">
-                                  <ItemsControl ItemsSource="{Binding Choices}">
-                                    <ItemsControl.ItemTemplate>
-                                      <DataTemplate x:DataType="vm:FileChoice">
-                                        <CheckBox IsChecked="{Binding IsChecked}" FontSize="12" Padding="8,0,0,0">
-                                          <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
-                                        </CheckBox>
-                                      </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                  </ItemsControl>
-                                  <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button Classes="accent small" Content="Download selected" Command="{Binding ConfirmChoicesCommand}" />
-                                    <Button Classes="link" Content="Cancel" Command="{Binding CancelChoicesCommand}" />
-                                  </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                  <Button Classes="accent small" Content="Download selected" Command="{Binding ConfirmChoicesCommand}" />
+                                  <Button Classes="link" Content="Cancel" Command="{Binding CancelChoicesCommand}" />
                                 </StackPanel>
-
-                                <Button Classes="link" Content="{Binding FixText}" Command="{Binding FixCommand}"
-                                        IsVisible="{Binding HasFix}" Margin="0,2,0,0" />
-                                <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}"
-                                        IsVisible="{Binding IsDone}" Margin="0,2,0,0" />
                               </StackPanel>
-                            </Border>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                      <TextBlock Classes="status sectionnote" Text="{Binding Note}" IsVisible="{Binding HasNote}" TextWrapping="Wrap" />
-                    </StackPanel>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </ScrollViewer>
-        </Panel>
-      </Border>
+
+                              <Button Classes="link" Content="{Binding FixText}" Command="{Binding FixCommand}"
+                                      IsVisible="{Binding HasFix}" Margin="0,2,0,0" />
+                              <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}"
+                                      IsVisible="{Binding IsDone}" Margin="0,2,0,0" />
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="status sectionnote" Text="{Binding Note}" IsVisible="{Binding HasNote}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </v:ColumnsPanel>
+        </ScrollViewer>
+      </Grid>
     </Grid>
 
     <!-- News about Visual Pinball itself: not set up yet, or a newer version is out. -->
@@ -364,5 +395,19 @@
         <Button Grid.Column="3" x:Name="NoticeDismiss" Classes="link" Content="Not now" Command="{Binding DismissNoticeCommand}" Margin="8,0,0,0" />
       </Grid>
     </Border>
+
+    <!-- One picture with the whole window. A click anywhere puts it away. -->
+    <Panel Grid.Row="0" Grid.RowSpan="5" x:Name="PictureView" IsVisible="{Binding IsPictureOpen}" Background="{DynamicResource BgPrimaryBrush}">
+      <Grid DataContext="{Binding Selected}" x:DataType="vm:GameDetail" RowDefinitions="*,Auto">
+        <Image Grid.Row="0" x:Name="LargePicture" Source="{Binding Preview}" Stretch="Uniform" Margin="16,16,16,8" />
+        <TextBlock Grid.Row="1" Text="{Binding PictureCaption}" FontSize="13" HorizontalAlignment="Center" Margin="0,0,0,14" Foreground="{DynamicResource TextSecondaryBrush}" />
+        <Button Grid.Row="0" x:Name="PreviousPicture" Classes="link turn" Command="{Binding PreviousPictureCommand}" IsVisible="{Binding HasSeveralPictures}" HorizontalAlignment="Left" ToolTip.Tip="Previous picture (Left)">
+          <Path Data="M 9,0 L 0,8 L 9,16" Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="2" />
+        </Button>
+        <Button Grid.Row="0" x:Name="NextPicture" Classes="link turn" Command="{Binding NextPictureCommand}" IsVisible="{Binding HasSeveralPictures}" HorizontalAlignment="Right" ToolTip.Tip="Next picture (Right)">
+          <Path Data="M 0,0 L 9,8 L 0,16" Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="2" />
+        </Button>
+      </Grid>
+    </Panel>
   </Grid>
 </Window>
