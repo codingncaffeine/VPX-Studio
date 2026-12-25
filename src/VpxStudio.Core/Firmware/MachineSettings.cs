@@ -129,7 +129,8 @@ public sealed class MachineSettings
         {
             var map = MemoryMap.Load(program, rom);
             var form = FormOf(program, table);
-            if (map is not { Settings.Count: > 0 } && map is not { Switches.Count: > 0 } && !form.Any(option => !SettingWords.IsBlank(option.Label)))
+            var fromRom = map is { Settings.Count: 0 } && RomSettings.CanRead(map.Platform);
+            if (!fromRom && map is not { Settings.Count: > 0 } && map is not { Switches.Count: > 0 } && !form.Any(option => !SettingWords.IsBlank(option.Label)))
             {
                 return (SettingsState.NotMapped, null);
             }
@@ -141,6 +142,12 @@ public sealed class MachineSettings
             }
 
             var data = File.ReadAllBytes(path);
+            var archive = Path.Combine(table.Folder, "pinmame", "roms", rom + ".zip");
+            if (fromRom && File.Exists(archive))
+            {
+                map = map!.With(RomSettings.Read(archive, map, data));
+            }
+
             var memory = new SavedMemory(data, map);
             var settings = new List<MachineSetting>();
             AddMapped(settings, memory, map);
@@ -258,7 +265,7 @@ public sealed class MachineSettings
             }
 
             var text = SettingWords.Describe(mapped.Label, mapped.Group.Contains("Feature", StringComparison.OrdinalIgnoreCase) || mapped.Group.StartsWith("Game", StringComparison.OrdinalIgnoreCase));
-            if (map!.Platform == "stern-sam" && text.Name == "Music volume")
+            if (map!.Platform is "stern-sam" or "whitestar" && text.Name == "Music volume" && mapped is { Minimum: 1, Maximum: 15 })
             {
                 // These machines count this one backwards.
                 text = text with { Explanation = "How loud the music is next to the sound effects. It counts backwards: 1 is full volume and 15 is silent." };
@@ -298,7 +305,7 @@ public sealed class MachineSettings
                     steps.Add(new SettingOption(Words(stored), stored));
                 }
 
-                steps.AddRange(mapped.SpecialValues.Keys.Where(key => key >= 0 && (key < minimum || key > maximum) && key == value).Select(key => new SettingOption(Words(key), key)));
+                steps.InsertRange(0, mapped.SpecialValues.Keys.Where(key => key >= 0 && (key < minimum || key > maximum) && (key == value || mapped.IsProven)).Select(key => new SettingOption(Words(key), key)));
             }
 
             settings.Add(new MachineSetting(id, text, mapped.Label, value)

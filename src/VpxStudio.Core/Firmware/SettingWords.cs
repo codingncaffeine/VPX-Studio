@@ -32,6 +32,7 @@ public static partial class SettingWords
         // The ones people come for.
         ("master volume|volume", "Volume", "How loud the machine plays its music, speech and sound effects.", SettingTopic.Basics),
         ("balls? per game|balls/game|number of balls", "Balls per game", "How many balls each player gets in a game.", SettingTopic.Basics),
+        ("game rules|game difficulty", "How hard the game is", "How hard the whole game is. It changes many of the game's own rules at once.", SettingTopic.Basics),
         ("free ?play", "Free play", "Play without putting in coins. Pressing Start begins a game right away.", SettingTopic.Basics),
         ("tilt warnings?", "Tilt warnings", "How many times you can shake the machine too hard before it tilts and you lose the ball.", SettingTopic.Basics),
         ("ball sav(e|er) time(r)?|ball saves?( time)?", "Ball saver", "How long after launch the machine gives you the ball back if you lose it.", SettingTopic.Basics),
@@ -40,7 +41,7 @@ public static partial class SettingWords
         ("player language select", "Let players choose the language", "Whether players can pick the machine's language before a game.", SettingTopic.Display),
 
         // Coins and credits.
-        ("game pricing|pricing control|coinage( \\(code\\))?", "Price of a game", "How many coins a game costs. The choices are the maker's ready-made price lists for different countries.", SettingTopic.Credits),
+        ("game pric(e|ing)|pricing control|coinage( \\(code\\))?", "Price of a game", "How many coins a game costs. The choices are the maker's ready-made price lists for different countries.", SettingTopic.Credits),
         ("left coin chute.*|coin chute #1.*", "Left coin slot", "How many coins in the left slot buy a credit. In Visual Pinball this is usually the slot the 5 key uses.", SettingTopic.Credits),
         ("cent(er|re) coin chute( \\(.*\\))?|coin chute #2.*", "Center coin slot", "How many coins in the center slot buy a credit.", SettingTopic.Credits),
         ("right coin chute.*|coin chute #3.*", "Right coin slot", "How many coins in the right slot buy a credit.", SettingTopic.Credits),
@@ -50,7 +51,7 @@ public static partial class SettingWords
         ("coin units required for credit|coin units per credit", "Coin units for one credit", "How many coin units buy one credit.", SettingTopic.Credits),
         ("coin units bonus point", "Coin units for a bonus credit", "How many coin units have to go in before the machine adds a bonus credit.", SettingTopic.Credits),
         ("minimum coin units", "Fewest coin units before any credit", "How many coin units have to go in before the machine gives any credit at all.", SettingTopic.Credits),
-        ("max(imum)? credits|credit limit", "Most credits", "The most credits the machine holds. Coins put in after that are not counted.", SettingTopic.Credits),
+        ("max(imum)? credits|credits? limit", "Most credits", "The most credits the machine holds. Coins put in after that are not counted.", SettingTopic.Credits),
         ("credits? display(ed)?", "Show credits", "Whether the machine shows how many credits it has.", SettingTopic.Credits),
         ("coin input delay", "Coin input delay", "The short wait between a coin going in and the machine counting it.", SettingTopic.Hardware),
         ("freeplay message", "Free play message", "Whether the display says that the machine is on free play.", SettingTopic.Credits),
@@ -58,31 +59,33 @@ public static partial class SettingWords
         // Replays, extra balls, specials and the match.
         ("replay system|replay type", "How the replay score is set", "Fixed keeps the replay scores where you set them. Automatic moves the score up and down so that the chosen share of games wins one. Dynamic lowers the score a little after every game until somebody reaches it, then raises it again.", SettingTopic.Awards),
         ("auto-percentage control", "Replay score adjusts itself", "Whether the machine moves its replay score by itself to keep to a share of games.", SettingTopic.Awards),
+        ("replay/manual|replays: fixed/.*", "Share of games that win a replay", "How often a free game should be won on score. The machine moves its replay score to match. \"Fixed scores\" keeps the replay scores where they are.", SettingTopic.Awards),
         ("replay percent(age)?", "Share of games that win a replay", "How often a free game should be won on score. The machine moves its replay score to match.", SettingTopic.Awards),
-        ("replay start", "First replay score when it adjusts itself", "The replay score the machine starts from when it sets the score by percentage.", SettingTopic.Awards),
+        ("replay start|start replay", "First replay score when it adjusts itself", "The replay score the machine starts from when it sets the score by percentage.", SettingTopic.Awards),
         ("auto replay start", "First replay score when it adjusts itself", "The replay score the machine starts from when it sets the score by percentage.", SettingTopic.Awards),
         ("dynamic replay start", "First replay score when it rises with each win", "The replay score the machine starts from in its dynamic mode.", SettingTopic.Awards),
-        ("replay levels", "Number of replay scores", "How many different scores win a replay in one game.", SettingTopic.Awards),
+        ("replay levels|levels replay", "Number of replay scores", "How many different scores win a replay in one game.", SettingTopic.Awards),
         ("replay (level|l) ?#?1|replay 1 score|first replay (level|score)", "First replay score", "The first score that wins a replay.", SettingTopic.Awards),
         ("replay (level|l) ?#?2|replay 2 score|second replay (level|score)", "Second replay score", "The second score that wins a replay.", SettingTopic.Awards),
         ("replay (level|l) ?#?3|replay 3 score|third replay (level|score)", "Third replay score", "The third score that wins a replay.", SettingTopic.Awards),
         ("replay (level|l) ?#?4|replay 4 score", "Fourth replay score", "The fourth score that wins a replay.", SettingTopic.Awards),
         ("replay boost", "Raise the replay score after a win", "Whether the replay score goes up each time a player reaches it.", SettingTopic.Awards),
-        ("replay award|award replay", "Prize for reaching the replay score", "What a player wins for reaching the replay score.", SettingTopic.Awards),
+        ("(replay|game) awards?|award replay", "Prize for reaching the replay score", "What a player wins for reaching the replay score.", SettingTopic.Awards),
         ("replay limit|replays per game", "Most replays in a game", "How many free games one player can win in a single game.", SettingTopic.Awards),
-        ("free game limit", "Most free games in a game", "How many free games one player can win in a single game.", SettingTopic.Awards),
+        ("free game limit|limit free ?game", "Most free games in a game", "How many free games one player can win in a single game.", SettingTopic.Awards),
         ("special awards?|playfield special|outlane special", "Prize for a special", "What a player wins when the \"special\" light is lit and hit.", SettingTopic.Awards),
         ("special limit|specials per game", "Most specials in a game", "How many specials one player can win in a single game.", SettingTopic.Awards),
         ("special percent(age)?", "Share of games that win a special", "How often a special should be won. The machine makes it easier or harder to match.", SettingTopic.Awards),
-        ("extra ball limit|max\\.? extra balls?|max\\.? e\\.b\\. count|extra balls per game", "Most extra balls", "The most extra balls a player can collect.", SettingTopic.Awards),
+        ("extra ball limit|limit ex(tra)? balls|max\\.? extra balls?|max\\.? e\\.b\\. count|extra balls per game", "Most extra balls", "The most extra balls a player can collect.", SettingTopic.Awards),
         ("max\\.? e\\.b\\. per b\\.i\\.p\\.", "Most extra balls won on one ball", "How many extra balls a player can win while a single ball is in play.", SettingTopic.Awards),
         ("extra ?ball perce?nt(age)?|ex\\. ball percent", "Share of games that win an extra ball", "How often an extra ball should be won. The machine makes it easier or harder to match.", SettingTopic.Awards),
         ("extra ?ball memory", "Remember a lit extra ball", "Whether a lit extra ball is still lit on your next ball.", SettingTopic.Awards),
         ("special memory", "Remember a lit special", "Whether a lit special is still lit on your next ball.", SettingTopic.Awards),
         ("buy extra ball", "Price of one more ball", "What it costs to buy one more ball when the game ends, if the game sells them.", SettingTopic.Awards),
-        ("buy.?in count", "Most balls you can buy", "How many extra balls a player can buy in one game.", SettingTopic.Awards),
+        ("buy.?in (type|allowed)", "Buying one more ball", "Whether a player can buy one more ball when the game ends, and what kind.", SettingTopic.Awards),
+        ("buy.?in count|extra ball buy.?in count|# eb buy.?in allowed", "Most balls you can buy", "How many extra balls a player can buy in one game.", SettingTopic.Awards),
         ("consolation ball", "Consolation ball", "Whether the machine may light an extra ball on your last ball when the game has gone badly.", SettingTopic.Awards),
-        ("match|match feature|match percentage", "Match at the end of a game", "The number draw after a game. If the last digits of your score match, you win a prize. A percentage is how often it should be won.", SettingTopic.Awards),
+        ("match|match feature|match percent(age)?", "Match at the end of a game", "The number draw after a game. If the last digits of your score match, you win a prize. A percentage is how often it should be won.", SettingTopic.Awards),
         ("match award", "Prize for a match", "What a player wins in the number draw at the end of a game.", SettingTopic.Awards),
         ("ex\\. ball ticket", "Ticket for an extra ball", "Whether an extra ball also pays a ticket, on machines with a ticket dispenser.", SettingTopic.Hardware),
         ("novelty( mode)?", "Novelty mode", "Whether extra balls and free games are replaced by points.", SettingTopic.Awards),
@@ -94,23 +97,24 @@ public static partial class SettingWords
         ("game mode", "Prize for a replay", "Whether reaching a replay wins a free game or an extra ball.", SettingTopic.Awards),
 
         // High scores.
-        ("allow high scores", "Keep high scores", "Whether the machine keeps a list of the best scores.", SettingTopic.HighScores),
+        ("allow high scores|hi ?scores allowed", "Keep high scores", "Whether the machine keeps a list of the best scores.", SettingTopic.HighScores),
         ("high score award|hstd award|high score awards|high game to date awards|high score to date awards?", "Prize for a high score", "What a player wins for getting onto the high score list.", SettingTopic.HighScores),
         ("grand champion awards?", "Credits for the best score", "How many credits a player wins for the best score of all.", SettingTopic.HighScores),
-        ("high score #?1 awards?", "Credits for first place", "How many credits a player wins for first place on the high score list.", SettingTopic.HighScores),
-        ("high score #?2 awards?", "Credits for second place", "How many credits a player wins for second place on the high score list.", SettingTopic.HighScores),
-        ("high score #?3 awards?", "Credits for third place", "How many credits a player wins for third place on the high score list.", SettingTopic.HighScores),
-        ("high score #?4 awards?", "Credits for fourth place", "How many credits a player wins for fourth place on the high score list.", SettingTopic.HighScores),
+        ("hi(gh )?score #?1 awards?", "Credits for first place", "How many credits a player wins for first place on the high score list.", SettingTopic.HighScores),
+        ("hi(gh )?score #?2 awards?", "Credits for second place", "How many credits a player wins for second place on the high score list.", SettingTopic.HighScores),
+        ("hi(gh )?score #?3 awards?", "Credits for third place", "How many credits a player wins for third place on the high score list.", SettingTopic.HighScores),
+        ("hi(gh )?score #?4 awards?", "Credits for fourth place", "How many credits a player wins for fourth place on the high score list.", SettingTopic.HighScores),
         ("hstd credits|credits for high score", "Credits for a high score", "How many credits a player wins for a high score.", SettingTopic.HighScores),
-        ("grand champion score", "Best score after a reset", "The best score of all that the list starts with when it is reset. It does not change the score there now.", SettingTopic.HighScores),
-        ("(backup )?high score #?([1-4])", "High score $2 after a reset", "The score this place starts with when high scores are reset. It does not change the scores there now.", SettingTopic.HighScores),
+        ("grand champion score|backup world record", "Best score after a reset", "The best score of all that the list starts with when it is reset. It does not change the score there now.", SettingTopic.HighScores),
+        ("(backup |default )?hi(gh )?score #?(10|[1-9])", "High score $3 after a reset", "The score this place starts with when high scores are reset. It does not change the scores there now.", SettingTopic.HighScores),
         ("backup hstd", "High score after a reset", "The high score the machine starts with when high scores are reset. It does not change the score there now.", SettingTopic.HighScores),
-        ("hstd reset count", "Games until high scores reset", "After this many games the machine puts places one to four back to the starting scores. The best score of all stays.", SettingTopic.HighScores),
-        ("hstd initials", "Letters in a high score name", "Whether players enter three initials or a longer name.", SettingTopic.HighScores),
+        ("hstd reset count|reset h\\.?s\\.?t\\.?d\\.? every", "Games until high scores reset", "After this many games the machine puts its high scores back to the starting ones. On machines with a grand champion, that score stays.", SettingTopic.HighScores),
+        ("hstd initials|high score initi?als", "Letters in a high score name", "Whether players enter three initials or a longer name.", SettingTopic.HighScores),
         ("high games to date( control)?", "Clear high scores at power-off", "Whether high scores two to five are cleared when the machine is turned off.", SettingTopic.HighScores),
 
         // Sound.
-        ("music volume", "Music volume", "How loud the music is next to the sound effects.", SettingTopic.Sound),
+        ("volume control|background volume", "Background music volume", "How loud the background music is next to everything else.", SettingTopic.Sound),
+        ("music volume|bkgrnd music volume", "Music volume", "How loud the music is next to the sound effects.", SettingTopic.Sound),
         ("speech volume", "Speech volume", "How loud the speech is compared with everything else.", SettingTopic.Sound),
         ("music attenuation", "Quieter music", "How much the music is turned down compared with everything else.", SettingTopic.Sound),
         ("speech attenuation", "Quieter speech", "How much the speech is turned down compared with everything else.", SettingTopic.Sound),
@@ -134,14 +138,16 @@ public static partial class SettingWords
         ("abort animations", "Let players skip animations", "Whether players can cut an animation short, usually with the flipper buttons.", SettingTopic.Display),
 
         // How a game runs.
-        ("game ?re-?start", "Restart with the Start button", "Whether pressing Start in the middle of a game, after the first ball, ends it and begins a new one.", SettingTopic.Rules),
+        ("game ?re-?start|restart game", "Restart with the Start button", "Whether pressing Start in the middle of a game, after the first ball, ends it and begins a new one.", SettingTopic.Rules),
         ("timed plunger", "Launch the ball automatically", "How long the machine waits for you to launch the ball before it does it for you.", SettingTopic.Rules),
         ("flipper plunger|flipper ball launch", "Launch the ball with a flipper button", "Whether a flipper button can launch the ball too.", SettingTopic.Rules),
+        ("tournament (mode|style)", "Tournament rules", "Whose tournament rules the machine follows. None is for ordinary play.", SettingTopic.Rules),
+        ("novice mode( enabled)?", "Beginner's mode", "Whether the game has an easier mode for beginners.", SettingTopic.Rules),
         ("tournament play|plyr tournament|competition mode", "Tournament play", "Takes the luck out of the game's random parts, so that every player gets the same chances.", SettingTopic.Rules),
-        ("player competition", "Let players start a competition game", "Whether players can turn the luck off for one game themselves, by holding the left flipper button before pressing Start.", SettingTopic.Rules),
+        ("player competition|allow player comp\\. mode", "Let players start a competition game", "Whether players can turn the luck off for one game themselves, by holding the left flipper button before pressing Start.", SettingTopic.Rules),
         ("team scores", "Team scores", "In a game with four players, adds up the scores of players one and three against players two and four.", SettingTopic.Rules),
         ("no bonus flips", "Flippers off during the bonus count", "Whether the flippers stop working while the end-of-ball bonus is counted.", SettingTopic.Rules),
-        ("family mode|adult content( enabled)?", "Family-friendly language", "Whether the game's stronger language and content are allowed.", SettingTopic.Rules),
+        ("family mode|adult (content|speech|language)( enabled)?|modesty feature", "Family-friendly language", "Whether the game's stronger language and content are allowed.", SettingTopic.Rules),
         ("kickback (memory)", "Remember the kickback", "Whether a lit kickback is still lit on your next ball.", SettingTopic.Rules),
         ("lost ball recovery", "Look for lost balls", "Whether the machine gives up on a ball it can't find after five searches, and serves a new one.", SettingTopic.Rules),
         ("coin ?door ball saver", "Pause the game when the coin door opens", "Whether opening the coin door in the middle of a game puts it on hold. The ball comes back when the door is closed.", SettingTopic.Rules),
@@ -150,12 +156,17 @@ public static partial class SettingWords
         // Things that only matter to a machine made of wood and wire.
         ("gi power saver", "Turn the lights down when idle", "How long the machine waits, with nobody playing, before it dims its lights to save power.", SettingTopic.Hardware),
         ("power save level", "Brightness when idle", "How bright the lights stay when the machine dims them to save power.", SettingTopic.Hardware),
-        ("flash lamp power", "Flash lamp strength", "How brightly the flash lamps flash. Off means they don't flash at all.", SettingTopic.Hardware),
-        ("coil pulse power", "Coil strength", "How hard the real machine's coils kick. It was made to even out weak or strong wall power.", SettingTopic.Hardware),
+        ("flash lamps?( power)?", "Flash lamp strength", "How brightly the flash lamps flash. Off means they don't flash at all.", SettingTopic.Hardware),
+        ("coils? pulse( power)?", "Coil strength", "How hard the real machine's coils kick. It was made to even out weak or strong wall power.", SettingTopic.Hardware),
+        ("# tickets per award", "Tickets for a prize", "How many tickets the machine pays for each prize.", SettingTopic.Hardware),
         ("ticket exp\\.? board", "Ticket board fitted", "Whether the real machine has the board that runs a ticket dispenser.", SettingTopic.Hardware),
+        ("ticket disp\\. installed|euro\\. token disp\\.", "Ticket or token dispenser fitted", "Whether the real machine has a dispenser for tickets or tokens.", SettingTopic.Hardware),
+        ("uk coin mech\\. type", "British coin slot", "Which British coin slot the real machine has.", SettingTopic.Hardware),
+        ("clean game every", "Games until a cleaning reminder", "After this many games the machine reminds its owner to clean it.", SettingTopic.Hardware),
+        ("tech alert warning", "When to report faults", "When the machine shows the list of faults it has found in itself.", SettingTopic.Hardware),
         ("ticket dispenser", "Ticket dispenser", "Which ticket dispenser the real machine has.", SettingTopic.Hardware),
         ("max\\.? tick\\.?/player", "Most tickets for a player", "How many tickets one player can win in a game.", SettingTopic.Hardware),
-        ("bill validator", "Bill reader fitted", "Whether the real machine has a reader for paper money. The display then asks for bills as well as coins.", SettingTopic.Hardware),
+        ("bill validator( message)?", "Bill reader fitted", "Whether the real machine has a reader for paper money. The display then asks for bills as well as coins.", SettingTopic.Hardware),
         ("q24 option", "What the spare output drives", "What is connected to one spare output (transistor Q24) of the real machine, such as a coin meter or a knocker.", SettingTopic.Hardware),
         ("shaker motor \\(optional\\)", "Shaker motor", "How much the game uses the shaker motor, on machines that have one.", SettingTopic.Hardware),
         ("fast boot", "Fast start", "Whether the machine skips its information screens when it is turned on.", SettingTopic.Hardware),
@@ -169,7 +180,7 @@ public static partial class SettingWords
     /// <summary>The makers' short forms, spelled out. Longer ones first, so that "Ex. Ball" is not read as "Ex." and "Ball".</summary>
     private static readonly (Regex Pattern, string Words)[] Short = new (string, string)[]
     {
-        (@"\bA\.A\.B\.", "add-a-ball "), (@"\bS\.J\.P\.|\bS\.J\.(?![A-Z]\.)", "super jackpot "), (@"\bJP\.", "jackpot "), (@"\bM\.KILL\b", "multi-kill"), (@"\bX[-.]BOWS\b", "crossbows"), (@"\bX[-.]BOW\b", "crossbow"), (@"(?<![A-Z]\.)\bS\.S\.", "skill shot "),
+        (@"\bA\.A\.B\.", "add-a-ball "), (@"\bS\.J\.P\.|\bS\.J\.(?![A-Z]\.)", "super jackpot "), (@"\bJP\.", "jackpot "), (@"\bM\.KILL\b", "multi-kill"), (@"\bEBs\b", "extra balls"), (@"\bM-Ball\b", "multiball"), (@"\bElec\.? ?Co\b", "electric company"), (@"\bAdv\b\.?", "advance"), (@"\bEx\.\s?Balls\b", "extra balls"), (@"\bRev\.", "reverse "), (@"\bX[-.]BOWS\b", "crossbows"), (@"\bX[-.]BOW\b", "crossbow"), (@"(?<![A-Z]\.)\bS\.S\.", "skill shot "),
         (@"\bCarry\.\s*(Ball/Ball|B\. to B\.)|\bCarryover Ball/Ball", "carries over from ball to ball"), (@"\bCarry\.", "carries over"), (@"\bBall/Ball\b", "from ball to ball"),
         (@"\bAddt?l\.", "additional "), (@"\bAd\.(?=\s)", "additional "), (@"\bStr?t\.(?=\s)|\bStart\.", "starting "), (@"\bTgts?\.", "target "), (@"\bCompl\.|\bCmp\.", "completions "), (@"\bInit\.?(?=\W|$)", "at the start"),
         (@"\bW/(?=\s|[A-Z])", "with "), (@"\bElec\.", "electric "), (@"\bMini ?PF\b", "mini playfield"), (@"\bMbr\.", "member "), (@"\bAwd\.", "award "), (@"\bPsns\.", "positions "), (@"\bProg\.", "progress "), (@"\bPerm\.", "permanent "), (@"\bSup\.", "supplies "), (@"#(?=\s)", "number of"),
@@ -177,7 +188,7 @@ public static partial class SettingWords
         (@"\bE\.\s?B\.", "extra ball "), (@"\bEx\.?\s?B(all|\.)(?=\W|$)", "extra ball"), (@"\bEB\b", "extra ball"), (@"\bExtraball\b", "extra ball"),
         (@"\bB\.I\.P\.", "ball in play "), (@"\bHSTD\b", "high score"), (@"\bH\.S\.", "high score "),
         (@"\bEx\.", "extra "), (@"\bA-?Mode\b", "idle"), (@"\bAttr(act|ct|\.)?(\s+Mode)?(?=\W|$)", "idle"),
-        (@"(?<![A-Z]\.)\bM\.B\.", "multiball "), (@"\bMball\b", "multiball"), (@"\bJ(ack|ak)?pot\b", "jackpot"), (@"\bGI\b", "general lighting"),
+        (@"(?<![A-Z]\.)\bM\.B\.", "multiball "), (@"\bMball\b|\bMB\b", "multiball"), (@"\bE\.\s?BALL\b", "extra ball"), (@"\bMbrs\.", "members "), (@"\bNum\.", "number of "), (@"\bJ(ack|ak)?pot\b", "jackpot"), (@"\bGI\b", "general lighting"),
         (@"\bMax\.?(?=\W|$)", "most"), (@"\bMin\.?(?=\W|$)", "least"), (@"\bMem\.?(?=\W|$)", "memory"), (@"\bDiff\.?(?=\W|$)", "difficulty"),
         (@"\bPerce?nt\.?(?=\W|$)|\bPercntage\b", "percentage"), (@"\bPct\.?(?=\W|$)", "percentage"), (@"\bVol\.", "volume "), (@"\bIllum\.", "lighting "),
         (@"\bDis\.", "disable "), (@"\bDiv\.", "diverter "), (@"\bRel\.", "release "), (@"\bTrn\.", "train "), (@"\bLt\b\.?", "left"), (@"\bRt\b\.?", "right"),
@@ -191,7 +202,7 @@ public static partial class SettingWords
     {
         (@" champion awards?$", "What a player wins for taking this champion's place.", SettingTopic.HighScores),
         (@" champion$", "The result this champion's place starts with when high scores are reset.", SettingTopic.HighScores),
-        (@" difficulty$", "How hard this part of the game is to start and to finish.", SettingTopic.Rules),
+        (@" (difficulty|criterion)$", "How hard this part of the game is to start and to finish.", SettingTopic.Rules),
         (@" carries over( from ball to ball)?$| carryover$", "Whether your progress here is kept for your next ball.", SettingTopic.Rules),
         (@" timer reset$", "Whether this part of the game's timer goes back to the start while it runs.", SettingTopic.Rules),
         (@"letters spotted$", "How many of the letters are already lit when this part of the game starts.", SettingTopic.Rules),
@@ -204,8 +215,9 @@ public static partial class SettingWords
         (@"^maximum .* extra balls$", "How many extra balls can be won this way.", SettingTopic.Awards),
         (@"jackpot lit every$", "How much of this it takes to light a jackpot.", SettingTopic.Rules),
         (@"lit at game start$", "Whether this is already lit when a game begins.", SettingTopic.Rules),
+        (@" enabled$", "Whether this part of the machine is used. Leave it on unless you know you need it off.", SettingTopic.Hardware),
         (@" kick power$", "How hard the ball is kicked out here.", SettingTopic.Hardware),
-        (@" (timer|time)$", "How long this part of the game lasts.", SettingTopic.Rules),
+        (@"(?<!^freeze) (timer|time)$", "How long this part of the game lasts.", SettingTopic.Rules),
         (@" memory$", "Whether your progress here is kept for your next ball.", SettingTopic.Rules),
         (@"^memory for ", "Whether this is kept for your next ball.", SettingTopic.Rules),
         (@"^disable |^extra ball ?disable", "Turns this part of the machine off. It was made for running a real machine with a broken part, so leave it off unless you know you need it.", SettingTopic.Hardware),
@@ -337,7 +349,7 @@ public static partial class SettingWords
         }
 
         text = Spaces().Replace(text, " ").Trim();
-        var shouting = !text.Any(char.IsAsciiLetterLower);
+        var shouting = !label.Any(char.IsAsciiLetterLower);
         var built = new StringBuilder(text.Length);
         foreach (var word in text.Split(' '))
         {
@@ -349,7 +361,7 @@ public static partial class SettingWords
         return built.Length == 0 ? label : char.ToUpperInvariant(built[0]) + built.ToString(1, built.Length - 1);
     }
 
-    [GeneratedRegex(@"^(ON|OFF|YES|NO|OR|AND|OF|TO|THE|AT|IN|ONE|ALL|LOW|BY|FOR|TWO|DIM|SET|PER|HIT|LIT|MODE|A)$")]
+    [GeneratedRegex(@"^(ON|OFF|YES|NO|OR|AND|OF|TO|THE|AT|IN|ONE|ALL|LOW|BY|FOR|TWO|ANY|DIM|SET|PER|HIT|LIT|MODE|A)$")]
     private static partial Regex Small();
 
     private static SettingTopic Guess(string name)

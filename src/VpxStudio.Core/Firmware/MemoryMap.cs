@@ -52,7 +52,14 @@ public sealed record MappedSetting(
     string Suffix,
     TimeUnit Time,
     IReadOnlyList<string> Values,
-    IReadOnlyDictionary<long, string> SpecialValues);
+    IReadOnlyDictionary<long, string> SpecialValues)
+{
+    /// <summary>
+    /// True for a setting read from the machine's own ROM. Some lie outside the memory its sum covers, but the
+    /// machine puts them all back to the factory's when that sum is wrong, and keeps them all when it is right.
+    /// </summary>
+    public bool IsProven { get; init; }
+}
 
 /// <summary>Switches on a machine's circuit board that set one thing together. The first switch counts the most.</summary>
 public sealed record MappedSwitches(string Label, IReadOnlyList<int> Switches, IReadOnlyList<string> Values);
@@ -82,10 +89,13 @@ public sealed class MemoryMap
     public IReadOnlyList<SavedRegion> Regions { get; }
     public IReadOnlyList<MemorySum> Sums { get; }
     public IReadOnlyList<MemoryMirror> Mirrors { get; }
-    public IReadOnlyList<MappedSetting> Settings { get; }
+    public IReadOnlyList<MappedSetting> Settings { get; private init; }
     public IReadOnlyList<MappedSwitches> Switches { get; }
     public string Platform { get; }
     public bool BigEndian { get; }
+
+    /// <summary>The same map with settings found another way.</summary>
+    public MemoryMap With(IReadOnlyList<MappedSetting> settings) => new(Regions, Sums, Mirrors, settings, Switches, Platform, BigEndian);
 
     /// <summary>How long the emulator's file for this machine is. A file of any other length is not what the map describes.</summary>
     public int FileLength => Regions.Sum(region => region.Size) + Trailer;

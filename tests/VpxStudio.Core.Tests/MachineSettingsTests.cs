@@ -263,6 +263,14 @@ public sealed class MachineSettingsTests : IDisposable
         Assert.NotNull(text.Explanation);
     }
 
+    [Fact]
+    public void ASettingNobodyHasExplainedIsNotGuessedAt()
+    {
+        Assert.NotNull(SettingWords.Describe("WOZZLE TIMER", ownRules: true).Explanation);
+        Assert.Null(SettingWords.Describe("FREEZE TIME", ownRules: true).Explanation);
+        Assert.Equal("Freeze time", SettingWords.Describe("FREEZE TIME", ownRules: true).Name);
+    }
+
     [Theory]
     [InlineData("Jackpot Diff.", "Jackpot difficulty")]
     [InlineData("Ramp Ex. Ball 2", "Ramp extra ball 2")]
