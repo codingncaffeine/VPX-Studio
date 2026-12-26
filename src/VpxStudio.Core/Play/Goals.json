@@ -10346,5 +10346,103 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "ripleys",
+  "roms": [
+   "ripleys*",
+   "rip3*"
+  ],
+  "goals": [
+   {
+    "id": "continent",
+    "name": "Stamp in the Passport",
+    "text": "Start a continent.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "CONTINENTS STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Two-Headed Everything",
+    "text": "Start multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ramps-10",
+    "name": "Strange but Scenic",
+    "text": "Make 10 ramp shots in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "LEFT RAMPS",
+     "RIGHT RAMPS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "vari-target",
+    "name": "Pushed It All the Way",
+    "text": "Collect a vari-target award.",
+    "tier": "regular",
+    "symbol": "V",
+    "counters": [
+     "VARI TARGET AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Nobody Will Believe This",
+    "text": "Collect a multiball jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "MULTIBALL JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "road-trip",
+    "name": "Oddities by the Mile",
+    "text": "Get a road trip from the temple.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "TEMPLE AWD ROAD TRIP"
+    ],
+    "target": 1
+   },
+   {
+    "id": "continents-4",
+    "name": "Suitcase Full of Skulls",
+    "text": "Start 4 continents in one game.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "CONTINENTS STARTED"
+    ],
+    "target": 4
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Prize of the Collection",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "MULTIBALL S.JACKPOTS"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]

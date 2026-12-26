@@ -25,8 +25,8 @@ public static class StandInCounts
     /// <summary>Where a count is kept.</summary>
     public static int AddressOf(string name) => First + (4 * Names.ToList().FindIndex(one => one.Name == name));
 
-    /// <summary>Writes the ROM archive. Rows of three bytes leave out what is not defined; the others have five, or six with a number in front.</summary>
-    public static void Write(string archive, StandInRom.Layout layout, int rowSize, IReadOnlyDictionary<string, byte>? kinds = null)
+    /// <summary>Writes the ROM archive. Rows of three bytes leave out what is not defined; the others have five, or six with a number in front. Places that are not used all have one name that belongs to something else.</summary>
+    public static void Write(string archive, StandInRom.Layout layout, int rowSize, IReadOnlyDictionary<string, byte>? kinds = null, int unused = 0)
     {
         var program = new byte[0x10000];
         program.AsSpan().Fill(0xFF);
@@ -42,7 +42,7 @@ public static class StandInCounts
         }
 
         var files = new Dictionary<string, byte[]> { ["cpu.bin"] = program };
-        var display = Display(layout);
+        var display = Display(layout, unused);
         if (layout == StandInRom.Layout.Wide)
         {
             // Every other byte is in another chip.
@@ -75,7 +75,7 @@ public static class StandInCounts
         return half;
     }
 
-    private static byte[] Display(StandInRom.Layout layout)
+    private static byte[] Display(StandInRom.Layout layout, int unused)
     {
         var rom = new byte[0x20000];
         var isPaged = layout == StandInRom.Layout.Paged;
@@ -98,6 +98,16 @@ public static class StandInCounts
             };
             place.CopyTo(rom, entry + (index * place.Length));
             text += name.Length + 1;
+        }
+
+        if (isPaged && unused > 0)
+        {
+            "TEST THE WOZZLE"u8.CopyTo(rom.AsSpan(text));
+            for (var index = Names.Count; index < Names.Count + unused; index++)
+            {
+                byte[] place = [(byte)(text / 0x4000), (byte)(((text >> 8) & 0x3F) | 0x40), (byte)text];
+                place.CopyTo(rom, entry + (index * place.Length));
+            }
         }
 
         return rom;

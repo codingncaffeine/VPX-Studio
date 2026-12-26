@@ -12,7 +12,7 @@ public static partial class RomSettings
     private const int CountKind = 0x03, FewestCounts = 12, MostCounts = 400, FewestAverages = 3, MostMisfits = 1;
 
     /// <summary>Before this the memory is not saved, and what the older ROMs count at the top can be left out of the table.</summary>
-    private const int FirstCount = 0x1000, MostWithoutRow = 15, NamelessEnd = 12;
+    private const int FirstCount = 0x1000, MostWithoutRow = 15, NamelessEnd = 12, RepeatedEnd = 20;
 
     /// <summary>A row of the table. Its kind tells a count from an average or an amount of money.</summary>
     private readonly record struct CountRow(int Kind, int Address);
@@ -55,7 +55,7 @@ public static partial class RomSettings
     private static int? FirstCountOf(Names names) =>
         Enumerable.Range(20, 25).Select(back => (int?)-back).FirstOrDefault(index => CountNameAt(names, index!.Value)?.StartsWith("TOTAL PAID", StringComparison.Ordinal) == true);
 
-    /// <summary>The names from the first count to the last. In most ROMs the settings' names follow, and in others nothing does.</summary>
+    /// <summary>The names from the first count to the last. In most ROMs the settings' names follow, in others nothing does, and in some every place that is not used has the same name.</summary>
     private static List<string?> CountNames(Names names)
     {
         var found = new List<string?>();
@@ -70,6 +70,12 @@ public static partial class RomSettings
             found.Add(name);
             if (found.Count >= NamelessEnd && found.TakeLast(NamelessEnd).All(one => one is null))
             {
+                break;
+            }
+
+            if (name is not null && found.Count >= RepeatedEnd && found.TakeLast(RepeatedEnd).All(one => one == name))
+            {
+                found.RemoveRange(found.Count - RepeatedEnd, RepeatedEnd);
                 break;
             }
         }

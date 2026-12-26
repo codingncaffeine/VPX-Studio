@@ -38,6 +38,15 @@ public sealed class RomCountersTests : IDisposable
     }
 
     [Fact]
+    public void UnusedPlacesThatShareOneNameAreNoCounts()
+    {
+        var whole = Map(StandInRom.Layout.Paged, 3).Play.Counters.Select(one => (one.Label, one.Addresses[0])).ToList();
+        Assert.NotEmpty(whole);
+        StandInCounts.Write(Archive, StandInRom.Layout.Paged, 3, unused: 60);
+        Assert.Equal(whole, MemoryMap.For(Program, Table, StandInRom.Rom)!.Play.Counters.Select(one => (one.Label, one.Addresses[0])));
+    }
+
+    [Fact]
     public void ACountIsReadFromTheMachinesMemory()
     {
         var memory = new byte[0x2000 + 46];
