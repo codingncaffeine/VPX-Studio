@@ -202,6 +202,14 @@ public sealed class MachineGoalTests : IDisposable
             var labels = reading.Counters.Keys.Select(key => key[(key.IndexOf('/', StringComparison.Ordinal) + 1)..]).ToHashSet(StringComparer.OrdinalIgnoreCase);
             Assert.All(goals.SelectMany(goal => goal.Goal!.Counters), label => Assert.True(labels.Contains(label), $"{rom}: {label}"));
             Assert.True(goals.All(goal => goal.Goal!.Score is null) || reading.Scores is not null, rom);
+
+            // A machine starts over at zero when a score has more digits than it keeps.
+            if (map.Play.Scores is [{ Coding: ValueCoding.Decimal } kept, ..])
+            {
+                var most = ((long)Math.Pow(10, kept.Addresses.Count * (kept.Half == Nibble.Both && kept.Mask == 255 ? 2 : 1)) - 1) * kept.Scale;
+                Assert.All(goals.Where(goal => goal.Goal!.Score is not null), goal => Assert.True(goal.Goal!.Score <= most, $"{rom}: {goal.Id} is more than {most}"));
+            }
+
             checkedSets.Add(goals[0].Id);
         }
 

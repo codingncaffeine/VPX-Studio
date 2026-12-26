@@ -587,18 +587,18 @@
    {
     "id": "score-1",
     "name": "Housewarming",
-    "text": "Score 500,000 in one game and play it to the end.",
+    "text": "Score 400,000 in one game and play it to the end.",
     "tier": "regular",
     "symbol": "star",
-    "score": 500000
+    "score": 400000
    },
    {
     "id": "score-2",
     "name": "Lights Out Upstairs",
-    "text": "Score 1,500,000 in one game and play it to the end.",
+    "text": "Score 850,000 in one game and play it to the end.",
     "tier": "expert",
     "symbol": "crown",
-    "score": 1500000
+    "score": 850000
    }
   ]
  },
@@ -613,18 +613,18 @@
    {
     "id": "score-1",
     "name": "Past the Horizon",
-    "text": "Score 400,000 in one game and play it to the end.",
+    "text": "Score 300,000 in one game and play it to the end.",
     "tier": "regular",
     "symbol": "star",
-    "score": 400000
+    "score": 300000
    },
    {
     "id": "score-2",
     "name": "No Escape",
-    "text": "Score 1,200,000 in one game and play it to the end.",
+    "text": "Score 800,000 in one game and play it to the end.",
     "tier": "expert",
     "symbol": "crown",
-    "score": 1200000
+    "score": 800000
    }
   ]
  },
