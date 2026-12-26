@@ -149,7 +149,7 @@ if (args.Length is 4 or 5 && args[0] == "played")
 
     foreach (var reading in readings)
     {
-        Console.WriteLine($"{args[2]}: scores {(reading!.Scores is { } scores ? string.Join(" ", scores) : "not kept")}, players {reading.Players?.ToString() ?? "?"}, game over {reading.GameOver?.ToString() ?? "?"}, balls {reading.Balls?.ToString() ?? "?"}, {reading.Counters.Count} counters, list [{string.Join(" ", reading.HighScores)}]");
+        Console.WriteLine($"{args[2]}: scores {(reading!.Scores is { } scores ? string.Join(" ", scores) : "not kept")}, players {reading.Players?.ToString() ?? "?"}, game over {reading.GameOver?.ToString() ?? "?"}, balls {reading.Balls?.ToString() ?? "?"}, {reading.Counters.Count} counters, list [{string.Join(", ", reading.List.Select(place => $"{place.Initials ?? "?"} {place.Score}"))}]");
     }
 
     if (readings is [{ } earlier, { } later])

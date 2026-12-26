@@ -26,6 +26,9 @@ public sealed class AppSettings
     /// <summary>When set, an unlocked achievement is shown without its sound.</summary>
     public bool MuteUnlocks { get; set; }
 
+    /// <summary>True when the user does not want to be told that a score is about to be beaten.</summary>
+    public bool HideChase { get; set; }
+
     /// <summary>Whether achievements are shown while a table is played, which takes a plugin in Visual Pinball. Null until the user has said.</summary>
     public bool? ShowLive { get; set; }
 

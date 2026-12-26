@@ -90,6 +90,9 @@ public sealed class AppServices
     /// <summary>Shows the achievements that were just unlocked, in whichever window is in front.</summary>
     public UnlockQueue Unlocks { get; }
 
+    /// <summary>The scores to beat in the game that is being played.</summary>
+    public ChaseBanner Chase { get; } = new();
+
     /// <summary>Plays the sound of an unlocked achievement with a Visual Pinball's library. Tests put a silent one here.</summary>
     public Action<string?> PlayUnlockSound { get; set; } = UnlockSound.Play;
 

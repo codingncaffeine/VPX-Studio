@@ -22,6 +22,13 @@ public class App : Application
             desktop.MainWindow = new MainWindow { DataContext = viewModel };
 
             services.Unlocks.PropertyChanged += (_, _) => ShowUnlocks(services);
+            services.Chase.PropertyChanged += (_, change) =>
+            {
+                if (change.PropertyName == nameof(ChaseBanner.IsShowing))
+                {
+                    ShowUnlocks(services);
+                }
+            };
 
             // One line for whoever started the app from a terminal, and for the packaging checks.
             desktop.MainWindow.Opened += (_, _) => Console.WriteLine("Window open.");
@@ -43,18 +50,19 @@ public class App : Application
     /// <summary>The window over the game is there only while it has something to show.</summary>
     private async void ShowUnlocks(AppServices services)
     {
-        if (services.Unlocks.IsShowing && _unlocks is null && !_isOpening)
+        bool IsNeeded() => services.Unlocks.IsShowing || services.Chase.IsShowing;
+        if (IsNeeded() && _unlocks is null && !_isOpening)
         {
             _isOpening = true;
             var display = await Task.Run(() => Core.Settings.VpxInstall.ReadSetting("Player", "PlayfieldDisplay"));
             _isOpening = false;
-            if (services.Unlocks.IsShowing)
+            if (IsNeeded())
             {
-                _unlocks = new UnlockWindow(services.Unlocks, UnlockWindow.PlaceOf(display));
+                _unlocks = new UnlockWindow(services.Unlocks, services.Chase, UnlockWindow.PlaceOf(display));
                 _unlocks.Show();
             }
         }
-        else if (!services.Unlocks.IsShowing)
+        else if (!IsNeeded())
         {
             _unlocks?.Close();
             _unlocks = null;

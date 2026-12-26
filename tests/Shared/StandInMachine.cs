@@ -52,8 +52,9 @@ internal static class StandInMachine
               { "label": "Player 2", "start": "0x103C", "encoding": "bcd", "scale": 10 } ],
             "game_over": { "label": "Game Over", "start": "0x103D", "encoding": "bool" } },
           "high_scores": [
-            { "label": "First", "score": { "start": "0x1008", "length": 2, "encoding": "bcd", "scale": 1000 } },
-            { "label": "Second", "score": { "start": "0x100A", "length": 2, "encoding": "bcd", "scale": 1000 } } ],
+            { "label": "First", "initials": { "start": "0x100C", "length": 3, "encoding": "ch" }, "score": { "start": "0x1008", "length": 2, "encoding": "bcd", "scale": 1000 } },
+            { "label": "Second", "score": { "start": "0x100A", "length": 2, "encoding": "bcd", "scale": 1000 } },
+            { "label": "Buy-In Score #1", "score": { "start": "0x1008", "length": 2, "encoding": "bcd", "scale": 7 } } ],
           "audits": {
             "B.3 Standard Audits": { "01": { "label": "Games Started", "start": "0x103E", "encoding": "int" } },
             "B.4 Feature Audits": { "01": { "label": "WOZZLE LANES", "start": "0x103F", "encoding": "int" } } },
@@ -111,8 +112,9 @@ internal static class StandInMachine
     }
 
     /// <summary>Puts two scores on the machine's own list, in thousands.</summary>
-    public static byte[] WithList(byte[] memory, int first, int second)
+    public static byte[] WithList(byte[] memory, int first, int second, string leader = "")
     {
+        System.Text.Encoding.ASCII.GetBytes(leader).CopyTo(memory, 12);
         static byte Digits(int two) => (byte)((two / 10 * 16) + (two % 10));
         (memory[8], memory[9], memory[10], memory[11]) = (Digits(first / 100), Digits(first % 100), Digits(second / 100), Digits(second % 100));
         return memory;

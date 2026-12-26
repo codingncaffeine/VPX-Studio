@@ -119,6 +119,8 @@ public sealed class LastGameWindowTests
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
         var window = rig.OpenMain();
         AddMachine(rig);
+        var memoryFile = Directory.EnumerateFiles(rig.Tables, "*.nv", SearchOption.AllDirectories).Single();
+        File.WriteAllBytes(memoryFile, StandInMachine.WithList(StandInMachine.Memory(), 50, 1, "ABC"));
         rig.Settings.Update(settings => settings.ShowLive = true);
         var closing = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         string? request = null;
@@ -127,7 +129,7 @@ public sealed class LastGameWindowTests
             Volatile.Write(ref request, live);
             return closing.Task;
         };
-        var badge = Ui.Show(new UnlockWindow(rig.Services.Unlocks, null));
+        var badge = Ui.Show(new UnlockWindow(rig.Services.Unlocks, rig.Services.Chase, null));
         Ui.Wait(((MainViewModel)window.DataContext!).RefreshLibraryAsync());
         Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
         Ui.Click(window, BrowseWindowTests.Card(window, 2));
@@ -146,6 +148,7 @@ public sealed class LastGameWindowTests
 
         Machine(StandInMachine.Memory());
         Ui.Pump(0.6);
+        Assert.False(rig.Services.Chase.IsShowing);
         Assert.False(rig.Services.Unlocks.IsShowing);
 
         Machine(StandInMachine.MemoryAfter(0, 1, over: false));
@@ -154,12 +157,29 @@ public sealed class LastGameWindowTests
         Ui.Pump(0.6);
         MachineSettingsWindowTests.Picture(badge, "unlock-badge");
 
+        // Three quarters of the way to the best score on the machine, which comes up at once and follows the game.
+        Assert.DoesNotContain("CLOSING IN", badge.ShownTexts());
+        Machine(StandInMachine.MemoryAfter(4400, 1, over: false));
+        Assert.True(Ui.PumpUntil(() => badge.ShownTexts().Contains($"{Number(6000)} points to go")));
+        Assert.Contains("ABC's score", badge.ShownTexts());
+        Assert.Contains("#1", badge.ShownTexts());
+        Assert.InRange(rig.Services.Chase.BarWidth, 245 + (732 * 0.87), 245 + (732 * 0.89));
+        rig.Services.Unlocks.Clear();
+        MachineSettingsWindowTests.Picture(badge, "score-chase");
+        Machine(StandInMachine.MemoryAfter(4700, 1, over: false));
+        Assert.True(Ui.PumpUntil(() => badge.ShownTexts().Contains($"{Number(3000)} points to go")));
+        Machine(StandInMachine.MemoryAfter(5100, 1, over: false));
+        Assert.True(Ui.PumpUntil(() => badge.ShownTexts().Contains("SCORE BEATEN")));
+        Assert.Contains("Nobody has done better on this machine.", badge.ShownTexts());
+        rig.Services.Unlocks.Clear();
+        MachineSettingsWindowTests.Picture(badge, "score-beaten");
+
         // Nothing of it is in the app's own window, and it is gone when the table is closed.
         Assert.DoesNotContain("First Plunge", window.ShownTexts());
         closing.SetResult(0);
         Assert.True(Ui.PumpUntil(() => !rig.Services.IsPlaying && !rig.Services.Unlocks.IsShowing));
-        Assert.Equal("table-games-1", Assert.Single(rig.Services.UnlockLog.Read()).Achievement);
-        Assert.Contains("Unlocked: First Plunge", detail.ShownTexts());
+        Assert.False(rig.Services.Chase.IsShowing);
+        Assert.Equal(["table-games-1", "table-topped", "table-listed"], rig.Services.UnlockLog.Read().Select(unlock => unlock.Achievement).OrderBy(id => id == "table-listed").ThenBy(id => id));
         Assert.False(File.Exists(request));
     });
 

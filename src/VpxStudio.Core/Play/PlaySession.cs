@@ -29,6 +29,7 @@ public sealed class PlaySession
     private readonly MachineReading? _saved;
     private readonly LiveGame _live;
     private PlayResult? _lastLive;
+    private ScoreChase? _chase;
     private (IReadOnlyList<PlayRecord> Plays, List<Unlock> Unlocks)? _history;
 
     private PlaySession(string program, LocalTable table, DateTimeOffset started, Dictionary<string, byte[]> before)
@@ -67,6 +68,12 @@ public sealed class PlaySession
 
         // Until the machine says how many are playing, a score can be anyone's.
         var own = now?.Players is null or 1 ? _lastLive?.OwnScore : null;
+        if (now is not null)
+        {
+            _chase ??= new ScoreChase(_saved?.List ?? [], PlayLog.BestOf(_history.Value.Plays, _table.TablePath, _table.InstalledFile?.Id));
+            Chase = _chase.See(own);
+        }
+
         var play = Record(_lastLive, _table.RequiredRom ?? "", PlayResult.PlaceOn(_saved?.HighScores ?? [], own), game, time);
         var earned = Achievements.Earned([.. _history.Value.Plays, play], _history.Value.Unlocks);
         var kept = earned.Select(one => new Unlock(one.Id, play.Table, play.GameId, time)).ToList();
@@ -75,6 +82,9 @@ public sealed class PlaySession
         _unlocked.AddRange(earned);
         return earned;
     }
+
+    /// <summary>How the game stands against the scores to beat, as of the last look.</summary>
+    public ChaseNews? Chase { get; private set; }
 
     private PlayRecord Record(PlayResult? result, string rom, int? place, CatalogGame? game, DateTimeOffset now) =>
         new(_table.TablePath, _table.GameId ?? game?.Id, _table.InstalledFile?.Id, rom, _started, (int)Math.Max(0, (now - _started).TotalSeconds),

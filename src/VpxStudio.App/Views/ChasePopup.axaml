@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VpxStudio.App.ViewModels"
+             x:Class="VpxStudio.App.Views.ChasePopup"
+             x:DataType="vm:ChaseBanner"
+             IsVisible="{Binding IsShowing}">
+  <!-- Laid out in the size of the picture, and shown at half of it. -->
+  <Viewbox Width="620" Height="181">
+    <Panel Width="1250" Height="365">
+      <Image Source="/Assets/score-chase.png" Stretch="Fill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+      <Border Width="{Binding BarWidth}" ClipToBounds="True" HorizontalAlignment="Left">
+        <Border.Transitions>
+          <Transitions>
+            <DoubleTransition Property="Width" Duration="0:0:0.4" Easing="CubicEaseOut" />
+          </Transitions>
+        </Border.Transitions>
+        <Canvas>
+          <Image Source="/Assets/score-chase-bar.png" Width="1250" Height="365" Stretch="Fill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+        </Canvas>
+      </Border>
+      <Panel Width="172" Height="172" Margin="65,99,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <TextBlock Text="{Binding Place}" FontSize="68" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFD98A" />
+        <Path IsVisible="{Binding HasNoPlace}" Width="78" Height="78" Stretch="Uniform" Fill="#FFD98A" Data="M 50,0 L 95,48 L 68,48 L 68,100 L 32,100 L 32,48 L 5,48 Z" />
+      </Panel>
+      <StackPanel Width="610" Height="148" Margin="308,94,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <TextBlock Text="{Binding Heading}" FontSize="24" FontWeight="SemiBold" LetterSpacing="3" Foreground="#FFA94D" Margin="0,4,0,0" />
+        <TextBlock Text="{Binding Name}" FontSize="46" FontWeight="Bold" TextTrimming="CharacterEllipsis" Foreground="#FFFFFF" />
+        <TextBlock Text="{Binding Text}" FontSize="30" TextTrimming="CharacterEllipsis" Foreground="#D4D4D8" />
+      </StackPanel>
+    </Panel>
+  </Viewbox>
+</UserControl>

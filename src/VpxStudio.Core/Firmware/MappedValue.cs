@@ -34,6 +34,9 @@ public sealed record MappedValue(string Group, string Label, ValueCoding Coding,
     public IReadOnlyList<long> Choices { get; init; } = [];
 }
 
+/// <summary>A place on a machine's high score list: the score, and each letter of who made it when the machine keeps that.</summary>
+public sealed record MappedPlace(MappedValue Score, IReadOnlyList<MappedValue> Letters);
+
 /// <summary>What a machine's map says about its games: the last one's scores, and what the machine counts.</summary>
 public sealed record MappedPlay(
     IReadOnlyList<MappedValue> Scores,
@@ -42,7 +45,7 @@ public sealed record MappedPlay(
     MappedValue? GameOver,
     MappedValue? Balls,
     IReadOnlyList<MappedValue> Counters,
-    IReadOnlyList<MappedValue> HighScores)
+    IReadOnlyList<MappedPlace> HighScores)
 {
     public static MappedPlay None { get; } = new([], [], null, null, null, [], []);
 }

@@ -1,0 +1,90 @@
+using VpxStudio.Core.Firmware;
+using VpxStudio.Core.Play;
+using VpxStudio.Tests.Shared;
+
+namespace VpxStudio.Core.Tests;
+
+public sealed class ScoreChaseTests
+{
+    private static readonly ListedScore[] List = [new(1000, "ABC"), new(500, "DEF"), new(400, null)];
+
+    [Fact]
+    public void ThereIsNothingToSayUntilAScoreIsClose()
+    {
+        var chase = new ScoreChase(List, null);
+        Assert.Null(chase.See(null));
+        Assert.Null(chase.See(0));
+        Assert.Null(chase.See(299));
+
+        var news = chase.See(300)!;
+        Assert.Equal(new ScoreToBeat(400, 3, null, false), news.Target);
+        Assert.Equal(0.75, news.Progress);
+        Assert.False(news.IsBeaten);
+
+        // The same score is not enough.
+        Assert.Equal((1.0, false), (chase.See(400)!.Progress, chase.See(400)!.IsBeaten));
+        Assert.True(chase.See(410)!.IsBeaten);
+    }
+
+    [Fact]
+    public void TheWayIsMeasuredFromTheScoreBefore()
+    {
+        var chase = new ScoreChase(List, null);
+        chase.See(410);
+        Assert.Null(chase.See(420));
+        Assert.Equal(("DEF", 0.8), (chase.See(480)!.Target.Initials, chase.See(480)!.Progress));
+
+        // Going past several at once tells about the best of them.
+        chase = new ScoreChase(List, null);
+        Assert.Equal((2, true), (chase.See(700)!.Target.Place, chase.See(700)?.IsBeaten ?? true));
+
+        Assert.Equal(1, chase.See(2000)!.Target.Place);
+        Assert.Null(chase.See(3000));
+    }
+
+    [Fact]
+    public void ThePlayersOwnBestIsAScoreToBeatToo()
+    {
+        var chase = new ScoreChase([], 1000);
+        Assert.Equal(new ScoreToBeat(1000, null, null, true), chase.See(900)!.Target);
+
+        // It is told about once when it is on the machine's list as well.
+        Assert.Equal(new ScoreToBeat(400, 3, null, true), new ScoreChase(List, 400).See(390)!.Target);
+        Assert.Null(new ScoreChase([], null).See(5000));
+    }
+
+    [Fact]
+    public void TheScoreOfTheLastGameIsOneToBeatInTheNext()
+    {
+        var chase = new ScoreChase(List, 100);
+        chase.See(600);
+        Assert.Null(chase.See(0));
+        var news = chase.See(490)!;
+        Assert.Equal((3, "DEF", 1), (news.Target.Place, news.Target.Initials, news.Game));
+        chase.See(510);
+        Assert.Equal(new ScoreToBeat(600, 2, null, true), chase.See(590)!.Target);
+    }
+
+    [Fact]
+    public void TheMachinesListSaysWhoMadeAScore()
+    {
+        var root = Directory.CreateTempSubdirectory("vpxstudio-chase-").FullName;
+        try
+        {
+            var program = Path.Combine(root, "VPinballX_BGFX");
+            StandInMachine.WriteMaps(program);
+            var map = MemoryMap.Load(program, StandInMachine.Rom)!;
+            ListedScore[] Read(string leader) => [.. MachineReading.From(StandInMachine.WithList(StandInMachine.Memory(), 90, 50, leader), map)!.List];
+
+            // Scores of games with bought balls are on a list of their own, and left out.
+            Assert.Equal([new(90000, "ABC"), new(50000, null)], Read("ABC"));
+            Assert.Equal("A B", Read("A B")[0].Initials);
+            Assert.Null(Read("   ")[0].Initials);
+            Assert.Null(Read("\u0001\u0002A")[0].Initials);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+}

@@ -10,7 +10,10 @@ namespace VpxStudio.Core.Play;
 public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, bool? GameOver, int? Balls, IReadOnlyDictionary<string, long> Counters)
 {
     /// <summary>The machine's own high score list, the best one first. Empty when it keeps none that can be read.</summary>
-    public IReadOnlyList<long> HighScores { get; init; } = [];
+    public IReadOnlyList<ListedScore> List { get; init; } = [];
+
+    /// <summary>Only the scores of that list.</summary>
+    public IReadOnlyList<long> HighScores => List.Select(place => place.Score).ToList();
 
     /// <summary>Reads a memory file, or gives null when the map does not fit it.</summary>
     public static MachineReading? From(byte[] file, MemoryMap map)
@@ -51,8 +54,16 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
             play.Balls is { } balls && read(balls) is > 0 and <= 10 and var each ? (int)each : null,
             counters)
         {
-            HighScores = play.HighScores.Select(read).OfType<long>().Where(score => score > 0).OrderDescending().ToList(),
+            List = play.HighScores.Select(place => read(place.Score) is > 0 and var score ? new ListedScore(score, Initials(place.Letters)) : null)
+                .OfType<ListedScore>().OrderByDescending(place => place.Score).ToList(),
         };
+
+        // Whatever is not plain letters says nothing about who it was.
+        string? Initials(IReadOnlyList<MappedValue> letters)
+        {
+            var all = letters.Select(read).TakeWhile(letter => letter is not (null or 0)).Select(letter => (char)letter!.Value).ToArray();
+            return all.All(letter => letter is >= ' ' and <= '~') && all.Any(char.IsAsciiLetterOrDigit) ? new string(all).Trim() : null;
+        }
 
         List<long>? All(IReadOnlyList<MappedValue> values)
         {
@@ -63,3 +74,7 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
 
     public static string KeyOf(MappedValue counter) => counter.Group + "/" + counter.Label;
 }
+
+/// <summary>A score on a machine's own list.</summary>
+/// <param name="Initials">Who made it, or null when that is not known.</param>
+public sealed record ListedScore(long Score, string? Initials);

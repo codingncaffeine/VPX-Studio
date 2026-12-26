@@ -265,19 +265,47 @@ public sealed class MemoryMap
             }
         }
 
-        var best = new List<MappedValue>();
+        // Some machines have letters of their own, which the app does not read.
+        var ownLetters = map.TryGetProperty("_metadata", out var about) && about.ValueKind == JsonValueKind.Object && about.TryGetProperty("char_map", out _);
+        var best = new List<MappedPlace>();
         if (map.TryGetProperty("high_scores", out var places) && places.ValueKind == JsonValueKind.Array)
         {
             foreach (var place in places.EnumerateArray())
             {
                 if (place.ValueKind == JsonValueKind.Object && place.TryGetProperty("score", out var score) && Value("", score, bigEndian) is { } value)
                 {
-                    best.Add(value with { Label = Text(place, "label")?.Trim() ?? "" });
+                    // Games with bought balls have a list of their own on some machines.
+                    var label = Text(place, "label")?.Trim() ?? "";
+                    if (!label.StartsWith("Buy-In", StringComparison.OrdinalIgnoreCase))
+                    {
+                        best.Add(new MappedPlace(value with { Label = label }, !ownLetters && place.TryGetProperty("initials", out var initials) ? Letters(initials) : []));
+                    }
                 }
             }
         }
 
         return new MappedPlay(Several("scores"), Several("final_scores"), One("player_count"), One("game_over"), One("ball_count"), counters, best);
+    }
+
+    private static List<MappedValue> Letters(JsonElement entry)
+    {
+        if (entry.ValueKind != JsonValueKind.Object || Text(entry, "encoding") != "ch")
+        {
+            return [];
+        }
+
+        var addresses = new List<uint>();
+        if (entry.TryGetProperty("offsets", out var places) && places.ValueKind == JsonValueKind.Array)
+        {
+            addresses.AddRange(places.EnumerateArray().Select(Address));
+        }
+        else if (entry.TryGetProperty("start", out var at) && Address(at) is var start)
+        {
+            addresses.AddRange(Enumerable.Range(0, Math.Clamp(LengthOf(entry, start), 0, 16)).Select(index => start + (uint)index));
+        }
+
+        var mask = entry.TryGetProperty("mask", out var bits) ? (int)Number(bits) : 255;
+        return addresses.Select(address => new MappedValue("", "", ValueCoding.Whole, [address]) { Mask = mask }).ToList();
     }
 
     /// <summary>A number the machine keeps, or null for an entry that is none or is stored in a way the app does not read.</summary>

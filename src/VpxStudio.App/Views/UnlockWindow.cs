@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
 using VpxStudio.App.ViewModels;
@@ -8,7 +9,7 @@ using VpxStudio.App.ViewModels;
 namespace VpxStudio.App.Views;
 
 /// <summary>
-/// Shows unlocked achievements over the table that is being played, at the top right of its screen. It never takes the
+/// Shows unlocked achievements and the next score to beat over the table that is being played, at the top right of its screen. It never takes the
 /// keyboard or the mouse from the game: a click goes through it.
 /// </summary>
 public sealed partial class UnlockWindow : Window
@@ -16,7 +17,7 @@ public sealed partial class UnlockWindow : Window
     private readonly PixelPoint? _place;
 
     /// <param name="place">A point on the screen the table is on, or null for the main screen.</param>
-    public UnlockWindow(UnlockQueue unlocks, PixelPoint? place)
+    public UnlockWindow(UnlockQueue unlocks, ChaseBanner chase, PixelPoint? place)
     {
         _place = place;
         Title = "VPX Studio achievements";
@@ -43,7 +44,16 @@ public sealed partial class UnlockWindow : Window
             Child = new LayoutTransformControl
             {
                 LayoutTransform = new ScaleTransform(size, size),
-                Child = new UnlockPopup { DataContext = unlocks, Margin = new Thickness(28) },
+                Child = new StackPanel
+                {
+                    Margin = new Thickness(28),
+                    Spacing = 16,
+                    Children =
+                    {
+                        new UnlockPopup { DataContext = unlocks, HorizontalAlignment = HorizontalAlignment.Right },
+                        new ChasePopup { DataContext = chase, HorizontalAlignment = HorizontalAlignment.Right },
+                    },
+                },
             },
         };
         SizeChanged += (_, _) => PutInCorner(screen);

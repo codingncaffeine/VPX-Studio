@@ -138,6 +138,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         DownloadsFolder = services.Settings.Read(settings => settings.DownloadsFolder) ?? "";
         RemoveDownloads = !services.Settings.Read(settings => settings.KeepDownloads);
         ShowLive = services.Settings.Read(settings => settings.ShowLive) == true;
+        ShowChase = !services.Settings.Read(settings => settings.HideChase);
         PlayUnlockSounds = !services.Settings.Read(settings => settings.MuteUnlocks);
         GetPictures = !services.Settings.Read(settings => settings.SkipPictures);
         BrowseDownloadsCommand = new AsyncRelayCommand(async () =>
@@ -190,6 +191,18 @@ public sealed partial class SettingsViewModel : ObservableObject
             {
                 // It does nothing on its own.
             }
+        }
+    });
+
+    /// <summary>When set, the user is told during a game that a score is about to be beaten.</summary>
+    [ObservableProperty]
+    public partial bool ShowChase { get; set; }
+
+    partial void OnShowChaseChanged(bool value) => _ = Task.Run(() =>
+    {
+        if (_services.Settings.Read(settings => settings.HideChase) == value)
+        {
+            _services.Settings.Update(settings => settings.HideChase = !value);
         }
     });
 

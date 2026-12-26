@@ -581,6 +581,8 @@ public sealed partial class LocalTableRow : ObservableObject
             return;
         }
 
+        var tellsChase = !_services.Settings.Read(settings => settings.HideChase);
+        ChaseNews? chase = null;
         while (!playing.IsCompleted)
         {
             try
@@ -591,6 +593,12 @@ public sealed partial class LocalTableRow : ObservableObject
                     var cards = unlocked.Select(one => new UnlockCard(one, game?.Name ?? _table.Name)).ToList();
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => _services.Unlocks.Show(cards));
                 }
+
+                if (tellsChase && session.Chase != chase)
+                {
+                    var news = chase = session.Chase;
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => _services.Chase.Show(news));
+                }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -600,7 +608,11 @@ public sealed partial class LocalTableRow : ObservableObject
             await Task.WhenAny(playing, Task.Delay(LiveInterval));
         }
 
-        Avalonia.Threading.Dispatcher.UIThread.Post(_services.Unlocks.Clear);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _services.Unlocks.Clear();
+            _services.Chase.Clear();
+        });
     }
 
     private async Task PlayAsync()
