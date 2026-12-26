@@ -107,4 +107,34 @@ public sealed class NetTests : IDisposable
         Assert.Null(await cache.GetAsync("https://example.org/img/missing.webp", Cancel));
         Assert.Empty(Directory.GetFiles(folder));
     }
+
+    [Fact]
+    public async Task ADownloadThatComesSecondLeavesThePictureThatIsInUseAlone()
+    {
+        const string url = "https://example.org/img/a.webp";
+        var folder = Path.Combine(_root, "pictures");
+        FileStream? reader = null;
+        using var http = new HttpClient(new Overtaken(() =>
+        {
+            // While this download runs, another one finishes, and its picture is opened.
+            var path = new ImageCache(new HttpClient(), folder).PathFor(url);
+            File.WriteAllText(path, "first");
+            reader = File.OpenRead(path);
+        }));
+
+        var path = await new ImageCache(http, folder).GetAsync(url, Cancel);
+        await reader!.DisposeAsync();
+        Assert.NotNull(path);
+        Assert.Equal("first", File.ReadAllText(path));
+        Assert.Equal([path], Directory.GetFiles(folder));
+    }
+
+    private sealed class Overtaken(Action meanwhile) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+        {
+            meanwhile();
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("second") });
+        }
+    }
 }
