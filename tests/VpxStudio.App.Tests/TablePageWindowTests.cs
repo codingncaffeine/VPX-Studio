@@ -167,6 +167,81 @@ public sealed class TablePageWindowTests
         Assert.Equal(4, rig.Videos.Count);
     });
 
+    [Fact]
+    public Task TheBackglassStandsAboveTheTitleWhereverItsPictureIsFrom() => Ui.Run(() =>
+    {
+        static byte[] Painted(SKColor color)
+        {
+            using var bitmap = new SKBitmap(160, 90);
+            bitmap.Erase(color);
+            return bitmap.Encode(SKEncodedImageFormat.Png, 100).ToArray();
+        }
+
+        var (own, listed, other) = (new SKColor(20, 60, 210), new SKColor(200, 30, 40), new SKColor(30, 170, 60));
+        using var rig = new Rig(_ => GameCatalog.LoadAsync(new MemoryStream("""
+            [
+              { "id": "a", "name": "Amber Sample", "manufacturer": "Eastwick", "year": 1980, "type": "SS", "players": 4, "updatedAt": 1, "tableFiles": [ { "id": "a1", "tableFormat": "VPX", "updatedAt": 1, "authors": ["tidewater"] } ],
+                "b2sFiles": [ { "id": "ab1", "updatedAt": 1, "imgUrl": "https://pictures.example/older.png" }, { "id": "ab2", "updatedAt": 2, "imgUrl": "https://pictures.example/listed.png" } ] },
+              { "id": "b", "name": "Blue Sample", "manufacturer": "Eastwick", "year": 1981, "updatedAt": 1, "tableFiles": [ { "id": "b1", "tableFormat": "VPX", "updatedAt": 1 } ],
+                "b2sFiles": [ { "id": "bb1", "updatedAt": 1, "imgUrl": "https://pictures.example/missing.png" } ] },
+              { "id": "c", "name": "Coral Sample", "manufacturer": "Eastwick", "year": 1982, "updatedAt": 1, "tableFiles": [ { "id": "c1", "tableFormat": "VPX", "updatedAt": 1, "authors": ["Ashby"] } ],
+                "b2sFiles": [ { "id": "cb1", "updatedAt": 1, "imgUrl": "https://pictures.example/missing.png" } ] }
+            ]
+            """u8.ToArray())));
+        rig.Host.Answer = uri => uri.AbsolutePath switch
+        {
+            "/listed.png" => new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(Painted(listed)) },
+            "/other.png" => new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(Painted(other)) },
+            _ => null,
+        };
+        rig.Services.LoadMedia = cancel => MediaIndex.LoadAsync(new MemoryStream("""{ "b": { "1k": { "bg": "https://pictures.example/other.png" } } }"""u8.ToArray()), cancel);
+        var window = Open(rig, 3);
+        var (place, image, title) = (window.FindControl<Panel>("BackglassPlace")!, window.FindControl<Image>("BackglassImage")!, window.FindControl<TextBlock>("DetailTitle")!);
+        double Top(Control part) => part.TranslatePoint(default, window)!.Value.Y;
+
+        // The table list's newest one: the backglass, the title, what the machine is, and who made the table, in that order.
+        Ui.Click(window, BrowseWindowTests.Cards(window).Single(card => NameOf(card) == "Amber Sample"));
+        Assert.True(place.IsVisible);
+        Ui.Pump(0.05);
+        var before = Top(title);
+        Assert.True(Ui.PumpUntil(() => image.IsEffectivelyVisible && image.Bounds.Width > 0));
+        Ui.Pump(0.2);
+        Assert.Equal(listed, Middle(window, image));
+        Assert.Equal(before, Top(title), 1.0);
+        var facts = window.FindControl<TextBlock>("FactsText")!;
+        Assert.StartsWith("Eastwick · 1980", facts.Text);
+        Assert.True(Top(image) + image.Bounds.Height <= Top(title));
+        Assert.True(Top(title) < Top(facts) && Top(facts) < Top(window.FindControl<ItemsControl>("AuthorNames")!));
+
+        // In the smallest window it still fits, in its own shape.
+        var size = (window.Width, window.Height);
+        (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
+        Ui.Pump(0.3);
+        Assert.Equal(160.0 / 90, image.Bounds.Width / image.Bounds.Height, 0.05);
+        Assert.True(image.TranslatePoint(new Point(image.Bounds.Width, 0), window)!.Value.X <= window.Bounds.Width);
+        Assert.True(Top(title) < window.Bounds.Height);
+        (window.Width, window.Height) = size;
+        Ui.Pump(0.2);
+
+        // The user's own picture goes before the list's, as soon as there is one.
+        var table = rig.AddTable("amber", "Amber Sample (Eastwick 1980).vpx", "Sub Table_Init\r\nEnd Sub\r\n");
+        var media = Path.Combine(Path.GetDirectoryName(table)!, "medias");
+        Directory.CreateDirectory(media);
+        File.WriteAllBytes(Path.Combine(media, "(Backglass) Amber Sample (Eastwick 1980).png"), Painted(own));
+        Ui.Wait(((MainViewModel)window.DataContext!).RefreshLibraryAsync());
+        Assert.True(Ui.PumpUntil(() => Middle(window, image) == own));
+
+        // The picture list steps in when the table list's can't be had. With neither, the page is as it was without one.
+        Press(window, PhysicalKey.ArrowRight);
+        Assert.Equal("Blue Sample", Title(window));
+        Assert.True(Ui.PumpUntil(() => image.IsEffectivelyVisible && Middle(window, image) == other));
+        Press(window, PhysicalKey.ArrowRight);
+        Assert.Equal("Coral Sample", Title(window));
+        Assert.True(Ui.PumpUntil(() => !place.IsVisible));
+        Ui.Pump(0.2);
+        Assert.True(Top(title) < 120, $"{Top(title)}");
+    });
+
     private static SKColor Middle(MainWindow window, Control part)
     {
         var at = part.TranslatePoint(new Point(part.Bounds.Width / 2, part.Bounds.Height / 2), window)!.Value;

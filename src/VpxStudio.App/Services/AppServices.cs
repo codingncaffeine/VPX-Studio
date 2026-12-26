@@ -77,6 +77,19 @@ public sealed class AppServices
     /// <summary>Loads the list of pictures and videos that can be downloaded for tables.</summary>
     public Func<CancellationToken, Task<MediaIndex>> LoadMedia { get; set; } = _ => Task.FromResult(MediaIndex.Empty);
 
+    private Task<MediaIndex>? _media;
+
+    /// <summary>The list of pictures, loaded once. The next one to ask tries again when it can't be loaded.</summary>
+    public Task<MediaIndex> MediaAsync()
+    {
+        if (_media is null or { IsFaulted: true } or { IsCanceled: true })
+        {
+            _media = Task.Run(() => LoadMedia(CancellationToken.None));
+        }
+
+        return _media;
+    }
+
     /// <summary>Loads what is known about the real machines. It is only asked for once a table is opened.</summary>
     public Func<CancellationToken, Task<MachineFactsIndex>> LoadMachines { get; set; } = _ => Task.FromResult(MachineFactsIndex.Empty);
 

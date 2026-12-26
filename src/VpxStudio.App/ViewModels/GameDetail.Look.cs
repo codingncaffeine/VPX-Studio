@@ -19,6 +19,8 @@ public sealed partial class GameDetail
     private int _clipVersion;
     private int _clipWidth = 1280;
     private string? _logoOf;
+    private string? _backglassOf;
+    private int _backglassVersion;
 
     /// <summary>The first picture in a handful of dots: stretched over the page, it is a soft light in the table's own colors.</summary>
     [ObservableProperty]
@@ -27,6 +29,18 @@ public sealed partial class GameDetail
     /// <summary>The title art of the user's table, when it has any.</summary>
     [ObservableProperty]
     public partial Bitmap? Logo { get; set; }
+
+    /// <summary>The backglass, at the top of the page: the user's own picture of it, or one from the lists.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBackglass))]
+    public partial Bitmap? Backglass { get; set; }
+
+    /// <summary>True while the backglass is looked for. Its place is kept, so that the page doesn't move when it comes.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBackglass))]
+    public partial bool AwaitsBackglass { get; set; }
+
+    public bool HasBackglass => Backglass is not null || AwaitsBackglass;
 
     /// <summary>The video of the user's table, which plays in the place of the first picture.</summary>
     [ObservableProperty]
@@ -108,6 +122,7 @@ public sealed partial class GameDetail
             })))
             .ToList();
         _ = ShowLogoAsync(tables);
+        _ = ShowBackglassAsync(tables);
         if (tables.Count == 0)
         {
             Clip = null;
@@ -145,6 +160,78 @@ public sealed partial class GameDetail
         {
             (_logoOf, Logo) = (file, logo);
         }
+    }
+
+    private async Task ShowBackglassAsync(IReadOnlyList<LocalTable> tables)
+    {
+        var version = ++_backglassVersion;
+        var known = _backglassOf;
+        var listed = Newest(Game.B2sFiles).Select(file => file.ImgUrl).FirstOrDefault(url => !string.IsNullOrEmpty(url));
+        AwaitsBackglass = Backglass is null && (listed is not null || tables.Count > 0);
+        var (source, picture) = await Task.Run(() => FindBackglassAsync(tables, listed, known));
+        if (version != _backglassVersion)
+        {
+            return;
+        }
+
+        if (source is null || source != known)
+        {
+            (_backglassOf, Backglass) = (source, picture);
+        }
+
+        AwaitsBackglass = false;
+    }
+
+    /// <summary>
+    /// The user's own picture of the backglass, the table list's, or the picture list's, and where it is from. There is
+    /// no picture with it when it is the one the page has already. Called on a worker.
+    /// </summary>
+    private async Task<(string? Source, Bitmap? Picture)> FindBackglassAsync(IReadOnlyList<LocalTable> tables, string? listed, string? known)
+    {
+        if (tables.Select(table => TableArt.Find(table, TableArt.Backglass)).FirstOrDefault(path => path is not null) is { } own)
+        {
+            if (own == known)
+            {
+                return (own, null);
+            }
+
+            try
+            {
+                using var stream = File.OpenRead(own);
+                return (own, Bitmap.DecodeToWidth(stream, 1280));
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+            {
+                // A damaged picture is as good as none: the lists may have one.
+            }
+        }
+
+        if (listed is not null)
+        {
+            if (listed == known)
+            {
+                return (listed, null);
+            }
+
+            if (await _services.Thumbnails.DecodeAsync(listed).ConfigureAwait(false) is { } picture)
+            {
+                return (listed, picture);
+            }
+        }
+
+        try
+        {
+            if ((await _services.MediaAsync().ConfigureAwait(false)).Find(Game.Id, "1k/bg")?.Url is { } other)
+            {
+                return other == known ? (other, null) : await _services.Thumbnails.DecodeAsync(other).ConfigureAwait(false) is { } picture ? (other, picture) : (null, null);
+            }
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or OperationCanceledException)
+        {
+            // Without the list there is no picture, and the page does without one.
+        }
+
+        return (null, null);
     }
 
     /// <summary>Makes the light behind the page from its first picture. Called on a worker.</summary>

@@ -44,7 +44,7 @@ public sealed class PlayWindowTests
         var texts = detail.ShownTexts();
         Assert.Contains("ON THIS COMPUTER", texts);
         Assert.Contains("Sample Table 0003 (Eastwick 1973) v2", texts);
-        Assert.Contains("In \"third one\", no backglass yet", texts);
+        Assert.Contains("In \"third one\", no backglass file yet", texts);
 
         Ui.Click(window, detail.Shown<Button>("launch").Single());
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Playing. Close Visual Pinball to come back here.")), string.Join(" | ", detail.ShownTexts()));
@@ -751,7 +751,7 @@ public sealed class BackglassWindowTests
         Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
-        Assert.Contains("In \"third\", no backglass yet", detail.ShownTexts());
+        Assert.Contains("In \"third\", no backglass file yet", detail.ShownTexts());
 
         // The buttons run tables, ROMs, backglasses: the third Download is the backglass's.
         var downloads = detail.Shown<Button>("accent").Where(button => button.Content as string == "Download").ToList();
@@ -762,7 +762,7 @@ public sealed class BackglassWindowTests
             Ui.PumpUntil(() => detail.ShownTexts().Contains("Installed in \"third\". The table's backglass is now \"Sample Table 0003 (Eastwick 1973) v2.directb2s\".")),
             string.Join(" | ", detail.ShownTexts()));
         Assert.Equal(["third/Sample Table 0003 (Eastwick 1973) v2.directb2s", "third/Sample Table 0003 (Eastwick 1973) v2.vpx"], rig.Installed());
-        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("In \"third\", with a backglass")), string.Join(" | ", detail.ShownTexts()));
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("In \"third\", with a backglass file")), string.Join(" | ", detail.ShownTexts()));
     });
 
     [Theory]
@@ -780,7 +780,7 @@ public sealed class BackglassWindowTests
         Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
-        Assert.Contains("In \"third\", with a backglass", detail.ShownTexts());
+        Assert.Contains("In \"third\", with a backglass file", detail.ShownTexts());
 
         if (display == BackglassDisplay.Off)
         {
@@ -799,7 +799,7 @@ public sealed class BackglassWindowTests
         // A table without a backglass has nothing to say about showing one.
         Ui.Click(window, BrowseWindowTests.Card(window, 4));
         Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("DetailTitle")!.Text == "Sample Table 0005"));
-        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("In \"fifth\", no backglass yet")));
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("In \"fifth\", no backglass file yet")));
         Assert.Empty(detail.Shown<TextBlock>("backglasshint"));
     });
 }

@@ -255,11 +255,19 @@
 
         <ScrollViewer Grid.Column="1" x:Name="DetailScroll">
           <StackPanel DataContext="{Binding Selected}" x:DataType="vm:GameDetail" Margin="28,22,28,28" MaxWidth="1544" HorizontalAlignment="Left">
+            <!-- The backglass goes above everything, as it does on the machine. -->
+            <Panel x:Name="BackglassPlace" IsVisible="{Binding HasBackglass}" Margin="0,0,0,18">
+              <Border CornerRadius="10" ClipToBounds="True" HorizontalAlignment="Left" BoxShadow="0 10 40 0 #90000000"
+                      IsVisible="{Binding Backglass, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Image x:Name="BackglassImage" Source="{Binding Backglass}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+              </Border>
+            </Panel>
+
             <!-- What the table is, and who made it. -->
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="4" VerticalAlignment="Center">
-                <TextBlock Text="{Binding Facts}" FontSize="13" TextWrapping="Wrap" Foreground="#C8C8CC" />
                 <TextBlock x:Name="DetailTitle" Text="{Binding Title}" FontSize="36" FontWeight="Bold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock x:Name="FactsText" Text="{Binding Facts}" FontSize="13" TextWrapping="Wrap" Foreground="#C8C8CC" />
                 <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasAuthors}">
                   <TextBlock Text="Table by" FontSize="13" Margin="0,2,7,0" Foreground="#A8A8AE" />
                   <ItemsControl Grid.Column="1" x:Name="AuthorNames" ItemsSource="{Binding Authors}">

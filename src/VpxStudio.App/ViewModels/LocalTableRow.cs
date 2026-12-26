@@ -64,7 +64,7 @@ public sealed partial class LocalTableRow : ObservableObject
         VersionText = _services.Library.VersionOf(table.TablePath) is { IsNewer: true } version
             ? $"A newer version is out: {version.File.Version}" + (version.File.Authors is [var author, ..] ? $" by {author}" : "") + $". You have {version.Installed}."
             : null;
-        Folder = $"In \"{Path.GetFileName(table.Folder)}\"" + (table.HasBackglass ? ", with a backglass" : ", no backglass yet");
+        Folder = $"In \"{Path.GetFileName(table.Folder)}\"" + (table.HasBackglass ? ", with a backglass file" : ", no backglass file yet");
 
         // Visual Pinball has no key that shows a backglass: it is a display that is on or off in its settings, and
         // off until the user turns it on. A table whose backglass would not show says so; otherwise nothing is added.

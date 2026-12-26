@@ -84,6 +84,15 @@ public partial class MainWindow : Window
             }
         };
 
+        // The backglass is as large as leaves the title and the launch button in sight.
+        DetailScroll.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == BoundsProperty)
+            {
+                BackglassPlace.Height = Math.Max(90, Math.Min(DetailScroll.Bounds.Height * 0.36, (DetailScroll.Bounds.Width - 56) * 9 / 16));
+            }
+        };
+
         // The grid fits as many cards to a row as its width allows.
         GridScroll.PropertyChanged += (_, change) =>
         {
