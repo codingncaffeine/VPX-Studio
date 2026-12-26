@@ -191,13 +191,30 @@ public sealed class AppServices
     /// <summary>Runs a machine's software for a moment, without a window or sound. Tests put a stand-in here.</summary>
     public MachineRunner RunMachine { get; set; } = MachineProcess.RunAsync;
 
-    /// <summary>Asks the emulator which sound files ROMs lack. Tests put a stand-in here.</summary>
+    /// <summary>Asks the emulator whether ROMs are complete. Tests put a stand-in here.</summary>
     public RomAuditor AuditRoms { get; set; } = RomAudit.RunAsync;
 
-    /// <summary>True when a ROM that was put in a table's folder lacks its sound files.</summary>
-    public async Task<bool> LacksSoundAsync(string rom, string tableFolder) =>
+    /// <summary>Corrects chips that are known to have a byte read wrong. Tests put one with made-up chips here.</summary>
+    public RomRepair RomRepair { get; set; } = RomRepair.BuiltIn;
+
+    /// <summary>
+    /// What the emulator can do with a ROM that was put in a table's folder, once a chip that can be corrected has been,
+    /// and whether there was one.
+    /// </summary>
+    public async Task<(RomState State, bool Corrected)> FinishRomAsync(string rom, string tableFolder)
+    {
+        var state = await StateOfRomAsync(rom, tableFolder).ConfigureAwait(false);
+        var corrected = state == RomState.WontStart && CorrectRom(rom, tableFolder);
+        return (corrected ? await StateOfRomAsync(rom, tableFolder).ConfigureAwait(false) : state, corrected);
+    }
+
+    /// <summary>Corrects the chips of a ROM in a table's folder. True when there were any to correct.</summary>
+    public bool CorrectRom(string rom, string tableFolder) => RomRepair.Repair(tableFolder, [rom, .. Roms.ParentsOf(rom)]);
+
+    /// <summary>A ROM that the emulator could not be asked about counts as complete.</summary>
+    private async Task<RomState> StateOfRomAsync(string rom, string tableFolder) =>
         MachineProcess.LibraryFor(Settings.Read(settings => settings.VisualPinballPath)) is { } library
-        && await AuditRoms(library, [new RomPlace(rom, Path.Combine(tableFolder, "pinmame"), rom)], CancellationToken.None).ConfigureAwait(false) is [{ Count: > 0 }];
+        && await AuditRoms(library, [new RomPlace(rom, Path.Combine(tableFolder, "pinmame"), rom)], CancellationToken.None).ConfigureAwait(false) is [var state] ? state : RomState.Complete;
 
     /// <summary>Opens a table's preferences: the settings of the machine it runs. The main window sets it.</summary>
     public Func<LocalTable, Task> OpenPreferences { get; set; } = _ => Task.CompletedTask;

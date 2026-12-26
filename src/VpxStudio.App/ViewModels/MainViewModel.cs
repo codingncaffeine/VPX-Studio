@@ -673,8 +673,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         var found = await Task.Run(async () =>
         {
-            var withoutSound = await ReadyCheck.WithoutSoundAsync(program, library.Tables, roms, _services.AuditRoms).ConfigureAwait(false);
-            return library.Tables.ToDictionary(table => table.TablePath, table => ReadyCheck.Look(program, table, roms, fixes, withoutSound), StringComparer.Ordinal);
+            var incomplete = await ReadyCheck.IncompleteRomsAsync(program, library.Tables, roms, _services.AuditRoms).ConfigureAwait(false);
+            return library.Tables.ToDictionary(table => table.TablePath, table => ReadyCheck.Look(program, table, roms, fixes, incomplete, _services.RomRepair), StringComparer.Ordinal);
         });
         if (version != _readyVersion)
         {

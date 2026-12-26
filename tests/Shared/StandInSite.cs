@@ -1,8 +1,10 @@
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text;
 using System.Web;
+using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Sites;
 
 namespace VpxStudio.Tests.Shared;
@@ -51,6 +53,16 @@ public sealed class StandInSite(SiteInfo site) : HttpMessageHandler
         {
             _session = "s" + Guid.NewGuid().ToString("N")[..6];
         }
+    }
+
+    /// <summary>A made-up chip whose old copies have a 9 where the 8 belongs, and what an old copy holds.</summary>
+    public static readonly byte[] MisreadBytes = [9, 1, 9, 2];
+    public static readonly MisreadChip SampleChip = new("corrected.u5", 4, Checksum(MisreadBytes), Convert.ToHexStringLower(SHA1.HashData([9, 1, 8, 2])), 9, 8);
+
+    private static uint Checksum(byte[] bytes)
+    {
+        using var zip = new ZipArchive(new MemoryStream(Zip(("chip", bytes))));
+        return zip.Entries[0].Crc32;
     }
 
     public static byte[] Zip(params (string Name, byte[] Bytes)[] entries)

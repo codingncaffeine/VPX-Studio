@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
 using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Downloads;
+using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Install;
 using VpxStudio.Core.Sites;
 
@@ -359,12 +360,16 @@ public sealed partial class FileRow : ObservableObject
             var needsNone = kind == InstallKind.Table && tables.Count > 0 && await Task.Run(() => tables.All(path =>
                 VpxStudio.Core.Library.VpxFile.HasScript(path) && VpxStudio.Core.Library.VpxFile.Emulator(path) is null));
             string? main = null;
-            var incomplete = kind == InstallKind.Rom && _romName is { } name && await Task.Run(() => _services.LacksSoundAsync(name, report.Folder))
-                && (main = await AddMainRomAsync(name, report.Folder, progress)) is null;
-            await _services.RefreshLibrary();
-            if (incomplete)
+            var (state, corrected) = kind == InstallKind.Rom && _romName is { } name ? await Task.Run(() => _services.FinishRomAsync(name, report.Folder)) : (RomState.Complete, false);
+            if (state != RomState.Complete && (main = await AddParentRomsAsync(_romName!, report.Folder, progress)) is not null)
             {
-                return new DownloadException(DownloadProblem.Incomplete, $"The copy from {KnownSites.ForUrl(page)?.Name ?? page.Host} is missing sound files, so the game will be silent.");
+                state = RomState.Complete;
+            }
+
+            await _services.RefreshLibrary();
+            if (state != RomState.Complete)
+            {
+                return new DownloadException(DownloadProblem.Incomplete, $"The copy from {KnownSites.ForUrl(page)?.Name ?? page.Host} {(state == RomState.Silent ? "is missing sound files, so the game will be silent." : "has missing files or wrong versions of them, so the machine won't start.")}");
             }
 
             IsDone = true;
@@ -378,7 +383,8 @@ public sealed partial class FileRow : ObservableObject
                 + (roms.Count > 0 ? $" It asks for the ROM file {string.Join(" or ", roms.Select(rom => rom + ".zip"))}." : "")
                 + (needsNone ? " It needs no ROM." : "")
                 + (report.Remark is { } said ? " " + said : "")
-                + (main is null ? "" : $" The sound comes from {main}.zip, which was added beside it.")
+                + (main is null ? "" : $" The rest of its files are in {main}, which VPX Studio put beside it.")
+                + (corrected ? Corrected : "")
                 + remark;
             return null;
         }
@@ -401,30 +407,29 @@ public sealed partial class FileRow : ObservableObject
     }
 
     /// <summary>
-    /// A split ROM has only what differs from the main ROM of its machine, and the emulator takes the rest from that
-    /// one when it is in the same folder. Puts it there, and returns its name when the sound is complete with it.
+    /// The emulator takes files that a ROM lacks from the ROM it is a variant of, or from one with the chips that many
+    /// machines share, when those are in the same folder. Puts them there, and returns their names when that did it.
     /// </summary>
-    private async Task<string?> AddMainRomAsync(string rom, string folder, IProgress<DownloadStage> progress)
+    private async Task<string?> AddParentRomsAsync(string rom, string folder, IProgress<DownloadStage> progress)
     {
-        if (_services.Roms.Find(rom)?.Root is not { } main || main.Equals(rom, StringComparison.OrdinalIgnoreCase))
+        var added = new List<string>();
+        foreach (var (parent, place) in _services.Roms.ParentsOf(rom)
+            .SelectMany(parent => _services.RomPages.PlacesFor(parent, _services.Listed?.PagesForRom(parent) ?? []).Select(place => (parent, place))))
         {
-            return null;
-        }
-
-        foreach (var place in _services.RomPages.PlacesFor(main, _services.Listed?.PagesForRom(main) ?? []))
-        {
-            if (!Uri.TryCreate(place, UriKind.Absolute, out var page) || KnownSites.ForUrl(page) is not { BrowserOnly: false })
+            // One copy of each is enough.
+            if (added.Contains(parent + ".zip") || !Uri.TryCreate(place, UriKind.Absolute, out var page) || KnownSites.ForUrl(page) is not { BrowserOnly: false })
             {
                 continue;
             }
 
             try
             {
-                var request = new DownloadRequest(_game, page, InstallKind.Rom, main) { Folder = folder };
+                var request = new DownloadRequest(_game, page, InstallKind.Rom, parent) { Folder = folder };
                 await Task.Run(() => _services.Downloads.RunAsync(request, progress, ChooseAsync));
-                if (!await Task.Run(() => _services.LacksSoundAsync(rom, folder)))
+                added.Add(parent + ".zip");
+                if (await Task.Run(() => _services.FinishRomAsync(rom, folder)) is (RomState.Complete, _))
                 {
-                    return main;
+                    return string.Join(" and ", added);
                 }
             }
             catch (DownloadException)
@@ -435,6 +440,9 @@ public sealed partial class FileRow : ObservableObject
 
         return null;
     }
+
+    /// <summary>What is said of a download whose chip was corrected.</summary>
+    internal const string Corrected = " One of its chips was an old copy with a wrong byte in it, so VPX Studio added a corrected one.";
 
     private void ShowFailure(Uri page, DownloadException error)
     {

@@ -11,6 +11,12 @@ public enum ReadyIssue
     /// <summary>The ROM lacks its sound files, and the emulator runs the game without any sound.</summary>
     NoSound,
 
+    /// <summary>The ROM lacks files, or has wrong ones, and the emulator does not start the machine.</summary>
+    WontStart,
+
+    /// <summary>The machine does not start because of a chip with a byte that was read wrong, which can be corrected.</summary>
+    MisreadChip,
+
     /// <summary>The table runs on an emulator that Visual Pinball does not have here.</summary>
     Emulator,
 
@@ -56,22 +62,22 @@ public static class ReadyCheck
     private const string BuiltIn = "VPinMAME";
 
     /// <summary>
-    /// The tables whose ROMs lack their sound files, by the table's path. The emulator is asked about all of them at
+    /// The tables whose ROMs are not complete, by the table's path. The emulator is asked about all of them at
     /// once, so this is done before the tables are looked over one by one.
     /// </summary>
-    public static async Task<IReadOnlySet<string>> WithoutSoundAsync(string? program, IEnumerable<LocalTable> tables, RomCatalog roms, RomAuditor audit, CancellationToken cancel = default)
+    public static async Task<IReadOnlyDictionary<string, RomState>> IncompleteRomsAsync(string? program, IEnumerable<LocalTable> tables, RomCatalog roms, RomAuditor audit, CancellationToken cancel = default)
     {
         var asked = tables.Where(table => table.HasRequiredRom && (table.Emulator is null || table.Emulator.Equals(BuiltIn, StringComparison.OrdinalIgnoreCase))).ToList();
         if (asked.Count == 0 || MachineProcess.LibraryFor(program) is not { } library)
         {
-            return new HashSet<string>();
+            return new Dictionary<string, RomState>();
         }
 
-        var lacking = await audit(library, asked.Select(table => new RomPlace(table.RequiredRom!, Path.Combine(table.Folder, "pinmame"), roms.Find(table.RequiredRom!)?.Root ?? table.RequiredRom!)).ToList(), cancel).ConfigureAwait(false);
-        return asked.Zip(lacking ?? []).Where(pair => pair.Second.Count > 0).Select(pair => pair.First.TablePath).ToHashSet(StringComparer.Ordinal);
+        var states = await audit(library, asked.Select(table => new RomPlace(table.RequiredRom!, Path.Combine(table.Folder, "pinmame"), roms.ParentsOf(table.RequiredRom!).LastOrDefault() ?? table.RequiredRom!)).ToList(), cancel).ConfigureAwait(false);
+        return asked.Zip(states ?? []).Where(pair => pair.Second != RomState.Complete).ToDictionary(pair => pair.First.TablePath, pair => pair.Second, StringComparer.Ordinal);
     }
 
-    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms, ScriptFixes? fixes = null, IReadOnlySet<string>? withoutSound = null)
+    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms, ScriptFixes? fixes = null, IReadOnlyDictionary<string, RomState>? incomplete = null, RomRepair? repair = null)
     {
         var fix = fixes?.For(table);
         var issues = new List<ReadyIssue>();
@@ -92,9 +98,11 @@ public static class ReadyCheck
             }
         }
 
-        if (withoutSound?.Contains(table.TablePath) == true)
+        if (incomplete is not null && incomplete.TryGetValue(table.TablePath, out var state))
         {
-            issues.Add(ReadyIssue.NoSound);
+            issues.Add(state == RomState.Silent ? ReadyIssue.NoSound
+                : (repair ?? RomRepair.BuiltIn).CanRepair(table.Folder, [table.RequiredRom!, .. roms.ParentsOf(table.RequiredRom!)]) ? ReadyIssue.MisreadChip
+                : ReadyIssue.WontStart);
         }
 
         if (fix is not null)

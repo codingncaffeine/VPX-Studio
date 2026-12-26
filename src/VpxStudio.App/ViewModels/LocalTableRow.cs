@@ -325,9 +325,18 @@ public sealed partial class LocalTableRow : ObservableObject
                     items.Add(Item($"{rom}.zip is a ROM for the same machine. VPX Studio can make the table use it by putting a corrected script beside the table. The table's own file stays as it is.",
                         $"Use {rom}.zip", "The table uses the ROM in its folder now.", _ => TableScript.UseRom(_table.TablePath, rom, _services.Now())));
                     break;
-                case ReadyIssue.NoSound:
+                case ReadyIssue.MisreadChip:
+                    items.Add(Item($"{_table.RequiredRom}.zip has an old copy of a chip with one wrong byte in it. The emulator no longer accepts that copy, so the machine won't start. VPX Studio can add a corrected copy to the ROM file.",
+                        "Correct the chip", "The ROM has the corrected chip now.", _ =>
+                        {
+                            _services.CorrectRom(_table.RequiredRom!, _table.Folder);
+                        }));
+                    break;
+                case ReadyIssue.NoSound or ReadyIssue.WontStart:
                     var get = RomFile is { CanDownload: true } file ? file.DownloadCommand : RomFile?.PlaceToLook?.Command;
-                    items.Add(new ReadyItem($"{_table.RequiredRom}.zip is missing sound files, so the game will be silent. Some sites leave files out of a ROM or split it into parts. A complete copy has the sound too.",
+                    items.Add(new ReadyItem(issue == ReadyIssue.WontStart
+                            ? $"{_table.RequiredRom}.zip has the right name, but the emulator can't use it because files in it are missing or are the wrong version. The machine won't start."
+                            : $"{_table.RequiredRom}.zip is missing sound files, so the game will be silent. Some sites leave files out of a ROM or split it into parts. A complete copy has the sound too.",
                         get is null ? null : "Get a complete copy", get));
                     break;
                 case ReadyIssue.Emulator:

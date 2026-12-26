@@ -9,6 +9,9 @@ public sealed record RomSet(string Id, string Description, string Manufacturer, 
 {
     /// <summary>The year the list gives the ROM, or 0. A later variant of a machine's ROM carries its own year.</summary>
     public int Year { get; init; }
+
+    /// <summary>The ROM whose archive the emulator looks in for files that this one lacks, or null.</summary>
+    public string? Parent { get; init; }
 }
 
 /// <summary>
@@ -69,6 +72,7 @@ public sealed class RomCatalog
                 {
                     sets.Add(new RomSet(id.ToLowerInvariant(), Text(driver, "description") ?? id, Text(driver, "manufacturer") ?? "", (Text(driver, "root_driver") ?? id).ToLowerInvariant())
                     {
+                        Parent = Text(driver, "clone_of") is { Length: > 0 } parent ? parent.ToLowerInvariant() : null,
                         Year = int.TryParse(Text(driver, "year"), NumberStyles.None, CultureInfo.InvariantCulture, out var year) ? year : 0,
                     });
                 }
@@ -83,6 +87,18 @@ public sealed class RomCatalog
     }
 
     public RomSet? Find(string id) => _byId.GetValueOrDefault(id);
+
+    /// <summary>The ROMs whose archives the emulator looks in for files that a ROM lacks, nearest first: an earlier version, or chips that many machines share.</summary>
+    public IReadOnlyList<string> ParentsOf(string id)
+    {
+        var parents = new List<string>();
+        for (var parent = Find(id)?.Parent; parent is not null && parent != id && !parents.Contains(parent); parent = Find(parent)?.Parent)
+        {
+            parents.Add(parent);
+        }
+
+        return parents;
+    }
 
     /// <summary>
     /// ROMs whose names begin with a short name a script uses, for a script that names its ROM without the

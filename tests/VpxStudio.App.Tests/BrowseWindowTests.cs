@@ -9,6 +9,7 @@ using VpxStudio.App.Services;
 using VpxStudio.App.ViewModels;
 using VpxStudio.App.Views;
 using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Media;
 using VpxStudio.Core.Net;
 using VpxStudio.Core.Settings;
@@ -114,13 +115,18 @@ internal sealed class Rig : IDisposable
         services.IsVisualPinballRunning = () => VisualPinballRunning;
 
         // A ROM's archive stands for a split one when it has a file called "no sound" in it, unless one with "sound.u1" is beside it.
-        services.AuditRoms = (_, places, _) => Task.FromResult<IReadOnlyList<IReadOnlyList<string>>?>(places.Select(place =>
+        services.AuditRoms = (_, places, _) => Task.FromResult<IReadOnlyList<RomState>?>(places.Select(place =>
         {
             var roms = Path.Combine(place.Folder, "roms");
             var split = File.ReadAllBytes(Path.Combine(roms, place.Rom + ".zip")).AsSpan().IndexOf("no sound"u8) >= 0
                 && !Directory.GetFiles(roms).Any(file => File.ReadAllBytes(file).AsSpan().IndexOf("sound.u1"u8) >= 0);
-            return (IReadOnlyList<string>)(split ? ["sound.u1"] : []);
+
+            // One with "misread.u5" in it does not start until the corrected chip is there too.
+            var zip = File.ReadAllBytes(Path.Combine(roms, place.Rom + ".zip"));
+            var misread = zip.AsSpan().IndexOf("misread.u5"u8) >= 0 && zip.AsSpan().IndexOf("corrected.u5"u8) < 0;
+            return misread ? RomState.WontStart : split ? RomState.Silent : RomState.Complete;
         }).ToList());
+        services.RomRepair = new RomRepair([StandInSite.SampleChip]);
 
         // The trash is a folder of the test's own: nothing here reaches the desktop's.
         services.TrashAvailable = true;

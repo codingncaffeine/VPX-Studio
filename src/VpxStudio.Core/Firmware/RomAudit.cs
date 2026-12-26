@@ -6,17 +6,28 @@ using System.Text;
 namespace VpxStudio.Core.Firmware;
 
 /// <summary>A ROM to look at, and the folder the emulator reads it from (the one with "roms" in it).</summary>
-/// <param name="Machine">The ROM that this one is a variant of, or its own name.</param>
+/// <param name="Machine">The last of the ROMs that this one can take files from, or its own name.</param>
 public sealed record RomPlace(string Rom, string Folder, string Machine);
 
-/// <summary>
-/// Finds the sound files each ROM lacks, in the order the ROMs were given. Null when the emulator could not be asked.
-/// </summary>
-public delegate Task<IReadOnlyList<IReadOnlyList<string>>?> RomAuditor(string library, IReadOnlyList<RomPlace> roms, CancellationToken cancel);
+/// <summary>What the emulator can do with a ROM.</summary>
+public enum RomState
+{
+    Complete,
+
+    /// <summary>Sound files are missing: the machine runs without any sound.</summary>
+    Silent,
+
+    /// <summary>Other files are missing or are not the right ones: the machine does not start.</summary>
+    WontStart,
+}
+
+/// <summary>Finds what state each ROM is in, in the order the ROMs were given. Null when the emulator could not be asked.</summary>
+public delegate Task<IReadOnlyList<RomState>?> RomAuditor(string library, IReadOnlyList<RomPlace> roms, CancellationToken cancel);
 
 /// <summary>
-/// Asks the emulator which sound files a ROM lacks. Some sites split a ROM: the file for one version has only what
-/// differs from another version, which it needs beside it. The emulator then runs the game without any sound.
+/// Asks the emulator whether a ROM has every file it needs. Some sites split a ROM: the file for one version has only
+/// what differs from another version, which it needs beside it. Others have old copies of a file, which the emulator
+/// does not accept.
 /// The emulator's library is only ever loaded in a process of its own.
 /// </summary>
 public static class RomAudit
@@ -25,9 +36,9 @@ public static class RomAudit
     private const uint SoundOnly = 0x20;
     private const int NotFound = 4, NotAvailable = 8;
 
-    public static async Task<IReadOnlyList<IReadOnlyList<string>>?> RunAsync(string library, IReadOnlyList<RomPlace> roms, CancellationToken cancel)
+    public static async Task<IReadOnlyList<RomState>?> RunAsync(string library, IReadOnlyList<RomPlace> roms, CancellationToken cancel)
     {
-        var lacking = new IReadOnlyList<string>[roms.Count];
+        var states = new RomState[roms.Count];
         foreach (var round in Rounds(roms))
         {
             if (await AskAsync(library, round.Select(index => roms[index]).ToList(), cancel).ConfigureAwait(false) is not { } answers)
@@ -37,11 +48,11 @@ public static class RomAudit
 
             foreach (var (index, answer) in round.Zip(answers))
             {
-                lacking[index] = answer;
+                states[index] = answer;
             }
         }
 
-        return lacking;
+        return states;
     }
 
     /// <summary>
@@ -68,7 +79,7 @@ public static class RomAudit
         return rounds.Select(round => round.Roms).ToList();
     }
 
-    private static async Task<IReadOnlyList<IReadOnlyList<string>>?> AskAsync(string library, IReadOnlyList<RomPlace> roms, CancellationToken cancel)
+    private static async Task<IReadOnlyList<RomState>?> AskAsync(string library, IReadOnlyList<RomPlace> roms, CancellationToken cancel)
     {
         var start = new ProcessStartInfo(Environment.ProcessPath ?? throw new InvalidOperationException("This program's own file could not be found."))
         {
@@ -120,27 +131,27 @@ public static class RomAudit
         }
     }
 
-    /// <summary>Reads what the other process wrote: the number of a ROM and the name of a file it lacks per line, then "done".</summary>
-    internal static IReadOnlyList<IReadOnlyList<string>>? Parse(string output, int count)
+    /// <summary>Reads what the other process wrote: "sound" or "start" for what a missing file spoils, and the number of its ROM, per line. The last one is "done".</summary>
+    internal static IReadOnlyList<RomState>? Parse(string output, int count)
     {
-        var missing = Enumerable.Range(0, count).Select(_ => new List<string>()).ToList();
+        var states = new RomState[count];
         var done = false;
         foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             // The emulator may write lines of its own.
             var parts = line.Split('\t');
-            if (parts is ["lacks", var number, var name] && int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index < count)
+            if (parts is ["sound" or "start", var number] && int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index < count)
             {
-                missing[index].Add(name);
+                states[index] = parts[0] == "start" || states[index] == RomState.WontStart ? RomState.WontStart : RomState.Silent;
             }
 
             done |= line == "done";
         }
 
-        return done ? missing : null;
+        return done ? states : null;
     }
 
-    /// <summary>The other side: reads the ROMs from the input and writes down what they lack.</summary>
+    /// <summary>The other side: reads the ROMs from the input and writes down what is missing.</summary>
     internal static int Answer(string library)
     {
         var handle = NativeLibrary.Load(library);
@@ -160,12 +171,12 @@ public static class RomAudit
             var files = new List<RomFile>();
             RomFound found = (file, _) => files.Add(Marshal.PtrToStructure<RomFile>(file));
             _ = list(rom, found, IntPtr.Zero);
-            foreach (var file in files.Where(file => (file.Flags & SoundOnly) != 0))
+            foreach (var file in files)
             {
                 var checkedFile = file;
                 if (Marshal.PtrToStringUTF8(file.Name) is { Length: > 0 } name && audit(rom, name, 0, ref checkedFile) == 0 && checkedFile.State is NotFound or NotAvailable)
                 {
-                    output.Write($"lacks\t{index.ToString(CultureInfo.InvariantCulture)}\t{name}\n");
+                    output.Write($"{((file.Flags & SoundOnly) != 0 ? "sound" : "start")}\t{index.ToString(CultureInfo.InvariantCulture)}\n");
                 }
             }
 

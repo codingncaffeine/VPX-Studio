@@ -55,26 +55,48 @@ public sealed class ReadyCheckTests : IDisposable
     private ReadyReport Look() => ReadyCheck.Look(Program, Table(), Roms());
 
     [Fact]
-    public async Task ARomWithoutItsSoundFilesIsPointedOut()
+    public async Task AnIncompleteRomIsPointedOut()
     {
         Put(StandInMachine.Script(), StandInMachine.Rom);
         PutMemory();
         var library = Path.Combine(Path.GetDirectoryName(Program)!, "plugins", "pinmame", OperatingSystem.IsWindows() ? "pinmame64.dll" : OperatingSystem.IsMacOS() ? "libpinmame.dylib" : "libpinmame.so");
         File.WriteAllBytes(library, []);
         var asked = new List<RomPlace>();
-        RomAuditor Answers(IReadOnlyList<IReadOnlyList<string>>? answer) => (_, roms, _) =>
+        RomAuditor Answers(params RomState[]? answer) => (_, roms, _) =>
         {
             asked.AddRange(roms);
-            return Task.FromResult(answer);
+            return Task.FromResult<IReadOnlyList<RomState>?>(answer);
         };
 
-        var lacking = await ReadyCheck.WithoutSoundAsync(Program, [Table()], Roms(), Answers([["sound.u1"]]), TestContext.Current.CancellationToken);
-        Assert.Equal([new RomPlace(StandInMachine.Rom, Path.Combine(Path.GetDirectoryName(TablePath)!, "pinmame"), Roms().Find(StandInMachine.Rom)?.Root ?? StandInMachine.Rom)], asked);
-        Assert.Contains(ReadyIssue.NoSound, ReadyCheck.Look(Program, Table(), Roms(), withoutSound: lacking).Issues);
+        async Task<ReadyReport> LookWith(RomAuditor audit) =>
+            ReadyCheck.Look(Program, Table(), Roms(), incomplete: await ReadyCheck.IncompleteRomsAsync(Program, [Table()], Roms(), audit, TestContext.Current.CancellationToken));
+
+        Assert.Contains(ReadyIssue.NoSound, (await LookWith(Answers(RomState.Silent))).Issues);
+        Assert.Equal((StandInMachine.Rom, Path.Combine(Path.GetDirectoryName(TablePath)!, "pinmame")), (asked[0].Rom, asked[0].Folder));
+        Assert.Contains(ReadyIssue.WontStart, (await LookWith(Answers(RomState.WontStart))).Issues);
 
         // A complete ROM, and an emulator that can't be asked, are nothing to report.
-        Assert.Empty(await ReadyCheck.WithoutSoundAsync(Program, [Table()], Roms(), Answers([[]]), TestContext.Current.CancellationToken));
-        Assert.Empty(await ReadyCheck.WithoutSoundAsync(Program, [Table()], Roms(), Answers(null), TestContext.Current.CancellationToken));
+        foreach (var fine in new[] { Answers(RomState.Complete), Answers(null) })
+        {
+            Assert.DoesNotContain((await LookWith(fine)).Issues, issue => issue is ReadyIssue.NoSound or ReadyIssue.WontStart);
+        }
+    }
+
+    [Fact]
+    public void ARomsMissingFilesAreLookedForInItsParents()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(RomCatalog.PathFor(Program))!);
+        File.WriteAllText(RomCatalog.PathFor(Program), """
+            { "drivers": [
+              { "id": "smpl", "description": "Sample", "root_driver": "smpl", "clone_of": "Shared_s" },
+              { "id": "shared_s", "description": "Shared chips with sound", "clone_of": "shared" },
+              { "id": "shared", "description": "Shared chips" }
+            ] }
+            """);
+        var roms = RomCatalog.Load(Program);
+        Assert.Equal(["shared_s", "shared"], roms.ParentsOf("smpl"));
+        Assert.Empty(roms.ParentsOf("shared"));
+        Assert.Empty(roms.ParentsOf("unknown"));
     }
 
     [Fact]
@@ -85,11 +107,12 @@ public sealed class ReadyCheckTests : IDisposable
     }
 
     [Theory]
-    [InlineData("lacks\t1\tsound.u1\nsomething else\nlacks\t1\tsound.u2\nlacks\t9\tsound.u3\ndone\n", "|sound.u1,sound.u2")]
-    [InlineData("done\n", "|")]
-    [InlineData("lacks\t1\tsound.u1\n", null)]
-    public void WhatTheEmulatorSaidIsReadOnlyWhenItFinished(string output, string? lacking) =>
-        Assert.Equal(lacking, RomAudit.Parse(output, 2) is { } read ? string.Join('|', read.Select(files => string.Join(',', files))) : null);
+    [InlineData("sound\t1\nsomething else\nsound\t9\ndone\n", "Complete,Silent")]
+    [InlineData("start\t0\nsound\t0\nsound\t1\nstart\t1\ndone\n", "WontStart,WontStart")]
+    [InlineData("done\n", "Complete,Complete")]
+    [InlineData("sound\t1\n", null)]
+    public void WhatTheEmulatorSaidIsReadOnlyWhenItFinished(string output, string? states) =>
+        Assert.Equal(states, RomAudit.Parse(output, 2) is { } read ? string.Join(',', read) : null);
 
     [Fact]
     public void ATableWithItsRomAndSensibleSettingsIsReady()

@@ -302,7 +302,40 @@ public sealed class RomHintWindowTests
     });
 
     [Fact]
-    public Task ASplitRomGetsTheMainRomOfItsMachineBesideIt() => Ui.Run(() =>
+    public Task AMisreadChipIsCorrectedWithAButtonAndAfterADownload() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, romsNeedLogin: true)));
+        var table = rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", TableFile.ScriptFor("sample_3"));
+        var rom = Path.Combine(Path.GetDirectoryName(table)!, "pinmame", "roms", "sample_3.zip");
+        var old = StandInSite.Zip(("misread.u5", StandInSite.MisreadBytes));
+        Directory.CreateDirectory(Path.GetDirectoryName(rom)!);
+        File.WriteAllBytes(rom, old);
+        var library = Path.Combine(Path.GetDirectoryName(rig.Program)!, "plugins", "pinmame", OperatingSystem.IsWindows() ? "pinmame64.dll" : OperatingSystem.IsMacOS() ? "libpinmame.dylib" : "libpinmame.so");
+        Directory.CreateDirectory(Path.GetDirectoryName(library)!);
+        File.WriteAllBytes(library, []);
+        rig.Sites[SiteId.PinballNirvana].Files[3] = [("sample_3.zip", old)];
+        rig.LogIn(KnownSites.PinballNirvana);
+
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("fix").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains(detail.ShownTexts(), text => text!.StartsWith("sample_3.zip has an old copy of a chip", StringComparison.Ordinal));
+        Ui.Click(window, detail.Shown<Button>("fix")[0]);
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Ready to play")), string.Join(" | ", detail.ShownTexts()));
+
+        // Without the ROM, the same old copy comes from the site, and is corrected without being asked.
+        File.Delete(rom);
+        _ = rig.Services.RefreshLibrary();
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("getrom").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Ui.Click(window, detail.Shown<Button>("getrom")[0]);
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Any(text => text!.EndsWith("so VPX Studio added a corrected one.", StringComparison.Ordinal))), string.Join(" | ", detail.ShownTexts()));
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Ready to play")), string.Join(" | ", detail.ShownTexts()));
+    });
+
+    [Fact]
+    public Task ASplitRomGetsTheRomWithTheRestOfItsFilesBesideIt() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, romsNeedLogin: true)));
         var table = rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", TableFile.ScriptFor("sample_3"));
@@ -311,7 +344,7 @@ public sealed class RomHintWindowTests
         File.WriteAllBytes(Path.Combine(plugin, OperatingSystem.IsWindows() ? "pinmame64.dll" : OperatingSystem.IsMacOS() ? "libpinmame.dylib" : "libpinmame.so"), []);
         File.WriteAllText(RomCatalog.PathFor(rig.Program), """
             { "drivers": [
-              { "id": "sample_3", "description": "Sample Table 0003 (2.0)", "manufacturer": "Eastwick", "root_driver": "sample_main" },
+              { "id": "sample_3", "description": "Sample Table 0003 (2.0)", "manufacturer": "Eastwick", "root_driver": "sample_main", "clone_of": "sample_main" },
               { "id": "sample_main", "description": "Sample Table 0003 (1.0)", "manufacturer": "Eastwick", "root_driver": "sample_main" }
             ] }
             """);
@@ -327,7 +360,7 @@ public sealed class RomHintWindowTests
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("getrom").Count == 1));
         Ui.Click(window, detail.Shown<Button>("getrom")[0]);
 
-        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Any(text => text!.EndsWith("The sound comes from sample_main.zip, which was added beside it.", StringComparison.Ordinal))), string.Join(" | ", detail.ShownTexts()));
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Any(text => text!.EndsWith("The rest of its files are in sample_main.zip, which VPX Studio put beside it.", StringComparison.Ordinal))), string.Join(" | ", detail.ShownTexts()));
         Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Ready to play")), string.Join(" | ", detail.ShownTexts()));
         Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(table)!, "pinmame", "roms", "sample_main.zip")));
     });
