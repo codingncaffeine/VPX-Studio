@@ -18,6 +18,9 @@ public enum Measure
     /// <summary>Scores on one table that beat everything on the machine's own list.</summary>
     Topped,
 
+    /// <summary>What a machine's own goal says, in one game.</summary>
+    Goal,
+
     /// <summary>Different tables played.</summary>
     Tables,
     Makers,
@@ -30,10 +33,13 @@ public enum Measure
 
 /// <summary>Something to reach. The id is kept with every unlock, so it never changes and is never used for anything else.</summary>
 /// <param name="Symbol">What stands in the middle of its badge: "star", "crown", or a few characters.</param>
-public sealed record Achievement(string Id, string Name, string Text, AchievementTier Tier, Measure Measure, int Target, string Symbol)
+public sealed record Achievement(string Id, string Name, string Text, AchievementTier Tier, Measure Measure, long Target, string Symbol)
 {
+    /// <summary>What has to happen, for one that was written for a certain machine.</summary>
+    public Goal? Goal { get; init; }
+
     /// <summary>True when every table has its own.</summary>
-    public bool IsPerTable => Measure is Measure.Games or Measure.Listed or Measure.Topped;
+    public bool IsPerTable => Measure is Measure.Games or Measure.Listed or Measure.Topped or Measure.Goal;
 }
 
 /// <summary>An achievement that was unlocked, as it is kept.</summary>
@@ -103,6 +109,10 @@ public static class Achievements
         Measure.Days => MostDaysInARow(plays),
         _ => 0,
     };
+
+    /// <summary>Those of a machine's goals that were not unlocked on this table before.</summary>
+    public static IReadOnlyList<Achievement> New(IEnumerable<Achievement> goals, PlayRecord play, IReadOnlyList<Unlock> unlocks) => play.ChangedRules ? [] :
+        goals.Where(goal => !unlocks.Any(unlock => unlock.Achievement == goal.Id && IsSame(unlock.Table, unlock.GameId, play))).DistinctBy(goal => goal.Id).ToList();
 
     private static bool IsSame(string table, string? gameId, PlayRecord play) => table == play.Table || (gameId is not null && gameId == play.GameId);
 

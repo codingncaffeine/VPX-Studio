@@ -1,0 +1,127 @@
+using System.Text.Json;
+
+namespace VpxStudio.Core.Play;
+
+/// <summary>What has to happen in one game. A goal for a score has nothing else. The others can be told in more than one way, and the first that gets there counts.</summary>
+/// <param name="Counters">Labels of the machine's own counters, which are added up.</param>
+/// <param name="Switches">Switches on the table, by number. Every time one of them closes counts.</param>
+/// <param name="Pictures">What the machine shows on its display, as the sums the plugin makes. Each time one of them comes up counts.</param>
+/// <param name="Score">A score to reach in a game that is played to its end.</param>
+public sealed record Goal(IReadOnlyList<string> Counters, IReadOnlyList<int> Switches, IReadOnlyList<ulong> Pictures, long? Score);
+
+/// <summary>The achievements that were written for certain machines.</summary>
+public static class MachineGoals
+{
+    private sealed record GoalSet(string Key, IReadOnlyList<string> Roms, IReadOnlyList<GoalText> Goals);
+
+    private sealed record GoalText(string Id, string Name, string Text, AchievementTier Tier, string Symbol, long Target = 1)
+    {
+        public IReadOnlyList<string>? Counters { get; init; }
+        public IReadOnlyList<int>? Switches { get; init; }
+        public IReadOnlyList<string>? Pictures { get; init; }
+        public long? Score { get; init; }
+    }
+
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) } };
+
+    private static readonly Lazy<IReadOnlyList<(IReadOnlyList<string> Roms, IReadOnlyList<Achievement> Goals)>> Sets = new(() =>
+    {
+        using var file = typeof(MachineGoals).Assembly.GetManifestResourceStream("Goals.json")!;
+        return Read(file);
+    });
+
+    internal static IReadOnlyList<(IReadOnlyList<string> Roms, IReadOnlyList<Achievement> Goals)> All => Sets.Value;
+
+    internal static IReadOnlyList<(IReadOnlyList<string> Roms, IReadOnlyList<Achievement> Goals)> Read(Stream file) =>
+        JsonSerializer.Deserialize<List<GoalSet>>(file, Options)!.Select(set => (set.Roms, (IReadOnlyList<Achievement>)set.Goals.Select(goal => new Achievement(
+            $"{set.Key}:{goal.Id}", goal.Name, goal.Text, goal.Tier, Measure.Goal, goal.Score ?? goal.Target, goal.Symbol)
+        {
+            Goal = new Goal(goal.Counters ?? [], goal.Switches ?? [], (goal.Pictures ?? []).Select(sum => Convert.ToUInt64(sum, 16)).ToList(), goal.Score),
+        }).ToList())).ToList();
+
+    /// <summary>The goals for a ROM's machine. Every version of its ROM has the same ones.</summary>
+    public static IReadOnlyList<Achievement> Of(string? rom) => rom is null ? [] : All.FirstOrDefault(set => set.Roms.Any(name => IsIt(name, rom))).Goals ?? [];
+
+    private static bool IsIt(string name, string rom) => name.EndsWith('*')
+        ? rom.StartsWith(name[..^1], StringComparison.OrdinalIgnoreCase)
+        : rom.Equals(name, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
+/// Follows the goals of a machine from game to game while it is being played. Everything is counted from the start of each
+/// game, and only in games for one player, because in others it can't be told whose shot it was.
+/// </summary>
+public sealed class GoalWatch(IReadOnlyList<Achievement> goals)
+{
+    private MachineReading? _last;
+    private MachineReading? _start;
+    private MachineReading? _end;
+    private long _score;
+
+    /// <summary>Gives the goals that are reached in the game that is on, or in the one that has just ended.</summary>
+    /// <param name="live">What is known of the game, or null while none has been played.</param>
+    public IReadOnlyList<Achievement> See(MachineReading now, PlayResult? live)
+    {
+        var last = _last;
+        _last = now;
+        if (goals.Count == 0 || live is null)
+        {
+            return [];
+        }
+
+        var score = now.Scores is { Count: > 0 } scores ? scores[0] : 0;
+        if (now.GameOver == true)
+        {
+            // What the machine shows while it waits for the next game is not part of this one.
+            _end ??= now;
+        }
+        else if (_start is null || _end is not null || score < _score || GamesOf(now) > GamesOf(last))
+        {
+            (_start, _end) = (last ?? now, null);
+        }
+
+        _score = score;
+        if (_start is not { } start || now.Players > 1 || live.Players > 1)
+        {
+            return [];
+        }
+
+        return goals.Where(goal => goal.Goal is { } what && Reached(what) >= goal.Target).ToList();
+
+        long Reached(Goal goal)
+        {
+            if (goal.Score is not null)
+            {
+                return now.GameOver == true && live.CanBeHighScore ? live.OwnScore ?? 0 : 0;
+            }
+
+            // Many machines add to their counters only once the last ball is in play, or when the game is over. What is seen on
+            // the table or the display comes sooner. It is the same thing seen twice, so the ways are not added up.
+            var until = _end ?? now;
+            return Math.Max(CountedSince(goal, start, now), Math.Max(
+                goal.Switches.Sum(number => Math.Max(0, until.Switches.GetValueOrDefault(number) - start.Switches.GetValueOrDefault(number))),
+                goal.Pictures.Sum(picture => Math.Max(0, until.Pictures.GetValueOrDefault(picture) - start.Pictures.GetValueOrDefault(picture)))));
+        }
+    }
+
+    /// <summary>What can be told from the machine's files alone, or from a table's last game once it is closed.</summary>
+    public static IReadOnlyList<Achievement> Told(IReadOnlyList<Achievement> goals, PlayResult? result, IReadOnlyList<long> earlier)
+    {
+        if (result is null || result.Players > 1)
+        {
+            return [];
+        }
+
+        var best = earlier.Append(result.CanBeHighScore ? result.OwnScore ?? 0 : 0).Max();
+        return goals.Where(one => one.Goal is { } goal && (goal.Score is { } score
+            ? best >= score
+            : goal.Counters.Count > 0 && result.Games == 1 && result.Counted.Where(count => Is(goal, count.Key)).Sum(count => count.Value) >= one.Target)).ToList();
+    }
+
+    private static long CountedSince(Goal goal, MachineReading start, MachineReading now) => goal.Counters.Count == 0 ? 0
+        : now.Counters.Where(count => Is(goal, count.Key)).Sum(count => start.Counters.TryGetValue(count.Key, out var old) ? Math.Max(0, count.Value - old) : 0);
+
+    private static bool Is(Goal goal, string key) => goal.Counters.Contains(key[(key.IndexOf('/', StringComparison.Ordinal) + 1)..], StringComparer.OrdinalIgnoreCase);
+
+    private static long GamesOf(MachineReading? reading) => reading?.Counters.FirstOrDefault(count => count.Key.EndsWith("/games started", StringComparison.OrdinalIgnoreCase)).Value ?? long.MaxValue;
+}

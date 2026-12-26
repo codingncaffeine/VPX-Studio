@@ -1,0 +1,210 @@
+using VpxStudio.Core.Firmware;
+using VpxStudio.Core.Library;
+using VpxStudio.Core.Play;
+using VpxStudio.Tests.Shared;
+
+namespace VpxStudio.Core.Tests;
+
+public sealed class MachineGoalTests : IDisposable
+{
+    private static readonly DateTimeOffset Now = new(2026, 5, 4, 20, 0, 0, TimeSpan.Zero);
+    private readonly string _root = Directory.CreateTempSubdirectory("vpxstudio-goals-").FullName;
+
+    private string Program => Path.Combine(_root, "install", "VPinballX_BGFX");
+    private string MemoryFile => Path.Combine(_root, "table", "pinmame", "nvram", StandInMachine.Rom + ".nv");
+    private LocalTable Table => new(Path.Combine(_root, "table", "Sample.vpx"), [StandInMachine.Rom], false, false) { RequiredRom = StandInMachine.Rom };
+    private PlayLog Log => new(Path.Combine(_root, "plays.jsonl"));
+    private UnlockLog Unlocks => new(Path.Combine(_root, "achievements.jsonl"));
+
+    public MachineGoalTests()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Program)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(MemoryFile)!);
+        StandInMachine.WriteMaps(Program);
+    }
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    private static Achievement Goal(string id, long target, string? counter = null, int? closing = null, ulong? picture = null, long? score = null) =>
+        new("smpl:" + id, "Goal " + id, "Do it.", AchievementTier.Regular, Measure.Goal, score ?? target, "1")
+        {
+            Goal = new Goal(counter is null ? [] : [counter], closing is { } number ? [number] : [], picture is { } sum ? [sum] : [], score),
+        };
+
+    private static readonly IReadOnlyList<Achievement> Goals =
+        [Goal("lanes", 3, "Wozzle Lanes"), Goal("spins", 5, closing: 12), Goal("race", 1, picture: 0xAB), Goal("score", 1, score: 5000)];
+
+    private PlaySession Begin() => PlaySession.Begin(Program, Table, Now, _ => Goals);
+
+    private MachineReading Reading(int tens, byte games, byte lanes = 0, bool over = false, int spins = 0, int races = 0, byte second = 0) =>
+        MachineReading.From(StandInMachine.MemoryAfter(tens, games, lanes, over, second), MemoryMap.Load(Program, StandInMachine.Rom)!)! with
+        {
+            Switches = new Dictionary<int, int> { [12] = spins, [13] = 99 },
+            Pictures = new Dictionary<ulong, int> { [0xAB] = races },
+        };
+
+    private List<string> Look(PlaySession session, MachineReading now) =>
+        session.Look(now, Log, Unlocks, null, Now.AddSeconds(30)).Where(one => one.Goal is not null).Select(one => one.Id).ToList();
+
+    [Fact]
+    public void EachKindOfGoalUnlocksTheMomentItIsReachedAndOnlyOnce()
+    {
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(100, 4, lanes: 7));
+        var session = Begin();
+        Assert.Empty(Look(session, Reading(100, 4, 7, over: true)));
+        Assert.Empty(Look(session, Reading(0, 5, 7)));
+        Assert.Empty(Look(session, Reading(10, 5, 9, spins: 4)));
+        Assert.Equal(["smpl:lanes"], Look(session, Reading(20, 5, 10, spins: 4)));
+        Assert.Equal(["smpl:spins"], Look(session, Reading(30, 5, 10, spins: 5)));
+        Assert.Equal(["smpl:race"], Look(session, Reading(40, 5, 10, spins: 9, races: 1)));
+
+        // A score counts once the game is over.
+        Assert.Empty(Look(session, Reading(500, 5, 10, spins: 9, races: 1)));
+        Assert.Equal(["smpl:score"], Look(session, Reading(500, 5, 10, over: true, spins: 9, races: 1)));
+        Assert.Empty(Look(session, Reading(500, 5, 10, over: true, spins: 9, races: 1)));
+    }
+
+    [Fact]
+    public void WhatWasDoneInTwoGamesDoesNotAddUp()
+    {
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(100, 4));
+        var session = Begin();
+        Look(session, Reading(100, 4, over: true));
+        Assert.Empty(Look(session, Reading(0, 5)));
+        Assert.Empty(Look(session, Reading(300, 5, 2, spins: 4)));
+        Assert.Empty(Look(session, Reading(300, 5, 2, over: true, spins: 4)));
+
+        // The next game, and then one that is started over in the middle.
+        Assert.Empty(Look(session, Reading(0, 6, 2, spins: 4)));
+        Assert.Empty(Look(session, Reading(300, 6, 4, spins: 8)));
+        Assert.Empty(Look(session, Reading(0, 7, 4, spins: 8)));
+        Assert.Empty(Look(session, Reading(200, 7, 6, spins: 12)));
+        Assert.Equal(["smpl:lanes", "smpl:spins"], Look(session, Reading(210, 7, 7, spins: 13)));
+    }
+
+    [Fact]
+    public void ACounterThatIsAddedToAfterTheGameStillCountsForIt()
+    {
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(100, 4));
+        var session = Begin();
+        Look(session, Reading(100, 4, over: true));
+        Look(session, Reading(0, 5));
+        Assert.Empty(Look(session, Reading(100, 5, over: true)));
+        Assert.Equal(["smpl:lanes"], Look(session, Reading(100, 5, 3, over: true)));
+
+        // What the machine shows and tests while nobody plays does not.
+        Assert.Empty(Look(session, Reading(100, 5, 3, over: true, spins: 50, races: 3)));
+    }
+
+    [Fact]
+    public void WhatIsSeenInTwoWaysCountsOnce()
+    {
+        var both = Goal("both", 3) with { Goal = new Goal(["WOZZLE LANES"], [], [0xAB], null) };
+        var watch = new GoalWatch([both]);
+        var live = new PlayResult([10], 1, false, 3, new Dictionary<string, long>());
+        Assert.Empty(watch.See(Reading(0, 5), live));
+        Assert.Empty(watch.See(Reading(10, 5, races: 2), live));
+        Assert.Empty(watch.See(Reading(20, 5, 2, races: 2), live));
+        Assert.Equal([both], watch.See(Reading(30, 5, 2, races: 3), live));
+    }
+
+    [Fact]
+    public void AGameForTwoReachesNoGoal()
+    {
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(100, 4));
+        var session = Begin();
+        Look(session, Reading(100, 4, over: true));
+        Look(session, Reading(0, 5));
+        Assert.Empty(Look(session, Reading(600, 5, 9, spins: 9, races: 1, second: 20)));
+        Assert.Empty(Look(session, Reading(600, 5, 9, over: true, spins: 9, races: 1, second: 20)));
+    }
+
+    [Fact]
+    public void ChangedRulesReachNoGoal()
+    {
+        var memory = StandInMachine.MemoryAfter(100, 4);
+        (memory[2], memory[3]) = (5, 0xFA);
+        File.WriteAllBytes(MemoryFile, memory);
+        var session = Begin();
+        Assert.NotEmpty(session.RuleChanges);
+        Look(session, Reading(100, 4, over: true));
+        Look(session, Reading(0, 5));
+        Assert.Empty(Look(session, Reading(600, 5, 9, over: true, spins: 9, races: 1)));
+    }
+
+    [Theory]
+    [InlineData(5, 3, true, new[] { "smpl:lanes", "smpl:score" })]
+    [InlineData(5, 2, true, new[] { "smpl:score" })]
+    [InlineData(5, 3, false, new[] { "smpl:lanes" })]
+    // With two games there is no telling which one it was.
+    [InlineData(6, 3, true, new[] { "smpl:score" })]
+    public void WithoutThePluginTheSavedFileTells(byte games, byte lanes, bool over, string[] ids)
+    {
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(100, 4));
+        var session = Begin();
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(600, games, lanes, over));
+
+        var finished = session.End(Log, Unlocks, null, Now.AddMinutes(5))!;
+        Assert.Equal(ids, finished.Unlocked.Where(one => one.Goal is not null).Select(one => one.Id));
+    }
+
+    [Fact]
+    public void AScoreGoalIsSomethingToChase()
+    {
+        var chase = new ScoreChase([], 1000, Goals);
+        Assert.True(chase.See(1500)!.Target.IsOwnBest);
+        Assert.Equal("Goal score", chase.See(4999)!.Target.Goal);
+        Assert.False(chase.See(4999)!.IsBeaten);
+        Assert.True(chase.See(5000)!.IsBeaten);
+
+        // One that was reached before is not.
+        Assert.DoesNotContain(new[] { 4000L, 4999, 5000, 5999 }, score => new ScoreChase([], 6000, Goals).See(score)?.Target.Goal is not null);
+    }
+
+    [Fact]
+    public void EveryGoalCanBeToldFromTheOthersAndHasItsWords()
+    {
+        var goals = MachineGoals.All.SelectMany(set => set.Goals).ToList();
+        Assert.NotEmpty(goals);
+        Assert.Equal(goals.Count, goals.Select(one => one.Id).Distinct().Count());
+        Assert.Equal(goals.Count, goals.Select(one => one.Name).Concat(Achievements.All.Select(one => one.Name)).Distinct().Count() - Achievements.All.Count);
+        Assert.All(goals, one =>
+        {
+            Assert.EndsWith(".", one.Text, StringComparison.Ordinal);
+            Assert.True(one.Target > 0 && one.Name.Length <= 26 && one.Symbol.Length > 0, one.Id);
+            Assert.NotEqual(one.Goal!.Score is not null, one.Goal.Counters.Count + one.Goal.Switches.Count + one.Goal.Pictures.Count > 0);
+        });
+        Assert.Empty(MachineGoals.Of(null));
+        Assert.Empty(MachineGoals.Of("smpl_100"));
+    }
+
+    /// <summary>A counter that a machine does not have would be a goal nobody can reach. Runs only when VPXSTUDIO_PROGRAM names a Visual Pinball.</summary>
+    [Fact]
+    public void EveryMachineCountsWhatItsGoalsName()
+    {
+        var program = Environment.GetEnvironmentVariable("VPXSTUDIO_PROGRAM");
+        var index = program is null ? null : Path.Combine(MemoryMap.FolderFor(program), "index.json");
+        Assert.SkipWhen(index is null || !File.Exists(index), "VPXSTUDIO_PROGRAM names no Visual Pinball with maps.");
+
+        using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllText(index!));
+        var checkedSets = new HashSet<string>();
+        foreach (var rom in file.RootElement.EnumerateObject().Select(entry => entry.Name).Where(name => name[0] != '_'))
+        {
+            var goals = MachineGoals.Of(rom);
+            if (goals.Count == 0)
+            {
+                continue;
+            }
+
+            var map = MemoryMap.Load(program!, rom);
+            Assert.True(map is not null, rom);
+            var reading = MachineReading.From(_ => 1, map!.Play);
+            var labels = reading.Counters.Keys.Select(key => key[(key.IndexOf('/', StringComparison.Ordinal) + 1)..]).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Assert.All(goals.SelectMany(goal => goal.Goal!.Counters), label => Assert.True(labels.Contains(label), $"{rom}: {label}"));
+            Assert.True(goals.All(goal => goal.Goal!.Score is null) || reading.Scores is not null, rom);
+            checkedSets.Add(goals[0].Id);
+        }
+
+        Assert.Equal(MachineGoals.All.Count, checkedSets.Count);
+    }
+}

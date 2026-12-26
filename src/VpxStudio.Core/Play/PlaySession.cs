@@ -39,6 +39,9 @@ public sealed class PlaySession
     private readonly List<Achievement> _unlocked = [];
     private string? _rom;
     private bool _isSilent;
+    private readonly Func<string?, IReadOnlyList<Achievement>> _goalsOf;
+    private IReadOnlyList<Achievement> _goals = [];
+    private GoalWatch _watch = new([]);
     private MachineReading? _saved;
     private IReadOnlyList<ListedScore>? _list;
     private LiveGame _live;
@@ -47,8 +50,9 @@ public sealed class PlaySession
     private ScoreChase? _chase;
     private (IReadOnlyList<PlayRecord> Plays, List<Unlock> Unlocks)? _history;
 
-    private PlaySession(string program, LocalTable table, DateTimeOffset started, Dictionary<string, byte[]> before)
+    private PlaySession(string program, LocalTable table, DateTimeOffset started, Dictionary<string, byte[]> before, Func<string?, IReadOnlyList<Achievement>> goalsOf)
     {
+        _goalsOf = goalsOf;
         _program = program;
         _table = table;
         _started = started;
@@ -70,6 +74,8 @@ public sealed class PlaySession
         _saved = map is not null && _before.TryGetValue(rom!, out var file) ? MachineReading.From(file, map) : null;
         _list = _saved?.List;
         _live = new LiveGame(_saved);
+        _goals = _goalsOf(rom);
+        _watch = new GoalWatch(_goals);
     }
 
     /// <summary>The machine's rules as they were saved before the table was started.</summary>
@@ -87,7 +93,8 @@ public sealed class PlaySession
     }
 
     /// <summary>Remembers the machine's memory as it is. Call it right before the table is started.</summary>
-    public static PlaySession Begin(string program, LocalTable table, DateTimeOffset now) => new(program, table, now, ReadFiles(table));
+    public static PlaySession Begin(string program, LocalTable table, DateTimeOffset now, Func<string?, IReadOnlyList<Achievement>>? goalsOf = null) =>
+        new(program, table, now, ReadFiles(table), goalsOf ?? MachineGoals.Of);
 
     /// <summary>
     /// Unlocks what has been earned while the table is still being played, and gives it. Call it every now and then, with
@@ -95,6 +102,7 @@ public sealed class PlaySession
     /// </summary>
     public IReadOnlyList<Achievement> Look(MachineReading? now, PlayLog log, UnlockLog unlocks, CatalogGame? game, DateTimeOffset time)
     {
+        IReadOnlyList<Achievement> reached = [];
         if (now is not null)
         {
             if (now.Rom is { } running && !running.Equals(_rom, StringComparison.OrdinalIgnoreCase))
@@ -105,6 +113,7 @@ public sealed class PlaySession
 
             _lastLive = _live.See(now) ?? _lastLive;
             _earlier.See(now.Players, _lastLive, now.GameOver == true);
+            reached = _watch.See(now, _lastLive);
 
             // Before the first game on a table nothing is saved, and the machine writes its list when it is switched on.
             if (_list is null && now.GameOver != true && _lastLive is not null)
@@ -131,7 +140,7 @@ public sealed class PlaySession
         var own = now?.Players is null or 1 ? _lastLive?.OwnScore : null;
         if (now is not null)
         {
-            _chase ??= new ScoreChase(_list ?? [], PlayLog.BestOf(_history.Value.Plays, _table.TablePath, _table.InstalledFile?.Id));
+            _chase ??= new ScoreChase(_list ?? [], PlayLog.BestOf(_history.Value.Plays, _table.TablePath, _table.InstalledFile?.Id), _goals);
 
             // A score that will not count is nothing to cheer for.
             var news = _chase.See(own, now.GameOver);
@@ -139,7 +148,7 @@ public sealed class PlaySession
         }
 
         var play = Record(_lastLive, _rom ?? "", PlayResult.PlaceOn(Scores(_list), _lastLive is { CanBeHighScore: true } ? own : null), game, time);
-        var earned = Achievements.Earned([.. _history.Value.Plays, play], _history.Value.Unlocks);
+        IReadOnlyList<Achievement> earned = [.. Achievements.Earned([.. _history.Value.Plays, play], _history.Value.Unlocks), .. Achievements.New(reached, play, _history.Value.Unlocks)];
         var kept = earned.Select(one => new Unlock(one.Id, play.Table, play.GameId, time)).ToList();
         unlocks.Add(kept);
         _history.Value.Unlocks.AddRange(kept);
@@ -232,7 +241,8 @@ public sealed class PlaySession
             var best = PlayLog.BestOf(plays, _table.TablePath, fileId);
             var play = Record(result, rom, place, game, now, earlier);
             log.Add(play);
-            var earned = Achievements.Earned([.. plays, play], unlocks.Read());
+            var known = unlocks.Read();
+            IReadOnlyList<Achievement> earned = [.. Achievements.Earned([.. plays, play], known), .. Achievements.New(GoalWatch.Told(rom.Equals(_rom, StringComparison.OrdinalIgnoreCase) ? _goals : _goalsOf(rom), result, earlier), play, known)];
             unlocks.Add(earned.Select(one => new Unlock(one.Id, play.Table, play.GameId, now)));
             var ranked = own is > 0 and var score ? HighScores.Of([.. plays, play], _table.TablePath, fileId).Count(one => one.Score > score) + 1 : (int?)null;
             return new FinishedPlay(result, rom, best, [.. _unlocked, .. earned]) { Earlier = earlier, Rank = ranked, RuleChanges = RuleChanges };

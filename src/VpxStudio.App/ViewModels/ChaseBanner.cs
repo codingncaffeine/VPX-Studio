@@ -122,10 +122,10 @@ public sealed partial class ChaseBanner : ObservableObject
     {
         var target = news.Target;
         Heading = news.IsBeaten ? "SCORE BEATEN" : "CLOSING IN";
-        Name = target.IsOwnBest ? "Your best score" : target.Initials is { } who ? $"{who}'s score" : target.Place == 1 ? "The best score" : $"The number {target.Place} score";
+        Name = target.IsOwnBest ? "Your best score" : target.Goal is { } goal ? $"Goal: {goal}" : target.Initials is { } who ? $"{who}'s score" : target.Place == 1 ? "The best score" : $"The number {target.Place} score";
         Text = news.IsBeaten
-            ? target.IsOwnBest ? "Finish the game to make it count." : target.Place == 1 ? "Nobody has done better on this machine." : $"You passed {Number(target.Score)}."
-            : target.Score == news.Score ? "One more point beats it." : $"{Number(target.Score - news.Score)} points to go";
+            ? target.IsOwnBest || target.Goal is not null ? "Finish the game to make it count." : target.Place == 1 ? "Nobody has done better on this machine." : $"You passed {Number(target.Score)}."
+            : target.Score == news.Score ? "One more point beats it." : $"{Number(target.Score - news.Score + (target.Goal is null ? 0 : 1))} points to go";
         Place = target.Place is { } place ? "#" + place.ToString(CultureInfo.InvariantCulture) : null;
         HasNoPlace = target.Place is null;
         BarWidth = BarStart + (BarLength * news.Progress);

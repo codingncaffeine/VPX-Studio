@@ -23,12 +23,12 @@ public sealed class AchievementCard(AchievementProgress progress, DateTimeOffset
     public double Part { get; } = progress.Part;
 
     /// <summary>One step is either done or not, so there is nothing to show on the way.</summary>
-    public bool HasProgress { get; } = progress.UnlockedAt is null && progress.Achievement.Target > 1;
+    public bool HasProgress { get; } = progress is { UnlockedAt: null, Achievement: { Target: > 1, Measure: not Measure.Goal } };
 
     public string State { get; } = progress switch
     {
         { UnlockedAt: { } at } => "Unlocked " + PlayedText.When(at, now),
-        { Achievement.Target: > 1 } => string.Create(CultureInfo.CurrentCulture, $"{(int)progress.Reached} of {progress.Achievement.Target}"),
+        { Achievement: { Target: > 1, Measure: not Measure.Goal } } => string.Create(CultureInfo.CurrentCulture, $"{(int)progress.Reached} of {progress.Achievement.Target}"),
         _ => "Locked",
     };
 }
@@ -101,7 +101,8 @@ public sealed class TableAchievements
             var lists = tables.Select(table => TableProgress.MachineList(program, table, plays)).ToList();
 
             // Without anything saved there may still be a list, which shows after the first game.
-            var progress = TableProgress.Of(plays, services.UnlockLog.Read(), tables.Select(table => table.TablePath).ToHashSet(StringComparer.Ordinal), gameId, lists.Any(list => list is not { Count: 0 }));
+            var progress = TableProgress.Of(plays, services.UnlockLog.Read(), tables.Select(table => table.TablePath).ToHashSet(StringComparer.Ordinal), gameId, lists.Any(list => list is not { Count: 0 }),
+                tables.SelectMany(table => MachineGoals.Of(TableProgress.RomOf(table, plays))).ToList());
             return new TableAchievements(
                 progress.Select(one => new AchievementCard(one, now)).ToList(),
                 tables.Select((table, index) => new TableScores(

@@ -245,7 +245,7 @@ public sealed class LiveFeed : IDisposable
         }
 
         var changes = _rules.Select(rule => SavedMemory.ReadLive(rule.Place, _map, bytes) is { } value && value != rule.Setting.Factory ? MachineRules.ChangeOf(rule.Setting, value) : null);
-        return MachineReading.From(value => SavedMemory.ReadLive(value, _map, bytes), _map.Play) with { Rom = _rom, RuleChanges = [.. changes.OfType<RuleChange>()] };
+        return MachineReading.From(value => SavedMemory.ReadLive(value, _map, bytes), _map.Play) with { Rom = _rom, RuleChanges = [.. changes.OfType<RuleChange>()], Switches = Switches, Pictures = Pictures };
     }
 
     public void Dispose()

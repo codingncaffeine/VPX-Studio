@@ -593,7 +593,7 @@ public sealed partial class LocalTableRow : ObservableObject
 
         try
         {
-            return LiveFeed.Open(program, _table, Path.Combine(_services.WorkFolder, "live"), rules);
+            return LiveFeed.Open(program, _table, Path.Combine(_services.WorkFolder, "live"), rules, rom => MachineGoals.Of(rom).SelectMany(goal => goal.Goal!.Pictures));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

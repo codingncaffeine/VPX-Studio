@@ -162,6 +162,29 @@ if (args.Length is 4 or 5 && args[0] == "played")
     return 0;
 }
 
+// vpxstudio-cli achievements <Visual Pinball program> <ROM name>
+// Lists the achievements that were written for a ROM's machine, each with what it is told by.
+if (args.Length == 3 && args[0] == "achievements")
+{
+    var goals = VpxStudio.Core.Play.MachineGoals.Of(args[2]);
+    if (goals.Count == 0 || VpxStudio.Core.Firmware.MemoryMap.Load(args[1], args[2]) is not { } map)
+    {
+        Console.WriteLine($"{args[2]}: {(goals.Count == 0 ? "nothing was written for this machine" : "there is no map for this ROM")}");
+        return 1;
+    }
+
+    var has = map.Play.Counters.Select(counter => counter.Label).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    foreach (var one in goals)
+    {
+        var goal = one.Goal!;
+        var by = goal.Score is not null ? ["score"] : goal.Counters.Select(label => label + (has.Contains(label) ? "" : " (NOT IN THE MAP)"))
+            .Concat(goal.Switches.Select(number => $"switch {number}")).Concat(goal.Pictures.Select(sum => $"picture {sum:x16}"));
+        Console.WriteLine($"{one.Tier,-8} {one.Name}: {one.Text} [{string.Join(", ", by)}]");
+    }
+
+    return 0;
+}
+
 // vpxstudio-cli setup <Visual Pinball program> <table file>
 // Sets up a machine that takes no coins until its memory has been set up, the way the app does: run it on a copy to
 // try it out.

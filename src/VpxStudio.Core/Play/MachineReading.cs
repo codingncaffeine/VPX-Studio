@@ -18,6 +18,10 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
     /// <summary>The rules that were changed since the table was started, when the machine is running.</summary>
     public IReadOnlyList<RuleChange> RuleChanges { get; init; } = [];
 
+    /// <summary>How often each switch has closed and each picture has come up since the machine was switched on.</summary>
+    public IReadOnlyDictionary<int, int> Switches { get; init; } = new Dictionary<int, int>();
+    public IReadOnlyDictionary<ulong, int> Pictures { get; init; } = new Dictionary<ulong, int>();
+
     /// <summary>Only the scores of that list.</summary>
     public IReadOnlyList<long> HighScores => List.Select(place => place.Score).ToList();
 

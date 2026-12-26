@@ -3,7 +3,8 @@ namespace VpxStudio.Core.Play;
 /// <summary>A score to beat.</summary>
 /// <param name="Place">Its place on the machine's own list, or null when it is only the player's own best.</param>
 /// <param name="Initials">Who made it, or null when that is not known.</param>
-public sealed record ScoreToBeat(long Score, int? Place, string? Initials, bool IsOwnBest);
+/// <param name="Goal">The name of the goal it stands for, or null when someone made it.</param>
+public sealed record ScoreToBeat(long Score, int? Place, string? Initials, bool IsOwnBest, string? Goal = null);
 
 /// <summary>How a game stands against the score that comes next.</summary>
 /// <param name="Progress">The way from the score before it, from 0 to 1.</param>
@@ -22,6 +23,7 @@ public sealed class ScoreChase
     private const double Close = 0.75;
 
     private readonly List<ListedScore> _list;
+    private readonly IReadOnlyList<ScoreToBeat> _goals;
     private List<ScoreToBeat> _targets;
     private long? _ownBest;
     private long _last;
@@ -29,8 +31,12 @@ public sealed class ScoreChase
     private int _game;
     private bool? _finished;
 
-    public ScoreChase(IReadOnlyList<ListedScore> list, long? ownBest)
+    /// <param name="goals">Achievements of the machine, some of them for a score.</param>
+    public ScoreChase(IReadOnlyList<ListedScore> list, long? ownBest, IReadOnlyList<Achievement>? goals = null)
     {
+        // A goal is reached by the score itself, and one point less has to be beaten for that.
+        _goals = (goals ?? []).Where(goal => goal.Goal?.Score > ownBest || (goal.Goal?.Score is not null && ownBest is null))
+            .Select(goal => new ScoreToBeat(goal.Target - 1, null, null, false, goal.Name)).ToList();
         _list = [.. list];
         _ownBest = ownBest;
         _targets = Targets();
@@ -45,7 +51,7 @@ public sealed class ScoreChase
             targets.Add(new ScoreToBeat(best, null, null, true));
         }
 
-        return [.. targets.OrderBy(target => target.Score)];
+        return [.. targets.Concat(_goals.Where(goal => !(goal.Score < _ownBest))).DistinctBy(target => target.Score).OrderBy(target => target.Score)];
     }
 
     /// <summary>Another game begins, and the score of the last one is one to beat now if that game was finished.</summary>

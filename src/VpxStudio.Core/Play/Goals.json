@@ -1,0 +1,727 @@
+[
+ {
+  "key": "afm",
+  "roms": [
+   "afm_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Crowded Sky",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "TOTAL MULTIBALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hurry-up",
+    "name": "Beat the Clock",
+    "text": "Collect a Hurry Up award.",
+    "tier": "regular",
+    "symbol": "0:01",
+    "counters": [
+     "HURRY UP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Payday",
+    "text": "Collect a jackpot in the main multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "MAIN M.B. JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "martians-5",
+    "name": "Pest Control",
+    "text": "Destroy 5 Martians in Martian Attack in one game.",
+    "tier": "regular",
+    "symbol": "5",
+    "counters": [
+     "MARTN. ATK. KILLS"
+    ],
+    "target": 5
+   },
+   {
+    "id": "billion",
+    "name": "Nine Zeros",
+    "text": "Score 1,000,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "1B",
+    "score": 1000000000
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Bigger Payday",
+    "text": "Collect a super jackpot in the main multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "MAIN M.B. SUPER JP."
+    ],
+    "target": 1
+   },
+   {
+    "id": "combo-5",
+    "name": "Five Straight",
+    "text": "Make a 5-way combo.",
+    "tier": "expert",
+    "symbol": "5x",
+    "counters": [
+     "5-WAY COMBOS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "annihilation",
+    "name": "Nothing Left Standing",
+    "text": "Start Total Annihilation.",
+    "tier": "expert",
+    "symbol": "TA",
+    "counters": [
+     "ANNIHIL. START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "universe",
+    "name": "Top of the Food Chain",
+    "text": "Start Rule the Universe.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "R. UNIVERSE START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "universe-won",
+    "name": "Planet Secured",
+    "text": "Win Rule the Universe.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "R. UNIVERSE WON"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "tom",
+  "roms": [
+   "tom_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Opening Act",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "Multiball"
+    ],
+    "target": 1
+   },
+   {
+    "id": "illusions-3",
+    "name": "Sleight of Hand",
+    "text": "Complete 3 illusions in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "Illusions"
+    ],
+    "target": 3
+   },
+   {
+    "id": "trunk-10",
+    "name": "Baggage Claim",
+    "text": "Hit the trunk 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "Trunk Plain Hits",
+     "Trunk Magnet Hits",
+     "Trunk Lamp Hits",
+     "Trunk Scoop Hits"
+    ],
+    "target": 10
+   },
+   {
+    "id": "magnet-save",
+    "name": "Safety Net",
+    "text": "Save a ball with a magnet.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "Left Drain Save",
+     "Right Drain Save"
+    ],
+    "target": 1
+   },
+   {
+    "id": "tiger",
+    "name": "Big Cat",
+    "text": "Start Tiger Multiball.",
+    "tier": "expert",
+    "symbol": "TM",
+    "counters": [
+     "Tiger Multiball"
+    ],
+    "target": 1
+   },
+   {
+    "id": "basement",
+    "name": "Below the Stage",
+    "text": "Get to the basement.",
+    "tier": "expert",
+    "symbol": "B1",
+    "counters": [
+     "Basement"
+    ],
+    "target": 1
+   },
+   {
+    "id": "midnight",
+    "name": "Past Bedtime",
+    "text": "Get the clock to midnight.",
+    "tier": "expert",
+    "symbol": "12",
+    "counters": [
+     "Midnight"
+    ],
+    "target": 1
+   },
+   {
+    "id": "finale",
+    "name": "Curtain Call",
+    "text": "Start the Grand Finale.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "Grand Finale"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "tz",
+  "roms": [
+   "tz_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Too Many to Count",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "TOTAL MULTIBALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "doors-3",
+    "name": "Knock, Knock",
+    "text": "Collect 3 door awards in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "DOOR AWARDS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "powerball",
+    "name": "Lightweight",
+    "text": "Play the Powerball.",
+    "tier": "regular",
+    "symbol": "PB",
+    "counters": [
+     "POWERBALL PLAYED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "combo-4",
+    "name": "Four in a Row",
+    "text": "Make a 4-way combo.",
+    "tier": "expert",
+    "symbol": "4x",
+    "counters": [
+     "4-WAY COMBO"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double-jackpot",
+    "name": "Seeing Double",
+    "text": "Collect a double jackpot.",
+    "tier": "expert",
+    "symbol": "2x",
+    "counters": [
+     "DOUBLE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "power",
+    "name": "Power Outage",
+    "text": "Defeat the Power.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "POWER DEFEATED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "powerball-mania",
+    "name": "White Noise",
+    "text": "Start Powerball Mania.",
+    "tier": "expert",
+    "symbol": "PM",
+    "counters": [
+     "POWERBALL MANIA"
+    ],
+    "target": 1
+   },
+   {
+    "id": "lost",
+    "name": "No Way Out",
+    "text": "Start Lost in the Zone.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "LOST IN THE ZONE"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "fh",
+  "roms": [
+   "fh_*"
+  ],
+  "goals": [
+   {
+    "id": "jaw-3",
+    "name": "Open Wide",
+    "text": "Hit Rudy in the mouth 3 times in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "RUDY JAW HITS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "multiball",
+    "name": "Night Shift",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "steps",
+    "name": "Watch Your Step",
+    "text": "Complete S-T-E-P.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "S-T-E-P COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mirror",
+    "name": "Second Look",
+    "text": "Collect a Mystery Mirror award.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "\"MYSTERY MIRROR\""
+    ],
+    "target": 1
+   },
+   {
+    "id": "quick-multiball",
+    "name": "No Waiting",
+    "text": "Start Quick Multiball.",
+    "tier": "expert",
+    "symbol": "QM",
+    "counters": [
+     "QUICK MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hallway",
+    "name": "Wrong Turn",
+    "text": "Find the Hidden Hallway.",
+    "tier": "expert",
+    "symbol": "HH",
+    "counters": [
+     "HIDDEN HALLWAY"
+    ],
+    "target": 1
+   },
+   {
+    "id": "million",
+    "name": "One in a Million",
+    "text": "Make the million shot.",
+    "tier": "expert",
+    "symbol": "1M",
+    "counters": [
+     "MILLION SHOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mirror-complete",
+    "name": "Full Reflection",
+    "text": "Complete the mirror.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "MIRROR COMPLETED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "esha",
+  "roms": [
+   "esha_l*",
+   "esha_p*"
+  ],
+  "goals": [
+   {
+    "id": "fault",
+    "name": "Road Trip",
+    "text": "Take a trip to the fault.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "TRIPS TO FAULT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball-2",
+    "name": "Two for the Road",
+    "text": "Start a 2-ball multiball.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "2 BL. MULTI-BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball-3",
+    "name": "Aftershock",
+    "text": "Start a 3-ball multiball.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "3 BL. MULTI-BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fault-5",
+    "name": "Frequent Driver",
+    "text": "Take 5 trips to the fault in one game.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "TRIPS TO FAULT"
+    ],
+    "target": 5
+   },
+   {
+    "id": "jackpot",
+    "name": "Epicenter",
+    "text": "Collect the jackpot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "million",
+    "name": "Off the Scale",
+    "text": "Make the million shot.",
+    "tier": "expert",
+    "symbol": "1M",
+    "counters": [
+     "MILLION SHOTS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "xenon",
+  "roms": [
+   "xenon*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Warming Up",
+    "text": "Score 500,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "star",
+    "score": 500000
+   },
+   {
+    "id": "score-2",
+    "name": "Fully Charged",
+    "text": "Score 1,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "crown",
+    "score": 1000000
+   }
+  ]
+ },
+ {
+  "key": "centaur",
+  "roms": [
+   "centaur*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Half the Battle",
+    "text": "Score 600,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "star",
+    "score": 600000
+   },
+   {
+    "id": "score-2",
+    "name": "Full Gallop",
+    "text": "Score 2,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "crown",
+    "score": 2000000
+   }
+  ]
+ },
+ {
+  "key": "flight2k",
+  "roms": [
+   "flight2k"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Liftoff",
+    "text": "Score 750,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "star",
+    "score": 750000
+   },
+   {
+    "id": "score-2",
+    "name": "Deep Space",
+    "text": "Score 2,500,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "crown",
+    "score": 2500000
+   }
+  ]
+ },
+ {
+  "key": "genie",
+  "roms": [
+   "genie*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "First Wish",
+    "text": "Score 250,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "star",
+    "score": 250000
+   },
+   {
+    "id": "score-2",
+    "name": "Three Wishes",
+    "text": "Score 600,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "crown",
+    "score": 600000
+   }
+  ]
+ },
+ {
+  "key": "hh",
+  "roms": [
+   "hh",
+   "hh7"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Housewarming",
+    "text": "Score 500,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "star",
+    "score": 500000
+   },
+   {
+    "id": "score-2",
+    "name": "Lights Out Upstairs",
+    "text": "Score 1,500,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "crown",
+    "score": 1500000
+   }
+  ]
+ },
+ {
+  "key": "blkhole",
+  "roms": [
+   "blckhole",
+   "blkhole2",
+   "blkhole7"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Past the Horizon",
+    "text": "Score 400,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "star",
+    "score": 400000
+   },
+   {
+    "id": "score-2",
+    "name": "No Escape",
+    "text": "Score 1,200,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "crown",
+    "score": 1200000
+   }
+  ]
+ },
+ {
+  "key": "spiderm",
+  "roms": [
+   "spiderm*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Learning to Climb",
+    "text": "Score 300,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "star",
+    "score": 300000
+   },
+   {
+    "id": "score-2",
+    "name": "Top of the Skyline",
+    "text": "Score 800,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "crown",
+    "score": 800000
+   }
+  ]
+ },
+ {
+  "key": "goinnuts",
+  "roms": [
+   "goinnuts"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Winter Supplies",
+    "text": "Score 500,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "star",
+    "score": 500000
+   },
+   {
+    "id": "score-2",
+    "name": "The Whole Tree",
+    "text": "Score 1,500,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "crown",
+    "score": 1500000
+   }
+  ]
+ },
+ {
+  "key": "excalibr",
+  "roms": [
+   "excalib*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Squire",
+    "text": "Score 1,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "star",
+    "score": 1000000
+   },
+   {
+    "id": "score-2",
+    "name": "Out of the Stone",
+    "text": "Score 2,500,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "crown",
+    "score": 2500000
+   }
+  ]
+ },
+ {
+  "key": "bonebstr",
+  "roms": [
+   "bonebst*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Rattled",
+    "text": "Score 2,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "star",
+    "score": 2000000
+   },
+   {
+    "id": "score-2",
+    "name": "Nothing but Bones",
+    "text": "Score 6,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "crown",
+    "score": 6000000
+   }
+  ]
+ }
+]
