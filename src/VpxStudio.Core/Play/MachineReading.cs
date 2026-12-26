@@ -22,6 +22,9 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
     public IReadOnlyDictionary<int, int> Switches { get; init; } = new Dictionary<int, int>();
     public IReadOnlyDictionary<ulong, int> Pictures { get; init; } = new Dictionary<ulong, int>();
 
+    /// <summary>The counters that start at zero in every game. The others go on from game to game.</summary>
+    public IReadOnlySet<string> PerGame { get; init; } = new HashSet<string>();
+
     /// <summary>Only the scores of that list.</summary>
     public IReadOnlyList<long> HighScores => List.Select(place => place.Score).ToList();
 
@@ -66,6 +69,7 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
         {
             List = play.HighScores.Select(place => read(place.Score) is > 0 and var score ? new ListedScore(score, Initials(place.Letters)) : null)
                 .OfType<ListedScore>().OrderByDescending(place => place.Score).ToList(),
+            PerGame = play.Counters.Where(counter => counter.IsPerGame).Select(KeyOf).ToHashSet(StringComparer.Ordinal),
         };
 
         // Whatever is not plain letters says nothing about who it was.

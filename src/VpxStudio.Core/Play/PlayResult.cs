@@ -28,8 +28,17 @@ public sealed record PlayResult(IReadOnlyList<long> Scores, int? Games, bool? Fi
         {
             foreach (var (key, count) in after.Counters)
             {
+                if (after.PerGame.Contains(key))
+                {
+                    // It says what was done in the last game, whatever it was before.
+                    if (count > 0)
+                    {
+                        counted[key] = count;
+                    }
+                }
+
                 // A counter that went down was cleared, so there is no telling how far it went up.
-                if (before.Counters.TryGetValue(key, out var old) && count > old)
+                else if (before.Counters.TryGetValue(key, out var old) && count > old)
                 {
                     counted[key] = count - old;
                 }

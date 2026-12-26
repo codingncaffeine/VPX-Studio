@@ -30,6 +30,9 @@ public sealed record MappedValue(string Group, string Label, ValueCoding Coding,
     /// <summary>True for a flag that is set when the machine has a zero there.</summary>
     public bool Inverted { get; init; }
 
+    /// <summary>True for a counter that starts at zero in every game.</summary>
+    public bool IsPerGame { get; init; }
+
     /// <summary>What each position of the switches stands for.</summary>
     public IReadOnlyList<long> Choices { get; init; } = [];
 }

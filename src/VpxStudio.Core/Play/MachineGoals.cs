@@ -74,6 +74,7 @@ public sealed class GoalWatch(IReadOnlyList<Achievement> goals)
     private MachineReading? _last;
     private MachineReading? _start;
     private MachineReading? _end;
+    private Dictionary<string, long> _from = [];
     private long _score;
 
     /// <summary>Gives the goals that are reached in the game that is on, or in the one that has just ended.</summary>
@@ -96,6 +97,13 @@ public sealed class GoalWatch(IReadOnlyList<Achievement> goals)
         else if (_start is null || _end is not null || score < _score || GamesOf(now) > GamesOf(last))
         {
             (_start, _end) = (last ?? now, null);
+            _from = new Dictionary<string, long>(_start.Counters, StringComparer.Ordinal);
+        }
+
+        // A counter that starts over in each game may still show the game before when this one begins.
+        foreach (var key in now.PerGame.Where(key => now.Counters.GetValueOrDefault(key) < _from.GetValueOrDefault(key)))
+        {
+            _from[key] = now.Counters.GetValueOrDefault(key);
         }
 
         _score = score;
@@ -116,7 +124,7 @@ public sealed class GoalWatch(IReadOnlyList<Achievement> goals)
             // Many machines add to their counters only once the last ball is in play, or when the game is over. What is seen on
             // the table or the display comes sooner. It is the same thing seen twice, so the ways are not added up.
             var until = _end ?? now;
-            return Math.Max(CountedSince(goal, start, now), Math.Max(
+            return Math.Max(CountedSince(goal, now), Math.Max(
                 goal.Switches.Sum(number => Math.Max(0, until.Switches.GetValueOrDefault(number) - start.Switches.GetValueOrDefault(number))),
                 goal.Pictures.Sum(picture => Math.Max(0, until.Pictures.GetValueOrDefault(picture) - start.Pictures.GetValueOrDefault(picture)))));
         }
@@ -136,8 +144,8 @@ public sealed class GoalWatch(IReadOnlyList<Achievement> goals)
             : goal.Counters.Count > 0 && result.Games == 1 && result.Counted.Where(count => Is(goal, count.Key)).Sum(count => count.Value) >= one.Target)).ToList();
     }
 
-    private static long CountedSince(Goal goal, MachineReading start, MachineReading now) => goal.Counters.Count == 0 ? 0
-        : now.Counters.Where(count => Is(goal, count.Key)).Sum(count => start.Counters.TryGetValue(count.Key, out var old) ? Math.Max(0, count.Value - old) : 0);
+    private long CountedSince(Goal goal, MachineReading now) => goal.Counters.Count == 0 ? 0
+        : now.Counters.Where(count => Is(goal, count.Key)).Sum(count => _from.TryGetValue(count.Key, out var old) ? Math.Max(0, count.Value - old) : 0);
 
     private static bool Is(Goal goal, string key) => goal.Counters.Contains(key[(key.IndexOf('/', StringComparison.Ordinal) + 1)..], StringComparer.OrdinalIgnoreCase);
 

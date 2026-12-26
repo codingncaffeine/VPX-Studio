@@ -4685,5 +4685,1311 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "tf",
+  "roms": [
+   "tf_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Nuts and Bolts",
+    "text": "Start a multiball against one of the two leaders.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "OPTIMUS M.B.A. STARTED",
+     "OPTIMUS M.B.D. STARTED",
+     "MEGATRON M.B.A. STARTED",
+     "MEGATRON M.B.D. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "modes-3",
+    "name": "Always on Duty",
+    "text": "Start 3 modes in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "MODES STARTED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "mode-complete",
+    "name": "One Less Problem",
+    "text": "Complete a mode.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "STARSCREAM COMPLETED",
+     "SHOCKWAVE COMPLETED",
+     "BLACKOUT COMPLETED",
+     "DEVASTATOR COMPLETED",
+     "BUMBLEBEE COMPLETED",
+     "IRONHIDE COMPLETED",
+     "MUDFLAP/SKIDS COMPLETED",
+     "RATCHET COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "combos-10",
+    "name": "Keep It Rolling",
+    "text": "Make 10 combos in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "COMBO AWARDS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "megatron",
+    "name": "Off to the Scrap Yard",
+    "text": "Collect a super jackpot in Megatron Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "MEGATRON M.B.A. SUPER JACKPOTS",
+     "MEGATRON M.B.D. SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "modes-3-complete",
+    "name": "Three Repairs Done",
+    "text": "Complete 3 modes in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "STARSCREAM COMPLETED",
+     "SHOCKWAVE COMPLETED",
+     "BLACKOUT COMPLETED",
+     "DEVASTATOR COMPLETED",
+     "BUMBLEBEE COMPLETED",
+     "IRONHIDE COMPLETED",
+     "MUDFLAP/SKIDS COMPLETED",
+     "RATCHET COMPLETED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "wizard",
+    "name": "Final Assembly",
+    "text": "Start the wizard mode.",
+    "tier": "expert",
+    "symbol": "WM",
+    "counters": [
+     "WIZARD STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard-multiball",
+    "name": "Beyond the Factory Gates",
+    "text": "Start the wizard multiball.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "WIZARD MULTIBALL STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "potc",
+  "roms": [
+   "potc_*"
+  ],
+  "goals": [
+   {
+    "id": "ship",
+    "name": "Man the Cannons",
+    "text": "Sink a ship.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "SINK SHIP"
+    ],
+    "target": 1
+   },
+   {
+    "id": "dice",
+    "name": "Calling Your Bluff",
+    "text": "Play Liar's Dice.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "LIARS DICE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Heart in a Box",
+    "text": "Start Heart Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "HEART MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "lanes-3",
+    "name": "Three Trips Aloft",
+    "text": "Complete the top lanes 3 times in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "ALL TOP LANES"
+    ],
+    "target": 3
+   },
+   {
+    "id": "ships-3",
+    "name": "The Whole Fleet",
+    "text": "Sink 3 ships in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "SINK SHIP"
+    ],
+    "target": 3
+   },
+   {
+    "id": "kraken",
+    "name": "Calamari",
+    "text": "Destroy the Kraken.",
+    "tier": "expert",
+    "symbol": "K",
+    "counters": [
+     "DESTROY KRAKEN"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Heart of Gold",
+    "text": "Collect a super jackpot in Heart Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "HEART SUPER JP"
+    ],
+    "target": 1
+   },
+   {
+    "id": "four-winds",
+    "name": "Every Point of the Compass",
+    "text": "Start Four Winds.",
+    "tier": "expert",
+    "symbol": "N",
+    "counters": [
+     "FOUR WINDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "four-winds-won",
+    "name": "Fair Weather Ahead",
+    "text": "Complete Four Winds.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "COMPLETED FOUR WINDS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "acd",
+  "roms": [
+   "acd_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "On the Road",
+    "text": "Start one of the three multiballs.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "TOUR M.B. STARTED",
+     "JAM M.B. STARTED",
+     "ALBUM M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cannon",
+    "name": "Ears Still Ringing",
+    "text": "Fire the cannon.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "CANNON FIRED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "combos-10",
+    "name": "No Break Between Songs",
+    "text": "Make 10 combos in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "COMBO AWARDS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "song-jackpot",
+    "name": "Chart Topper",
+    "text": "Collect a song jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "SONG JACKPOT AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Turned All the Way Up",
+    "text": "Collect a super jackpot in a multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "TOUR M.B. SUPER JACKPOT AWARDS",
+     "JAM M.B. SUPER JACKPOT AWARDS",
+     "ALBUM M.B. SUPER JACKPOT AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "song-complete",
+    "name": "Every Verse",
+    "text": "Complete a song.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "B.I.B. COMPLETED",
+     "F.T.A.T.R. COMPLETED",
+     "H.A.A.B.P.T.B. COMPLETED",
+     "H.B. COMPLETED",
+     "H.T.H. COMPLETED",
+     "L.T.B.R. COMPLETED",
+     "R.N.R.T. COMPLETED",
+     "THUNDER. COMPLETED",
+     "T.N.T. COMPLETED",
+     "W.M. COMPLETED",
+     "W.L.R. COMPLETED",
+     "Y.S.M.A.N.L. COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "encore",
+    "name": "One More Song",
+    "text": "Start the encore.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "ENCORE STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "avs",
+  "roms": [
+   "avs_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Trouble in Town",
+    "text": "Start Loki or Hulk Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "LOKI M.B. STARTED",
+     "HULK M.B STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "shield",
+    "name": "Good Defense",
+    "text": "Complete the shield targets.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "SHIELD TARGETS COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bash-10",
+    "name": "Please Do Not Poke",
+    "text": "Bash the big green one 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "BASH HULK"
+    ],
+    "target": 10
+   },
+   {
+    "id": "cube",
+    "name": "Strange Blue Glow",
+    "text": "Start a Tesseract mode.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "TESSERACT MODE #1 STARTED",
+     "TESSERACT MODE #2 STARTED",
+     "TESSERACT MODE #3 STARTED",
+     "TESSERACT MODE #4 STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "trickster",
+    "name": "Outsmarted",
+    "text": "Collect a super jackpot in Loki Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "LOKI M.B. SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "smash",
+    "name": "Anger Management",
+    "text": "Collect a super jackpot in Hulk Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "HULK M.B. SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mini-wizard",
+    "name": "Almost the Full Team",
+    "text": "Start the mini wizard mode.",
+    "tier": "expert",
+    "symbol": "MW",
+    "counters": [
+     "MINI WIZARD STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard",
+    "name": "Everyone Shows Up",
+    "text": "Start the wizard multiball.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "WIZARD MULTIBALL STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "twd",
+  "roms": [
+   "twd_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "The Gate Gave Way",
+    "text": "Start Prison or Well Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "PRISON M.B. STARTED",
+     "WELL M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "walkers-10",
+    "name": "Cardio Day",
+    "text": "Kill 10 walkers in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "10 ZOMBIES KILLED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "crossbow",
+    "name": "The Quiet Weapon",
+    "text": "Fire the crossbow.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "X-BOW FIRED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mode-complete",
+    "name": "Supply Run",
+    "text": "Complete one of the five main modes.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "BARN COMPLETED",
+     "CDC COMPLETED",
+     "RIOT COMPLETED",
+     "TUNNEL COMPLETED",
+     "ARENA COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "walkers-50",
+    "name": "Neighborhood Watch",
+    "text": "Kill 50 walkers in one game.",
+    "tier": "expert",
+    "symbol": "50",
+    "counters": [
+     "50 ZOMBIES KILLED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Cell Block Cleared",
+    "text": "Collect a super jackpot in Prison or Well Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "PRISON M.B. SUPER JP.",
+     "WELL M.B. SUPER JP."
+    ],
+    "target": 1
+   },
+   {
+    "id": "horde",
+    "name": "As Far as You Can See",
+    "text": "Start Horde.",
+    "tier": "expert",
+    "symbol": "H",
+    "counters": [
+     "HORDE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "terminus",
+    "name": "End of the Line",
+    "text": "Start Terminus.",
+    "tier": "expert",
+    "symbol": "T",
+    "counters": [
+     "TERMINUS STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "last-one",
+    "name": "Nobody Left to Call",
+    "text": "Start Last Man Standing.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "LAST MAN STAND. STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "bbh",
+  "roms": [
+   "bbh_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Antlers Everywhere",
+    "text": "Start Buck Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "BUCK MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "birds",
+    "name": "Early Bird",
+    "text": "Start Bird Multiball.",
+    "tier": "regular",
+    "symbol": "BM",
+    "counters": [
+     "BIRD M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bonus-round",
+    "name": "A Quick Detour",
+    "text": "Start a bonus round.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "BONUS ROUND STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "elk",
+    "name": "Elk Crossing",
+    "text": "Collect the Elk Hurry-Up.",
+    "tier": "regular",
+    "symbol": "0:01",
+    "counters": [
+     "ELK HURRY-UP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bonus-complete",
+    "name": "Steady Aim",
+    "text": "Complete a bonus round.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "FROG FLIPPIN' COMPLETED",
+     "BOARS GONE WILD COMPLETED",
+     "GOPHER GARDEN COMPLETED",
+     "MUG SHOT COMPLETED",
+     "PAPPY'S MOONSHINE COMPLETED",
+     "MARS NEEDS CATTLE COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "buck-super",
+    "name": "Over the Mantel",
+    "text": "Collect a super jackpot in Buck Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "BUCK MULTIBALL SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bird-super",
+    "name": "Two Birds, One Ball",
+    "text": "Collect a super jackpot in Bird Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "BIRD M.B. SUPER JACKPOTS",
+     "BIRD M.B. DOUBLE SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard",
+    "name": "Last Day of the Season",
+    "text": "Start the wizard mode.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "WIZARD MODE STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "bdk",
+  "roms": [
+   "bdk_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Bad Joke",
+    "text": "Start Joker Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "JOKER M.B. #1 STARTED",
+     "JOKER M.B. #2 STARTED",
+     "JOKER M.B. #3 STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "scarecrow",
+    "name": "Nothing but Straw",
+    "text": "Start Scarecrow Multiball.",
+    "tier": "regular",
+    "symbol": "SM",
+    "counters": [
+     "SCARECROW #1 M.B. STARTED",
+     "SCARECROW #2 M.B. STARTED",
+     "SCARECROW #3 M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hurry-up",
+    "name": "Downtown in a Hurry",
+    "text": "Collect the car's hurry-up.",
+    "tier": "regular",
+    "symbol": "0:01",
+    "counters": [
+     "BATMOBILE HURRY-UP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mode-complete",
+    "name": "Detective Work",
+    "text": "Complete one of the four modes.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "'IMPOSTORS' COMPLETED",
+     "'LAU' COMPLETED",
+     "'RACHEL' COMPLETED",
+     "'TRIANGULATE' COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "pod",
+    "name": "Two Wheels Are Enough",
+    "text": "Start Batpod Multiball.",
+    "tier": "expert",
+    "symbol": "PM",
+    "counters": [
+     "BATPOD M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "joker-super",
+    "name": "Last Laugh",
+    "text": "Collect a super jackpot in Joker Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "JOKER M.B. #1 FIG. S.JP AWARDS",
+     "JOKER M.B. #1 FACE S.JP AWARDS",
+     "JOKER M.B. #2 FIG. S.JP AWARDS",
+     "JOKER M.B. #2 FACE S.JP AWARDS",
+     "JOKER M.B. #3 FIG. S.JP AWARDS",
+     "JOKER M.B. #3 FACE S.JP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "city",
+    "name": "The City Sleeps Tonight",
+    "text": "Start Gotham City.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "GOTHAM CITY STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "fg",
+  "roms": [
+   "fg_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "World Domination, Step One",
+    "text": "Start Stewie Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "STEWIE MULTIBALL STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "small-table",
+    "name": "Small Table, Big Attitude",
+    "text": "Play the small table.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "STEWIE PINBALL STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "tv-mode",
+    "name": "What Is On Tonight",
+    "text": "Start a TV mode.",
+    "tier": "regular",
+    "symbol": "TV",
+    "counters": [
+     "GOOD OLD BOYS STARTS",
+     "SUPERGRIFFINS STARTED",
+     "CHICKEN FIGHT STARTED",
+     "SEXY PARTY STARTED",
+     "IPECAC CONTEST STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "drops-3",
+    "name": "Round After Round",
+    "text": "Complete the drop targets 3 times in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "4-BANK DROPS COMPLETED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "gas",
+    "name": "Open a Window",
+    "text": "Start Fart Multiball.",
+    "tier": "expert",
+    "symbol": "FM",
+    "counters": [
+     "FART MULTIBALL STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "crazy",
+    "name": "Too Much Sugar",
+    "text": "Start Crazy Chris.",
+    "tier": "expert",
+    "symbol": "CC",
+    "counters": [
+     "CRAZY CHRIS STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "tv-modes-3",
+    "name": "Nothing but Reruns",
+    "text": "Start 3 TV modes in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "GOOD OLD BOYS STARTS",
+     "SUPERGRIFFINS STARTED",
+     "CHICKEN FIGHT STARTED",
+     "SEXY PARTY STARTED",
+     "IPECAC CONTEST STARTED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "lard",
+    "name": "The Whole Family Is Here",
+    "text": "Start Lard Bozo.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "LARD BOZO STARTS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "ij4",
+  "roms": [
+   "ij4_*"
+  ],
+  "goals": [
+   {
+    "id": "scene",
+    "name": "Now Playing",
+    "text": "Start a movie scene.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "RAIDERS MOVIE 1 STARTED",
+     "RAIDERS MOVIE 2 STARTED",
+     "RAIDERS MOVIE 3 STARTED",
+     "RAIDERS MOVIE 4 STARTED",
+     "RAIDERS MOVIE 5 STARTED",
+     "TEMPLE MOVIE 1 STARTED",
+     "TEMPLE MOVIE 2 STARTED",
+     "TEMPLE MOVIE 3 STARTED",
+     "TEMPLE MOVIE 4 STARTED",
+     "TEMPLE MOVIE 5 STARTED",
+     "CRUSADE MOVIE 1 STARTED",
+     "CRUSADE MOVIE 2 STARTED",
+     "CRUSADE MOVIE 3 STARTED",
+     "CRUSADE MOVIE 4 STARTED",
+     "CRUSADE MOVIE 5 STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "swordsman",
+    "name": "Shortest Fight in Town",
+    "text": "Beat the swordsman.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "CAIRO SWORDSMAN COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "digging",
+    "name": "Start Digging Here",
+    "text": "Start X Marks the Spot.",
+    "tier": "regular",
+    "symbol": "X",
+    "counters": [
+     "X MARKS THE SPOT STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "map",
+    "name": "Folded the Wrong Way",
+    "text": "Complete the letters of MAP.",
+    "tier": "regular",
+    "symbol": "MAP",
+    "counters": [
+     "MAP LETTERS COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "scene-complete",
+    "name": "Safe in the Crate",
+    "text": "Complete a movie scene.",
+    "tier": "expert",
+    "symbol": "1",
+    "counters": [
+     "RAIDERS MOVIE 1 COMPLETED",
+     "RAIDERS MOVIE 2 COMPLETED",
+     "RAIDERS MOVIE 3 COMPLETED",
+     "RAIDERS MOVIE 4 COMPLETED",
+     "RAIDERS MOVIE 5 COMPLETED",
+     "TEMPLE MOVIE 1 COMPLETED",
+     "TEMPLE MOVIE 2 COMPLETED",
+     "TEMPLE MOVIE 3 COMPLETED",
+     "TEMPLE MOVIE 4 COMPLETED",
+     "TEMPLE MOVIE 5 COMPLETED",
+     "CRUSADE MOVIE 1 COMPLETED",
+     "CRUSADE MOVIE 2 COMPLETED",
+     "CRUSADE MOVIE 3 COMPLETED",
+     "CRUSADE MOVIE 4 COMPLETED",
+     "CRUSADE MOVIE 5 COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "scenes-3",
+    "name": "Triple Feature",
+    "text": "Complete 3 movie scenes in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "RAIDERS MOVIE 1 COMPLETED",
+     "RAIDERS MOVIE 2 COMPLETED",
+     "RAIDERS MOVIE 3 COMPLETED",
+     "RAIDERS MOVIE 4 COMPLETED",
+     "RAIDERS MOVIE 5 COMPLETED",
+     "TEMPLE MOVIE 1 COMPLETED",
+     "TEMPLE MOVIE 2 COMPLETED",
+     "TEMPLE MOVIE 3 COMPLETED",
+     "TEMPLE MOVIE 4 COMPLETED",
+     "TEMPLE MOVIE 5 COMPLETED",
+     "CRUSADE MOVIE 1 COMPLETED",
+     "CRUSADE MOVIE 2 COMPLETED",
+     "CRUSADE MOVIE 3 COMPLETED",
+     "CRUSADE MOVIE 4 COMPLETED",
+     "CRUSADE MOVIE 5 COMPLETED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Keep Your Eyes Shut",
+    "text": "Collect a super jackpot in a movie scene.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "RAIDERS MOVIE 1 SUPER JACKPOTS",
+     "RAIDERS MOVIE 2 SUPER JACKPOTS",
+     "RAIDERS MOVIE 3 SUPER JACKPOTS",
+     "RAIDERS MOVIE 4 SUPER JACKPOTS",
+     "RAIDERS MOVIE 5 SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hat",
+    "name": "The Hat Stays On",
+    "text": "Complete Indy Scoring.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "INDY SCORING COMPLETED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "smanve",
+  "roms": [
+   "smanve_*"
+  ],
+  "goals": [
+   {
+    "id": "mode",
+    "name": "Neighborhood Trouble",
+    "text": "Start one of the villains' modes.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "GREEN WITH ENVY STARTED",
+     "FIRE FIGHTING STARTED",
+     "SPIDEY FALLS FOR MJ STARTED",
+     "LEND ME A HAND STARTED",
+     "OCK'S OSCORP OUTING STARTED",
+     "BATTLE ON THE BRIDGE STARTED",
+     "OUT OF THE SLAMMER STARTED",
+     "TIME IS MONEY STARTED",
+     "CONCRETE ENDING STARTED",
+     "GOO ON YOU STARTED",
+     "SYMBIOTE STALKER STARTED",
+     "VENOM STRIKES TWICE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mode-complete",
+    "name": "Gift-Wrapped for the Cops",
+    "text": "Complete one of the villains' modes.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "GREEN WITH ENVY COMPLETED",
+     "FIRE FIGHTING COMPLETED",
+     "SPIDEY FALLS FOR MJ COMPLETED",
+     "LEND ME A HAND COMPLETED",
+     "OCK'S OSCORP OUTING COMPLETED",
+     "BATTLE ON THE BRIDGE COMPLETED",
+     "OUT OF THE SLAMMER COMPLETED",
+     "TIME IS MONEY COMPLETED",
+     "CONCRETE ENDING COMPLETED",
+     "GOO ON YOU COMPLETED",
+     "SYMBIOTE STALKER COMPLETED",
+     "VENOM STRIKES TWICE COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Black Is Slimming",
+    "text": "Start Black Suit Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "B.S.M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "combos-10",
+    "name": "Swinging Downtown",
+    "text": "Make 10 combos in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "COMBO AWARDS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "modes-3",
+    "name": "Rogues in a Row",
+    "text": "Complete 3 of the villains' modes in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "GREEN WITH ENVY COMPLETED",
+     "FIRE FIGHTING COMPLETED",
+     "SPIDEY FALLS FOR MJ COMPLETED",
+     "LEND ME A HAND COMPLETED",
+     "OCK'S OSCORP OUTING COMPLETED",
+     "BATTLE ON THE BRIDGE COMPLETED",
+     "OUT OF THE SLAMMER COMPLETED",
+     "TIME IS MONEY COMPLETED",
+     "CONCRETE ENDING COMPLETED",
+     "GOO ON YOU COMPLETED",
+     "SYMBIOTE STALKER COMPLETED",
+     "VENOM STRIKES TWICE COMPLETED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Dressed to Win",
+    "text": "Collect a super jackpot in Black Suit Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "B.S.M.B. SUPER JP. AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "royale",
+    "name": "All of Them at Once",
+    "text": "Start Battle Royale.",
+    "tier": "expert",
+    "symbol": "BR",
+    "counters": [
+     "BATTLE ROYALE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hero",
+    "name": "The City Says Thanks",
+    "text": "Start Super Hero.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "SUPER HERO STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "wof",
+  "roms": [
+   "wof_*"
+  ],
+  "goals": [
+   {
+    "id": "puzzle",
+    "name": "It Was on the Tip",
+    "text": "Solve a puzzle.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "PUZZLE #1 SOLVED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Spin Cycle",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "letters-5",
+    "name": "Lucky Letters",
+    "text": "Guess 5 consonants right in one game.",
+    "tier": "regular",
+    "symbol": "5",
+    "counters": [
+     "CORRECT CONSONANT GUESSES"
+    ],
+    "target": 5
+   },
+   {
+    "id": "contestant",
+    "name": "Elbowing In",
+    "text": "Collect the contestants' hurry-up.",
+    "tier": "regular",
+    "symbol": "0:01",
+    "counters": [
+     "CONTESTANT HURRYUP COLLECTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "prize-puzzle",
+    "name": "Pack Your Bags",
+    "text": "Win a prize puzzle.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "PRIZE PUZZLES WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "puzzle-3",
+    "name": "Three Solved, No Help",
+    "text": "Solve the third puzzle.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "PUZZLE #3 SOLVED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Better Than a New Car",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "WOF MB SUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bonus",
+    "name": "Grand Prize",
+    "text": "Win the bonus round.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "BONUS MODE WINS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "mtl",
+  "roms": [
+   "mtl_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "First Set",
+    "text": "Start one of the four multiballs.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "COFFIN M.B. STARTED",
+     "CROSS M.B. STARTED",
+     "ELECTRIC CHAIR M.B. STARTED",
+     "SNAKE M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "combos-10",
+    "name": "Fast Fingers",
+    "text": "Make 10 combos in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "COMBO AWARDS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "coffin",
+    "name": "Nail It Shut",
+    "text": "Collect the Coffin Hurry-Up.",
+    "tier": "regular",
+    "symbol": "0:01",
+    "counters": [
+     "COFFIN HURRY-UP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fuel",
+    "name": "Full Tank",
+    "text": "Start Fuel Mode.",
+    "tier": "regular",
+    "symbol": "F",
+    "counters": [
+     "FUEL MODE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Heavier Than Lead",
+    "text": "Collect a super jackpot in a multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "COFFIN M.B. SUPER JP.",
+     "CROSS M.B. SUPER JACKPOTS",
+     "ELECTRIC CHAIR M.B. SUPER JP.",
+     "SNAKE M.B. SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "justice",
+    "name": "Order in the Pit",
+    "text": "Start Lady Justice.",
+    "tier": "expert",
+    "symbol": "LJ",
+    "counters": [
+     "LADY JUSTICE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "blackened",
+    "name": "Paint It Darker",
+    "text": "Start Blackened.",
+    "tier": "expert",
+    "symbol": "B",
+    "counters": [
+     "BLACKENED MODE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "finale",
+    "name": "Light at the Far End",
+    "text": "Start End of the Line.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "T.E.O.T.L. MODE STARTED"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]

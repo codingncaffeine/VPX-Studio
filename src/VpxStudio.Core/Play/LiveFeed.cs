@@ -90,7 +90,7 @@ public sealed class LiveFeed : IDisposable
         if (ranges is null)
         {
             watched = [];
-            ranges = RangesOf(map.Play, list) ?? RangesOf(map.Play, []);
+            ranges = RangesOf(map.Play, list) ?? RangesOf(map.Play, []) ?? RangesOf(map.Play with { Counters = [] }, []);
         }
 
         if (ranges is null)
@@ -112,7 +112,9 @@ public sealed class LiveFeed : IDisposable
         File.Move(part, RequestFile, overwrite: true);
     }
 
-    private static List<(uint Start, int Length)>? RangesOf(MappedPlay play, IReadOnlyList<MappedValue> more)
+    internal static List<(uint Start, int Length)>? RangesOf(MappedPlay play, IReadOnlyList<MappedValue> more) => RangesOf(play, more, Gap) ?? RangesOf(play, more, 2 * Gap);
+
+    private static List<(uint Start, int Length)>? RangesOf(MappedPlay play, IReadOnlyList<MappedValue> more, uint gap)
     {
         MappedValue?[] single = [play.Players, play.GameOver, play.Balls];
         var addresses = play.Scores.Concat(play.FinalScores).Concat(play.Counters).Concat(single.OfType<MappedValue>())
@@ -120,7 +122,7 @@ public sealed class LiveFeed : IDisposable
         var ranges = new List<(uint Start, int Length)>();
         foreach (var address in addresses)
         {
-            if (ranges.Count > 0 && ranges[^1] is var (start, length) && address - (start + (uint)length) <= Gap && address - start < LongestRange)
+            if (ranges.Count > 0 && ranges[^1] is var (start, length) && address - (start + (uint)length) <= gap && address - start < LongestRange)
             {
                 ranges[^1] = (start, (int)(address - start) + 1);
             }

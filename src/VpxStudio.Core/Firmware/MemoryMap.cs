@@ -121,7 +121,7 @@ public sealed class MemoryMap
     public static MemoryMap? For(string? program, LocalTable table, string rom)
     {
         var map = Load(program, rom);
-        if (map is null || map.Play.Counters.Count > 0 || !RomSettings.CanRead(map.Platform))
+        if (map is null || map.Play.Counters.Count > 0 || !(RomSettings.CanRead(map.Platform) || RomRecords.CanRead(map.Platform)))
         {
             return map;
         }
@@ -129,7 +129,7 @@ public sealed class MemoryMap
         try
         {
             var archive = Path.Combine(table.Folder, "pinmame", "roms", rom + ".zip");
-            return File.Exists(archive) ? map.With(RomSettings.ReadCounters(archive, map)) : map;
+            return File.Exists(archive) ? map.With(RomRecords.CanRead(map.Platform) ? RomRecords.ReadCounters(archive, map) : RomSettings.ReadCounters(archive, map)) : map;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
