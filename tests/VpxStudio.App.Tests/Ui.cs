@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -109,24 +110,50 @@ internal static class Ui
     /// <summary>Clicks the middle of a control the way a mouse would.</summary>
     public static void Click(Window window, Control control)
     {
+        // The app works between the press and the release too, and a button that moves away then is not clicked. Then it
+        // is clicked where it is now. One that stayed in its place and did nothing is left alone.
+        var clicked = false;
+        void Note(object? sender, RoutedEventArgs e) => clicked = true;
+        control.AddHandler(Button.ClickEvent, Note, RoutingStrategies.Direct | RoutingStrategies.Bubble, handledEventsToo: true);
+        try
+        {
+            for (var tries = 0; tries < 5 && !clicked; tries++)
+            {
+                var point = ClickOnce(window, control);
+                if (control is not Button || MiddleOf(window, control) is not { } now || now == point)
+                {
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            control.RemoveHandler(Button.ClickEvent, Note);
+        }
+    }
+
+    private static Point? MiddleOf(Window window, Control control) => control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window);
+
+    private static Point ClickOnce(Window window, Control control)
+    {
         // Something the app shows meanwhile can move the control, so the click waits until it has stayed where it is.
-        Point? Middle() => control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window);
         Point? before;
         var tries = 0;
         do
         {
             control.BringIntoView();
             Pump(0.03);
-            before = Middle();
+            before = MiddleOf(window, control);
             Pump(0.03);
         }
-        while (before != Middle() && ++tries < 50);
+        while (before != MiddleOf(window, control) && ++tries < 50);
 
         var point = before ?? throw new InvalidOperationException("The control is not in the window.");
         window.MouseMove(point);
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         Pump(0.05);
+        return point;
     }
 
     /// <summary>Waits for work running off the window's thread, keeping the window alive meanwhile.</summary>
