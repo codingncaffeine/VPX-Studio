@@ -112,6 +112,19 @@ public static class MachineProcess
     /// <summary>The other side: when the program was started to run a machine, does so. Null when it was started for anything else.</summary>
     public static int? Main(string[] args)
     {
+        if (args is [RomAudit.Word, var emulator])
+        {
+            try
+            {
+                return RomAudit.Answer(emulator);
+            }
+            catch (Exception error) when (error is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
+            {
+                Console.Error.WriteLine(error.Message);
+                return 3;
+            }
+        }
+
         if (args is not [Word, var library, var rom, var folder, .. var rest])
         {
             return null;
@@ -142,6 +155,26 @@ public static class MachineProcess
             Console.Error.WriteLine(error.Message);
             return 3;
         }
+    }
+
+    /// <summary>Tells the emulator which folder to work in, for asking it about ROMs. False when the folder's name is too long for it.</summary>
+    internal static bool Configure(IntPtr library, string folder)
+    {
+        var path = Encoding.UTF8.GetBytes(Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar);
+        if (path.Length >= TextSize)
+        {
+            return false;
+        }
+
+        var config = new byte[ConfigTextAt + TextSize + (CallbackCount * IntPtr.Size)];
+        BitConverter.TryWriteBytes(config.AsSpan(4), 48_000);
+        path.CopyTo(config, ConfigTextAt);
+        var memory = Marshal.AllocHGlobal(config.Length);
+        Marshal.Copy(config, 0, memory, config.Length);
+        Marshal.GetDelegateForFunctionPointer<SetConfig>(NativeLibrary.GetExport(library, "PinmameSetConfig"))(memory);
+
+        // Never freed: whether the emulator keeps a copy is its own business, and this process ends in a moment.
+        return true;
     }
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]

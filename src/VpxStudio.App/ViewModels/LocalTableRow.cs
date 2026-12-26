@@ -232,6 +232,8 @@ public sealed partial class LocalTableRow : ObservableObject
     [NotifyPropertyChangedFor(nameof(OffersRom), nameof(PlaceForRom), nameof(HasPlaceForRom))]
     public partial FileRow? RomFile { get; set; }
 
+    partial void OnRomFileChanged(FileRow? value) => ShowReady(_report);
+
     /// <summary>True when the ROM the table asks for is in its folder.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(OffersRom), nameof(PlaceForRom), nameof(HasPlaceForRom))]
@@ -299,9 +301,12 @@ public sealed partial class LocalTableRow : ObservableObject
     [ObservableProperty]
     public partial IReadOnlyList<ReadyItem> ReadyItems { get; set; } = [];
 
+    private ReadyReport? _report;
+
     /// <summary>Says what was found when the table was looked over.</summary>
     public void ShowReady(ReadyReport? report)
     {
+        _report = report;
         IsReady = report is { Issues.Count: 0 };
         ReadyText = report?.Issues.Count switch
         {
@@ -319,6 +324,11 @@ public sealed partial class LocalTableRow : ObservableObject
                 case ReadyIssue.Rom when report!.OtherRom is { } rom:
                     items.Add(Item($"{rom}.zip is a ROM for the same machine. VPX Studio can make the table use it by putting a corrected script beside the table. The table's own file stays as it is.",
                         $"Use {rom}.zip", "The table uses the ROM in its folder now.", _ => TableScript.UseRom(_table.TablePath, rom, _services.Now())));
+                    break;
+                case ReadyIssue.NoSound:
+                    var get = RomFile is { CanDownload: true } file ? file.DownloadCommand : RomFile?.PlaceToLook?.Command;
+                    items.Add(new ReadyItem($"{_table.RequiredRom}.zip is missing sound files, so the game will be silent. Some sites leave files out of a ROM or split it into parts. A complete copy has the sound too.",
+                        get is null ? null : "Get a complete copy", get));
                     break;
                 case ReadyIssue.Emulator:
                     items.Add(new ReadyItem($"This table needs the {_table.Emulator} emulator, which Visual Pinball doesn't have on this computer. The machine will not start.", null, null));

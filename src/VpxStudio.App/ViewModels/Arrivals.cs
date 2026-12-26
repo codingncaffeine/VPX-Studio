@@ -352,9 +352,11 @@ public sealed partial class Arrivals : ObservableObject
             }
 
             await _services.RefreshLibrary();
+            var silent = arrival is { Kind: InstallKind.Rom, RomName: { } rom } && await Task.Run(() => _services.LacksSoundAsync(rom, report.Folder));
             arrival.State = ArrivalState.Done;
             arrival.Text = $"{(report.HasNoTable ? "Saved" : "Installed")} \"{name}\" for {arrival.Game.Name} in \"{Path.GetFileName(report.Folder)}\"."
                 + (report.Remark is { } remark ? " " + remark : "")
+                + (silent ? " This copy is missing sound files, so the game will be silent. Another site may have a complete one." : "")
                 + (removed ?? " The download is still in your Downloads folder.");
             arrival.SecondaryText = "OK";
             arrival.Secondary = () =>

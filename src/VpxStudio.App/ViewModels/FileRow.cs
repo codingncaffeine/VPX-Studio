@@ -254,8 +254,8 @@ public sealed partial class FileRow : ObservableObject
     }
 
     /// <summary>
-    /// Downloads a ROM from the first site that hands it over. A ROM is the same file wherever it is offered, so
-    /// a site that has reached its daily limit, or no longer has the file, is no reason to stop. The sites the
+    /// Downloads a ROM from the first site that hands over a complete one. A site that has reached its daily limit,
+    /// no longer has the file, or has one without its sound files is no reason to stop. The sites the
     /// user has a login for are asked first; one that only lets a browser in is the last resort.
     /// </summary>
     private async Task DownloadFromAnyAsync()
@@ -268,7 +268,7 @@ public sealed partial class FileRow : ObservableObject
         foreach (var (page, site) in pages.Where(place => !place.Site.BrowserOnly))
         {
             var gone = failures.Select(failure => failure.Site.Name).ToList();
-            var error = await TryDownloadAsync(page, gone.Count == 0 ? null : $" It came from {site.Name}, because {string.Join(" and ", gone)} did not hand it over.");
+            var error = await TryDownloadAsync(page, gone.Count == 0 ? null : $" It came from {site.Name}, because {string.Join(" and ", gone)} did not {(failures.Any(failure => failure.Error.Problem == DownloadProblem.Incomplete) ? "have a complete copy" : "hand it over")}.");
             if (error is null)
             {
                 return;
@@ -293,7 +293,7 @@ public sealed partial class FileRow : ObservableObject
             await HandOffAsync();
             if (failures.Count > 0)
             {
-                Status = $"{string.Join(" and ", failures.Select(failure => failure.Site.Name))} did not hand it over, so {browser.Site.Name} is open in your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.";
+                Status = $"{string.Join(" and ", failures.Select(failure => failure.Site.Name))} did not {(failures.Any(failure => failure.Error.Problem == DownloadProblem.Incomplete) ? "have a complete copy" : "hand it over")}, so {browser.Site.Name} is open in your browser. When the file lands in your Downloads folder, VPX Studio offers to install it at the bottom of the window.";
             }
         }
         else if (refused.Error is not null)
@@ -358,7 +358,15 @@ public sealed partial class FileRow : ObservableObject
                 : [];
             var needsNone = kind == InstallKind.Table && tables.Count > 0 && await Task.Run(() => tables.All(path =>
                 VpxStudio.Core.Library.VpxFile.HasScript(path) && VpxStudio.Core.Library.VpxFile.Emulator(path) is null));
+            string? main = null;
+            var incomplete = kind == InstallKind.Rom && _romName is { } name && await Task.Run(() => _services.LacksSoundAsync(name, report.Folder))
+                && (main = await AddMainRomAsync(name, report.Folder, progress)) is null;
             await _services.RefreshLibrary();
+            if (incomplete)
+            {
+                return new DownloadException(DownloadProblem.Incomplete, $"The copy from {KnownSites.ForUrl(page)?.Name ?? page.Host} is missing sound files, so the game will be silent.");
+            }
+
             IsDone = true;
             Status = $"{(report.HasNoTable ? "Saved" : "Installed")} in \"{Path.GetFileName(report.Folder)}\""
                 + (report.Kept.Count switch
@@ -370,6 +378,7 @@ public sealed partial class FileRow : ObservableObject
                 + (roms.Count > 0 ? $" It asks for the ROM file {string.Join(" or ", roms.Select(rom => rom + ".zip"))}." : "")
                 + (needsNone ? " It needs no ROM." : "")
                 + (report.Remark is { } said ? " " + said : "")
+                + (main is null ? "" : $" The sound comes from {main}.zip, which was added beside it.")
                 + remark;
             return null;
         }
@@ -391,11 +400,47 @@ public sealed partial class FileRow : ObservableObject
         }
     }
 
+    /// <summary>
+    /// A split ROM has only what differs from the main ROM of its machine, and the emulator takes the rest from that
+    /// one when it is in the same folder. Puts it there, and returns its name when the sound is complete with it.
+    /// </summary>
+    private async Task<string?> AddMainRomAsync(string rom, string folder, IProgress<DownloadStage> progress)
+    {
+        if (_services.Roms.Find(rom)?.Root is not { } main || main.Equals(rom, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        foreach (var place in _services.RomPages.PlacesFor(main, _services.Listed?.PagesForRom(main) ?? []))
+        {
+            if (!Uri.TryCreate(place, UriKind.Absolute, out var page) || KnownSites.ForUrl(page) is not { BrowserOnly: false })
+            {
+                continue;
+            }
+
+            try
+            {
+                var request = new DownloadRequest(_game, page, InstallKind.Rom, main) { Folder = folder };
+                await Task.Run(() => _services.Downloads.RunAsync(request, progress, ChooseAsync));
+                if (!await Task.Run(() => _services.LacksSoundAsync(rom, folder)))
+                {
+                    return main;
+                }
+            }
+            catch (DownloadException)
+            {
+                // The next place may have it.
+            }
+        }
+
+        return null;
+    }
+
     private void ShowFailure(Uri page, DownloadException error)
     {
         _handOffPage = page;
         IsError = true;
-        Status = error.Message + (error.Problem == DownloadProblem.Refused && HasOtherPlaces ? " Try another place for it, below." : "");
+        Status = error.Message + (error.Problem is DownloadProblem.Refused or DownloadProblem.Incomplete && HasOtherPlaces ? " Try another place for it, below." : "");
         _viaBrowser = error.Problem == DownloadProblem.BrowserCheck;
         (FixText, _fixTab) = error.Problem switch
         {

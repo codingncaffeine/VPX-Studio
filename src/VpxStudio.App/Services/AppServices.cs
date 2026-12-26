@@ -191,6 +191,14 @@ public sealed class AppServices
     /// <summary>Runs a machine's software for a moment, without a window or sound. Tests put a stand-in here.</summary>
     public MachineRunner RunMachine { get; set; } = MachineProcess.RunAsync;
 
+    /// <summary>Asks the emulator which sound files ROMs lack. Tests put a stand-in here.</summary>
+    public RomAuditor AuditRoms { get; set; } = RomAudit.RunAsync;
+
+    /// <summary>True when a ROM that was put in a table's folder lacks its sound files.</summary>
+    public async Task<bool> LacksSoundAsync(string rom, string tableFolder) =>
+        MachineProcess.LibraryFor(Settings.Read(settings => settings.VisualPinballPath)) is { } library
+        && await AuditRoms(library, [new RomPlace(rom, Path.Combine(tableFolder, "pinmame"), rom)], CancellationToken.None).ConfigureAwait(false) is [{ Count: > 0 }];
+
     /// <summary>Opens a table's preferences: the settings of the machine it runs. The main window sets it.</summary>
     public Func<LocalTable, Task> OpenPreferences { get; set; } = _ => Task.CompletedTask;
 

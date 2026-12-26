@@ -3,6 +3,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using VpxStudio.App.Services;
+using VpxStudio.Core.Library;
 using VpxStudio.Core.Settings;
 using VpxStudio.App.Views;
 using VpxStudio.Core.Sites;
@@ -264,6 +265,71 @@ public sealed class RomHintWindowTests
 
         // It can still be had again from the list.
         Assert.Contains("Your table asks for this ROM, and you have it.", detail.ShownTexts());
+    });
+
+    [Fact]
+    public Task ARomWithoutItsSoundFilesIsReplacedWithACompleteOneFromAnotherSite() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, romsNeedLogin: true)));
+        var table = rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", TableFile.ScriptFor("sample_3"));
+        var rom = Path.Combine(Path.GetDirectoryName(table)!, "pinmame", "roms", "sample_3.zip");
+        Directory.CreateDirectory(Path.GetDirectoryName(rom)!);
+        var (split, complete) = (StandInSite.Zip(("no sound", []), ("u6.rom", [1])), StandInSite.Zip(("sound.u1", [2]), ("u6.rom", [1])));
+        File.WriteAllBytes(rom, split);
+        var library = Path.Combine(Path.GetDirectoryName(rig.Program)!, "plugins", "pinmame", OperatingSystem.IsWindows() ? "pinmame64.dll" : OperatingSystem.IsMacOS() ? "libpinmame.dylib" : "libpinmame.so");
+        Directory.CreateDirectory(Path.GetDirectoryName(library)!);
+        File.WriteAllBytes(library, []);
+        rig.Sites[SiteId.PinballNirvana].Files[3] = [("sample_3.zip", split)];
+        rig.LogIn(KnownSites.PinballNirvana);
+
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("fix").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains(detail.ShownTexts(), text => text!.StartsWith("sample_3.zip is missing sound files", StringComparison.Ordinal));
+
+        // Another copy that is no better is not called installed.
+        Ui.Click(window, detail.Shown<Button>("fix")[0]);
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Any(text => text!.StartsWith("The copy from Pinball Nirvana is missing sound files", StringComparison.Ordinal))), string.Join(" | ", detail.ShownTexts()));
+
+        rig.Sites[SiteId.PinballNirvana].Files[3] = [("sample_3.zip", complete)];
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("fix").Count == 1));
+        Ui.Click(window, detail.Shown<Button>("fix")[0]);
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Ready to play")), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal(complete, File.ReadAllBytes(rom));
+        Assert.Empty(detail.Shown<Button>("fix"));
+    });
+
+    [Fact]
+    public Task ASplitRomGetsTheMainRomOfItsMachineBesideIt() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30, romsNeedLogin: true)));
+        var table = rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", TableFile.ScriptFor("sample_3"));
+        var plugin = Path.Combine(Path.GetDirectoryName(rig.Program)!, "plugins", "pinmame");
+        Directory.CreateDirectory(Path.GetDirectoryName(RomCatalog.PathFor(rig.Program))!);
+        File.WriteAllBytes(Path.Combine(plugin, OperatingSystem.IsWindows() ? "pinmame64.dll" : OperatingSystem.IsMacOS() ? "libpinmame.dylib" : "libpinmame.so"), []);
+        File.WriteAllText(RomCatalog.PathFor(rig.Program), """
+            { "drivers": [
+              { "id": "sample_3", "description": "Sample Table 0003 (2.0)", "manufacturer": "Eastwick", "root_driver": "sample_main" },
+              { "id": "sample_main", "description": "Sample Table 0003 (1.0)", "manufacturer": "Eastwick", "root_driver": "sample_main" }
+            ] }
+            """);
+        rig.Services.RomPages = RomPages.Read(new StringReader("sample_main 44 -"));
+        rig.Sites[SiteId.PinballNirvana].Files[3] = [("sample_3.zip", StandInSite.Zip(("no sound", []), ("u6.rom", [1])))];
+        rig.Sites[SiteId.PinballNirvana].Files[44] = [("sample_main.zip", StandInSite.Zip(("sound.u1", [2]), ("u6.rom", [3])))];
+        rig.LogIn(KnownSites.PinballNirvana);
+
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("getrom").Count == 1));
+        Ui.Click(window, detail.Shown<Button>("getrom")[0]);
+
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Any(text => text!.EndsWith("The sound comes from sample_main.zip, which was added beside it.", StringComparison.Ordinal))), string.Join(" | ", detail.ShownTexts()));
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("Ready to play")), string.Join(" | ", detail.ShownTexts()));
+        Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(table)!, "pinmame", "roms", "sample_main.zip")));
     });
 
     [Fact]

@@ -8,6 +8,9 @@ public enum ReadyIssue
     /// <summary>The table asks for a ROM that is not in its folder, or that the emulator does not know.</summary>
     Rom,
 
+    /// <summary>The ROM lacks its sound files, and the emulator runs the game without any sound.</summary>
+    NoSound,
+
     /// <summary>The table runs on an emulator that Visual Pinball does not have here.</summary>
     Emulator,
 
@@ -52,7 +55,23 @@ public static class ReadyCheck
 {
     private const string BuiltIn = "VPinMAME";
 
-    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms, ScriptFixes? fixes = null)
+    /// <summary>
+    /// The tables whose ROMs lack their sound files, by the table's path. The emulator is asked about all of them at
+    /// once, so this is done before the tables are looked over one by one.
+    /// </summary>
+    public static async Task<IReadOnlySet<string>> WithoutSoundAsync(string? program, IEnumerable<LocalTable> tables, RomCatalog roms, RomAuditor audit, CancellationToken cancel = default)
+    {
+        var asked = tables.Where(table => table.HasRequiredRom && (table.Emulator is null || table.Emulator.Equals(BuiltIn, StringComparison.OrdinalIgnoreCase))).ToList();
+        if (asked.Count == 0 || MachineProcess.LibraryFor(program) is not { } library)
+        {
+            return new HashSet<string>();
+        }
+
+        var lacking = await audit(library, asked.Select(table => new RomPlace(table.RequiredRom!, Path.Combine(table.Folder, "pinmame"), roms.Find(table.RequiredRom!)?.Root ?? table.RequiredRom!)).ToList(), cancel).ConfigureAwait(false);
+        return asked.Zip(lacking ?? []).Where(pair => pair.Second.Count > 0).Select(pair => pair.First.TablePath).ToHashSet(StringComparer.Ordinal);
+    }
+
+    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms, ScriptFixes? fixes = null, IReadOnlySet<string>? withoutSound = null)
     {
         var fix = fixes?.For(table);
         var issues = new List<ReadyIssue>();
@@ -71,6 +90,11 @@ public static class ReadyCheck
                 issues.Add(ReadyIssue.Rom);
                 other = builtIn ? OtherRom(table, rom, roms) : null;
             }
+        }
+
+        if (withoutSound?.Contains(table.TablePath) == true)
+        {
+            issues.Add(ReadyIssue.NoSound);
         }
 
         if (fix is not null)

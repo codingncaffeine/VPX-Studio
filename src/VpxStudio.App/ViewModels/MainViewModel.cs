@@ -671,7 +671,11 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var found = await Task.Run(() => library.Tables.ToDictionary(table => table.TablePath, table => ReadyCheck.Look(program, table, roms, fixes), StringComparer.Ordinal));
+        var found = await Task.Run(async () =>
+        {
+            var withoutSound = await ReadyCheck.WithoutSoundAsync(program, library.Tables, roms, _services.AuditRoms).ConfigureAwait(false);
+            return library.Tables.ToDictionary(table => table.TablePath, table => ReadyCheck.Look(program, table, roms, fixes, withoutSound), StringComparer.Ordinal);
+        });
         if (version != _readyVersion)
         {
             return;

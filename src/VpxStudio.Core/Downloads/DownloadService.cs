@@ -6,7 +6,11 @@ using VpxStudio.Core.Sites;
 
 namespace VpxStudio.Core.Downloads;
 
-public sealed record DownloadRequest(CatalogGame Game, Uri Page, InstallKind Kind, string? RomName = null);
+public sealed record DownloadRequest(CatalogGame Game, Uri Page, InstallKind Kind, string? RomName = null)
+{
+    /// <summary>The table's folder the file belongs in, when that is known. Otherwise it is found by the game and the ROM.</summary>
+    public string? Folder { get; init; }
+}
 
 /// <summary>Where a download has got to, for the window to show.</summary>
 public abstract record DownloadStage
@@ -33,6 +37,9 @@ public enum DownloadProblem
 
     /// <summary>The site will not hand the file over just now (a daily limit, a membership that does not allow it): another place may.</summary>
     Refused,
+
+    /// <summary>What the site handed over was installed, but leaves out files the game needs: another place may have all of them.</summary>
+    Incomplete,
 
     /// <summary>The site, the download or the install failed; the message says how.</summary>
     Failed,
@@ -146,7 +153,8 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
 
     private InstallTarget TargetFor(DownloadRequest request, string tables)
     {
-        var folder = matcher() is { } known
+        var folder = request.Folder is { } given ? given
+            : matcher() is { } known
             ? TableFolders.Resolve(tables, request.Game, known, request.Kind == InstallKind.Rom ? request.RomName : null)
             : Path.Combine(tables, TableFolders.StandardName(request.Game));
         var rom = request.RomName;

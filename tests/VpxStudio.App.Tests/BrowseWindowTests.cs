@@ -113,6 +113,15 @@ internal sealed class Rig : IDisposable
         } : null;
         services.IsVisualPinballRunning = () => VisualPinballRunning;
 
+        // A ROM's archive stands for a split one when it has a file called "no sound" in it, unless one with "sound.u1" is beside it.
+        services.AuditRoms = (_, places, _) => Task.FromResult<IReadOnlyList<IReadOnlyList<string>>?>(places.Select(place =>
+        {
+            var roms = Path.Combine(place.Folder, "roms");
+            var split = File.ReadAllBytes(Path.Combine(roms, place.Rom + ".zip")).AsSpan().IndexOf("no sound"u8) >= 0
+                && !Directory.GetFiles(roms).Any(file => File.ReadAllBytes(file).AsSpan().IndexOf("sound.u1"u8) >= 0);
+            return (IReadOnlyList<string>)(split ? ["sound.u1"] : []);
+        }).ToList());
+
         // The trash is a folder of the test's own: nothing here reaches the desktop's.
         services.TrashAvailable = true;
         services.MoveToTrash = path =>

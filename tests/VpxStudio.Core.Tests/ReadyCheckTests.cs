@@ -55,6 +55,43 @@ public sealed class ReadyCheckTests : IDisposable
     private ReadyReport Look() => ReadyCheck.Look(Program, Table(), Roms());
 
     [Fact]
+    public async Task ARomWithoutItsSoundFilesIsPointedOut()
+    {
+        Put(StandInMachine.Script(), StandInMachine.Rom);
+        PutMemory();
+        var library = Path.Combine(Path.GetDirectoryName(Program)!, "plugins", "pinmame", OperatingSystem.IsWindows() ? "pinmame64.dll" : OperatingSystem.IsMacOS() ? "libpinmame.dylib" : "libpinmame.so");
+        File.WriteAllBytes(library, []);
+        var asked = new List<RomPlace>();
+        RomAuditor Answers(IReadOnlyList<IReadOnlyList<string>>? answer) => (_, roms, _) =>
+        {
+            asked.AddRange(roms);
+            return Task.FromResult(answer);
+        };
+
+        var lacking = await ReadyCheck.WithoutSoundAsync(Program, [Table()], Roms(), Answers([["sound.u1"]]), TestContext.Current.CancellationToken);
+        Assert.Equal([new RomPlace(StandInMachine.Rom, Path.Combine(Path.GetDirectoryName(TablePath)!, "pinmame"), Roms().Find(StandInMachine.Rom)?.Root ?? StandInMachine.Rom)], asked);
+        Assert.Contains(ReadyIssue.NoSound, ReadyCheck.Look(Program, Table(), Roms(), withoutSound: lacking).Issues);
+
+        // A complete ROM, and an emulator that can't be asked, are nothing to report.
+        Assert.Empty(await ReadyCheck.WithoutSoundAsync(Program, [Table()], Roms(), Answers([[]]), TestContext.Current.CancellationToken));
+        Assert.Empty(await ReadyCheck.WithoutSoundAsync(Program, [Table()], Roms(), Answers(null), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void AMachinesRomsInTwoFoldersAreAskedAboutSeparately()
+    {
+        var rounds = RomAudit.Rounds([new("smpl_100", "a", "smpl_200"), new("other_1", "b", "other_1"), new("smpl_200", "c", "smpl_200"), new("smpl_200", "a", "smpl_200")]);
+        Assert.Equal(["0,1,3", "2"], rounds.Select(round => string.Join(',', round)));
+    }
+
+    [Theory]
+    [InlineData("lacks\t1\tsound.u1\nsomething else\nlacks\t1\tsound.u2\nlacks\t9\tsound.u3\ndone\n", "|sound.u1,sound.u2")]
+    [InlineData("done\n", "|")]
+    [InlineData("lacks\t1\tsound.u1\n", null)]
+    public void WhatTheEmulatorSaidIsReadOnlyWhenItFinished(string output, string? lacking) =>
+        Assert.Equal(lacking, RomAudit.Parse(output, 2) is { } read ? string.Join('|', read.Select(files => string.Join(',', files))) : null);
+
+    [Fact]
     public void ATableWithItsRomAndSensibleSettingsIsReady()
     {
         Put(StandInMachine.Script(), StandInMachine.Rom);
