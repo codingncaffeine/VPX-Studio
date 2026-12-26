@@ -140,6 +140,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         ShowLive = services.Settings.Read(settings => settings.ShowLive) == true;
         ShowChase = !services.Settings.Read(settings => settings.HideChase);
         UnlockCorner = (int)services.Settings.Read(settings => settings.UnlockCorner);
+        UnlockVolume = services.Settings.Read(settings => settings.UnlockVolume);
+        TryUnlockSoundCommand = new AsyncRelayCommand(() =>
+        {
+            var volume = (int)UnlockVolume;
+            return Task.Run(() => _services.PlayUnlockSound(_services.Settings.Read(settings => settings.VisualPinballPath), volume));
+        });
         PlayUnlockSounds = !services.Settings.Read(settings => settings.MuteUnlocks);
         GetPictures = !services.Settings.Read(settings => settings.SkipPictures);
         BrowseDownloadsCommand = new AsyncRelayCommand(async () =>
@@ -221,6 +227,22 @@ public sealed partial class SettingsViewModel : ObservableObject
             _services.Settings.Update(settings => settings.UnlockCorner = (ScreenCorner)value);
         }
     });
+
+    /// <summary>How loud that sound is, from 0 to 100.</summary>
+    [ObservableProperty]
+    public partial double UnlockVolume { get; set; }
+
+    partial void OnUnlockVolumeChanged(double value) => _ = Task.Run(() =>
+    {
+        // The slider can move on before this has been written, so what counts is where it is now.
+        if (_services.Settings.Read(settings => settings.UnlockVolume) != (int)UnlockVolume)
+        {
+            _services.Settings.Update(settings => settings.UnlockVolume = (int)UnlockVolume);
+        }
+    });
+
+    /// <summary>Plays the sound once, as loud as it is set.</summary>
+    public IAsyncRelayCommand TryUnlockSoundCommand { get; }
 
     /// <summary>When set, an unlocked achievement comes with a sound.</summary>
     [ObservableProperty]

@@ -53,7 +53,7 @@ public sealed class AppServices
         {
             if (!Settings.Read(current => current.MuteUnlocks))
             {
-                PlayUnlockSound(Settings.Read(current => current.VisualPinballPath));
+                PlayUnlockSound(Settings.Read(current => current.VisualPinballPath), Settings.Read(current => current.UnlockVolume));
             }
         }));
         Pictures = new ArtKeeper(this);
@@ -107,7 +107,7 @@ public sealed class AppServices
     public ChaseBanner Chase { get; } = new();
 
     /// <summary>Plays the sound of an unlocked achievement with a Visual Pinball's library. Tests put a silent one here.</summary>
-    public Action<string?> PlayUnlockSound { get; set; } = UnlockSound.Play;
+    public Action<string?, int> PlayUnlockSound { get; set; } = UnlockSound.Play;
 
     /// <summary>The tables ScreenScraper had nothing for.</summary>
     public ArtLog ArtLog { get; }

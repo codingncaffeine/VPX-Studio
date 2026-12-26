@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using VpxStudio.Core.Controls;
 
@@ -16,7 +17,8 @@ public static class UnlockSound
     private const int Samples16 = 0x8010, Channels = 2, Rate = 48000, HeaderLength = 44;
 
     /// <summary>Starts the sound and does not wait for it. A computer that can't play it stays silent.</summary>
-    public static void Play(string? program)
+    /// <param name="volume">From 0 to 100.</param>
+    public static void Play(string? program, int volume)
     {
         if (ControllerProcess.LibraryFor(program) is not { } library || Environment.ProcessPath is not { } self)
         {
@@ -26,6 +28,7 @@ public static class UnlockSound
         var start = new ProcessStartInfo(self) { UseShellExecute = false, CreateNoWindow = true };
         start.ArgumentList.Add(Word);
         start.ArgumentList.Add(library);
+        start.ArgumentList.Add(volume.ToString(CultureInfo.InvariantCulture));
         try
         {
             Process.Start(start)?.Dispose();
@@ -39,7 +42,7 @@ public static class UnlockSound
     /// <summary>The other side: plays the sound and ends. Null when the program was started for anything else.</summary>
     public static int? Main(string[] args)
     {
-        if (args is not [Word, var library])
+        if (args is not [Word, var library, var volume])
         {
             return null;
         }
@@ -49,7 +52,7 @@ public static class UnlockSound
             using var resource = typeof(UnlockSound).Assembly.GetManifestResourceStream("unlock.wav")!;
             using var copy = new MemoryStream();
             resource.CopyTo(copy);
-            PlayThrough(library, copy.ToArray()[HeaderLength..]);
+            PlayThrough(library, Louder(copy.ToArray()[HeaderLength..], int.TryParse(volume, CultureInfo.InvariantCulture, out var percent) ? percent : 80));
             return 0;
         }
         catch (Exception error) when (error is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException or InvalidOperationException)
@@ -57,6 +60,31 @@ public static class UnlockSound
             Console.Error.WriteLine(error.Message);
             return 3;
         }
+    }
+
+    /// <summary>
+    /// The sound at a volume from 0 to 100. The recording is quiet and has to be heard over a table, so most of the range makes
+    /// it louder. What would go past the loudest a sound can be is rounded off instead of cut.
+    /// </summary>
+    internal static byte[] Louder(byte[] samples, int volume)
+    {
+        const double knee = 0.7;
+        var gain = volume <= 0 ? 0 : Math.Pow(10, ((Math.Min(volume, 100) * 0.3) - 10) / 20);
+        var louder = new byte[samples.Length];
+        var from = MemoryMarshal.Cast<byte, short>(samples);
+        var to = MemoryMarshal.Cast<byte, short>(louder.AsSpan());
+        for (var index = 0; index < from.Length; index++)
+        {
+            var level = Math.Abs(from[index] / 32768.0) * gain;
+            if (level > knee)
+            {
+                level = knee + ((1 - knee) * Math.Tanh((level - knee) / (1 - knee)));
+            }
+
+            to[index] = (short)(Math.Sign(from[index]) * level * 32767);
+        }
+
+        return louder;
     }
 
     private static void PlayThrough(string library, byte[] samples)

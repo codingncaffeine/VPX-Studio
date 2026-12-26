@@ -205,7 +205,7 @@ public sealed class LastGameWindowTests
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
         rig.Settings.Update(settings => settings.ShowLive = true);
-        var window = Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(rig.Services) });
+        var window = Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(rig.Services), Width = 620, Height = 640 });
         window.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
         Ui.Pump(0.1);
         var box = window.FindControl<ComboBox>("UnlockCornerBox")!;
@@ -216,6 +216,18 @@ public sealed class LastGameWindowTests
             box.SelectedItem = name;
             Assert.True(Ui.PumpUntil(() => rig.Settings.Read(settings => settings.UnlockCorner) == corner));
         }
+
+        // The button plays the sound as loud as the slider says.
+        var slider = window.FindControl<Slider>("UnlockVolumeSlider")!;
+        Assert.Equal(80, slider.Value);
+        slider.Value = 55;
+        Assert.True(Ui.PumpUntil(() => rig.Settings.Read(settings => settings.UnlockVolume) == 55));
+        window.FindControl<Button>("TryUnlockSoundButton")!.BringIntoView();
+        Ui.Pump(0.2);
+        MachineSettingsWindowTests.Picture(window, "unlock-volume");
+        Ui.Click(window, window.FindControl<Button>("TryUnlockSoundButton")!);
+        Assert.True(Ui.PumpUntil(() => rig.UnlockSounds == 1));
+        Assert.Equal(55, rig.UnlockVolume);
 
         var (screen, size) = (new PixelRect(1920, 100, 3440, 1440), new PixelSize(300, 200));
         Assert.Equal(new PixelPoint(5060, 100), UnlockWindow.CornerOf(screen, size, isLeft: false, isBottom: false));

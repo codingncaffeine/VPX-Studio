@@ -35,6 +35,9 @@ public sealed class AppSettings
     /// <summary>When set, an unlocked achievement is shown without its sound.</summary>
     public bool MuteUnlocks { get; set; }
 
+    /// <summary>How loud that sound is, from 0 to 100.</summary>
+    public int UnlockVolume { get; set; } = 80;
+
     /// <summary>True when the user does not want to be told that a score is about to be beaten.</summary>
     public bool HideChase { get; set; }
 

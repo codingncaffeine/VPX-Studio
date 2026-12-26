@@ -240,6 +240,23 @@ public sealed class LiveTests : IDisposable
     public void OnlyThePluginsOwnLineChangesInTheSettings(string before, string after) => Assert.Equal(after, LivePlugin.SwitchedOn(before));
 
     [Fact]
+    public void TheSoundGetsLouderWithoutBeingCutOff()
+    {
+        static short[] At(int volume, params short[] samples) =>
+            System.Runtime.InteropServices.MemoryMarshal.Cast<byte, short>(UnlockSound.Louder(System.Runtime.InteropServices.MemoryMarshal.AsBytes<short>(samples).ToArray(), volume)).ToArray();
+
+        Assert.Equal([0, 0], At(0, 9000, -9000));
+        Assert.InRange(At(80, 1000)[0], 4900, 5100);
+        short[] rising = [0, 2000, 4000, 8000, 16000, 32000];
+        foreach (var volume in new[] { 20, 80, 100 })
+        {
+            var louder = At(volume, rising);
+            Assert.Equal(louder.Order(), louder);
+            Assert.Equal(louder.Select(sample => (short)-sample), At(volume, [.. rising.Select(sample => (short)-sample)]));
+        }
+    }
+
+    [Fact]
     public void ThePluginIsInstalledUpdatedAndTakenOut()
     {
         var name = OperatingSystem.IsWindows() ? "plugin-vpxstudio-live64.dll" : "plugin-vpxstudio-live.so";

@@ -72,6 +72,9 @@ internal sealed class Rig : IDisposable
 
     /// <summary>How often the sound of an unlocked achievement was played. No test makes a sound.</summary>
     public int UnlockSounds => Volatile.Read(ref _unlockSounds);
+
+    /// <summary>How loud the last of them was to be.</summary>
+    public int UnlockVolume { get; private set; }
     private int _unlockSounds;
 
     private AppServices Build()
@@ -120,7 +123,11 @@ internal sealed class Rig : IDisposable
             return video;
         } : null;
         services.IsVisualPinballRunning = () => VisualPinballRunning;
-        services.PlayUnlockSound = _ => Interlocked.Increment(ref _unlockSounds);
+        services.PlayUnlockSound = (_, volume) =>
+        {
+            UnlockVolume = volume;
+            Interlocked.Increment(ref _unlockSounds);
+        };
 
         // A ROM's archive stands for a split one when it has a file called "no sound" in it, unless one with "sound.u1" is beside it.
         services.AuditRoms = (_, places, _) => Task.FromResult<IReadOnlyList<RomState>?>(places.Select(place =>
