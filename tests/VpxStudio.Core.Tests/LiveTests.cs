@@ -152,6 +152,77 @@ public sealed class LiveTests : IDisposable
     }
 
     [Fact]
+    public void AScoreTheFileLeavesOutIsTakenFromTheGame()
+    {
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(0, 4));
+        var session = PlaySession.Begin(Program, Table, Now);
+        session.Look(Reading(StandInMachine.MemoryAfter(0, 5, over: false)), Log, Unlocks, null, Now.AddSeconds(20));
+        session.Look(Reading(StandInMachine.MemoryAfter(300, 5, over: false)), Log, Unlocks, null, Now.AddSeconds(40));
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(0, 5));
+
+        var finished = session.End(Log, Unlocks, null, Now.AddSeconds(50))!;
+        Assert.Equal([3000], finished.Result!.Scores);
+        Assert.Equal(1, finished.Rank);
+        Assert.Empty(finished.Earlier);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EveryGameOfASittingGoesOnThePlayersList(bool cleared)
+    {
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(100, 4));
+        var session = PlaySession.Begin(Program, Table, Now);
+        void Look(int tens, byte games) => session.Look(Reading(StandInMachine.MemoryAfter(tens, games, over: false)), Log, Unlocks, null, Now.AddSeconds(20));
+        foreach (var (tens, games) in new (int, byte)[] { (0, 5), (300, 5), (800, 5), (0, 6), (500, 6) })
+        {
+            Look(tens, games);
+        }
+
+        if (cleared)
+        {
+            Look(0, 6);
+        }
+
+        // The last look comes a moment before the end, so the file can have a little more.
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(cleared ? 510 : 500, 6));
+        var finished = session.End(Log, Unlocks, null, Now.AddSeconds(100))!;
+
+        Assert.Equal([8000], finished.Earlier);
+        Assert.False(finished.IsBest);
+        Assert.Equal(2, finished.Rank);
+        Assert.Equal([8000, cleared ? 5100 : 5000], HighScores.Of(Log.Read(), Table.TablePath, null).Select(score => score.Score));
+        Assert.Equal(8000, PlayLog.BestOf(Log.Read(), Table.TablePath, null));
+    }
+
+    [Fact]
+    public void AGameForTwoIsOnNobodysList()
+    {
+        var games = new EarlierGames();
+        static PlayResult Scores(params long[] scores) => new(scores, 1, false, 3, new Dictionary<string, long>());
+        games.See(1, Scores(500));
+        games.See(2, Scores(500));
+        games.See(2, Scores(900, 700));
+        games.See(1, Scores());
+        Assert.Empty(games.Scores);
+
+        games.See(null, Scores(400));
+        games.See(null, Scores());
+        Assert.Equal([400], games.Scores);
+    }
+
+    [Fact]
+    public void ThePlayersListHasOnlyThatTablesGamesTheBestFirst()
+    {
+        static PlayRecord Play(string table, string? file, int day, params long[] scores) =>
+            new(table, null, file, "", Now.AddDays(day), 60, scores, 1, true, 3, new Dictionary<string, long>());
+        PlayRecord[] plays = [Play("a", "f", 0, 200), Play("b", null, 1, 900), Play("a", "f", 2, 300, 800), Play("moved", "f", 3, 500), Play("a", "f", 4, 200), Play("a", "f", 5, 0)];
+
+        Assert.Equal([new(500, Now.AddDays(3)), new(200, Now), new(200, Now.AddDays(4))], HighScores.Of(plays, "a", "f"));
+        Assert.Empty(HighScores.Of(plays, "c", null));
+    }
+
+    [Fact]
     public void ATableWithoutAMachineUnlocksByTheClock()
     {
         var session = PlaySession.Begin(Program, Table with { RequiredRom = null }, Now);

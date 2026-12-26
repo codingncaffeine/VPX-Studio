@@ -113,7 +113,11 @@
         <CheckBox x:Name="ShowLiveBox" IsChecked="{Binding ShowLive}" FontSize="13" Margin="0,10,0,0"
                   Content="Show achievements while I play" />
         <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
-                   Text="They appear at the top right of the table as soon as you unlock them. This adds a small plugin to Visual Pinball that only reads the machine's memory, and only for tables you start here." />
+                   Text="They appear over the table as soon as you unlock them. This adds a small plugin to Visual Pinball that only reads the machine's memory, and only for tables you start here." />
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0" IsEnabled="{Binding ShowLive}">
+          <TextBlock Text="Show them in this corner of the screen" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <ComboBox x:Name="UnlockCornerBox" ItemsSource="{Binding CornerChoices}" SelectedIndex="{Binding UnlockCorner}" MinWidth="150" />
+        </StackPanel>
         <CheckBox x:Name="ShowChaseBox" IsChecked="{Binding ShowChase}" IsEnabled="{Binding ShowLive}" FontSize="13" Margin="0,10,0,0"
                   Content="Tell me when I'm close to beating a score" />
         <CheckBox x:Name="UnlockSoundsBox" IsChecked="{Binding PlayUnlockSounds}" FontSize="13" Margin="0,10,0,0"

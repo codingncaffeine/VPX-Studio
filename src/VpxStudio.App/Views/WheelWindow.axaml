@@ -66,6 +66,7 @@
             <TextBlock x:Name="WheelTitle" Text="{Binding Name}" FontSize="46" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource TextPrimaryBrush}" />
             <TextBlock x:Name="WheelCaption" Text="{Binding Caption}" FontSize="23" TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Foreground="#C8C8CC" />
+            <TextBlock x:Name="WheelBest" Text="{Binding Best, FallbackValue=''}" IsVisible="{Binding HasBest, FallbackValue=False}" FontSize="23" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Foreground="#FFD98A" />
             <TextBlock x:Name="WheelPlayed" Text="{Binding Played}" FontSize="18" TextAlignment="Center" TextWrapping="Wrap" Foreground="#A8A8AE" />
           </StackPanel>
         </Grid>
@@ -121,7 +122,8 @@
         <Border Grid.Row="0" x:Name="WheelLastGame" IsVisible="{Binding HasLastGame}" HorizontalAlignment="Center" VerticalAlignment="Center"
                 Background="#F2202023" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" CornerRadius="16" Padding="44,28" MaxWidth="900">
           <StackPanel DataContext="{Binding LastGame}" x:DataType="vm:PlayCard" Spacing="10">
-            <TextBlock Text="{Binding Heading, FallbackValue=''}" FontSize="19" FontWeight="SemiBold" TextAlignment="Center" Foreground="#C8C8CC" />
+            <TextBlock Text="HIGH SCORE!" IsVisible="{Binding IsBest, FallbackValue=False}" FontSize="28" FontWeight="Bold" LetterSpacing="3" TextAlignment="Center" Foreground="#FFD98A" />
+            <TextBlock Text="{Binding Heading, FallbackValue=''}" IsVisible="{Binding !IsBest, FallbackValue=False}" FontSize="19" FontWeight="SemiBold" TextAlignment="Center" Foreground="#C8C8CC" />
             <TextBlock Text="{Binding Score, FallbackValue=''}" IsVisible="{Binding HasScore, FallbackValue=False}" FontSize="52" FontWeight="Bold" TextAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
             <TextBlock Text="{Binding Comparison, FallbackValue=''}" IsVisible="{Binding HasComparison, FallbackValue=False}" FontSize="22" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
             <TextBlock Text="{Binding Unlocked, FallbackValue=''}" IsVisible="{Binding HasUnlocked, FallbackValue=False}" FontSize="21" TextAlignment="Center" TextWrapping="Wrap" Foreground="#FFD98A" />

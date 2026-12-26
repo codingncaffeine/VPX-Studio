@@ -117,7 +117,7 @@ public static class Achievements
     {
         long? best = null;
         var beaten = 0;
-        foreach (var score in plays.Where(play => play.Scores is [> 0]).Select(play => play.Scores[0]))
+        foreach (var score in plays.SelectMany(play => play.OwnScores))
         {
             if (best is null || score > best)
             {

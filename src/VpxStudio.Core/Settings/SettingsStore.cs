@@ -2,6 +2,15 @@ using System.Text.Json;
 
 namespace VpxStudio.Core.Settings;
 
+/// <summary>A corner of a screen. The numbers are in the settings file, and the first is the one used until the user picks another.</summary>
+public enum ScreenCorner
+{
+    TopRight = 0,
+    TopLeft = 1,
+    BottomRight = 2,
+    BottomLeft = 3,
+}
+
 /// <summary>What the user has set. Passwords are never in here; see <see cref="ISecretStore"/>.</summary>
 public sealed class AppSettings
 {
@@ -28,6 +37,9 @@ public sealed class AppSettings
 
     /// <summary>True when the user does not want to be told that a score is about to be beaten.</summary>
     public bool HideChase { get; set; }
+
+    /// <summary>The corner of the table's screen that achievements appear in.</summary>
+    public ScreenCorner UnlockCorner { get; set; }
 
     /// <summary>Whether achievements are shown while a table is played, which takes a plugin in Visual Pinball. Null until the user has said.</summary>
     public bool? ShowLive { get; set; }

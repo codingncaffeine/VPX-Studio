@@ -15,6 +15,15 @@ public sealed record ReadyItem(string Text, string? FixText, IAsyncRelayCommand?
     public bool HasFix => FixCommand is not null;
 }
 
+/// <summary>One of the player's own best scores on a table.</summary>
+public sealed class HighScoreRow(int place, HighScore score, DateTimeOffset now)
+{
+    public string Place { get; } = place.ToString(System.Globalization.CultureInfo.CurrentCulture);
+    public string Score { get; } = score.Score.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
+    public string When { get; } = PlayedText.When(score.At, now);
+    public bool IsFirst { get; } = place == 1;
+}
+
 /// <summary>A table on this computer, with the button that plays it.</summary>
 public sealed partial class LocalTableRow : ObservableObject
 {
@@ -228,6 +237,25 @@ public sealed partial class LocalTableRow : ObservableObject
 
     /// <summary>Shows the table's play history. Called again when the folder has been read again.</summary>
     public void ShowStats(LocalTable table) => Played = PlayedText.Long(table.Stats, _services.Now());
+
+    /// <summary>How many of the player's own scores are shown.</summary>
+    private const int MostScores = 5;
+
+    /// <summary>The player's own best scores on the table. Empty until a game with a score has been played.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHighScores))]
+    public partial IReadOnlyList<HighScoreRow> HighScores { get; set; } = [];
+
+    public bool HasHighScores => HighScores.Count > 0;
+
+    /// <summary>Shows the player's own best scores. Called again when the folder has been read again.</summary>
+    public async Task ShowScoresAsync()
+    {
+        var table = _table;
+        var scores = await Task.Run(() => _services.ScoresOf(table));
+        var now = _services.Now();
+        HighScores = scores.Take(MostScores).Select((score, index) => new HighScoreRow(index + 1, score, now)).ToList();
+    }
 
     /// <summary>What the table's own script says about its ROM, and whether that ROM is in the folder.</summary>
     [ObservableProperty]

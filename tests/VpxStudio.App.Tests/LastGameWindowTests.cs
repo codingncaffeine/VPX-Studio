@@ -1,10 +1,12 @@
 using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using VpxStudio.App.ViewModels;
 using VpxStudio.App.Views;
+using VpxStudio.Core.Settings;
 using VpxStudio.Tests.Shared;
 
 namespace VpxStudio.App.Tests;
@@ -36,13 +38,16 @@ public sealed class LastGameWindowTests
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
         var window = rig.OpenMain();
-        AddMachine(rig, StandInMachine.MemoryAfter(123456, 1, lanes: 3), StandInMachine.MemoryAfter(123456, 1, lanes: 3), StandInMachine.MemoryAfter(234567, 2, lanes: 5, over: false));
+        AddMachine(rig, StandInMachine.MemoryAfter(123456, 1, lanes: 3), StandInMachine.MemoryAfter(123456, 1, lanes: 3), StandInMachine.MemoryAfter(234567, 2, lanes: 5, over: false), StandInMachine.MemoryAfter(150000, 3));
         Ui.Wait(((MainViewModel)window.DataContext!).RefreshLibraryAsync());
         Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
         Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
         Assert.Empty(detail.Shown<Border>("lastgame"));
+
+        IEnumerable<string?> Scores() => detail.Shown<TextBlock>("highscore").Select(score => score.Text);
+        Assert.Empty(Scores());
 
         void Play()
         {
@@ -54,7 +59,9 @@ public sealed class LastGameWindowTests
         Play();
         var texts = detail.ShownTexts();
         Assert.Contains(Number(1234560), texts);
-        Assert.Contains("This is your first score on this table.", texts);
+        Assert.Contains("HIGH SCORE!", texts);
+        Assert.Contains("It's the first score on your list for this table.", texts);
+        Assert.True(Ui.PumpUntil(() => Scores().SequenceEqual([Number(1234560)])));
         Assert.Contains("Wozzle lanes: 3", texts);
 
         // The table was only opened this time, so there is nothing to show.
@@ -64,9 +71,17 @@ public sealed class LastGameWindowTests
         Play();
         texts = detail.ShownTexts();
         Assert.Contains(Number(2345670), texts);
-        Assert.Contains($"New personal best! It was {Number(1234560)}.", texts);
+        Assert.Contains($"You beat your best score of {Number(1234560)}.", texts);
+        Assert.True(Ui.PumpUntil(() => Scores().SequenceEqual([Number(2345670), Number(1234560)])));
         Assert.Contains("You left before the game was over.", texts);
         MachineSettingsWindowTests.Picture(window, "last-game-page");
+
+        // A game that is not the best one gets its place on the list.
+        Play();
+        texts = detail.ShownTexts();
+        Assert.Contains("YOUR GAME", texts);
+        Assert.DoesNotContain("HIGH SCORE!", texts);
+        Assert.Contains($"Number 2 on your list. Your best score is {Number(2345670)}.", texts);
 
         Ui.Click(window, detail.Shown<Button>("putaway").Single());
         Ui.Pump(0.1);
@@ -97,6 +112,8 @@ public sealed class LastGameWindowTests
         Assert.True(Ui.PumpUntil(() => card.IsEffectivelyVisible));
         Assert.Contains(Number(1234560), wheel.ShownTexts());
         Assert.Contains("Unlocked: First Plunge", wheel.ShownTexts());
+        Assert.Contains("HIGH SCORE!", wheel.ShownTexts());
+        Assert.True(Ui.PumpUntil(() => wheel.FindControl<TextBlock>("WheelBest")!.Text == "Your high score: " + Number(1234560)));
         MachineSettingsWindowTests.Picture(wheel, "last-game-wheel");
 
         // The first press of the close button puts the card away, and the wheel stays.
@@ -181,6 +198,30 @@ public sealed class LastGameWindowTests
         Assert.False(rig.Services.Chase.IsShowing);
         Assert.Equal(["table-games-1", "table-topped", "table-listed"], rig.Services.UnlockLog.Read().Select(unlock => unlock.Achievement).OrderBy(id => id == "table-listed").ThenBy(id => id));
         Assert.False(File.Exists(request));
+    });
+
+    [Fact]
+    public Task TheBadgeIsShownInTheCornerThatIsChosenInTheSettings() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.Settings.Update(settings => settings.ShowLive = true);
+        var window = Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(rig.Services) });
+        window.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
+        Ui.Pump(0.1);
+        var box = window.FindControl<ComboBox>("UnlockCornerBox")!;
+        Assert.Equal("Top right", box.SelectedItem);
+        MachineSettingsWindowTests.Picture(window, "unlock-corner");
+        foreach (var (name, corner) in new[] { ("Top left", ScreenCorner.TopLeft), ("Bottom right", ScreenCorner.BottomRight), ("Bottom left", ScreenCorner.BottomLeft), ("Top right", ScreenCorner.TopRight) })
+        {
+            box.SelectedItem = name;
+            Assert.True(Ui.PumpUntil(() => rig.Settings.Read(settings => settings.UnlockCorner) == corner));
+        }
+
+        var (screen, size) = (new PixelRect(1920, 100, 3440, 1440), new PixelSize(300, 200));
+        Assert.Equal(new PixelPoint(5060, 100), UnlockWindow.CornerOf(screen, size, isLeft: false, isBottom: false));
+        Assert.Equal(new PixelPoint(1920, 100), UnlockWindow.CornerOf(screen, size, isLeft: true, isBottom: false));
+        Assert.Equal(new PixelPoint(5060, 1340), UnlockWindow.CornerOf(screen, size, isLeft: false, isBottom: true));
+        Assert.Equal(new PixelPoint(1920, 1340), UnlockWindow.CornerOf(screen, size, isLeft: true, isBottom: true));
     });
 
     [Fact]

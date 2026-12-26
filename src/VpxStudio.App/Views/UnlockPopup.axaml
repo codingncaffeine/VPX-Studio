@@ -36,8 +36,8 @@
     <Style Selector="Path.symbol">
       <Setter Property="Fill" Value="#FFD98A" />
       <Setter Property="Stretch" Value="Uniform" />
-      <Setter Property="Width" Value="76" />
-      <Setter Property="Height" Value="76" />
+      <Setter Property="Width" Value="38" />
+      <Setter Property="Height" Value="38" />
     </Style>
   </UserControl.Styles>
 
@@ -47,18 +47,18 @@
         <Button Classes="unlock" Command="{Binding $parent[v:UnlockPopup].((vm:UnlockQueue)DataContext).NextCommand}">
           <Panel>
             <!-- The badge stands over the upper edge of the plate with the words. -->
-            <Border Margin="0,226,0,0" Padding="36,92,36,24" MinWidth="380" MaxWidth="460" CornerRadius="16" Background="#202023" BorderBrush="#FFC65A" BorderThickness="2"
-                    BoxShadow="0 12 48 0 #A0000000">
-              <StackPanel Spacing="6">
-                <TextBlock Text="{Binding Heading}" FontSize="13" FontWeight="SemiBold" LetterSpacing="1.5" TextAlignment="Center" Foreground="#FFD98A" />
-                <TextBlock Text="{Binding Name}" FontSize="26" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock Text="{Binding Text}" FontSize="15" TextAlignment="Center" TextWrapping="Wrap" Foreground="#C8C8CC" />
-                <TextBlock Text="{Binding Table}" IsVisible="{Binding HasTable}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" Foreground="#A8A8AE" />
+            <Border Margin="0,113,0,0" Padding="18,48,18,12" MinWidth="200" MaxWidth="280" CornerRadius="10" Background="#202023" BorderBrush="#FFC65A" BorderThickness="1.5"
+                    BoxShadow="0 6 24 0 #A0000000">
+              <StackPanel Spacing="3">
+                <TextBlock Text="{Binding Heading}" FontSize="10" FontWeight="SemiBold" LetterSpacing="1" TextAlignment="Center" Foreground="#FFD98A" />
+                <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{Binding Text}" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Foreground="#C8C8CC" />
+                <TextBlock Text="{Binding Table}" IsVisible="{Binding HasTable}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Foreground="#A8A8AE" />
               </StackPanel>
             </Border>
-            <Panel Width="320" Height="320" HorizontalAlignment="Center" VerticalAlignment="Top">
+            <Panel Width="160" Height="160" HorizontalAlignment="Center" VerticalAlignment="Top">
               <Image Source="/Assets/achievement-badge.png" RenderOptions.BitmapInterpolationMode="HighQuality" />
-              <TextBlock Text="{Binding Letters}" FontSize="50" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFD98A" />
+              <TextBlock Text="{Binding Letters}" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFD98A" />
               <Path Classes="symbol" IsVisible="{Binding IsStar}" Data="M 50,0 L 62,36 L 100,36 L 69,58 L 81,95 L 50,73 L 19,95 L 31,58 L 0,36 L 38,36 Z" />
               <Path Classes="symbol" IsVisible="{Binding IsCrown}" Data="M 5,80 L 0,20 L 27,45 L 50,5 L 73,45 L 100,20 L 95,80 Z M 6,86 L 94,86 L 94,96 L 6,96 Z" />
               <Path Classes="symbol" IsVisible="{Binding IsArrow}" Data="M 50,0 L 95,48 L 68,48 L 68,100 L 32,100 L 32,48 L 5,48 Z" />

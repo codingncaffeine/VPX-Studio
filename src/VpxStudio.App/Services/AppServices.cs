@@ -84,6 +84,19 @@ public sealed class AppServices
     /// <summary>Every game played from the app, with its score.</summary>
     public PlayLog Plays { get; }
 
+    /// <summary>The player's own scores on a table, the best one first. It touches the disk: call it from a worker.</summary>
+    public IReadOnlyList<HighScore> ScoresOf(LocalTable table)
+    {
+        try
+        {
+            return HighScores.Of(Plays.Read(), table.TablePath, table.InstalledFile?.Id);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
     /// <summary>Every achievement unlocked so far.</summary>
     public UnlockLog UnlockLog { get; }
 

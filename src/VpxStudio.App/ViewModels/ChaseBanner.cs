@@ -121,8 +121,8 @@ public sealed partial class ChaseBanner : ObservableObject
     private void Fill(ChaseNews news)
     {
         var target = news.Target;
-        Heading = news.IsBeaten ? "SCORE BEATEN" : "CLOSING IN";
-        Name = target.IsOwnBest ? "Your best score" : target.Initials is { } who ? $"{who}'s score" : target.Place == 1 ? "The best score" : $"The number {target.Place} score";
+        Heading = news.IsBeaten ? target.IsOwnBest ? "NEW HIGH SCORE" : "SCORE BEATEN" : "CLOSING IN";
+        Name = target.IsOwnBest ? news.IsBeaten ? "Your best yet" : "Your best score" : target.Initials is { } who ? $"{who}'s score" : target.Place == 1 ? "The best score" : $"The number {target.Place} score";
         Text = news.IsBeaten
             ? target.Place == 1 ? "Nobody has done better on this machine." : $"You passed {Number(target.Score)}."
             : target.Score == news.Score ? "One more point beats it." : $"{Number(target.Score - news.Score)} points to go";

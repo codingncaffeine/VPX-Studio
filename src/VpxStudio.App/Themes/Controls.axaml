@@ -248,6 +248,12 @@
   <Style Selector="Border.badge.look TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
   </Style>
+  <Style Selector="TextBlock.highscore">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.highscore.first">
+    <Setter Property="Foreground" Value="#FFD98A" />
+  </Style>
   <Style Selector="TextBlock.ready">
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />

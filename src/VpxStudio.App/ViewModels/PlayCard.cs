@@ -24,9 +24,12 @@ public sealed class PlayCard
         {
             0 => "This machine doesn't keep its score when it's switched off.",
             > 1 => null,
-            _ when play.BestBefore is not { } best => "This is your first score on this table.",
-            _ when IsBest => $"New personal best! It was {Number(play.BestBefore.Value)}.",
-            _ => $"Your best is {Number(play.BestBefore.Value)}.",
+            _ when IsBest && play.BestBefore is { } old => $"You beat your best score of {Number(old)}.",
+            _ when IsBest && play.BestEarlier is { } old => $"You beat your best score of {Number(old)}.",
+            _ when IsBest => "It's the first score on your list for this table.",
+            _ when play.BestEarlier is { } better && better > scores[0] && !(better <= play.BestBefore) => $"Your new high score is {Number(better)}, from an earlier game.",
+            _ when Math.Max(play.BestBefore ?? 0, play.BestEarlier ?? 0) is > 0 and var best => $"Number {play.Rank} on your list. Your best score is {Number(best)}.",
+            _ => null,
         };
 
         Unlocked = play.Unlocked.Count == 0 ? "" : "Unlocked: " + string.Join(", ", play.Unlocked.Select(one => one.Name));
@@ -34,7 +37,7 @@ public sealed class PlayCard
         Feats = string.Join("\n", feats.Take(MostFeats).Select(feat => $"{feat.Name}: {feat.Count.ToString("N0", CultureInfo.CurrentCulture)}"));
         Notes = string.Join(" ", new[]
         {
-            result.Games is > 1 and var games ? $"You played {games} games. " + (scores.Count > 0 ? "The machine only keeps the score of the last one." : "") : null,
+            result.Games is > 1 and var games ? $"You played {games} games. " + (scores.Count > 0 && play.Earlier.Count == 0 ? "The machine only keeps the score of the last one." : "") : null,
             result.Finished == false ? "You left before the game was over." : null,
         }.Where(note => note is not null)).Trim();
     }

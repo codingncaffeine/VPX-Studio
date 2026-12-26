@@ -139,6 +139,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         RemoveDownloads = !services.Settings.Read(settings => settings.KeepDownloads);
         ShowLive = services.Settings.Read(settings => settings.ShowLive) == true;
         ShowChase = !services.Settings.Read(settings => settings.HideChase);
+        UnlockCorner = (int)services.Settings.Read(settings => settings.UnlockCorner);
         PlayUnlockSounds = !services.Settings.Read(settings => settings.MuteUnlocks);
         GetPictures = !services.Settings.Read(settings => settings.SkipPictures);
         BrowseDownloadsCommand = new AsyncRelayCommand(async () =>
@@ -203,6 +204,21 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (_services.Settings.Read(settings => settings.HideChase) == value)
         {
             _services.Settings.Update(settings => settings.HideChase = !value);
+        }
+    });
+
+    /// <summary>The corners achievements can appear in, in the order of their numbers.</summary>
+    public IReadOnlyList<string> CornerChoices { get; } = ["Top right", "Top left", "Bottom right", "Bottom left"];
+
+    [ObservableProperty]
+    public partial int UnlockCorner { get; set; }
+
+    partial void OnUnlockCornerChanged(int value) => _ = Task.Run(() =>
+    {
+        // The box says -1 while it is being filled.
+        if (Enum.IsDefined((ScreenCorner)value) && _services.Settings.Read(settings => settings.UnlockCorner) != (ScreenCorner)value)
+        {
+            _services.Settings.Update(settings => settings.UnlockCorner = (ScreenCorner)value);
         }
     });
 

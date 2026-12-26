@@ -58,7 +58,7 @@ public class App : Application
             _isOpening = false;
             if (IsNeeded())
             {
-                _unlocks = new UnlockWindow(services.Unlocks, services.Chase, UnlockWindow.PlaceOf(display));
+                _unlocks = new UnlockWindow(services.Unlocks, services.Chase, UnlockWindow.PlaceOf(display), services.Settings.Read(settings => settings.UnlockCorner));
                 _unlocks.Show();
             }
         }

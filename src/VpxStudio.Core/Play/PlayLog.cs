@@ -17,6 +17,13 @@ public sealed record PlayRecord(
     /// <summary>The place the player's score would take on the list the machine had before the game, 1 being the top. Null when it takes none.</summary>
     public int? Place { get; init; }
 
+    /// <summary>The scores of the games for one player before the last one, when the table was followed while it was played.</summary>
+    public IReadOnlyList<long>? Earlier { get; init; }
+
+    /// <summary>Every score that is known to be the player's own, in the order they were made.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IEnumerable<long> OwnScores => (Earlier ?? []).Concat(Scores is [var last] ? [last] : []).Where(score => score > 0);
+
     public string? Maker { get; init; }
     public int? Year { get; init; }
 }
@@ -31,8 +38,5 @@ public sealed class PlayLog(string path)
     public void Add(PlayRecord play) => _file.Add([play]);
 
     /// <summary>The player's best score so far on a table, wherever its file is now. Null when there is none.</summary>
-    public static long? BestOf(IEnumerable<PlayRecord> plays, string table, string? fileId) => plays
-        .Where(play => play.Table == table || (fileId is not null && play.FileId == fileId))
-        .Where(play => play.Scores is [> 0])
-        .Max(play => (long?)play.Scores[0]);
+    public static long? BestOf(IEnumerable<PlayRecord> plays, string table, string? fileId) => HighScores.Of(plays, table, fileId).FirstOrDefault()?.Score;
 }

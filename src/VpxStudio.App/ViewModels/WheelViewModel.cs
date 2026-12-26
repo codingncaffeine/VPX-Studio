@@ -46,6 +46,16 @@ public sealed partial class WheelItem : ObservableObject
     [ObservableProperty]
     public partial string Played { get; set; } = "";
 
+    /// <summary>The player's own best score on it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBest))]
+    public partial string? Best { get; set; }
+
+    public bool HasBest => Best is not null;
+
+    internal async Task ShowBestAsync(AppServices services) =>
+        Best = await Task.Run(() => services.ScoresOf(Table)) is [var best, ..] ? "Your high score: " + best.Score.ToString("N0", CultureInfo.CurrentCulture) : null;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNoWheel))]
     public partial Bitmap? Wheel { get; set; }
@@ -352,6 +362,7 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
 
         LoadWheels();
         _ = LoadPicturesAsync(wait: true);
+        _ = Selected?.ShowBestAsync(_services);
     }
 
     private void LoadWheels()
@@ -485,6 +496,7 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
         {
             await item.Row.PlayCommand.ExecuteAsync(null);
             LastGame = item.Row.LastGame;
+            _ = item.ShowBestAsync(_services);
             IsError = item.Row.IsError;
             Status = item.Row.IsError ? item.Row.Status : null;
             if (_services.Library.Tables.Concat(_services.Library.Unmatched).FirstOrDefault(table => table.TablePath == item.Table.TablePath) is { } now)

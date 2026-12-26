@@ -5,20 +5,24 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
 using VpxStudio.App.ViewModels;
+using VpxStudio.Core.Settings;
 
 namespace VpxStudio.App.Views;
 
 /// <summary>
-/// Shows unlocked achievements and the next score to beat over the table that is being played, at the top right of its screen. It never takes the
+/// Shows unlocked achievements and the next score to beat over the table that is being played, in a corner of its screen. It never takes the
 /// keyboard or the mouse from the game: a click goes through it.
 /// </summary>
 public sealed partial class UnlockWindow : Window
 {
     private readonly PixelPoint? _place;
+    private readonly bool _isLeft, _isBottom;
 
     /// <param name="place">A point on the screen the table is on, or null for the main screen.</param>
-    public UnlockWindow(UnlockQueue unlocks, ChaseBanner chase, PixelPoint? place)
+    public UnlockWindow(UnlockQueue unlocks, ChaseBanner chase, PixelPoint? place, ScreenCorner corner = ScreenCorner.TopRight)
     {
+        _isLeft = corner is ScreenCorner.TopLeft or ScreenCorner.BottomLeft;
+        _isBottom = corner is ScreenCorner.BottomLeft or ScreenCorner.BottomRight;
         _place = place;
         Title = "VPX Studio achievements";
         WindowDecorations = WindowDecorations.None;
@@ -36,6 +40,13 @@ public sealed partial class UnlockWindow : Window
         var screen = (_place is { } point ? Screens.ScreenFromPoint(point) : null) ?? Screens.Primary ?? Screens.All.FirstOrDefault();
         var size = screen is null ? 1 : Math.Clamp(screen.Bounds.Height / screen.Scaling / 1200, 0.7, 2);
 
+        var side = _isLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        var both = new StackPanel { Margin = new Thickness(28), Spacing = 16 };
+        both.Children.Add(new UnlockPopup { DataContext = unlocks, HorizontalAlignment = side });
+
+        // The badge stays in the corner when both are there.
+        both.Children.Insert(_isBottom ? 0 : 1, new ChasePopup { DataContext = chase, HorizontalAlignment = side });
+
         // The badge is gone a moment before its window is, and a window of no size can't be drawn.
         Content = new Border
         {
@@ -44,16 +55,7 @@ public sealed partial class UnlockWindow : Window
             Child = new LayoutTransformControl
             {
                 LayoutTransform = new ScaleTransform(size, size),
-                Child = new StackPanel
-                {
-                    Margin = new Thickness(28),
-                    Spacing = 16,
-                    Children =
-                    {
-                        new UnlockPopup { DataContext = unlocks, HorizontalAlignment = HorizontalAlignment.Right },
-                        new ChasePopup { DataContext = chase, HorizontalAlignment = HorizontalAlignment.Right },
-                    },
-                },
+                Child = both,
             },
         };
         SizeChanged += (_, _) => PutInCorner(screen);
@@ -67,11 +69,15 @@ public sealed partial class UnlockWindow : Window
             && int.TryParse(x, System.Globalization.CultureInfo.InvariantCulture, out var left) && int.TryParse(y, System.Globalization.CultureInfo.InvariantCulture, out var top)
             ? new PixelPoint(left + 1, top + 1) : null;
 
+    /// <summary>Where a window of this size has to be to fill a corner of a screen.</summary>
+    internal static PixelPoint CornerOf(PixelRect screen, PixelSize window, bool isLeft, bool isBottom) =>
+        new(isLeft ? screen.X : screen.Right - window.Width, isBottom ? screen.Bottom - window.Height : screen.Y);
+
     private void PutInCorner(Screen? screen)
     {
         if (screen is not null)
         {
-            Position = new PixelPoint(screen.Bounds.Right - (int)Math.Ceiling(Math.Max(Bounds.Width, 1) * screen.Scaling), screen.Bounds.Y);
+            Position = CornerOf(screen.Bounds, PixelSize.FromSize(new Size(Math.Max(Bounds.Width, 1), Math.Max(Bounds.Height, 1)), screen.Scaling), _isLeft, _isBottom);
         }
     }
 
