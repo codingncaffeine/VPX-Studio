@@ -17,12 +17,12 @@ public sealed record PlayRecord(
     /// <summary>The place the player's score would take on the list the machine had before the game, 1 being the top. Null when it takes none.</summary>
     public int? Place { get; init; }
 
-    /// <summary>The scores of the games for one player before the last one, when the table was followed while it was played.</summary>
+    /// <summary>The scores of the finished games for one player before the last one, when the table was followed while it was played.</summary>
     public IReadOnlyList<long>? Earlier { get; init; }
 
-    /// <summary>Every score that is known to be the player's own, in the order they were made.</summary>
+    /// <summary>Every score that is known to be the player's own and from a game that was played to its end, in the order they were made.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public IEnumerable<long> OwnScores => (Earlier ?? []).Concat(Scores is [var last] ? [last] : []).Where(score => score > 0);
+    public IEnumerable<long> OwnScores => (Earlier ?? []).Concat(Scores is [var last] && Finished != false ? [last] : []).Where(score => score > 0);
 
     public string? Maker { get; init; }
     public int? Year { get; init; }

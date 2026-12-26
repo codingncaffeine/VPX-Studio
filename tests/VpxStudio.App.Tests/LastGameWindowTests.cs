@@ -38,7 +38,8 @@ public sealed class LastGameWindowTests
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
         var window = rig.OpenMain();
-        AddMachine(rig, StandInMachine.MemoryAfter(123456, 1, lanes: 3), StandInMachine.MemoryAfter(123456, 1, lanes: 3), StandInMachine.MemoryAfter(234567, 2, lanes: 5, over: false), StandInMachine.MemoryAfter(150000, 3));
+        AddMachine(rig, StandInMachine.MemoryAfter(123456, 1, lanes: 3), StandInMachine.MemoryAfter(123456, 1, lanes: 3), StandInMachine.MemoryAfter(345678, 2, lanes: 5, over: false),
+            StandInMachine.MemoryAfter(234567, 3, lanes: 5), StandInMachine.MemoryAfter(150000, 4));
         Ui.Wait(((MainViewModel)window.DataContext!).RefreshLibraryAsync());
         Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
         Ui.Click(window, BrowseWindowTests.Card(window, 2));
@@ -68,12 +69,19 @@ public sealed class LastGameWindowTests
         Play();
         Assert.Empty(detail.Shown<Border>("lastgame"));
 
+        // A game that is left early is shown, and its score goes nowhere.
+        Play();
+        texts = detail.ShownTexts();
+        Assert.Contains(Number(3456780), texts);
+        Assert.Contains("You left before the game was over, so this score doesn't go on your list.", texts);
+        Assert.DoesNotContain("HIGH SCORE!", texts);
+        Assert.Equal([Number(1234560)], Scores());
+
         Play();
         texts = detail.ShownTexts();
         Assert.Contains(Number(2345670), texts);
         Assert.Contains($"You beat your best score of {Number(1234560)}.", texts);
         Assert.True(Ui.PumpUntil(() => Scores().SequenceEqual([Number(2345670), Number(1234560)])));
-        Assert.Contains("You left before the game was over.", texts);
         MachineSettingsWindowTests.Picture(window, "last-game-page");
 
         // A game that is not the best one gets its place on the list.
@@ -123,7 +131,7 @@ public sealed class LastGameWindowTests
         Assert.Contains("0 of 10", Texts("achievementstate"));
         Assert.Equal([Number(2000000), Number(1000000)], Texts("tobeat"));
         Assert.Equal(["", ""], Texts("beaten"));
-        Assert.Contains("Your scores show up here once you've played.", detail.ShownTexts());
+        Assert.Contains("Your scores show up here once you've finished a game.", detail.ShownTexts());
 
         Open("TableTab");
         Ui.Click(window, detail.Shown<Button>("launch").Single());
@@ -259,6 +267,11 @@ public sealed class LastGameWindowTests
         Assert.Contains("Nobody has done better on this machine.", badge.ShownTexts());
         rig.Services.Unlocks.Clear();
         MachineSettingsWindowTests.Picture(badge, "score-beaten");
+
+        // The achievements for a high score come when the game is over.
+        Assert.Equal(["table-games-1"], rig.Services.UnlockLog.Read().Select(unlock => unlock.Achievement));
+        Machine(StandInMachine.MemoryAfter(5100, 1));
+        Assert.True(Ui.PumpUntil(() => rig.Services.UnlockLog.Read().Count == 3));
 
         // Nothing of it is in the app's own window, and it is gone when the table is closed.
         Assert.DoesNotContain("First Plunge", window.ShownTexts());

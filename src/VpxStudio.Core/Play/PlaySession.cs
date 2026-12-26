@@ -8,15 +8,15 @@ namespace VpxStudio.Core.Play;
 /// <param name="Result">What the machine tells about it. Null when it tells nothing and only the time is known.</param>
 public sealed record FinishedPlay(PlayResult? Result, string Rom, long? BestBefore, IReadOnlyList<Achievement> Unlocked)
 {
-    public bool IsBest => Result?.OwnScore is > 0 and var score && !(score <= BestBefore) && !(score <= BestEarlier);
+    public bool IsBest => Result is { CanBeHighScore: true, OwnScore: > 0 and var score } && !(score <= BestBefore) && !(score <= BestEarlier);
 
-    /// <summary>The scores of the games before the last one, as far as they are known.</summary>
+    /// <summary>The scores of the finished games before the last one, as far as they are known.</summary>
     public IReadOnlyList<long> Earlier { get; init; } = [];
 
     /// <summary>The best of them.</summary>
     public long? BestEarlier => Earlier.Count > 0 ? Earlier.Max() : null;
 
-    /// <summary>The place of the last game's score on the player's own list, 1 being the top. Null without a score.</summary>
+    /// <summary>The place of the last game's score on the player's own list, 1 being the top. Null without a score, and for a game that was left before its end.</summary>
     public int? Rank { get; init; }
 }
 
@@ -81,7 +81,7 @@ public sealed class PlaySession
             }
 
             _lastLive = _live.See(now) ?? _lastLive;
-            _earlier.See(now.Players, _lastLive);
+            _earlier.See(now.Players, _lastLive, now.GameOver == true);
         }
 
         if (_lastLive is null && !(_isSilent && time - _started >= Played))
@@ -97,10 +97,10 @@ public sealed class PlaySession
         if (now is not null)
         {
             _chase ??= new ScoreChase(_saved?.List ?? [], PlayLog.BestOf(_history.Value.Plays, _table.TablePath, _table.InstalledFile?.Id));
-            Chase = _chase.See(own);
+            Chase = _chase.See(own, now.GameOver);
         }
 
-        var play = Record(_lastLive, _rom ?? "", PlayResult.PlaceOn(_saved?.HighScores ?? [], own), game, time);
+        var play = Record(_lastLive, _rom ?? "", PlayResult.PlaceOn(_saved?.HighScores ?? [], _lastLive is { CanBeHighScore: true } ? own : null), game, time);
         var earned = Achievements.Earned([.. _history.Value.Plays, play], _history.Value.Unlocks);
         var kept = earned.Select(one => new Unlock(one.Id, play.Table, play.GameId, time)).ToList();
         unlocks.Add(kept);
@@ -151,6 +151,11 @@ public sealed class PlaySession
                 // It counted the game but does not save the score, which was seen while the table was played.
                 result = result with { Scores = seen.Scores, Finished = seen.Finished };
             }
+            else if (result is { Finished: null, Scores.Count: > 0 })
+            {
+                // The file doesn't say whether the game was over, and the machine did while it ran.
+                result = result with { Finished = _lastLive?.Finished };
+            }
 
             return Keep(result, rom, before?.HighScores ?? []);
         }
@@ -167,19 +172,20 @@ public sealed class PlaySession
         FinishedPlay Keep(PlayResult? result, string rom, IReadOnlyList<long> list)
         {
             var earlier = _earlier.Scores.ToList();
-            if (result is { Scores.Count: 0 } && earlier.Count > 0)
+            if (result is { Scores.Count: 0 } && earlier.Count > 0 && _earlier.HasLastEnded)
             {
                 // The machine cleared the score when its last game was over.
                 result = result with { Scores = [earlier[^1]] };
                 earlier.RemoveAt(earlier.Count - 1);
             }
-            else if (result?.OwnScore is { } own && earlier.Count > 0 && (earlier[^1] == own || earlier.Count >= result.Games))
+            else if (result?.OwnScore is { } last && earlier.Count > 0 && (earlier[^1] == last || (_earlier.HasLastEnded && _earlier.Ended >= result.Games)))
             {
                 // The last game's score can have been cleared before the table was closed. It is not another game's.
                 earlier.RemoveAt(earlier.Count - 1);
             }
 
-            var place = PlayResult.PlaceOn(list, result?.OwnScore);
+            var own = result is { CanBeHighScore: true } ? result.OwnScore : null;
+            var place = PlayResult.PlaceOn(list, own);
             var fileId = _table.InstalledFile?.Id;
             var plays = log.Read();
             var best = PlayLog.BestOf(plays, _table.TablePath, fileId);
@@ -187,7 +193,7 @@ public sealed class PlaySession
             log.Add(play);
             var earned = Achievements.Earned([.. plays, play], unlocks.Read());
             unlocks.Add(earned.Select(one => new Unlock(one.Id, play.Table, play.GameId, now)));
-            var ranked = result?.OwnScore is > 0 and var score ? HighScores.Of([.. plays, play], _table.TablePath, fileId).Count(one => one.Score > score) + 1 : (int?)null;
+            var ranked = own is > 0 and var score ? HighScores.Of([.. plays, play], _table.TablePath, fileId).Count(one => one.Score > score) + 1 : (int?)null;
             return new FinishedPlay(result, rom, best, [.. _unlocked, .. earned]) { Earlier = earlier, Rank = ranked };
         }
     }

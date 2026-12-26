@@ -64,7 +64,7 @@ public sealed class TableScores
         ToBeatNote = machine is null ? "The machine's scores show up here after your first game."
             : machine.Count == 0 ? "VPX Studio can't read a high score list from this table, so your own best score is the one to beat." : null;
         Own = own.Take(MostScores).Select((score, index) => new HighScoreRow(index + 1, score, now)).ToList();
-        OwnNote = own.Count == 0 ? "Your scores show up here once you've played." : own.Count > MostScores ? $"Your best {MostScores} of {own.Count:N0} scores." : null;
+        OwnNote = own.Count == 0 ? "Your scores show up here once you've finished a game." : own.Count > MostScores ? $"Your best {MostScores} of {own.Count:N0} scores." : null;
     }
 
     public string? Name { get; }

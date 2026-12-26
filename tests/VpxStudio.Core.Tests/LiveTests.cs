@@ -155,29 +155,40 @@ public sealed class LiveTests : IDisposable
         Assert.Empty(Look(StandInMachine.MemoryAfter(100, 4), 3));
         Assert.Equal(["table-games-1"], Look(StandInMachine.MemoryAfter(0, 5, over: false), 20));
         Assert.Empty(Look(StandInMachine.MemoryAfter(4000, 5, over: false), 40));
-        Assert.Equal(["table-listed"], Look(StandInMachine.MemoryAfter(6000, 5, over: false), 60));
-        Assert.Empty(Look(StandInMachine.MemoryAfter(6500, 5, over: false), 61));
-        Assert.Equal(["table-topped"], Look(StandInMachine.MemoryAfter(9500, 5, over: false), 90));
+
+        // A score is good enough for the list once the game is over.
+        Assert.Empty(Look(StandInMachine.MemoryAfter(6000, 5, over: false), 60));
+        Assert.Equal(["table-listed"], Look(StandInMachine.MemoryAfter(6000, 5), 61));
+        Assert.Empty(Look(StandInMachine.MemoryAfter(0, 6, over: false), 62));
+        Assert.Empty(Look(StandInMachine.MemoryAfter(9500, 6, over: false), 90));
+        Assert.Equal(["table-topped"], Look(StandInMachine.MemoryAfter(9500, 6), 91));
 
         // They are kept right away, and closing the table adds the play and nothing twice.
         Assert.Equal(3, Unlocks.Read().Count);
-        File.WriteAllBytes(MemoryFile, StandInMachine.WithList(StandInMachine.MemoryAfter(9500, 5), 95, 90));
+        File.WriteAllBytes(MemoryFile, StandInMachine.WithList(StandInMachine.MemoryAfter(9500, 6), 95, 90));
         var finished = session.End(Log, Unlocks, null, Now.AddSeconds(100))!;
         Assert.Equal(["table-games-1", "table-listed", "table-topped"], finished.Unlocked.Select(one => one.Id));
         Assert.Equal(3, Unlocks.Read().Count);
         Assert.Equal([95000], Assert.Single(Log.Read()).Scores);
     }
 
-    [Fact]
-    public void AScoreTheMachineNeverSavesIsKeptFromTheGame()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AScoreTheMachineNeverSavesIsKeptFromTheGame(bool over)
     {
         var session = PlaySession.Begin(Program, Table, Now);
         session.Look(Reading(StandInMachine.MemoryAfter(0, 0, over: false)), Log, Unlocks, null, Now.AddSeconds(20));
         session.Look(Reading(StandInMachine.MemoryAfter(300, 1, over: false)), Log, Unlocks, null, Now.AddSeconds(40));
+        session.Look(Reading(StandInMachine.MemoryAfter(300, 1, over: over)), Log, Unlocks, null, Now.AddSeconds(45));
 
         var finished = session.End(Log, Unlocks, null, Now.AddSeconds(50))!;
         Assert.Equal([3000], finished.Result!.Scores);
-        Assert.True(finished.IsBest);
+
+        // A game that was left early makes no high score.
+        Assert.Equal(over, finished.IsBest);
+        Assert.Equal(over ? 1 : null, finished.Rank);
+        Assert.Equal(over ? [3000] : [], HighScores.Of(Log.Read(), Table.TablePath, null).Select(score => score.Score));
     }
 
     [Fact]
@@ -186,7 +197,7 @@ public sealed class LiveTests : IDisposable
         File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(0, 4));
         var session = PlaySession.Begin(Program, Table, Now);
         session.Look(Reading(StandInMachine.MemoryAfter(0, 5, over: false)), Log, Unlocks, null, Now.AddSeconds(20));
-        session.Look(Reading(StandInMachine.MemoryAfter(300, 5, over: false)), Log, Unlocks, null, Now.AddSeconds(40));
+        session.Look(Reading(StandInMachine.MemoryAfter(300, 5)), Log, Unlocks, null, Now.AddSeconds(40));
         File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(0, 5));
 
         var finished = session.End(Log, Unlocks, null, Now.AddSeconds(50))!;
@@ -202,19 +213,21 @@ public sealed class LiveTests : IDisposable
     {
         File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(100, 4));
         var session = PlaySession.Begin(Program, Table, Now);
-        void Look(int tens, byte games) => session.Look(Reading(StandInMachine.MemoryAfter(tens, games, over: false)), Log, Unlocks, null, Now.AddSeconds(20));
-        foreach (var (tens, games) in new (int, byte)[] { (0, 5), (300, 5), (800, 5), (0, 6), (500, 6) })
+        void Look(int tens, byte games, bool over = false) => session.Look(Reading(StandInMachine.MemoryAfter(tens, games, over: over)), Log, Unlocks, null, Now.AddSeconds(20));
+
+        // The second game has the best score, but the player starts over in the middle of it.
+        foreach (var (tens, games, over) in new (int, byte, bool)[] { (0, 5, false), (300, 5, false), (800, 5, true), (0, 6, false), (900, 6, false), (0, 7, false), (500, 7, false) })
         {
-            Look(tens, games);
+            Look(tens, games, over);
         }
 
         if (cleared)
         {
-            Look(0, 6);
+            Look(0, 7, over: true);
         }
 
         // The last look comes a moment before the end, so the file can have a little more.
-        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(cleared ? 510 : 500, 6));
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(cleared ? 510 : 500, 7));
         var finished = session.End(Log, Unlocks, null, Now.AddSeconds(100))!;
 
         Assert.Equal([8000], finished.Earlier);
@@ -228,7 +241,7 @@ public sealed class LiveTests : IDisposable
     public void AGameForTwoIsOnNobodysList()
     {
         var games = new EarlierGames();
-        static PlayResult Scores(params long[] scores) => new(scores, 1, false, 3, new Dictionary<string, long>());
+        static PlayResult Scores(params long[] scores) => new(scores, 1, true, 3, new Dictionary<string, long>());
         games.See(1, Scores(500));
         games.See(2, Scores(500));
         games.See(2, Scores(900, 700));

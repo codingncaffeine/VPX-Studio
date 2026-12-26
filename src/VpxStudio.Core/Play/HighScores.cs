@@ -26,11 +26,22 @@ public sealed class EarlierGames
 {
     private readonly List<long> _scores = [];
     private long _now;
+    private bool? _finished;
 
     public IReadOnlyList<long> Scores => _scores;
 
-    /// <summary>Takes what is known of the game that is on. A score that goes down belongs to the next game.</summary>
-    public void See(int? players, PlayResult? live)
+    /// <summary>How many games have ended, with the ones that were left early.</summary>
+    public int Ended { get; private set; }
+
+    /// <summary>True when the last of the scores is from the last game that ended.</summary>
+    public bool HasLastEnded { get; private set; }
+
+    /// <summary>
+    /// Takes what is known of the game that is on. A score that goes down belongs to the next game, and the one before it is
+    /// noted unless that game was left before its end.
+    /// </summary>
+    /// <param name="isOver">True when the machine says that no game is on.</param>
+    public void See(int? players, PlayResult? live, bool isOver = false)
     {
         if (players > 1 || live is { Players: > 1 })
         {
@@ -42,9 +53,14 @@ public sealed class EarlierGames
         var score = live?.OwnScore ?? 0;
         if (score < _now)
         {
-            _scores.Add(_now);
+            Ended++;
+            HasLastEnded = _finished != false || isOver;
+            if (HasLastEnded)
+            {
+                _scores.Add(_now);
+            }
         }
 
-        _now = score;
+        (_now, _finished) = (score, live?.Finished);
     }
 }

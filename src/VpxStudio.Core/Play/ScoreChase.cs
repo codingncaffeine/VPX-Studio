@@ -27,6 +27,7 @@ public sealed class ScoreChase
     private long _last;
     private int _beaten;
     private int _game;
+    private bool? _finished;
 
     public ScoreChase(IReadOnlyList<ListedScore> list, long? ownBest)
     {
@@ -47,12 +48,16 @@ public sealed class ScoreChase
         return [.. targets.OrderBy(target => target.Score)];
     }
 
-    /// <summary>Another game begins, and the score of the last one is one to beat now.</summary>
-    private void StartOver()
+    /// <summary>Another game begins, and the score of the last one is one to beat now if that game was finished.</summary>
+    private void StartOver(bool isFinished)
     {
         if (_last > 0)
         {
             _game++;
+        }
+
+        if (_last > 0 && isFinished)
+        {
             _ownBest = Math.Max(_ownBest ?? 0, _last);
             if (PlayResult.PlaceOn(_list.Select(place => place.Score).ToList(), _last) is { } place)
             {
@@ -67,11 +72,12 @@ public sealed class ScoreChase
     }
 
     /// <summary>What there is to say about a game with this score. Null between games, and while the next score is far away.</summary>
-    public ChaseNews? See(long? now)
+    /// <param name="finished">True when the game is over, false while it is on, and null when that can't be told.</param>
+    public ChaseNews? See(long? now, bool? finished = null)
     {
         if (now is not > 0 || now < _last)
         {
-            StartOver();
+            StartOver(_finished != false || finished == true);
         }
 
         if (now is not > 0)
@@ -79,6 +85,7 @@ public sealed class ScoreChase
             return null;
         }
 
+        _finished = finished;
         var score = _last = now.Value;
         var beaten = _targets.Count(target => target.Score < score);
         if (beaten > _beaten)

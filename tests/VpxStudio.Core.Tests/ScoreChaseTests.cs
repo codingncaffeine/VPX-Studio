@@ -65,6 +65,22 @@ public sealed class ScoreChaseTests
         Assert.Equal(new ScoreToBeat(600, 2, null, true), chase.See(590)!.Target);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AGameThatWasLeftEarlyLeavesNoScoreToBeat(bool over)
+    {
+        var chase = new ScoreChase([], 100);
+        chase.See(600, false);
+        if (over)
+        {
+            chase.See(600, true);
+        }
+
+        chase.See(0, false);
+        Assert.Equal(new ScoreToBeat(over ? 600 : 100, null, null, true), chase.See(over ? 500 : 90, false)!.Target);
+    }
+
     [Fact]
     public void TheMachinesListSaysWhoMadeAScore()
     {

@@ -7,6 +7,7 @@ namespace VpxStudio.App.ViewModels;
 public sealed class PlayCard
 {
     private const int MostFeats = 8;
+    private const string LeftEarly = "You left before the game was over, so this score doesn't go on your list.";
 
     public PlayCard(FinishedPlay play)
     {
@@ -24,6 +25,8 @@ public sealed class PlayCard
         {
             0 => "This machine doesn't keep its score when it's switched off.",
             > 1 => null,
+            _ when !result.CanBeHighScore => play.BestEarlier is { } earlier && !(earlier <= play.BestBefore)
+                ? $"Your new high score is {Number(earlier)}, from an earlier game." : LeftEarly,
             _ when IsBest && play.BestBefore is { } old => $"You beat your best score of {Number(old)}.",
             _ when IsBest && play.BestEarlier is { } old => $"You beat your best score of {Number(old)}.",
             _ when IsBest => "It's the first score on your list for this table.",
@@ -38,7 +41,7 @@ public sealed class PlayCard
         Notes = string.Join(" ", new[]
         {
             result.Games is > 1 and var games ? $"You played {games} games. " + (scores.Count > 0 && play.Earlier.Count == 0 ? "The machine only keeps the score of the last one." : "") : null,
-            result.Finished == false ? "You left before the game was over." : null,
+            result.Finished == false && Comparison != LeftEarly ? "You left before the game was over." : null,
         }.Where(note => note is not null)).Trim();
     }
 

@@ -10,10 +10,12 @@ public sealed record PlayResult(IReadOnlyList<long> Scores, int? Games, bool? Fi
     public int Players => Scores.Count;
 
     /// <summary>
-    /// The score that can be the player's best one: of a game for one player. A game that was left before its end counts
-    /// too, because a score only goes up.
+    /// The player's score in a game for one player.
     /// </summary>
     public long? OwnScore => Scores is [var score] ? score : null;
+
+    /// <summary>Only a game that was played to its end can make a high score. One that can't be told to be over is taken for one.</summary>
+    public bool CanBeHighScore => Finished != false;
 
     /// <summary>
     /// Compares a machine's memory from before and after. Null when no game was played.
