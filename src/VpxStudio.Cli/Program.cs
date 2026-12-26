@@ -201,7 +201,7 @@ if (args.Length == 3 && args[0] == "achievements")
     {
         var goal = one.Goal!;
         var by = goal.Score is not null ? ["score"] : goal.Counters.Select(label => label + (has.Contains(label) ? "" : " (NOT IN THE MAP)"))
-            .Concat(goal.Switches.Select(number => $"switch {number}")).Concat(goal.Pictures.Select(sum => $"picture {sum:x16}"));
+            .Concat(goal.Switches.Select(number => $"switch {number}")).Concat(goal.Each.Select(number => $"every switch {number}")).Concat(goal.Pictures.Select(sum => $"picture {sum:x16}"));
         Console.WriteLine($"{one.Tier,-8} {one.Name}: {one.Text} [{string.Join(", ", by)}]");
     }
 

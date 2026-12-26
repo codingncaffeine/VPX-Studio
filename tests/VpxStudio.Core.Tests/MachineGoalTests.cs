@@ -149,6 +149,47 @@ public sealed class MachineGoalTests : IDisposable
     }
 
     [Fact]
+    public void TheShotThatShowsAGameIsOnCounts()
+    {
+        // This machine does not count its games, so the first points are the first sign of one.
+        var both = Goal("both", 1) with { Goal = new Goal([], [], [], null) { Each = [3, 4] } };
+        var watch = new GoalWatch([both]);
+        static MachineReading Of(long score, int three, int four) =>
+            new([score, 0], 1, null, 3, new Dictionary<string, long>()) { Switches = new Dictionary<int, int> { [3] = three, [4] = four } };
+        var on = PlayResult.Between(Of(0, 0, 0), Of(500, 0, 0));
+        Assert.NotNull(on);
+
+        // What closed while the machine showed something else is not part of the game.
+        Assert.Empty(watch.See(Of(700, 5, 0), null));
+        Assert.Empty(watch.See(Of(0, 5, 5), null));
+        Assert.Empty(watch.See(Of(0, 6, 5), null));
+        Assert.Empty(watch.See(Of(500, 6, 5), on));
+        Assert.Equal([both], watch.See(Of(900, 6, 6), on));
+    }
+
+    [Fact]
+    public void AGoalForEveryTargetNeedsAllOfThemInOneGame()
+    {
+        var all = Goal("all", 1) with { Goal = new Goal([], [], [], null) { Each = [3, 4, 5] } };
+        var twice = Goal("twice", 2) with { Goal = new Goal([], [], [], null) { Each = [3, 4] } };
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(100, 4));
+        var session = PlaySession.Begin(Program, Table, Now, _ => [all, twice]);
+        MachineReading Hits(int tens, byte games, int three, int four, int five, bool over = false) =>
+            Reading(tens, games, over: over) with { Switches = new Dictionary<int, int> { [3] = three, [4] = four, [5] = five } };
+
+        Look(session, Hits(100, 4, 1, 1, 1, over: true));
+        Assert.Empty(Look(session, Hits(0, 5, 1, 1, 1)));
+
+        // One of them many times over is still only one, and what closed before the game does not count.
+        Assert.Empty(Look(session, Hits(10, 5, 9, 1, 2)));
+        Assert.Empty(Look(session, Hits(10, 5, 9, 1, 2, over: true)));
+        Assert.Empty(Look(session, Hits(0, 6, 9, 1, 2)));
+        Assert.Empty(Look(session, Hits(10, 6, 9, 2, 3)));
+        Assert.Equal(["smpl:all"], Look(session, Hits(20, 6, 10, 2, 3)));
+        Assert.Equal(["smpl:twice"], Look(session, Hits(30, 6, 11, 3, 3)));
+    }
+
+    [Fact]
     public void AScoreGoalIsSomethingToChase()
     {
         var chase = new ScoreChase([], 1000, Goals);
@@ -172,7 +213,8 @@ public sealed class MachineGoalTests : IDisposable
         {
             Assert.EndsWith(".", one.Text, StringComparison.Ordinal);
             Assert.True(one.Target > 0 && one.Name.Length <= 26 && one.Symbol.Length > 0, one.Id);
-            Assert.NotEqual(one.Goal!.Score is not null, one.Goal.Counters.Count + one.Goal.Switches.Count + one.Goal.Pictures.Count > 0);
+            Assert.NotEqual(one.Goal!.Score is not null, one.Goal.Counters.Count + one.Goal.Switches.Count + one.Goal.Each.Count + one.Goal.Pictures.Count > 0);
+            Assert.True(one.Goal.Each.Count != 1 && one.Goal.Each.Distinct().Count() == one.Goal.Each.Count, one.Id);
         });
         Assert.Empty(MachineGoals.Of(null));
         Assert.Empty(MachineGoals.Of("smpl_100"));

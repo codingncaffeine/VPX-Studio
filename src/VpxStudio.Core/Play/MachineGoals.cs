@@ -10,7 +10,11 @@ namespace VpxStudio.Core.Play;
 /// <param name="Switches">Switches on the table, by number. Every time one of them closes counts.</param>
 /// <param name="Pictures">What the machine shows on its display, as the sums the plugin makes. Each time one of them comes up counts.</param>
 /// <param name="Score">A score to reach in a game that is played to its end.</param>
-public sealed record Goal(IReadOnlyList<string> Counters, IReadOnlyList<int> Switches, IReadOnlyList<ulong> Pictures, long? Score);
+public sealed record Goal(IReadOnlyList<string> Counters, IReadOnlyList<int> Switches, IReadOnlyList<ulong> Pictures, long? Score)
+{
+    /// <summary>Switches that all have to close, each of them as often as the target says. Hitting one of them again does not stand in for another.</summary>
+    public IReadOnlyList<int> Each { get; init; } = [];
+}
 
 /// <summary>The achievements that were written for certain machines.</summary>
 public static class MachineGoals
@@ -21,6 +25,7 @@ public static class MachineGoals
     {
         public IReadOnlyList<string>? Counters { get; init; }
         public IReadOnlyList<int>? Switches { get; init; }
+        public IReadOnlyList<int>? Each { get; init; }
         public IReadOnlyList<string>? Pictures { get; init; }
         public long? Score { get; init; }
     }
@@ -39,7 +44,7 @@ public static class MachineGoals
         JsonSerializer.Deserialize<List<GoalSet>>(file, Options)!.Select(set => (set.Roms, (IReadOnlyList<Achievement>)set.Goals.Select(goal => new Achievement(
             $"{set.Key}:{goal.Id}", goal.Name, goal.Text, goal.Tier, Measure.Goal, goal.Score ?? goal.Target, goal.Symbol)
         {
-            Goal = new Goal(goal.Counters ?? [], goal.Switches ?? [], (goal.Pictures ?? []).Select(sum => Convert.ToUInt64(sum, 16)).ToList(), goal.Score),
+            Goal = new Goal(goal.Counters ?? [], goal.Switches ?? [], (goal.Pictures ?? []).Select(sum => Convert.ToUInt64(sum, 16)).ToList(), goal.Score) { Each = goal.Each ?? [] },
         }).ToList())).ToList();
 
     /// <summary>The goals for a ROM's machine. Every version of its ROM has the same ones, but for a few early ones that count too little.</summary>
@@ -58,7 +63,7 @@ public static class MachineGoals
         }
 
         var labels = map.Play.Counters.Select(counter => counter.Label).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return goals.Where(one => one.Goal is not { Counters.Count: > 0, Switches.Count: 0, Pictures.Count: 0 } goal || goal.Counters.Any(labels.Contains)).ToList();
+        return goals.Where(one => one.Goal is not { Counters.Count: > 0, Switches.Count: 0, Each.Count: 0, Pictures.Count: 0 } goal || goal.Counters.Any(labels.Contains)).ToList();
     }
 
     private static bool IsIt(string name, string rom) => name.EndsWith('*')
@@ -75,6 +80,7 @@ public sealed partial class GoalWatch(IReadOnlyList<Achievement> goals)
     private MachineReading? _last;
     private MachineReading? _start;
     private MachineReading? _end;
+    private MachineReading? _zero;
     private Dictionary<string, long> _from = [];
     private long _score;
 
@@ -86,6 +92,8 @@ public sealed partial class GoalWatch(IReadOnlyList<Achievement> goals)
         _last = now;
         if (goals.Count == 0 || live is null)
         {
+            // Some machines only show that a game is on by its first points, and the shot that scored them belongs to it.
+            _zero = now.GameOver != true && now.Scores is { Count: > 0 } shown && shown.All(one => one == 0) ? _zero ?? now : null;
             return [];
         }
 
@@ -98,6 +106,8 @@ public sealed partial class GoalWatch(IReadOnlyList<Achievement> goals)
         else if (_start is null || _end is not null || score < _score || GamesOf(now) > GamesOf(last))
         {
             (_start, _end) = (last ?? now, null);
+            _start = _start with { Switches = (_zero ?? _start).Switches };
+            _zero = null;
             _from = new Dictionary<string, long>(_start.Counters, StringComparer.Ordinal);
         }
 
@@ -125,9 +135,15 @@ public sealed partial class GoalWatch(IReadOnlyList<Achievement> goals)
             // Many machines add to their counters only once the last ball is in play, or when the game is over. What is seen on
             // the table or the display comes sooner. It is the same thing seen twice, so the ways are not added up.
             var until = _end ?? now;
-            return Math.Max(CountedSince(goal, now), Math.Max(
-                goal.Switches.Sum(number => Math.Max(0, until.Switches.GetValueOrDefault(number) - start.Switches.GetValueOrDefault(number))),
-                goal.Pictures.Sum(picture => Math.Max(0, until.Pictures.GetValueOrDefault(picture) - start.Pictures.GetValueOrDefault(picture)))));
+            return new[]
+            {
+                CountedSince(goal, now),
+                goal.Switches.Sum(Closed),
+                goal.Each.Count == 0 ? 0 : goal.Each.Min(Closed),
+                goal.Pictures.Sum(picture => Math.Max(0, until.Pictures.GetValueOrDefault(picture) - start.Pictures.GetValueOrDefault(picture))),
+            }.Max();
+
+            int Closed(int number) => Math.Max(0, until.Switches.GetValueOrDefault(number) - start.Switches.GetValueOrDefault(number));
         }
     }
 
