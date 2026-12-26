@@ -7462,6 +7462,19 @@
     "target": 5
    },
    {
+    "id": "extra-ball",
+    "name": "Held Back a Year",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "OUTLANE EXTRA BALLS",
+     "TOP LANE EXTRA BALLS",
+     "SPINNER EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "crypt",
     "name": "Buried Treasure",
     "text": "Collect a million from the crypt.",
@@ -7493,6 +7506,19 @@
      "JACKPOT COLLECTS"
     ],
     "target": 3
+   },
+   {
+    "id": "special",
+    "name": "Graduated with Horrors",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "BONUS SPECIALS",
+     "SPINNER SPECIALS",
+     "TOP LANE SPECIALS"
+    ],
+    "target": 1
    }
   ]
  },
@@ -12174,6 +12200,30 @@
     "target": 1
    },
    {
+    "id": "spinners-80",
+    "name": "Whirling Blades",
+    "text": "Spin the spinners 80 times in one game.",
+    "tier": "regular",
+    "symbol": "80",
+    "switches": [
+     23,
+     24,
+     39
+    ],
+    "target": 80
+   },
+   {
+    "id": "extra-ball",
+    "name": "Healed by the Fire",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "lionman",
     "name": "Hear Me Roar",
     "text": "Collect the Lionman bonus.",
@@ -12203,6 +12253,17 @@
     "symbol": "crown",
     "counters": [
      "JACKPOT MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "A Song Will Be Written",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -13258,6 +13319,267 @@
     "symbol": "SP",
     "counters": [
      "Special Credits"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "bk",
+  "roms": [
+   "bk_l*"
+  ],
+  "goals": [
+   {
+    "id": "spinner-60",
+    "name": "Sparks off the Shield",
+    "text": "Spin the spinner 60 times in one game.",
+    "tier": "regular",
+    "symbol": "60",
+    "switches": [
+     13
+    ],
+    "target": 60
+   },
+   {
+    "id": "score-1",
+    "name": "Held the Bridge",
+    "text": "Score 750,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "750K",
+    "score": 750000
+   },
+   {
+    "id": "extra-ball",
+    "name": "Back in the Saddle",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Total Extra Balls"
+    ],
+    "target": 1
+   },
+   {
+    "id": "score-2",
+    "name": "Unhorsed Him",
+    "text": "Score 2,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "2M",
+    "score": 2000000
+   },
+   {
+    "id": "special",
+    "name": "Knighted on the Spot",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Special Credits"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "eballd",
+  "roms": [
+   "eballd*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Good Break",
+    "text": "Score 1,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "1M",
+    "score": 1000000
+   },
+   {
+    "id": "score-2",
+    "name": "Ran the Table",
+    "text": "Score 4,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "4M",
+    "score": 4000000
+   },
+   {
+    "id": "special",
+    "name": "Called the Corner Pocket",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Specials Awarded"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "elektra",
+  "roms": [
+   "elektra*"
+  ],
+  "goals": [
+   {
+    "id": "special",
+    "name": "Grounded Safely",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Specials Awarded"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "victory",
+  "roms": [
+   "victory"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Green Flag",
+    "text": "Score 8,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "8M",
+    "score": 8000000
+   },
+   {
+    "id": "extra-ball",
+    "name": "Back Out of the Pits",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 1
+   },
+   {
+    "id": "score-2",
+    "name": "Took the Long Straight",
+    "text": "Score 25,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "25M",
+    "score": 25000000
+   },
+   {
+    "id": "special",
+    "name": "Champagne Everywhere",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Specials"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "txsector",
+  "roms": [
+   "txsector"
+  ],
+  "goals": [
+   {
+    "id": "spinners-80",
+    "name": "Particles in a Hurry",
+    "text": "Spin the spinners 80 times in one game.",
+    "tier": "regular",
+    "symbol": "80",
+    "switches": [
+     73,
+     74
+    ],
+    "target": 80
+   },
+   {
+    "id": "score-1",
+    "name": "Arrived in One Piece",
+    "text": "Score 1,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "1M",
+    "score": 1000000
+   },
+   {
+    "id": "extra-ball",
+    "name": "Copied by the Machine",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 1
+   },
+   {
+    "id": "score-2",
+    "name": "Beamed Past the Limit",
+    "text": "Score 2,500,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "2.5M",
+    "score": 2500000
+   },
+   {
+    "id": "special",
+    "name": "Lab Approved",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Specials"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "eldorado",
+  "roms": [
+   "eldorado"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Followed the Old Map",
+    "text": "Score 800,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "800K",
+    "score": 800000
+   },
+   {
+    "id": "extra-ball",
+    "name": "Water in the Canteen",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 1
+   },
+   {
+    "id": "score-2",
+    "name": "Streets of Gold",
+    "text": "Score 1,750,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "1.75M",
+    "score": 1750000
+   },
+   {
+    "id": "special",
+    "name": "Left with Full Saddlebags",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Specials"
     ],
     "target": 1
    }
