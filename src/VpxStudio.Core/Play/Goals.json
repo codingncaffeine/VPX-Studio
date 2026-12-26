@@ -6311,5 +6311,101 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "jupk",
+  "roms": [
+   "jupk_*"
+  ],
+  "goals": [
+   {
+    "id": "two-ball",
+    "name": "Off the Marked Path",
+    "text": "Start a two-ball multiball.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "TWOBALL AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "tri-ball",
+    "name": "Every Fence Is Down",
+    "text": "Start Tri-Ball.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "TRIBALL AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "trex-3",
+    "name": "Do Not Feed",
+    "text": "Shoot the T. rex 3 times in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "TREX SHOTS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "missile",
+    "name": "Point and Shoot",
+    "text": "Use the Smart Missile.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "SMART MISSILE USED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "chaos",
+    "name": "Chaos in Theory",
+    "text": "Collect the Chaos award.",
+    "tier": "expert",
+    "symbol": "C",
+    "counters": [
+     "CHAOS AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "raptor",
+    "name": "Clever, but Not Enough",
+    "text": "Collect a raptor jackpot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "RAPTOR JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "tri-ball-2",
+    "name": "They Got Out Again",
+    "text": "Start Tri-Ball twice in one game.",
+    "tier": "expert",
+    "symbol": "3x",
+    "counters": [
+     "2+ TRIBALL AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "failure",
+    "name": "Try Turning It Off",
+    "text": "Start System Failure.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "\"SYSTEM FAILURE\""
+    ],
+    "target": 1
+   }
+  ]
  }
 ]
