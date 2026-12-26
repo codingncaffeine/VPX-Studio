@@ -15,6 +15,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Play\unlock.wav" LogicalName="unlock.wav" />
     <EmbeddedResource Include="Play\Goals.json" LogicalName="Goals.json" />
+    <EmbeddedResource Include="Firmware\Counters.json" LogicalName="Counters.json" />
   </ItemGroup>
 
 </Project>

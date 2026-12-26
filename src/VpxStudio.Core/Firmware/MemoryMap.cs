@@ -115,12 +115,17 @@ public sealed class MemoryMap
     public MemoryMap With(IReadOnlyList<MappedSetting> settings) => new(Regions, Sums, Mirrors, settings, Switches, Platform, BigEndian) { BallsAt = BallsAt, CreditsAt = CreditsAt, Play = Play, Halves = Halves };
 
     /// <summary>
-    /// The map for a ROM of a table. Some maps leave out what the machine counts, and then that is read from the ROM
-    /// itself, which is beside the table.
+    /// The map for a ROM of a table. Some maps leave out what the machine counts. Then it is known for that machine, or
+    /// it is read from the ROM itself, which is beside the table.
     /// </summary>
     public static MemoryMap? For(string? program, LocalTable table, string rom)
     {
         var map = Load(program, rom);
+        if (map is { Play.Counters.Count: 0 } && KnownCounters.Of(rom) is { Count: > 0 } known)
+        {
+            return map.With(known);
+        }
+
         if (map is null || map.Play.Counters.Count > 0 || !(RomSettings.CanRead(map.Platform) || RomRecords.CanRead(map.Platform)))
         {
             return map;

@@ -5991,5 +5991,325 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "clas1812",
+  "roms": [
+   "clas1812"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Dinner Is Served Cold",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL",
+     "INSTANT MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Rob the Tomb",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOT COLLECTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "round",
+    "name": "The Dead Have Moves",
+    "text": "Start a Zomb or Grover round.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "ZOMB ROUNDS",
+     "GROVER ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiplier-5",
+    "name": "Bones to Pick",
+    "text": "Advance the bonus multiplier 5 times in one game.",
+    "tier": "regular",
+    "symbol": "5",
+    "counters": [
+     "MULTIPLIER ADVANCES"
+    ],
+    "target": 5
+   },
+   {
+    "id": "crypt",
+    "name": "Buried Treasure",
+    "text": "Collect a million from the crypt.",
+    "tier": "expert",
+    "symbol": "1M",
+    "counters": [
+     "CRYPT MILLIONS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball-million",
+    "name": "Louder Than Cannons",
+    "text": "Collect a million in multiball.",
+    "tier": "expert",
+    "symbol": "1M",
+    "counters": [
+     "MULTIBALL MILLIONS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpots-3",
+    "name": "Three Coffins Lighter",
+    "text": "Collect 3 jackpots in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "JACKPOT COLLECTS"
+    ],
+    "target": 3
+   }
+  ]
+ },
+ {
+  "key": "smb3",
+  "roms": [
+   "smb3"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Pipe Burst",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "invincible",
+    "name": "Seeing Stars",
+    "text": "Become invincible.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "INVINCIBLE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Coin Block",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOT COLLECTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "quick-picks-3",
+    "name": "Grab and Go",
+    "text": "Collect 3 quick picks in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "QUICK PICKS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "jackpots-3",
+    "name": "Coins by the Bucket",
+    "text": "Collect 3 jackpots in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "JACKPOT COLLECTS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "rounds",
+    "name": "Every Pipe Explored",
+    "text": "Complete all the rounds.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "ALL ROUNDS COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "castles",
+    "name": "Right Castle at Last",
+    "text": "Complete all the castles.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "ALL CASTLES COMPLETED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "smbmush",
+  "roms": [
+   "smbmush"
+  ],
+  "goals": [
+   {
+    "id": "world-1",
+    "name": "First Steps",
+    "text": "Complete World 1.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "WORLD 1 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "world-2",
+    "name": "Just Over the Hill",
+    "text": "Complete World 2.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "WORLD 2 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Mushrooms Everywhere",
+    "text": "Play a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALLS PLAYED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "world-4",
+    "name": "Halfway to the Castle",
+    "text": "Complete World 4.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "WORLD 4 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "world-6",
+    "name": "Head in the Clouds",
+    "text": "Complete World 6.",
+    "tier": "expert",
+    "symbol": "6",
+    "counters": [
+     "WORLD 6 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "world-8",
+    "name": "No More Worlds",
+    "text": "Complete World 8.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "WORLD 8 COMPLETE"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "diner",
+  "roms": [
+   "diner_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Two at the Counter",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTI-BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cup",
+    "name": "Free Refill",
+    "text": "Collect a cup award.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "CUP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "rush",
+    "name": "Lunch Rush",
+    "text": "Collect a rush award.",
+    "tier": "regular",
+    "symbol": "R",
+    "counters": [
+     "RUSH AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "eat",
+    "name": "Clean Plate",
+    "text": "Complete the letters of EAT.",
+    "tier": "regular",
+    "symbol": "EAT",
+    "counters": [
+     "EAT COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "grill",
+    "name": "Hot off the Griddle",
+    "text": "Collect 1,500,000 at the grill.",
+    "tier": "expert",
+    "symbol": "1.5M",
+    "counters": [
+     "1,500,000 GRILL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "dine-time",
+    "name": "Best Table in the House",
+    "text": "Collect a Dine-Time award.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "DINE-TIME AWARDS"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]
