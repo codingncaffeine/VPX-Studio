@@ -4,6 +4,7 @@ using VpxStudio.Core.Downloads;
 using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Library;
 using VpxStudio.Core.Media;
+using VpxStudio.Core.Play;
 using VpxStudio.Core.Settings;
 using VpxStudio.App.ViewModels;
 using VpxStudio.Core.Sites;
@@ -46,6 +47,7 @@ public sealed class AppServices
         ScreenScraper = new ScreenScraperAccount(new ScreenScraper(http), settings, accounts.Secrets);
         Art = new ArtFetcher(http, cancel => LoadMedia(cancel), ScreenScraper, PictureTurner.HalfTurn);
         ArtLog = new ArtLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "pictures-asked.json"), () => Now());
+        Plays = new PlayLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "plays.jsonl"));
         Pictures = new ArtKeeper(this);
         Downloads = new DownloadService(accounts, settings, () => Volatile.Read(ref _matcher), workFolder, game => Roms.For(game, game.RomNames).Select(set => set.Id).ToList());
     }
@@ -70,6 +72,9 @@ public sealed class AppServices
 
     /// <summary>Gets the pictures and videos the tables don't have, by itself.</summary>
     public ArtKeeper Pictures { get; }
+
+    /// <summary>Every game played from the app, with its score.</summary>
+    public PlayLog Plays { get; }
 
     /// <summary>The tables ScreenScraper had nothing for.</summary>
     public ArtLog ArtLog { get; }

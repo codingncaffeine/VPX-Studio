@@ -130,6 +130,38 @@ if (args.Length >= 3 && args[0] == "machine")
     return 0;
 }
 
+// vpxstudio-cli played <Visual Pinball program> <ROM name> <memory file> [<memory file from later>]
+// Reads the scores and counters in a machine's memory file. With a second file it says what was played in between.
+if (args.Length is 4 or 5 && args[0] == "played")
+{
+    if (VpxStudio.Core.Firmware.MemoryMap.Load(args[1], args[2]) is not { } map)
+    {
+        Console.WriteLine($"{args[2]}: there is no map for this ROM");
+        return 1;
+    }
+
+    var readings = args.Skip(3).Select(file => VpxStudio.Core.Play.MachineReading.From(File.ReadAllBytes(file), map)).ToList();
+    if (readings.Contains(null))
+    {
+        Console.WriteLine($"{args[2]}: the file does not fit the map");
+        return 1;
+    }
+
+    foreach (var reading in readings)
+    {
+        Console.WriteLine($"{args[2]}: scores {(reading!.Scores is { } scores ? string.Join(" ", scores) : "not kept")}, players {reading.Players?.ToString() ?? "?"}, game over {reading.GameOver?.ToString() ?? "?"}, balls {reading.Balls?.ToString() ?? "?"}, {reading.Counters.Count} counters");
+    }
+
+    if (readings is [{ } earlier, { } later])
+    {
+        Console.WriteLine(VpxStudio.Core.Play.PlayResult.Between(earlier, later) is { } result
+            ? $"played: scores [{string.Join(" ", result.Scores)}], games {result.Games?.ToString() ?? "?"}, finished {result.Finished?.ToString() ?? "?"}, own score {result.OwnScore?.ToString() ?? "none"}, shown [{string.Join("; ", VpxStudio.Core.Play.PlayCounters.Feats(result).Select(feat => feat.Name + ": " + feat.Count))}], counted {string.Join(", ", result.Counted.Select(count => count.Key + " +" + count.Value))}"
+            : "no game was played");
+    }
+
+    return 0;
+}
+
 // vpxstudio-cli setup <Visual Pinball program> <table file>
 // Sets up a machine that takes no coins until its memory has been set up, the way the app does: run it on a copy to
 // try it out.

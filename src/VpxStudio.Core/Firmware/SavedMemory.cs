@@ -44,6 +44,53 @@ public sealed class SavedMemory
         return value;
     }
 
+    /// <summary>A score or a count, or null when the emulator does not save the memory it is in.</summary>
+    public long? Read(MappedValue value)
+    {
+        if (value.Coding == ValueCoding.Switches)
+        {
+            if (value.Addresses.Any(number => number is < 1 or > 32))
+            {
+                return null;
+            }
+
+            var position = value.Addresses.Aggregate(0, (sum, number) => (sum * 2) + (int)((Switches >> ((int)number - 1)) & 1));
+            return position < value.Choices.Count && value.Choices[position] >= 0 ? value.Choices[position] : null;
+        }
+
+        if (_map is null || value.Addresses.Any(address => !_map.Regions.Any(region => address >= region.Address && address < region.Address + (uint)region.Size)))
+        {
+            return null;
+        }
+
+        try
+        {
+            long total = 0;
+            foreach (var address in value.Addresses)
+            {
+                var (part, nibble) = Get(address);
+                part &= value.Mask;
+                if (nibble == Nibble.Both && value.Half != Nibble.Both)
+                {
+                    (part, nibble) = (value.Half == Nibble.Low ? part & 15 : part >> 4, value.Half);
+                }
+
+                total = checked(value.Coding == ValueCoding.Decimal
+                    ? nibble == Nibble.Both ? (total * 100) + (Digit(part >> 4) * 10) + Digit(part & 15) : (total * 10) + Digit(part)
+                    : (total * (nibble == Nibble.Both ? 256 : 16)) + part);
+            }
+
+            return value.Coding == ValueCoding.Flag
+                ? total + value.Offset != 0 != value.Inverted ? 1 : 0
+                : checked((total * value.Scale) + value.Offset);
+        }
+        catch (OverflowException)
+        {
+            // No machine counts this far: the memory holds something else.
+            return null;
+        }
+    }
+
     /// <summary>True when every sum over the setting's memory is right now. If one is not, the machine is not using this memory as the map describes.</summary>
     public bool IsSound(MappedSetting setting) => _map!.IsUnchecked ? _map.Settings.All(IsWithinLimits) : setting.IsProven
         ? _map.Sums.All(sum => Stored(sum) == Computed(sum))

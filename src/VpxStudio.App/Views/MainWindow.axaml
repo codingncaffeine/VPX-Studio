@@ -320,6 +320,19 @@
                                      Foreground="{DynamicResource TextSecondaryBrush}" />
                           <TextBlock Classes="played" Text="{Binding Played}" FontSize="12" TextWrapping="Wrap"
                                      Foreground="{DynamicResource TextSecondaryBrush}" />
+                          <Border Classes="lastgame" IsVisible="{Binding HasLastGame}" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource AccentBrush}"
+                                  BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,6,0,6">
+                            <Grid ColumnDefinitions="*,Auto">
+                              <StackPanel DataContext="{Binding LastGame}" x:DataType="vm:PlayCard" Spacing="4">
+                                <TextBlock Text="{Binding Heading, FallbackValue=''}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{Binding Score, FallbackValue=''}" IsVisible="{Binding HasScore, FallbackValue=False}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{Binding Comparison, FallbackValue=''}" IsVisible="{Binding HasComparison, FallbackValue=False}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{Binding Feats, FallbackValue=''}" IsVisible="{Binding HasFeats, FallbackValue=False}" FontSize="12" LineHeight="18" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{Binding Notes, FallbackValue=''}" IsVisible="{Binding HasNotes, FallbackValue=False}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                              </StackPanel>
+                              <Button Grid.Column="1" Classes="link putaway" Content="Close" Command="{Binding PutAwayCommand}" VerticalAlignment="Top" Margin="8,-6,-8,0" />
+                            </Grid>
+                          </Border>
                           <TextBlock Classes="status wanted newer" Text="{Binding VersionText}" IsVisible="{Binding HasVersionText}" TextWrapping="Wrap" />
                           <TextBlock Classes="ready" Classes.look="{Binding !IsReady}" Text="{Binding ReadyText}" IsVisible="{Binding HasReadyText}" TextWrapping="Wrap"
                                      ToolTip.Tip="VPX Studio looks at the ROM, the emulator, the machine's setup, the coins for a credit and the volume." />

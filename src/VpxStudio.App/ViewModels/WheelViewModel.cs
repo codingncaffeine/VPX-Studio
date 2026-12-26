@@ -88,7 +88,17 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
             .ToList();
         PlayCommand = new AsyncRelayCommand(PlayAsync, () => Selected is not null);
         services.Pictures.Arrived += OnArrived;
-        CloseCommand = new RelayCommand(() => CloseRequested?.Invoke());
+        CloseCommand = new RelayCommand(() =>
+        {
+            // The first press only puts the result of the last game away.
+            if (LastGame is not null)
+            {
+                LastGame = null;
+                return;
+            }
+
+            CloseRequested?.Invoke();
+        });
         _repeat.Tick += (_, _) => Repeat();
 
         // It opens on the table it was asked for, else on the one played last.
@@ -125,6 +135,13 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
 
     /// <summary>How long after a controller is found its buttons are passed over: one held down from before is no press.</summary>
     public TimeSpan Settling { get; set; } = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>What happened in the game that was just played. It goes away with the next turn of the wheel.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLastGame))]
+    public partial PlayCard? LastGame { get; set; }
+
+    public bool HasLastGame => LastGame is not null;
 
     [ObservableProperty]
     public partial int SelectedIndex { get; set; } = -1;
@@ -329,6 +346,7 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
     {
         Selected = value >= 0 && value < Items.Count ? Items[value] : null;
         OnPropertyChanged(nameof(PlaceText));
+        LastGame = null;
         Status = null;
         IsError = false;
 
@@ -458,6 +476,7 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
         }
 
         IsPlaying = true;
+        LastGame = null;
         IsError = false;
         Status = null;
         StopListening();
@@ -465,6 +484,7 @@ public sealed partial class WheelViewModel : ObservableObject, IDisposable
         try
         {
             await item.Row.PlayCommand.ExecuteAsync(null);
+            LastGame = item.Row.LastGame;
             IsError = item.Row.IsError;
             Status = item.Row.IsError ? item.Row.Status : null;
             if (_services.Library.Tables.Concat(_services.Library.Unmatched).FirstOrDefault(table => table.TablePath == item.Table.TablePath) is { } now)

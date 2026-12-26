@@ -46,7 +46,14 @@ internal static class StandInMachine
                 { "label": "Records {#}", "start": "0x1000", "length": 2, "complement": true, "repeat": { "count": 4, "step": 2 } },
                 { "label": "Block", "start": "0x1010", "end": "0x101F", "bits": 16, "complement": true } ],
               "mirror": [ { "length": 8, "offsets": [ "0x1020", "0x1028", "0x1030" ] } ] } },
-          "game_state": { "volume": { "label": "Master Volume", "encoding": "int", "start": "0x1000", "min": 0, "max": 63, "default": 40 } },
+          "game_state": { "volume": { "label": "Master Volume", "encoding": "int", "start": "0x1000", "min": 0, "max": 63, "default": 40 },
+            "scores": [
+              { "label": "Player 1", "start": "0x1039", "length": 3, "encoding": "bcd", "scale": 10 },
+              { "label": "Player 2", "start": "0x103C", "encoding": "bcd", "scale": 10 } ],
+            "game_over": { "label": "Game Over", "start": "0x103D", "encoding": "bool" } },
+          "audits": {
+            "B.3 Standard Audits": { "01": { "label": "Games Started", "start": "0x103E", "encoding": "int" } },
+            "B.4 Feature Audits": { "01": { "label": "WOZZLE LANES", "start": "0x103F", "encoding": "int" } } },
           "adjustments": {
             "_notes": "made up",
             "A.1 Standard Adjustments": {
@@ -87,6 +94,16 @@ internal static class StandInMachine
             (data[copy], data[copy + 1]) = (0x01, 0x50);
         }
 
+        return data;
+    }
+
+    /// <summary>The machine's memory after some games: the last one's score in tens, and what was counted since it left the factory.</summary>
+    public static byte[] MemoryAfter(int tens, byte games, byte lanes = 0, bool over = true, byte secondInTens = 0)
+    {
+        var data = Memory();
+        static byte Digits(int two) => (byte)((two / 10 * 16) + (two % 10));
+        (data[0x39], data[0x3A], data[0x3B]) = (Digits(tens / 10000 % 100), Digits(tens / 100 % 100), Digits(tens % 100));
+        (data[0x3C], data[0x3D], data[0x3E], data[0x3F]) = (Digits(secondInTens), over ? (byte)1 : (byte)0, games, lanes);
         return data;
     }
 

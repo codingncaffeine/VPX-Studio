@@ -48,6 +48,8 @@ The grid marks the tables you already have, and the My tables switch shows only 
 
 Each of your tables shows when it was last played, for how long in all, and how many times. Visual Pinball keeps those counts itself in a small information file beside the table, so plays you start outside VPX Studio count too. VPX Studio makes that file for the tables it installs and the ones you play from it.
 
+When you close a table, VPX Studio shows the score of the game you just played, how it compares to your best score on that table, and what the machine counted along the way, such as multiballs or ramps. It reads this from the memory file the emulator saves and never changes that file. Most machines from the late 1980s on work, along with many older ones. Some older machines don't save their scores, and tables without a ROM have none to read. Your scores stay on your computer.
+
 A table you no longer want can be removed from the same place. VPX Studio tells you exactly what goes with it, asks first, and moves it to the trash, so it can still be brought back.
 
 ### Wheel view

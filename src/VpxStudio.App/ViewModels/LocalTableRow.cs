@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
 using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Library;
+using VpxStudio.Core.Play;
 using VpxStudio.Core.Settings;
 
 namespace VpxStudio.App.ViewModels;
@@ -25,6 +26,7 @@ public sealed partial class LocalTableRow : ObservableObject
         _table = table;
         Setup = new MachineSetup(services) { Done = () => _services.RefreshLibrary() };
         PlayCommand = new AsyncRelayCommand(PlayAsync);
+        PutAwayCommand = new RelayCommand(() => LastGame = null);
         FixCommand = new AsyncRelayCommand(() => _services.OpenSettings(SettingsTab.VisualPinball));
         ShowFolderCommand = new AsyncRelayCommand(() => _services.ShowFolder(_table.Folder));
         PreferencesCommand = new AsyncRelayCommand(async () =>
@@ -48,6 +50,14 @@ public sealed partial class LocalTableRow : ObservableObject
 
     /// <summary>The offer to set the table's machine up, for one that takes no coins before that.</summary>
     public MachineSetup Setup { get; }
+
+    /// <summary>What happened in the game that was just played, until the user puts it away or plays again.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLastGame))]
+    public partial PlayCard? LastGame { get; set; }
+
+    public bool HasLastGame => LastGame is not null;
+    public IRelayCommand PutAwayCommand { get; }
 
     public string TablePath => _table.TablePath;
     public string Name => _table.Name;
@@ -566,12 +576,15 @@ public sealed partial class LocalTableRow : ObservableObject
         }
 
         Status = "Playing. Close Visual Pinball to come back here.";
+        LastGame = null;
         var started = DateTime.UtcNow;
         try
         {
             var game = _services.Library.GameOf(_table.TablePath);
+            FinishedPlay? finished = null;
             var exitCode = await Task.Run(async () =>
             {
+                var session = PlaySession.Begin(program!, _table, _services.Now());
                 // With an information file beside the table, Visual Pinball counts every play of it from now on.
                 TableInfoFile.EnsureExists(_table.TablePath, game);
                 var code = await _services.PlayTable(program!, _table.TablePath);
@@ -581,6 +594,15 @@ public sealed partial class LocalTableRow : ObservableObject
                     TableInfoFile.RecordPlay(_table.TablePath, _services.Now() - played, played);
                 }
 
+                try
+                {
+                    finished = session.End(_services.Plays, _services.Now());
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    // The game was played all the same; only its result is lost.
+                }
+
                 return code;
             });
 
@@ -588,6 +610,7 @@ public sealed partial class LocalTableRow : ObservableObject
             var failed = exitCode != 0 && DateTime.UtcNow - started < TimeSpan.FromSeconds(5);
             IsError = failed;
             Status = failed ? $"Visual Pinball closed right away (exit code {exitCode})." : null;
+            LastGame = finished is null ? null : new PlayCard(finished);
             await _services.RefreshLibrary();
         }
         catch (InvalidOperationException error)

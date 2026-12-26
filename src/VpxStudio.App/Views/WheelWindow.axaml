@@ -117,6 +117,18 @@
           <TextBlock x:Name="WheelStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" FontSize="19" TextWrapping="Wrap" />
         </Border>
 
+        <!-- The game that was just played. -->
+        <Border Grid.Row="0" x:Name="WheelLastGame" IsVisible="{Binding HasLastGame}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="#F2202023" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" CornerRadius="16" Padding="44,28" MaxWidth="900">
+          <StackPanel DataContext="{Binding LastGame}" x:DataType="vm:PlayCard" Spacing="10">
+            <TextBlock Text="{Binding Heading, FallbackValue=''}" FontSize="19" FontWeight="SemiBold" TextAlignment="Center" Foreground="#C8C8CC" />
+            <TextBlock Text="{Binding Score, FallbackValue=''}" IsVisible="{Binding HasScore, FallbackValue=False}" FontSize="52" FontWeight="Bold" TextAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Text="{Binding Comparison, FallbackValue=''}" IsVisible="{Binding HasComparison, FallbackValue=False}" FontSize="22" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Text="{Binding Feats, FallbackValue=''}" IsVisible="{Binding HasFeats, FallbackValue=False}" FontSize="19" LineHeight="28" TextAlignment="Center" Foreground="#C8C8CC" />
+            <TextBlock Text="{Binding Notes, FallbackValue=''}" IsVisible="{Binding HasNotes, FallbackValue=False}" FontSize="17" TextAlignment="Center" TextWrapping="Wrap" Foreground="#C8C8CC" />
+          </StackPanel>
+        </Border>
+
         <StackPanel Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding HasNoTables}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
           <TextBlock Text="There are no tables on this computer yet" FontSize="34" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
           <TextBlock Text="Download one in the main window, and it will be here." FontSize="21" TextAlignment="Center" Foreground="#C8C8CC" />

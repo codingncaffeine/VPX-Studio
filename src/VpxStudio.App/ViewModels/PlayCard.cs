@@ -1,0 +1,53 @@
+using System.Globalization;
+using VpxStudio.Core.Play;
+
+namespace VpxStudio.App.ViewModels;
+
+/// <summary>What the app says after a game: the score, how it compares, and what the player did.</summary>
+public sealed class PlayCard
+{
+    private const int MostFeats = 8;
+
+    public PlayCard(FinishedPlay play)
+    {
+        var result = play.Result;
+        var scores = result.Scores;
+        Heading = result.Games > 1 ? "LAST GAME" : "YOUR GAME";
+        Score = scores.Count switch
+        {
+            0 => null,
+            1 => Number(scores[0]),
+            _ => string.Join("\n", scores.Select((score, index) => $"Player {index + 1}: {Number(score)}")),
+        };
+        IsBest = play.IsBest;
+        Comparison = scores.Count switch
+        {
+            0 => "This machine doesn't keep its score when it's switched off.",
+            > 1 => null,
+            _ when play.BestBefore is not { } best => "This is your first score on this table.",
+            _ when IsBest => $"New personal best! It was {Number(play.BestBefore.Value)}.",
+            _ => $"Your best is {Number(play.BestBefore.Value)}.",
+        };
+
+        var feats = PlayCounters.Feats(result);
+        Feats = string.Join("\n", feats.Take(MostFeats).Select(feat => $"{feat.Name}: {feat.Count.ToString("N0", CultureInfo.CurrentCulture)}"));
+        Notes = string.Join(" ", new[]
+        {
+            result.Games is > 1 and var games ? $"You played {games} games. " + (scores.Count > 0 ? "The machine only keeps the score of the last one." : "") : null,
+            result.Finished == false ? "You left before the game was over." : null,
+        }.Where(note => note is not null)).Trim();
+    }
+
+    public string Heading { get; }
+    public string? Score { get; }
+    public bool HasScore => Score is not null;
+    public string? Comparison { get; }
+    public bool HasComparison => Comparison is not null;
+    public bool IsBest { get; }
+    public string Feats { get; }
+    public bool HasFeats => Feats.Length > 0;
+    public string Notes { get; }
+    public bool HasNotes => Notes.Length > 0;
+
+    private static string Number(long value) => value.ToString("N0", CultureInfo.CurrentCulture);
+}

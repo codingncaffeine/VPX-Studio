@@ -104,8 +104,11 @@ public sealed class MemoryMap
     public uint? BallsAt { get; private init; }
     public uint? CreditsAt { get; private init; }
 
+    /// <summary>Where the machine keeps its scores and what it counts.</summary>
+    public MappedPlay Play { get; private init; } = MappedPlay.None;
+
     /// <summary>The same map with settings found another way.</summary>
-    public MemoryMap With(IReadOnlyList<MappedSetting> settings) => new(Regions, Sums, Mirrors, settings, Switches, Platform, BigEndian) { BallsAt = BallsAt, CreditsAt = CreditsAt };
+    public MemoryMap With(IReadOnlyList<MappedSetting> settings) => new(Regions, Sums, Mirrors, settings, Switches, Platform, BigEndian) { BallsAt = BallsAt, CreditsAt = CreditsAt, Play = Play };
 
     /// <summary>How long the emulator's file for this machine is. A file of any other length is not what the map describes.</summary>
     public int FileLength => Regions.Sum(region => region.Size) + Trailer;
@@ -227,13 +230,105 @@ public sealed class MemoryMap
             }
         }
 
-        return new MemoryMap(regions, sums, mirrors, settings, switches, platform, bigEndian) { BallsAt = Place(map, "ball_count"), CreditsAt = Place(map, "credits") };
+        return new MemoryMap(regions, sums, mirrors, settings, switches, platform, bigEndian) { BallsAt = Place(map, "ball_count"), CreditsAt = Place(map, "credits"), Play = PlayOf(map, bigEndian) };
     }
 
     /// <summary>Where one of the things that change during a game is kept.</summary>
     private static uint? Place(JsonElement map, string name) =>
         map.TryGetProperty("game_state", out var state) && state.ValueKind == JsonValueKind.Object && state.TryGetProperty(name, out var entry)
         && entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty("start", out var start) ? Address(start) : null;
+
+    private static MappedPlay PlayOf(JsonElement map, bool bigEndian)
+    {
+        var state = map.TryGetProperty("game_state", out var found) && found.ValueKind == JsonValueKind.Object ? found : default;
+        MappedValue? One(string name) => state.ValueKind == JsonValueKind.Object && state.TryGetProperty(name, out var entry) ? Value("", entry, bigEndian) : null;
+        List<MappedValue> Several(string name) => state.ValueKind == JsonValueKind.Object && state.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Select(entry => Value("", entry, bigEndian)).OfType<MappedValue>().ToList() : [];
+
+        var counters = new List<MappedValue>();
+        if (map.TryGetProperty("audits", out var groups) && groups.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var group in groups.EnumerateObject().Where(group => !group.Name.StartsWith('_') && group.Value.ValueKind == JsonValueKind.Object))
+            {
+                counters.AddRange(group.Value.EnumerateObject().Where(entry => !entry.Name.StartsWith('_'))
+                    .Select(entry => Value(group.Name, entry.Value, bigEndian)).OfType<MappedValue>().Where(value => value.Label.Length > 0));
+            }
+        }
+
+        var best = new List<MappedValue>();
+        if (map.TryGetProperty("high_scores", out var places) && places.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var place in places.EnumerateArray())
+            {
+                if (place.ValueKind == JsonValueKind.Object && place.TryGetProperty("score", out var score) && Value("", score, bigEndian) is { } value)
+                {
+                    best.Add(value with { Label = Text(place, "label")?.Trim() ?? "" });
+                }
+            }
+        }
+
+        return new MappedPlay(Several("scores"), Several("final_scores"), One("player_count"), One("game_over"), One("ball_count"), counters, best);
+    }
+
+    /// <summary>A number the machine keeps, or null for an entry that is none or is stored in a way the app does not read.</summary>
+    private static MappedValue? Value(string group, JsonElement entry, bool bigEndian)
+    {
+        if (entry.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        ValueCoding? coding = Text(entry, "encoding") switch
+        {
+            "bcd" => ValueCoding.Decimal,
+            "int" => ValueCoding.Whole,
+            "bool" => ValueCoding.Flag,
+            "dipsw" => ValueCoding.Switches,
+            _ => null,
+        };
+        if (coding is not { } known)
+        {
+            return null;
+        }
+
+        List<uint> addresses;
+        if (entry.TryGetProperty("offsets", out var places) && places.ValueKind == JsonValueKind.Array)
+        {
+            addresses = places.EnumerateArray().Select(Address).ToList();
+        }
+        else if (entry.TryGetProperty("start", out var at))
+        {
+            var start = Address(at);
+            addresses = Enumerable.Range(0, Math.Clamp(LengthOf(entry, start), 0, 17)).Select(index => start + (uint)index).ToList();
+        }
+        else
+        {
+            return null;
+        }
+
+        if (addresses.Count is 0 or > 16)
+        {
+            return null;
+        }
+
+        if (known != ValueCoding.Switches && (Text(entry, "endian") is { } order ? order == "little" : !bigEndian))
+        {
+            addresses.Reverse();
+        }
+
+        long Optional(string name, long otherwise) => entry.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.Number or JsonValueKind.String ? Number(value) : otherwise;
+        var choices = known == ValueCoding.Switches && entry.TryGetProperty("values", out var values) && values.ValueKind == JsonValueKind.Array
+            ? values.EnumerateArray().Select(value => value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) ? number : -1).ToList() : [];
+        return new MappedValue(group, Text(entry, "label")?.Trim() ?? "", known, addresses)
+        {
+            Mask = (int)Optional("mask", 255),
+            Half = Text(entry, "nibble") switch { "low" => Nibble.Low, "high" => Nibble.High, _ => Nibble.Both },
+            Scale = Optional("scale", 1),
+            Offset = Optional("offset", 0),
+            Inverted = entry.TryGetProperty("invert", out var invert) && invert.ValueKind == JsonValueKind.True,
+            Choices = choices,
+        };
+    }
 
     private static (List<MemorySum>, List<MemoryMirror>) Validation(JsonElement about)
     {
