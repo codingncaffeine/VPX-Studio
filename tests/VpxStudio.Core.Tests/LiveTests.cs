@@ -1,0 +1,198 @@
+using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Firmware;
+using VpxStudio.Core.Library;
+using VpxStudio.Core.Play;
+using VpxStudio.Tests.Shared;
+
+namespace VpxStudio.Core.Tests;
+
+public sealed class LiveTests : IDisposable
+{
+    private static readonly DateTimeOffset Now = new(2026, 5, 4, 20, 0, 0, TimeSpan.Zero);
+    private readonly string _root = Directory.CreateTempSubdirectory("vpxstudio-live-").FullName;
+
+    private string Program => Path.Combine(_root, "install", "VPinballX_BGFX");
+    private string MemoryFile => Path.Combine(_root, "table", "pinmame", "nvram", StandInMachine.Rom + ".nv");
+    private LocalTable Table => new(Path.Combine(_root, "table", "Sample.vpx"), [StandInMachine.Rom], false, false) { RequiredRom = StandInMachine.Rom };
+    private PlayLog Log => new(Path.Combine(_root, "plays.jsonl"));
+    private UnlockLog Unlocks => new(Path.Combine(_root, "achievements.jsonl"));
+
+    public LiveTests()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Program)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(MemoryFile)!);
+        StandInMachine.WriteMaps(Program);
+    }
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    private MachineReading Reading(byte[] memory) => MachineReading.From(memory, MemoryMap.Load(Program, StandInMachine.Rom)!)!;
+
+    /// <summary>Answers a request as the plugin does, from a machine's memory.</summary>
+    private static void Answer(LiveFeed feed, byte[] memory, string game = StandInMachine.Rom, string end = ".")
+    {
+        var request = File.ReadAllLines(feed.RequestFile);
+        var bytes = request.Skip(1).Select(line => line.Split(' ')).SelectMany(range =>
+            memory.Skip(Convert.ToInt32(range[0], 16) - 0x1000).Take(Convert.ToInt32(range[1], 16)));
+        File.WriteAllText(request[0], $"{game} {StandInMachine.Rom} {Convert.ToHexStringLower([.. bytes])}{end}\n");
+    }
+
+    [Fact]
+    public void WhatThePluginReadsSaysTheSameAsTheSavedFile()
+    {
+        using var feed = LiveFeed.Open(Program, Table, Path.Combine(_root, "live"))!;
+        Assert.Null(feed.Read());
+
+        var memory = StandInMachine.MemoryAfter(123456, 7, lanes: 3, over: false);
+        Answer(feed, memory);
+        Assert.Null(feed.Read());
+        var live = feed.Read()!;
+        var saved = Reading(memory);
+        Assert.Equal(saved.Scores, live.Scores);
+        Assert.Equal(saved.Counters, live.Counters);
+        Assert.False(live.GameOver);
+
+        // While it changes from look to look it says nothing, and neither does half a line or another machine's.
+        Answer(feed, StandInMachine.MemoryAfter(123457, 7));
+        Assert.Null(feed.Read());
+        Answer(feed, memory, end: "");
+        Assert.Null(feed.Read());
+        Assert.Null(feed.Read());
+        Assert.Null(feed.Parse("other_1 other_1 00."));
+    }
+
+    [Fact]
+    public void ATableWithoutAMachineOrAMapIsNotAskedAbout()
+    {
+        Assert.Null(LiveFeed.Open(Program, Table with { RequiredRom = null }, Path.Combine(_root, "live")));
+        Assert.Null(LiveFeed.Open(Program, Table with { RequiredRom = "unknown" }, Path.Combine(_root, "live")));
+    }
+
+    [Fact]
+    public void AMachineThatStartsShowsTheLastScoreAndThatIsNoGame()
+    {
+        var game = new LiveGame(Reading(StandInMachine.MemoryAfter(500, 4)));
+
+        Assert.Null(game.See(Reading(StandInMachine.MemoryAfter(500, 4))));
+
+        // Test patterns while it starts, zeros while nobody plays, and the last score again.
+        Assert.Null(game.See(Reading(StandInMachine.MemoryAfter(555555, 4, secondInTens: 55))));
+        Assert.Null(game.See(Reading(StandInMachine.MemoryAfter(0, 4))));
+        Assert.Null(game.See(Reading(StandInMachine.MemoryAfter(777, 4))));
+
+        // Then someone starts a game.
+        Assert.Equal(1, game.See(Reading(StandInMachine.MemoryAfter(0, 5, over: false)))!.Games);
+        Assert.Equal([1200], game.See(Reading(StandInMachine.MemoryAfter(120, 5, over: false)))!.Scores);
+    }
+
+    [Fact]
+    public void AGameThatDoesNotStartAtZeroCountsOnceTheMachineSaysItIsOn()
+    {
+        var over = new MachineReading([1500, 1500], 1, true, null, new Dictionary<string, long>());
+        var game = new LiveGame(over);
+
+        Assert.Null(game.See(over));
+        game.See(over with { GameOver = false });
+        Assert.Equal(541540, game.See(over with { GameOver = false, Scores = [541540, 1500] })!.OwnScore);
+    }
+
+    [Fact]
+    public void AMachineThatUsesHalfOfEachByteIsReadThatWayWhileItRuns()
+    {
+        // The first player's score is in working memory, a digit to a byte, with something else in the other half.
+        var maps = Path.Combine(_root, "install", "plugins", "pinmame", "memmaps");
+        var (platform, map) = (Path.Combine(maps, "platforms", "sample.json"), Path.Combine(maps, "maps", "sample.map.json"));
+        File.WriteAllText(platform, File.ReadAllText(platform).Replace("\"type\": \"ram\"", "\"type\": \"ram\", \"nibble\": \"low\"", StringComparison.Ordinal));
+        File.WriteAllText(map, File.ReadAllText(map).Replace("\"start\": \"0x1039\", \"length\": 3", "\"start\": \"0x0100\", \"length\": 4", StringComparison.Ordinal));
+
+        using var feed = LiveFeed.Open(Program, Table, Path.Combine(_root, "live"))!;
+        var ranges = File.ReadAllLines(feed.RequestFile).Skip(1).ToList();
+        Assert.Equal("100 4", ranges[0]);
+        var rest = ranges.Skip(1).Sum(range => Convert.ToInt32(range.Split(' ')[1], 16));
+
+        var live = feed.Parse($"{StandInMachine.Rom} {StandInMachine.Rom} f4a3b0c1{new string('0', rest * 2)}.")!;
+        Assert.Equal(43010, live.Scores![0]);
+    }
+
+    [Fact]
+    public void AchievementsUnlockWhileTheTableIsPlayedAndOnlyOnce()
+    {
+        File.WriteAllBytes(MemoryFile, StandInMachine.WithList(StandInMachine.MemoryAfter(100, 4), 90, 50));
+        var session = PlaySession.Begin(Program, Table, Now);
+        IEnumerable<string> Look(byte[]? memory, int seconds) =>
+            session.Look(memory is null ? null : Reading(memory), Log, Unlocks, null, Now.AddSeconds(seconds)).Select(one => one.Id);
+
+        Assert.Empty(Look(null, 1));
+        Assert.Empty(Look(StandInMachine.MemoryAfter(100, 4), 3));
+        Assert.Equal(["table-games-1"], Look(StandInMachine.MemoryAfter(0, 5, over: false), 20));
+        Assert.Empty(Look(StandInMachine.MemoryAfter(4000, 5, over: false), 40));
+        Assert.Equal(["table-listed"], Look(StandInMachine.MemoryAfter(6000, 5, over: false), 60));
+        Assert.Empty(Look(StandInMachine.MemoryAfter(6500, 5, over: false), 61));
+        Assert.Equal(["table-topped"], Look(StandInMachine.MemoryAfter(9500, 5, over: false), 90));
+
+        // They are kept right away, and closing the table adds the play and nothing twice.
+        Assert.Equal(3, Unlocks.Read().Count);
+        File.WriteAllBytes(MemoryFile, StandInMachine.WithList(StandInMachine.MemoryAfter(9500, 5), 95, 90));
+        var finished = session.End(Log, Unlocks, null, Now.AddSeconds(100))!;
+        Assert.Equal(["table-games-1", "table-listed", "table-topped"], finished.Unlocked.Select(one => one.Id));
+        Assert.Equal(3, Unlocks.Read().Count);
+        Assert.Equal([95000], Assert.Single(Log.Read()).Scores);
+    }
+
+    [Fact]
+    public void AScoreTheMachineNeverSavesIsKeptFromTheGame()
+    {
+        var session = PlaySession.Begin(Program, Table, Now);
+        session.Look(Reading(StandInMachine.MemoryAfter(0, 0, over: false)), Log, Unlocks, null, Now.AddSeconds(20));
+        session.Look(Reading(StandInMachine.MemoryAfter(300, 1, over: false)), Log, Unlocks, null, Now.AddSeconds(40));
+
+        var finished = session.End(Log, Unlocks, null, Now.AddSeconds(50))!;
+        Assert.Equal([3000], finished.Result!.Scores);
+        Assert.True(finished.IsBest);
+    }
+
+    [Fact]
+    public void ATableWithoutAMachineUnlocksByTheClock()
+    {
+        var session = PlaySession.Begin(Program, Table with { RequiredRom = null }, Now);
+        Assert.Empty(session.Look(null, Log, Unlocks, null, Now.AddSeconds(59)));
+        Assert.Equal(["table-games-1"], session.Look(null, Log, Unlocks, new CatalogGame { Id = "g" }, Now.AddSeconds(61)).Select(one => one.Id));
+        Assert.Equal(["table-hours-1"], session.Look(null, Log, Unlocks, new CatalogGame { Id = "g" }, Now.AddHours(1)).Select(one => one.Id));
+    }
+
+    [Theory]
+    [InlineData("", "\n[Plugin.VpxStudioLive]\nEnable = 1\n")]
+    [InlineData("[Player]\r\nVolume = 3\r\n", "[Player]\r\nVolume = 3\r\n\r\n[Plugin.VpxStudioLive]\r\nEnable = 1\r\n")]
+    [InlineData("[Plugin.VpxStudioLive]\nEnable = \n\n[Plugin.Other]\nEnable = 0\n", "[Plugin.VpxStudioLive]\nEnable = 1\n\n[Plugin.Other]\nEnable = 0\n")]
+    [InlineData("[Plugin.VpxStudioLive]\n[Plugin.Other]\nEnable = 0\n", "[Plugin.VpxStudioLive]\nEnable = 1\n[Plugin.Other]\nEnable = 0\n")]
+    [InlineData("[Plugin.VpxStudioLive]\nEnable = 1\n", "[Plugin.VpxStudioLive]\nEnable = 1\n")]
+    public void OnlyThePluginsOwnLineChangesInTheSettings(string before, string after) => Assert.Equal(after, LivePlugin.SwitchedOn(before));
+
+    [Fact]
+    public void ThePluginIsInstalledUpdatedAndTakenOut()
+    {
+        var name = OperatingSystem.IsWindows() ? "plugin-vpxstudio-live64.dll" : "plugin-vpxstudio-live.so";
+        var app = Directory.CreateDirectory(Path.Combine(_root, "app", "vpx-plugin")).Parent!.FullName;
+        Assert.Null(LivePlugin.Source(app));
+        File.WriteAllText(Path.Combine(app, "vpx-plugin", name), "one");
+        File.WriteAllText(Path.Combine(app, "vpx-plugin", "plugin.cfg"), "[configuration]");
+        var source = LivePlugin.Source(app)!;
+        var settings = Path.Combine(_root, "VPinballX.ini");
+        File.WriteAllText(settings, "[Player]\nVolume = 3\n");
+
+        Assert.False(LivePlugin.IsReady(Program, source, settings));
+        LivePlugin.Install(Program, source, settings);
+        Assert.True(LivePlugin.IsReady(Program, source, settings));
+        var installed = Path.Combine(_root, "install", "plugins", "vpxstudio-live", name);
+        Assert.Equal("one", File.ReadAllText(installed));
+
+        File.WriteAllText(Path.Combine(source, name), "two");
+        Assert.False(LivePlugin.IsReady(Program, source, settings));
+        LivePlugin.Install(Program, source, settings);
+        Assert.Equal("two", File.ReadAllText(installed));
+
+        LivePlugin.Remove(Program);
+        Assert.False(File.Exists(installed));
+        Assert.True(Directory.Exists(Path.Combine(_root, "install", "plugins", "pinmame")));
+    }
+}

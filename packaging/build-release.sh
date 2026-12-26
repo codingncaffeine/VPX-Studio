@@ -18,6 +18,9 @@ rm -rf "$OUT" && mkdir -p "$PUB"
 # Stale obj/ output can publish XAML that was never compiled: every release starts from clean trees.
 for p in src/*/; do rm -rf "$p/bin" "$p/obj"; done
 
+echo "── the plugin for Visual Pinball"
+rm -rf plugin/out && plugin/build.sh linux
+
 echo "── publish v$VER (self-contained linux-x64, ReadyToRun)"
 nice -n 10 dotnet publish src/VpxStudio.App/VpxStudio.App.csproj -c Release -r linux-x64 --self-contained true \
     -p:VersionPrefix="$VER" -p:PublishReadyToRun=true -o "$PUB" -m:"$JOBS" -v q --nologo
@@ -27,6 +30,8 @@ if ! grep -qa CompiledAvaloniaXaml "$PUB/vpxstudio.dll"; then
     echo "!! vpxstudio.dll carries no compiled XAML: refusing to package." >&2
     exit 3
 fi
+
+[ -f "$PUB/vpx-plugin/plugin-vpxstudio-live.so" ] && [ -f "$PUB/vpx-plugin/plugin.cfg" ] || { echo "!! the plugin for Visual Pinball is missing from the publish output" >&2; exit 3; }
 
 cp packaging/README.txt "$PUB/README.txt"
 cp LICENSE "$PUB/LICENSE"

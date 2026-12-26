@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
+using VpxStudio.Core.Play;
 using VpxStudio.Core.Settings;
 using VpxStudio.Core.Sites;
 
@@ -136,6 +137,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _ = CheckProgramAsync(ProgramPath, save: false);
         DownloadsFolder = services.Settings.Read(settings => settings.DownloadsFolder) ?? "";
         RemoveDownloads = !services.Settings.Read(settings => settings.KeepDownloads);
+        ShowLive = services.Settings.Read(settings => settings.ShowLive) == true;
+        PlayUnlockSounds = !services.Settings.Read(settings => settings.MuteUnlocks);
         GetPictures = !services.Settings.Read(settings => settings.SkipPictures);
         BrowseDownloadsCommand = new AsyncRelayCommand(async () =>
         {
@@ -163,6 +166,44 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnRemoveDownloadsChanged(bool value) =>
         _ = Task.Run(() => _services.Settings.Update(settings => settings.KeepDownloads = !value));
+
+    /// <summary>When set, achievements are shown while a table is played.</summary>
+    [ObservableProperty]
+    public partial bool ShowLive { get; set; }
+
+    // The plugin is put into Visual Pinball when the next table is started, and taken out right away.
+    partial void OnShowLiveChanged(bool value) => _ = Task.Run(() =>
+    {
+        if ((_services.Settings.Read(settings => settings.ShowLive) == true) == value)
+        {
+            return;
+        }
+
+        _services.Settings.Update(settings => settings.ShowLive = value);
+        if (!value && _services.Settings.Read(settings => settings.VisualPinballPath) is { } program)
+        {
+            try
+            {
+                LivePlugin.Remove(program);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // It does nothing on its own.
+            }
+        }
+    });
+
+    /// <summary>When set, an unlocked achievement comes with a sound.</summary>
+    [ObservableProperty]
+    public partial bool PlayUnlockSounds { get; set; }
+
+    partial void OnPlayUnlockSoundsChanged(bool value) => _ = Task.Run(() =>
+    {
+        if (_services.Settings.Read(settings => settings.MuteUnlocks) == value)
+        {
+            _services.Settings.Update(settings => settings.MuteUnlocks = !value);
+        }
+    });
 
     /// <summary>When set, the pictures and videos the tables don't have are downloaded without asking.</summary>
     [ObservableProperty]

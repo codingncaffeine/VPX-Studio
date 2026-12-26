@@ -24,7 +24,7 @@ public sealed class LastGameWindowTests
         Directory.CreateDirectory(Path.GetDirectoryName(memory)!);
         File.WriteAllBytes(memory, StandInMachine.Memory());
         var plays = new Queue<byte[]>(left);
-        rig.Services.PlayTable = (_, _) =>
+        rig.Services.PlayTable = (_, _, _) =>
         {
             File.WriteAllBytes(memory, plays.Dequeue());
             return Task.FromResult(0);
@@ -96,6 +96,7 @@ public sealed class LastGameWindowTests
         Press(Key.Enter);
         Assert.True(Ui.PumpUntil(() => card.IsEffectivelyVisible));
         Assert.Contains(Number(1234560), wheel.ShownTexts());
+        Assert.Contains("Unlocked: First Plunge", wheel.ShownTexts());
         MachineSettingsWindowTests.Picture(wheel, "last-game-wheel");
 
         // The first press of the close button puts the card away, and the wheel stays.
@@ -110,5 +111,80 @@ public sealed class LastGameWindowTests
         Assert.False(card.IsVisible);
         Press(Key.Escape);
         Assert.False(wheel.IsVisible);
+    });
+
+    [Fact]
+    public Task AnAchievementIsShownOverTheGameAsSoonAsItIsUnlocked() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = rig.OpenMain();
+        AddMachine(rig);
+        rig.Settings.Update(settings => settings.ShowLive = true);
+        var closing = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string? request = null;
+        rig.Services.PlayTable = (_, _, live) =>
+        {
+            Volatile.Write(ref request, live);
+            return closing.Task;
+        };
+        var badge = Ui.Show(new UnlockWindow(rig.Services.Unlocks, null));
+        Ui.Wait(((MainViewModel)window.DataContext!).RefreshLibraryAsync());
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
+        Ui.Click(window, detail.Shown<Button>("launch").Single());
+        Assert.True(Ui.PumpUntil(() => Volatile.Read(ref request) is not null));
+
+        // The plugin's side: it writes what the machine's memory holds.
+        void Machine(byte[] memory)
+        {
+            var lines = File.ReadAllLines(request!);
+            var bytes = lines.Skip(1).Select(line => line.Split(' ')).SelectMany(range => memory.Skip(Convert.ToInt32(range[0], 16) - 0x1000).Take(Convert.ToInt32(range[1], 16)));
+            File.WriteAllText(lines[0], $"{StandInMachine.Rom} {StandInMachine.Rom} {Convert.ToHexStringLower([.. bytes])}.\n");
+        }
+
+        Machine(StandInMachine.Memory());
+        Ui.Pump(0.6);
+        Assert.False(rig.Services.Unlocks.IsShowing);
+
+        Machine(StandInMachine.MemoryAfter(0, 1, over: false));
+        Assert.True(Ui.PumpUntil(() => badge.ShownTexts().Contains("First Plunge")));
+        Assert.True(Ui.PumpUntil(() => rig.UnlockSounds == 1));
+        Ui.Pump(0.6);
+        MachineSettingsWindowTests.Picture(badge, "unlock-badge");
+
+        // Nothing of it is in the app's own window, and it is gone when the table is closed.
+        Assert.DoesNotContain("First Plunge", window.ShownTexts());
+        closing.SetResult(0);
+        Assert.True(Ui.PumpUntil(() => !rig.Services.IsPlaying && !rig.Services.Unlocks.IsShowing));
+        Assert.Equal("table-games-1", Assert.Single(rig.Services.UnlockLog.Read()).Achievement);
+        Assert.Contains("Unlocked: First Plunge", detail.ShownTexts());
+        Assert.False(File.Exists(request));
+    });
+
+    [Fact]
+    public Task ThePluginIsOfferedOnceAndPutIntoVisualPinball() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var name = OperatingSystem.IsWindows() ? "plugin-vpxstudio-live64.dll" : "plugin-vpxstudio-live.so";
+        var source = Directory.CreateDirectory(Path.Combine(rig.Downloads, "..", "own", "vpx-plugin")).FullName;
+        File.WriteAllText(Path.Combine(source, name), "plugin");
+        File.WriteAllText(Path.Combine(source, "plugin.cfg"), "[configuration]");
+        rig.ControlsFile = Path.Combine(source, "..", "VPinballX.ini");
+        File.WriteAllText(rig.ControlsFile, "[Player]\n");
+        rig.Services.FindLivePlugin = () => source;
+        var window = rig.OpenMain();
+        Ui.Wait(((MainViewModel)window.DataContext!).CheckVisualPinballAsync());
+        var notice = window.FindControl<Border>("NoticeBar")!;
+        Assert.Contains("VPX Studio can show your achievements while you play. That takes a small plugin for Visual Pinball.", notice.ShownTexts());
+        MachineSettingsWindowTests.Picture(window, "live-offer");
+
+        Ui.Click(window, window.FindControl<Button>("NoticeAction")!);
+        var installed = Path.Combine(Path.GetDirectoryName(rig.Program!)!, "plugins", "vpxstudio-live", name);
+        Assert.True(Ui.PumpUntil(() => File.Exists(installed) && rig.Settings.Read(settings => settings.ShowLive) == true));
+        Assert.Contains("Enable = 1", File.ReadAllText(rig.ControlsFile), StringComparison.Ordinal);
+        Assert.True(Ui.PumpUntil(() => !notice.ShownTexts().Any(text => text?.Contains("plugin", StringComparison.Ordinal) == true)));
+        Assert.False(rig.Services.ShouldOfferLive());
     });
 }

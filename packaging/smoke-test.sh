@@ -46,7 +46,7 @@ smoke_one() {
     n=$(find "$payload" -maxdepth 1 -name '*.dll' | wc -l)
     if (( n < MIN_ASSEMBLIES )); then fail "only $n managed assemblies (expected >= $MIN_ASSEMBLIES)"; else ok "$n managed assemblies"; fi
     for f in vpxstudio.dll VpxStudio.Core.dll vpxstudio.runtimeconfig.json vpxstudio.deps.json SharpCompress.dll \
-             libcoreclr.so libhostfxr.so libSkiaSharp.so libHarfBuzzSharp.so README.txt LICENSE THIRD-PARTY-NOTICES.md; do
+             libcoreclr.so libhostfxr.so libSkiaSharp.so libHarfBuzzSharp.so vpx-plugin/plugin-vpxstudio-live.so vpx-plugin/plugin.cfg README.txt LICENSE THIRD-PARTY-NOTICES.md; do
         [[ -f $payload/$f ]] || fail "$f missing"
     done
     (( FAILED )) || ok "core files present"

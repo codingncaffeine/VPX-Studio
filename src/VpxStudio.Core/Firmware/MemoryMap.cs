@@ -107,8 +107,11 @@ public sealed class MemoryMap
     /// <summary>Where the machine keeps its scores and what it counts.</summary>
     public MappedPlay Play { get; private init; } = MappedPlay.None;
 
+    /// <summary>The parts of the whole memory, saved or not, where only half of each byte is used.</summary>
+    internal IReadOnlyList<SavedRegion> Halves { get; private init; } = [];
+
     /// <summary>The same map with settings found another way.</summary>
-    public MemoryMap With(IReadOnlyList<MappedSetting> settings) => new(Regions, Sums, Mirrors, settings, Switches, Platform, BigEndian) { BallsAt = BallsAt, CreditsAt = CreditsAt, Play = Play };
+    public MemoryMap With(IReadOnlyList<MappedSetting> settings) => new(Regions, Sums, Mirrors, settings, Switches, Platform, BigEndian) { BallsAt = BallsAt, CreditsAt = CreditsAt, Play = Play, Halves = Halves };
 
     /// <summary>How long the emulator's file for this machine is. A file of any other length is not what the map describes.</summary>
     public int FileLength => Regions.Sum(region => region.Size) + Trailer;
@@ -175,13 +178,20 @@ public sealed class MemoryMap
     {
         var bigEndian = Text(machine, "endian") != "little";
         var regions = new List<SavedRegion>();
+        var halves = new List<SavedRegion>();
         var offset = 0;
         foreach (var region in machine.GetProperty("memory_layout").EnumerateArray())
         {
+            var nibble = Text(region, "nibble") switch { "low" => Nibble.Low, "high" => Nibble.High, _ => Nibble.Both };
+            if (nibble != Nibble.Both)
+            {
+                halves.Add(new SavedRegion(Address(region.GetProperty("address")), checked((int)Number(region.GetProperty("size"))), 0, nibble));
+            }
+
             if (Text(region, "type") == "nvram")
             {
                 var size = checked((int)Number(region.GetProperty("size")));
-                regions.Add(new SavedRegion(Address(region.GetProperty("address")), size, offset, Text(region, "nibble") switch { "low" => Nibble.Low, "high" => Nibble.High, _ => Nibble.Both }));
+                regions.Add(new SavedRegion(Address(region.GetProperty("address")), size, offset, nibble));
                 offset += size;
             }
         }
@@ -230,7 +240,7 @@ public sealed class MemoryMap
             }
         }
 
-        return new MemoryMap(regions, sums, mirrors, settings, switches, platform, bigEndian) { BallsAt = Place(map, "ball_count"), CreditsAt = Place(map, "credits"), Play = PlayOf(map, bigEndian) };
+        return new MemoryMap(regions, sums, mirrors, settings, switches, platform, bigEndian) { BallsAt = Place(map, "ball_count"), CreditsAt = Place(map, "credits"), Play = PlayOf(map, bigEndian), Halves = halves };
     }
 
     /// <summary>Where one of the things that change during a game is kept.</summary>

@@ -10,7 +10,7 @@ public sealed class PlayCard
 
     public PlayCard(FinishedPlay play)
     {
-        var result = play.Result;
+        var result = play.Result ?? throw new ArgumentException("There is nothing to tell about this play.", nameof(play));
         var scores = result.Scores;
         Heading = result.Games > 1 ? "LAST GAME" : "YOUR GAME";
         Score = scores.Count switch
@@ -29,6 +29,7 @@ public sealed class PlayCard
             _ => $"Your best is {Number(play.BestBefore.Value)}.",
         };
 
+        Unlocked = play.Unlocked.Count == 0 ? "" : "Unlocked: " + string.Join(", ", play.Unlocked.Select(one => one.Name));
         var feats = PlayCounters.Feats(result);
         Feats = string.Join("\n", feats.Take(MostFeats).Select(feat => $"{feat.Name}: {feat.Count.ToString("N0", CultureInfo.CurrentCulture)}"));
         Notes = string.Join(" ", new[]
@@ -44,6 +45,8 @@ public sealed class PlayCard
     public string? Comparison { get; }
     public bool HasComparison => Comparison is not null;
     public bool IsBest { get; }
+    public string Unlocked { get; }
+    public bool HasUnlocked => Unlocked.Length > 0;
     public string Feats { get; }
     public bool HasFeats => Feats.Length > 0;
     public string Notes { get; }

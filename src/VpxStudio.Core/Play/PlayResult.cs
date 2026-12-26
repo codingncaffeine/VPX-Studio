@@ -61,6 +61,13 @@ public sealed record PlayResult(IReadOnlyList<long> Scores, int? Games, bool? Fi
         return after.Scores!.Take(after is { GameOver: false, Players: { } players } ? Math.Min(players, scored) : scored).ToList();
     }
 
+    /// <summary>The place a score takes on a list that has the best one first, or null when it takes none.</summary>
+    public static int? PlaceOn(IReadOnlyList<long> list, long? score) =>
+        score is > 0 && list.Count(better => better >= score) is var above && above < list.Count ? above + 1 : null;
+
+    /// <summary>True when the machine keeps something that tells whether a game was played.</summary>
+    public static bool CanTell(MachineReading reading) => reading.Scores is not null || GamesKey(reading) is not null;
+
     private static int? GamesStarted(MachineReading? before, MachineReading after)
     {
         if (before is null)
@@ -68,9 +75,14 @@ public sealed record PlayResult(IReadOnlyList<long> Scores, int? Games, bool? Fi
             return null;
         }
 
-        var key = Find("games started") ?? Find("total plays");
+        var key = GamesKey(after);
         return key is not null && before.Counters.TryGetValue(key, out var old) && after.Counters[key] - old is >= 0 and < 1000 and var games ? (int)games : null;
+    }
 
-        string? Find(string label) => after.Counters.Keys.FirstOrDefault(name => name[(name.IndexOf('/', StringComparison.Ordinal) + 1)..].StartsWith(label, StringComparison.OrdinalIgnoreCase));
+    private static string? GamesKey(MachineReading reading)
+    {
+        return Find("games started") ?? Find("total plays");
+
+        string? Find(string label) => reading.Counters.Keys.FirstOrDefault(name => name[(name.IndexOf('/', StringComparison.Ordinal) + 1)..].StartsWith(label, StringComparison.OrdinalIgnoreCase));
     }
 }

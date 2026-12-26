@@ -30,7 +30,7 @@ package() {
 
     local _f _size
     for _f in vpxstudio vpxstudio.dll VpxStudio.Core.dll vpxstudio.runtimeconfig.json vpxstudio.deps.json libcoreclr.so \
-              libSkiaSharp.so LICENSE; do
+              libSkiaSharp.so vpx-plugin/plugin-vpxstudio-live.so vpx-plugin/plugin.cfg LICENSE; do
         if [[ ! -f "$_lib/$_f" ]]; then
             echo "==> ERROR: $_f is missing from the package payload." >&2
             return 1

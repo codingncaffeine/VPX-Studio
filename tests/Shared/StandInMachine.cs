@@ -51,6 +51,9 @@ internal static class StandInMachine
               { "label": "Player 1", "start": "0x1039", "length": 3, "encoding": "bcd", "scale": 10 },
               { "label": "Player 2", "start": "0x103C", "encoding": "bcd", "scale": 10 } ],
             "game_over": { "label": "Game Over", "start": "0x103D", "encoding": "bool" } },
+          "high_scores": [
+            { "label": "First", "score": { "start": "0x1008", "length": 2, "encoding": "bcd", "scale": 1000 } },
+            { "label": "Second", "score": { "start": "0x100A", "length": 2, "encoding": "bcd", "scale": 1000 } } ],
           "audits": {
             "B.3 Standard Audits": { "01": { "label": "Games Started", "start": "0x103E", "encoding": "int" } },
             "B.4 Feature Audits": { "01": { "label": "WOZZLE LANES", "start": "0x103F", "encoding": "int" } } },
@@ -105,6 +108,14 @@ internal static class StandInMachine
         (data[0x39], data[0x3A], data[0x3B]) = (Digits(tens / 10000 % 100), Digits(tens / 100 % 100), Digits(tens % 100));
         (data[0x3C], data[0x3D], data[0x3E], data[0x3F]) = (Digits(secondInTens), over ? (byte)1 : (byte)0, games, lanes);
         return data;
+    }
+
+    /// <summary>Puts two scores on the machine's own list, in thousands.</summary>
+    public static byte[] WithList(byte[] memory, int first, int second)
+    {
+        static byte Digits(int two) => (byte)((two / 10 * 16) + (two % 10));
+        (memory[8], memory[9], memory[10], memory[11]) = (Digits(first / 100), Digits(first % 100), Digits(second / 100), Digits(second % 100));
+        return memory;
     }
 
     /// <summary>A script for a table with the machine's ROM and, when asked for, a form for the switches on its board.</summary>

@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VpxStudio.App.ViewModels"
+             xmlns:v="using:VpxStudio.App.Views"
+             x:Class="VpxStudio.App.Views.UnlockPopup"
+             x:DataType="vm:UnlockQueue"
+             IsVisible="{Binding IsShowing}"
+             HorizontalAlignment="Center" VerticalAlignment="Center">
+  <UserControl.Styles>
+    <Style Selector="Button.unlock">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Content="{TemplateBinding Content}" Background="Transparent" />
+        </ControlTemplate>
+      </Setter>
+      <Style.Animations>
+        <Animation Duration="0:0:0.45" Easing="BackEaseOut" FillMode="Both">
+          <KeyFrame Cue="0%">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="ScaleTransform.ScaleX" Value="0.6" />
+            <Setter Property="ScaleTransform.ScaleY" Value="0.6" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="ScaleTransform.ScaleX" Value="1" />
+            <Setter Property="ScaleTransform.ScaleY" Value="1" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+    <Style Selector="Path.symbol">
+      <Setter Property="Fill" Value="#FFD98A" />
+      <Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="Width" Value="76" />
+      <Setter Property="Height" Value="76" />
+    </Style>
+  </UserControl.Styles>
+
+  <ContentControl Content="{Binding Current}">
+    <ContentControl.ContentTemplate>
+      <DataTemplate x:DataType="vm:UnlockCard">
+        <Button Classes="unlock" Command="{Binding $parent[v:UnlockPopup].((vm:UnlockQueue)DataContext).NextCommand}">
+          <Panel>
+            <!-- The badge stands over the upper edge of the plate with the words. -->
+            <Border Margin="0,226,0,0" Padding="36,92,36,24" MinWidth="380" MaxWidth="460" CornerRadius="16" Background="#202023" BorderBrush="#FFC65A" BorderThickness="2"
+                    BoxShadow="0 12 48 0 #A0000000">
+              <StackPanel Spacing="6">
+                <TextBlock Text="{Binding Heading}" FontSize="13" FontWeight="SemiBold" LetterSpacing="1.5" TextAlignment="Center" Foreground="#FFD98A" />
+                <TextBlock Text="{Binding Name}" FontSize="26" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{Binding Text}" FontSize="15" TextAlignment="Center" TextWrapping="Wrap" Foreground="#C8C8CC" />
+                <TextBlock Text="{Binding Table}" IsVisible="{Binding HasTable}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" Foreground="#A8A8AE" />
+              </StackPanel>
+            </Border>
+            <Panel Width="320" Height="320" HorizontalAlignment="Center" VerticalAlignment="Top">
+              <Image Source="/Assets/achievement-badge.png" RenderOptions.BitmapInterpolationMode="HighQuality" />
+              <TextBlock Text="{Binding Letters}" FontSize="50" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFD98A" />
+              <Path Classes="symbol" IsVisible="{Binding IsStar}" Data="M 50,0 L 62,36 L 100,36 L 69,58 L 81,95 L 50,73 L 19,95 L 31,58 L 0,36 L 38,36 Z" />
+              <Path Classes="symbol" IsVisible="{Binding IsCrown}" Data="M 5,80 L 0,20 L 27,45 L 50,5 L 73,45 L 100,20 L 95,80 Z M 6,86 L 94,86 L 94,96 L 6,96 Z" />
+              <Path Classes="symbol" IsVisible="{Binding IsArrow}" Data="M 50,0 L 95,48 L 68,48 L 68,100 L 32,100 L 32,48 L 5,48 Z" />
+            </Panel>
+          </Panel>
+        </Button>
+      </DataTemplate>
+    </ContentControl.ContentTemplate>
+  </ContentControl>
+</UserControl>

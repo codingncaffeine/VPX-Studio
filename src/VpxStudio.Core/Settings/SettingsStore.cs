@@ -23,6 +23,12 @@ public sealed class AppSettings
     /// <summary>When set, no pictures and videos are downloaded for the tables.</summary>
     public bool SkipPictures { get; set; }
 
+    /// <summary>When set, an unlocked achievement is shown without its sound.</summary>
+    public bool MuteUnlocks { get; set; }
+
+    /// <summary>Whether achievements are shown while a table is played, which takes a plugin in Visual Pinball. Null until the user has said.</summary>
+    public bool? ShowLive { get; set; }
+
     /// <summary>How the grid was narrowed and ordered when the app was last used.</summary>
     public int GridShow { get; set; }
     public int GridSort { get; set; }

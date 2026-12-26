@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
 using VpxStudio.Core.Firmware;
+using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Library;
 using VpxStudio.Core.Play;
 using VpxStudio.Core.Settings;
@@ -58,6 +59,8 @@ public sealed partial class LocalTableRow : ObservableObject
 
     public bool HasLastGame => LastGame is not null;
     public IRelayCommand PutAwayCommand { get; }
+
+    private static readonly TimeSpan LiveInterval = TimeSpan.FromMilliseconds(150);
 
     public string TablePath => _table.TablePath;
     public string Name => _table.Name;
@@ -553,6 +556,53 @@ public sealed partial class LocalTableRow : ObservableObject
         _ => $"{Math.Max(1, bytes / 1024)} KB",
     };
 
+    private LiveFeed? OpenFeed(string program)
+    {
+        if (_services.PrepareLive() is not null || _services.Settings.Read(settings => settings.ShowLive) != true)
+        {
+            return null;
+        }
+
+        try
+        {
+            return LiveFeed.Open(program, _table, Path.Combine(_services.WorkFolder, "live"));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Shows what is unlocked while the table is played, until it is closed.</summary>
+    private async Task FollowAsync(Task playing, PlaySession session, LiveFeed? feed, CatalogGame? game)
+    {
+        if (_services.Settings.Read(settings => settings.ShowLive) != true)
+        {
+            return;
+        }
+
+        while (!playing.IsCompleted)
+        {
+            try
+            {
+                var unlocked = session.Look(feed?.Read(), _services.Plays, _services.UnlockLog, game, _services.Now());
+                if (unlocked.Count > 0)
+                {
+                    var cards = unlocked.Select(one => new UnlockCard(one, game?.Name ?? _table.Name)).ToList();
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => _services.Unlocks.Show(cards));
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // What could not be kept is unlocked when the table is closed.
+            }
+
+            await Task.WhenAny(playing, Task.Delay(LiveInterval));
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(_services.Unlocks.Clear);
+    }
+
     private async Task PlayAsync()
     {
         IsError = false;
@@ -577,6 +627,7 @@ public sealed partial class LocalTableRow : ObservableObject
 
         Status = "Playing. Close Visual Pinball to come back here.";
         LastGame = null;
+        _services.Unlocks.Clear();
         var started = DateTime.UtcNow;
         try
         {
@@ -587,7 +638,10 @@ public sealed partial class LocalTableRow : ObservableObject
                 var session = PlaySession.Begin(program!, _table, _services.Now());
                 // With an information file beside the table, Visual Pinball counts every play of it from now on.
                 TableInfoFile.EnsureExists(_table.TablePath, game);
-                var code = await _services.PlayTable(program!, _table.TablePath);
+                using var feed = OpenFeed(program!);
+                var playing = _services.PlayTable(program!, _table.TablePath, feed?.RequestFile);
+                await FollowAsync(playing, session, feed, game);
+                var code = await playing;
                 var played = DateTime.UtcNow - started;
                 if (code == 0 || played >= TimeSpan.FromSeconds(5))
                 {
@@ -596,7 +650,7 @@ public sealed partial class LocalTableRow : ObservableObject
 
                 try
                 {
-                    finished = session.End(_services.Plays, _services.Now());
+                    finished = session.End(_services.Plays, _services.UnlockLog, game, _services.Now());
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
@@ -610,7 +664,7 @@ public sealed partial class LocalTableRow : ObservableObject
             var failed = exitCode != 0 && DateTime.UtcNow - started < TimeSpan.FromSeconds(5);
             IsError = failed;
             Status = failed ? $"Visual Pinball closed right away (exit code {exitCode})." : null;
-            LastGame = finished is null ? null : new PlayCard(finished);
+            LastGame = finished?.Result is null ? null : new PlayCard(finished);
             await _services.RefreshLibrary();
         }
         catch (InvalidOperationException error)

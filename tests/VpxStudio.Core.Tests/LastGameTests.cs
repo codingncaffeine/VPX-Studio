@@ -1,3 +1,4 @@
+using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Library;
 using VpxStudio.Core.Play;
@@ -12,6 +13,8 @@ public sealed class LastGameTests : IDisposable
 
     private string Program => Path.Combine(_root, "install", "VPinballX_BGFX");
     private string LogFile => Path.Combine(_root, "config", "plays.jsonl");
+    private string UnlockFile => Path.Combine(_root, "config", "achievements.jsonl");
+    private static CatalogGame Game => new() { Id = "g1", Name = "Sample", Manufacturer = "Eastwick", Year = 1973 };
     private string MemoryFile => Path.Combine(_root, "table", "pinmame", "nvram", StandInMachine.Rom + ".nv");
     private LocalTable Table => new(Path.Combine(_root, "table", "Sample.vpx"), [StandInMachine.Rom], false, false) { RequiredRom = StandInMachine.Rom };
 
@@ -37,7 +40,7 @@ public sealed class LastGameTests : IDisposable
 
         var session = PlaySession.Begin(Program, Table, Now);
         File.WriteAllBytes(MemoryFile, after);
-        return session.End(new PlayLog(LogFile), Now.AddMinutes(4));
+        return session.End(new PlayLog(LogFile), new UnlockLog(UnlockFile), Game, Now.AddMinutes(4));
     }
 
     [Fact]
@@ -122,11 +125,45 @@ public sealed class LastGameTests : IDisposable
     }
 
     [Fact]
-    public void AFileThatDoesNotFitTheMapOrDidNotChangeGivesNothing()
+    public void AMachineThatCanTellThatNoGameWasPlayedIsBelieved()
     {
-        Assert.Null(Play(StandInMachine.Memory(), new byte[30]));
         var same = StandInMachine.MemoryAfter(500, 1);
         Assert.Null(Play(same, same));
         Assert.False(File.Exists(LogFile));
+    }
+
+    [Fact]
+    public void ATableThatTellsNothingCountsAsPlayedAfterAMinute()
+    {
+        var play = Play(StandInMachine.Memory(), new byte[30])!;
+        Assert.Null(play.Result);
+        Assert.False(play.IsBest);
+        Assert.Equal(["table-games-1"], play.Unlocked.Select(one => one.Id));
+
+        var tooShort = PlaySession.Begin(Program, Table, Now).End(new PlayLog(LogFile), new UnlockLog(UnlockFile), Game, Now.AddSeconds(59));
+        Assert.Null(tooShort);
+        Assert.Single(new PlayLog(LogFile).Read());
+    }
+
+    [Fact]
+    public void AScoreIsHeldAgainstTheListFromBeforeTheGame()
+    {
+        // The machine puts the player on its list, which must not count as having been there already.
+        var low = Play(StandInMachine.WithList(StandInMachine.Memory(), 90, 50), StandInMachine.WithList(StandInMachine.MemoryAfter(4999, 1), 90, 50))!;
+        Assert.DoesNotContain("table-listed", low.Unlocked.Select(one => one.Id));
+
+        var second = Play(StandInMachine.WithList(StandInMachine.MemoryAfter(4999, 1), 90, 50), StandInMachine.WithList(StandInMachine.MemoryAfter(6000, 2), 90, 60))!;
+        Assert.Equal(["table-listed"], second.Unlocked.Select(one => one.Id));
+
+        var top = Play(StandInMachine.WithList(StandInMachine.MemoryAfter(6000, 2), 90, 60), StandInMachine.WithList(StandInMachine.MemoryAfter(9100, 3), 91, 90))!;
+        Assert.Equal(["table-topped"], top.Unlocked.Select(one => one.Id));
+        Assert.Equal([null, 2, 1], new PlayLog(LogFile).Read().Select(play => play.Place));
+    }
+
+    [Fact]
+    public void ASecondPlayerScoresNothingForTheListOrTheBest()
+    {
+        var play = Play(StandInMachine.WithList(StandInMachine.Memory(), 90, 50), StandInMachine.WithList(StandInMachine.MemoryAfter(9500, 1, secondInTens: 30), 95, 90))!;
+        Assert.Equal(["table-games-1"], play.Unlocked.Select(one => one.Id));
     }
 }

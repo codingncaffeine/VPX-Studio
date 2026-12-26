@@ -63,12 +63,28 @@ public sealed class SavedMemory
             return null;
         }
 
+        return Decode(value, Get);
+    }
+
+    /// <summary>The same from the memory of a machine that is switched on. Null when some of it could not be read.</summary>
+    internal static long? ReadLive(MappedValue value, MemoryMap map, IReadOnlyDictionary<uint, byte> memory)
+    {
+        if (value.Coding == ValueCoding.Switches || !value.Addresses.All(memory.ContainsKey))
+        {
+            return null;
+        }
+
+        return Decode(value, address => InHalf(memory[address], map.Halves.FirstOrDefault(region => address >= region.Address && address < region.Address + (uint)region.Size)?.Nibble ?? Nibble.Both));
+    }
+
+    private static long? Decode(MappedValue value, Func<uint, (int Value, Nibble Nibble)> get)
+    {
         try
         {
             long total = 0;
             foreach (var address in value.Addresses)
             {
-                var (part, nibble) = Get(address);
+                var (part, nibble) = get(address);
                 part &= value.Mask;
                 if (nibble == Nibble.Both && value.Half != Nibble.Both)
                 {
@@ -210,8 +226,10 @@ public sealed class SavedMemory
     {
         var region = RegionOf(address);
         var stored = _data[region.FileOffset + (int)(address - region.Address)];
-        return (region.Nibble switch { Nibble.Low => stored & 15, Nibble.High => stored >> 4, _ => stored }, region.Nibble);
+        return InHalf(stored, region.Nibble);
     }
+
+    private static (int Value, Nibble Nibble) InHalf(byte stored, Nibble nibble) => (nibble switch { Nibble.Low => stored & 15, Nibble.High => stored >> 4, _ => stored }, nibble);
 
     /// <summary>Changes one value. In 4-bit memory the other half of the byte is left as it is.</summary>
     private void Set(uint address, int value)

@@ -50,6 +50,8 @@ Each of your tables shows when it was last played, for how long in all, and how 
 
 When you close a table, VPX Studio shows the score of the game you just played, how it compares to your best score on that table, and what the machine counted along the way, such as multiballs or ramps. It reads this from the memory file the emulator saves and never changes that file. Most machines from the late 1980s on work, along with many older ones. Some older machines don't save their scores, and tables without a ROM have none to read. Your scores stay on your computer.
 
+Playing also unlocks achievements. Every table has a few of its own, such as playing ten games on it or scoring enough for the machine's own high score list, and others are about your whole collection, such as playing tables from four different decades. When you unlock one, its badge appears at the top right of the table while you're still playing, along with a short sound. To do that, VPX Studio adds a small plugin to Visual Pinball. It asks you first, the plugin only reads the machine's memory, and you can turn it off again in the settings, where you can also mute the sound. Without the plugin, you'll see what you unlocked after you close the table. Tables whose scores can't be read count as played once they have been open for a minute.
+
 A table you no longer want can be removed from the same place. VPX Studio tells you exactly what goes with it, asks first, and moves it to the trash, so it can still be brought back.
 
 ### Wheel view

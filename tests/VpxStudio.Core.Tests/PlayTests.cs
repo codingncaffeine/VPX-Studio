@@ -102,7 +102,7 @@ public sealed class PlayTests : IDisposable
         var program = File_(Path.Combine("install", "VPinballX_BGFX"), $"#!/bin/sh\nprintf '%s|%s|%s' \"$PWD\" \"$1\" \"$2\" > '{record}'\nexit 3\n", executable: true);
         var table = Path.Combine(_root, "Tables", "A Table With Spaces", "Comet Chasers (Northwind 1987).vpx");
 
-        var exitCode = await TableLauncher.PlayAsync(program, table, Cancel);
+        var exitCode = await TableLauncher.PlayAsync(program, table, cancel: Cancel);
 
         Assert.Equal(3, exitCode);
         Assert.Equal($"{Path.Combine(_root, "install")}|-Play|{table}", File.ReadAllText(record));
@@ -111,7 +111,7 @@ public sealed class PlayTests : IDisposable
     [Fact]
     public async Task AProgramThatCannotBeStartedIsReportedInWords()
     {
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => TableLauncher.PlayAsync(Path.Combine(_root, "missing"), "table.vpx", Cancel));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => TableLauncher.PlayAsync(Path.Combine(_root, "missing"), "table.vpx", cancel: Cancel));
 
         Assert.StartsWith("Visual Pinball could not be started:", error.Message);
     }

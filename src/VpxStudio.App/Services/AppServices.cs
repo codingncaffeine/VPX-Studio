@@ -48,6 +48,14 @@ public sealed class AppServices
         Art = new ArtFetcher(http, cancel => LoadMedia(cancel), ScreenScraper, PictureTurner.HalfTurn);
         ArtLog = new ArtLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "pictures-asked.json"), () => Now());
         Plays = new PlayLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "plays.jsonl"));
+        UnlockLog = new UnlockLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "achievements.jsonl"));
+        Unlocks = new UnlockQueue(() => _ = Task.Run(() =>
+        {
+            if (!Settings.Read(current => current.MuteUnlocks))
+            {
+                PlayUnlockSound(Settings.Read(current => current.VisualPinballPath));
+            }
+        }));
         Pictures = new ArtKeeper(this);
         Downloads = new DownloadService(accounts, settings, () => Volatile.Read(ref _matcher), workFolder, game => Roms.For(game, game.RomNames).Select(set => set.Id).ToList());
     }
@@ -75,6 +83,15 @@ public sealed class AppServices
 
     /// <summary>Every game played from the app, with its score.</summary>
     public PlayLog Plays { get; }
+
+    /// <summary>Every achievement unlocked so far.</summary>
+    public UnlockLog UnlockLog { get; }
+
+    /// <summary>Shows the achievements that were just unlocked, in whichever window is in front.</summary>
+    public UnlockQueue Unlocks { get; }
+
+    /// <summary>Plays the sound of an unlocked achievement with a Visual Pinball's library. Tests put a silent one here.</summary>
+    public Action<string?> PlayUnlockSound { get; set; } = UnlockSound.Play;
 
     /// <summary>The tables ScreenScraper had nothing for.</summary>
     public ArtLog ArtLog { get; }
@@ -176,7 +193,48 @@ public sealed class AppServices
     public Func<Task> RefreshLibrary { get; set; } = () => Task.CompletedTask;
 
     /// <summary>Starts Visual Pinball on a table and waits for it to close. Tests put a stand-in here.</summary>
-    public Func<string, string, Task<int>> PlayTable { get; set; } = (program, table) => TableLauncher.PlayAsync(program, table);
+    public Func<string, string, string?, Task<int>> PlayTable { get; set; } = (program, table, liveRequest) => TableLauncher.PlayAsync(program, table, liveRequest);
+
+    /// <summary>The app's own copy of the plugin for Visual Pinball, or null when it came without one. Tests put one of their own here.</summary>
+    public Func<string?> FindLivePlugin { get; set; } = () => LivePlugin.Source(AppContext.BaseDirectory);
+
+    /// <summary>
+    /// True when achievements can be shown while a table is played but the user has not been asked yet. It touches the
+    /// disk: call it from a worker.
+    /// </summary>
+    public bool ShouldOfferLive() => Settings.Read(settings => settings.ShowLive) is null && FindLivePlugin() is not null && FindControlsFile() is not null;
+
+    /// <summary>
+    /// Puts the plugin into Visual Pinball when the user wants it and it is not there, or not this version. Gives what went
+    /// wrong, or null. It touches the disk: call it from a worker, and not while Visual Pinball runs.
+    /// </summary>
+    public string? PrepareLive()
+    {
+        var program = Settings.Read(settings => settings.VisualPinballPath);
+        if (Settings.Read(settings => settings.ShowLive) != true || program is null || FindLivePlugin() is not { } source)
+        {
+            return null;
+        }
+
+        if (FindControlsFile() is not { } file)
+        {
+            return "Start Visual Pinball once, so that it has a settings file, and try again.";
+        }
+
+        try
+        {
+            if (!LivePlugin.IsReady(program, source, file))
+            {
+                LivePlugin.Install(program, source, file);
+            }
+
+            return null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return $"The plugin could not be added to Visual Pinball: {error.Message}";
+        }
+    }
 
     /// <summary>The time now. Tests set it, so that "2 days ago" means something.</summary>
     public Func<DateTimeOffset> Now { get; set; } = () => DateTimeOffset.Now;

@@ -149,13 +149,13 @@ if (args.Length is 4 or 5 && args[0] == "played")
 
     foreach (var reading in readings)
     {
-        Console.WriteLine($"{args[2]}: scores {(reading!.Scores is { } scores ? string.Join(" ", scores) : "not kept")}, players {reading.Players?.ToString() ?? "?"}, game over {reading.GameOver?.ToString() ?? "?"}, balls {reading.Balls?.ToString() ?? "?"}, {reading.Counters.Count} counters");
+        Console.WriteLine($"{args[2]}: scores {(reading!.Scores is { } scores ? string.Join(" ", scores) : "not kept")}, players {reading.Players?.ToString() ?? "?"}, game over {reading.GameOver?.ToString() ?? "?"}, balls {reading.Balls?.ToString() ?? "?"}, {reading.Counters.Count} counters, list [{string.Join(" ", reading.HighScores)}]");
     }
 
     if (readings is [{ } earlier, { } later])
     {
         Console.WriteLine(VpxStudio.Core.Play.PlayResult.Between(earlier, later) is { } result
-            ? $"played: scores [{string.Join(" ", result.Scores)}], games {result.Games?.ToString() ?? "?"}, finished {result.Finished?.ToString() ?? "?"}, own score {result.OwnScore?.ToString() ?? "none"}, shown [{string.Join("; ", VpxStudio.Core.Play.PlayCounters.Feats(result).Select(feat => feat.Name + ": " + feat.Count))}], counted {string.Join(", ", result.Counted.Select(count => count.Key + " +" + count.Value))}"
+            ? $"played: scores [{string.Join(" ", result.Scores)}], games {result.Games?.ToString() ?? "?"}, finished {result.Finished?.ToString() ?? "?"}, place {VpxStudio.Core.Play.PlayResult.PlaceOn(earlier.HighScores, result.OwnScore)?.ToString() ?? "none"}, own score {result.OwnScore?.ToString() ?? "none"}, shown [{string.Join("; ", VpxStudio.Core.Play.PlayCounters.Feats(result).Select(feat => feat.Name + ": " + feat.Count))}], counted {string.Join(", ", result.Counted.Select(count => count.Key + " +" + count.Value))}"
             : "no game was played");
     }
 

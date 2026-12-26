@@ -1,12 +1,14 @@
+using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Library;
 
 namespace VpxStudio.Core.Play;
 
-/// <summary>A play that is over, and the best score from before it.</summary>
-public sealed record FinishedPlay(PlayResult Result, string Rom, long? BestBefore)
+/// <summary>A play that is over, the best score from before it, and what it unlocked.</summary>
+/// <param name="Result">What the machine tells about it. Null when it tells nothing and only the time is known.</param>
+public sealed record FinishedPlay(PlayResult? Result, string Rom, long? BestBefore, IReadOnlyList<Achievement> Unlocked)
 {
-    public bool IsBest => Result.OwnScore is > 0 and var score && (BestBefore is not { } best || score > best);
+    public bool IsBest => Result?.OwnScore is > 0 and var score && (BestBefore is not { } best || score > best);
 }
 
 /// <summary>
@@ -15,10 +17,19 @@ public sealed record FinishedPlay(PlayResult Result, string Rom, long? BestBefor
 /// </summary>
 public sealed class PlaySession
 {
+    /// <summary>How long a table that tells nothing has to be open to count as played.</summary>
+    private static readonly TimeSpan Played = TimeSpan.FromMinutes(1);
+
     private readonly string _program;
     private readonly LocalTable _table;
     private readonly DateTimeOffset _started;
     private readonly Dictionary<string, byte[]> _before;
+    private readonly List<Achievement> _unlocked = [];
+    private readonly bool _isSilent;
+    private readonly MachineReading? _saved;
+    private readonly LiveGame _live;
+    private PlayResult? _lastLive;
+    private (IReadOnlyList<PlayRecord> Plays, List<Unlock> Unlocks)? _history;
 
     private PlaySession(string program, LocalTable table, DateTimeOffset started, Dictionary<string, byte[]> before)
     {
@@ -26,16 +37,63 @@ public sealed class PlaySession
         _table = table;
         _started = started;
         _before = before;
+        var map = table.RequiredRom is { } rom ? MemoryMap.Load(program, rom) : null;
+        _isSilent = map is null;
+        _saved = map is not null && before.TryGetValue(table.RequiredRom!, out var file) ? MachineReading.From(file, map) : null;
+        _live = new LiveGame(_saved);
     }
 
     /// <summary>Remembers the machine's memory as it is. Call it right before the table is started.</summary>
     public static PlaySession Begin(string program, LocalTable table, DateTimeOffset now) => new(program, table, now, ReadFiles(table));
 
-    /// <summary>Works out what happened and adds it to the log. Null when no game was played or the machine can't be read.</summary>
-    public FinishedPlay? End(PlayLog log, DateTimeOffset now)
+    /// <summary>
+    /// Unlocks what has been earned while the table is still being played, and gives it. Call it every now and then, with
+    /// what the machine says when that is known.
+    /// </summary>
+    public IReadOnlyList<Achievement> Look(MachineReading? now, PlayLog log, UnlockLog unlocks, CatalogGame? game, DateTimeOffset time)
+    {
+        if (now is not null)
+        {
+            _lastLive = _live.See(now) ?? _lastLive;
+        }
+
+        if (_lastLive is null && !(_isSilent && time - _started >= Played))
+        {
+            return [];
+        }
+
+        // Only this session adds to the two files while it lasts.
+        _history ??= (log.Read(), [.. unlocks.Read()]);
+
+        // Until the machine says how many are playing, a score can be anyone's.
+        var own = now?.Players is null or 1 ? _lastLive?.OwnScore : null;
+        var play = Record(_lastLive, _table.RequiredRom ?? "", PlayResult.PlaceOn(_saved?.HighScores ?? [], own), game, time);
+        var earned = Achievements.Earned([.. _history.Value.Plays, play], _history.Value.Unlocks);
+        var kept = earned.Select(one => new Unlock(one.Id, play.Table, play.GameId, time)).ToList();
+        unlocks.Add(kept);
+        _history.Value.Unlocks.AddRange(kept);
+        _unlocked.AddRange(earned);
+        return earned;
+    }
+
+    private PlayRecord Record(PlayResult? result, string rom, int? place, CatalogGame? game, DateTimeOffset now) =>
+        new(_table.TablePath, _table.GameId ?? game?.Id, _table.InstalledFile?.Id, rom, _started, (int)Math.Max(0, (now - _started).TotalSeconds),
+            result?.Scores ?? [], result?.Games, result?.Finished, result?.Balls, result?.Counted ?? new Dictionary<string, long>())
+        {
+            Place = place,
+            Maker = game?.Manufacturer,
+            Year = game?.Year,
+        };
+
+    /// <summary>
+    /// Works out what happened, adds it to the log and unlocks what it earned. Null when no game was played. Many tables
+    /// can't tell, because they have no machine in them or one whose memory can't be read; they count as played after a minute.
+    /// </summary>
+    public FinishedPlay? End(PlayLog log, UnlockLog unlocks, CatalogGame? game, DateTimeOffset now)
     {
         // A table can have the memory of several ROMs beside it. The one that was played is the one that changed.
-        var changed = ReadFiles(_table)
+        var files = ReadFiles(_table);
+        var changed = files
             .Where(file => !_before.TryGetValue(file.Key, out var old) || !old.AsSpan().SequenceEqual(file.Value))
             .OrderByDescending(file => string.Equals(file.Key, _table.RequiredRom, StringComparison.OrdinalIgnoreCase));
         foreach (var (rom, bytes) in changed)
@@ -51,14 +109,29 @@ public sealed class PlaySession
                 continue;
             }
 
-            var fileId = _table.InstalledFile?.Id;
-            var best = PlayLog.BestOf(log.Read(), _table.TablePath, fileId);
-            log.Add(new PlayRecord(_table.TablePath, _table.GameId, fileId, rom, _started, (int)Math.Max(0, (now - _started).TotalSeconds),
-                result.Scores, result.Games, result.Finished, result.Balls, result.Counted));
-            return new FinishedPlay(result, rom, best);
+            return Keep(result, rom, PlayResult.PlaceOn(before?.HighScores ?? [], result.OwnScore));
         }
 
-        return null;
+        // Some machines never save their scores, but were seen to have one.
+        if (_lastLive is not null)
+        {
+            return Keep(_lastLive, _table.RequiredRom ?? "", PlayResult.PlaceOn(_saved?.HighScores ?? [], _lastLive.OwnScore));
+        }
+
+        var tells = files.Any(file => MemoryMap.Load(_program, file.Key) is { } map && MachineReading.From(file.Value, map) is { } reading && PlayResult.CanTell(reading));
+        return tells || now - _started < Played ? null : Keep(null, "", null);
+
+        FinishedPlay Keep(PlayResult? result, string rom, int? place)
+        {
+            var fileId = _table.InstalledFile?.Id;
+            var plays = log.Read();
+            var best = PlayLog.BestOf(plays, _table.TablePath, fileId);
+            var play = Record(result, rom, place, game, now);
+            log.Add(play);
+            var earned = Achievements.Earned([.. plays, play], unlocks.Read());
+            unlocks.Add(earned.Select(one => new Unlock(one.Id, play.Table, play.GameId, now)));
+            return new FinishedPlay(result, rom, best, [.. _unlocked, .. earned]);
+        }
     }
 
     private static Dictionary<string, byte[]> ReadFiles(LocalTable table)

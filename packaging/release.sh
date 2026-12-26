@@ -7,7 +7,7 @@
 #                            packaging/RELEASE-NOTES-<version>.md is the release's text
 #
 # Before it: commit and push, and let CI finish (it builds, tests and starts the app on Linux and on Windows).
-# Needs gh (logged in), podman or docker, xvfb-run, dbus-run-session, zip, makepkg and an SSH key for aur.archlinux.org.
+# Needs gcc, the MinGW-w64 gcc, gh (logged in), podman or docker, xvfb-run, dbus-run-session, zip, makepkg and an SSH key for aur.archlinux.org.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VER=$(grep -oPm1 '(?<=<VersionPrefix>)[^<]+' Directory.Build.props)

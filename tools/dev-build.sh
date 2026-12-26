@@ -6,7 +6,8 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="$root/bin/vpxstudio-dev.new"
 
-rm -rf "$out"
+rm -rf "$out" "$root/plugin/out"
+"$root/plugin/build.sh" linux
 # A quarter of the cores at low priority, so a build never takes the machine over. Only this machine's
 # native libraries are copied; the .NET runtime installed on it runs the app.
 jobs=$(( $(nproc --all) / 4 )); [ "$jobs" -ge 1 ] || jobs=1

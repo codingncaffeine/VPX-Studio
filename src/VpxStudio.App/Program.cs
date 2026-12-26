@@ -6,6 +6,7 @@ using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Library;
 using VpxStudio.Core.Media;
 using VpxStudio.Core.Net;
+using VpxStudio.Core.Play;
 using VpxStudio.Core.Settings;
 using VpxStudio.Core.Sites;
 
@@ -32,6 +33,12 @@ internal static class Program
         if (VideoProcess.Main(args) is { } played)
         {
             return played;
+        }
+
+        // Started by this program itself, to play the sound of an unlocked achievement.
+        if (UnlockSound.Main(args) is { } sounded)
+        {
+            return sounded;
         }
 
         if (args.Any(arg => arg is "--version" or "-V"))

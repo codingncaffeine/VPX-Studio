@@ -4,6 +4,7 @@
     <OutputType>WinExe</OutputType>
     <AssemblyName>vpxstudio</AssemblyName>
     <RootNamespace>VpxStudio.App</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
@@ -19,6 +20,11 @@
     <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="$(MvvmToolkitVersion)" />
+  </ItemGroup>
+
+  <!-- The plugin for Visual Pinball, once plugin/build.sh has built it. -->
+  <ItemGroup Condition="Exists('../../plugin/out')">
+    <Content Include="../../plugin/out/*;../../plugin/plugin.cfg" LinkBase="vpx-plugin" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

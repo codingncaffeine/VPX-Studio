@@ -21,6 +21,8 @@ public class App : Application
             var viewModel = new MainViewModel(services);
             desktop.MainWindow = new MainWindow { DataContext = viewModel };
 
+            services.Unlocks.PropertyChanged += (_, _) => ShowUnlocks(services);
+
             // One line for whoever started the app from a terminal, and for the packaging checks.
             desktop.MainWindow.Opened += (_, _) => Console.WriteLine("Window open.");
             desktop.Exit += (_, _) =>
@@ -33,5 +35,29 @@ public class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private UnlockWindow? _unlocks;
+    private bool _isOpening;
+
+    /// <summary>The window over the game is there only while it has something to show.</summary>
+    private async void ShowUnlocks(AppServices services)
+    {
+        if (services.Unlocks.IsShowing && _unlocks is null && !_isOpening)
+        {
+            _isOpening = true;
+            var display = await Task.Run(() => Core.Settings.VpxInstall.ReadSetting("Player", "PlayfieldDisplay"));
+            _isOpening = false;
+            if (services.Unlocks.IsShowing)
+            {
+                _unlocks = new UnlockWindow(services.Unlocks, UnlockWindow.PlaceOf(display));
+                _unlocks.Show();
+            }
+        }
+        else if (!services.Unlocks.IsShowing)
+        {
+            _unlocks?.Close();
+            _unlocks = null;
+        }
     }
 }

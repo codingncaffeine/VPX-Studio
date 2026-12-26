@@ -68,6 +68,7 @@ jobs:
         run: |
           # The package list a runner starts with can be out of date: refresh it before installing from it.
           sudo apt-get update -qq
-          sudo apt-get install -y -q xvfb > /dev/null
+          sudo apt-get install -y -q xvfb gcc-mingw-w64-x86-64 > /dev/null
+          plugin/build.sh windows
           packaging/build-release.sh
           XVFB_OK=1 xvfb-run -a dbus-run-session -- packaging/smoke-test.sh packaging/out/VPXStudio-*-linux-x64.tar.gz

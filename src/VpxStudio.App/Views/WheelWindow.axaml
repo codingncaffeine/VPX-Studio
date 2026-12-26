@@ -124,6 +124,7 @@
             <TextBlock Text="{Binding Heading, FallbackValue=''}" FontSize="19" FontWeight="SemiBold" TextAlignment="Center" Foreground="#C8C8CC" />
             <TextBlock Text="{Binding Score, FallbackValue=''}" IsVisible="{Binding HasScore, FallbackValue=False}" FontSize="52" FontWeight="Bold" TextAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
             <TextBlock Text="{Binding Comparison, FallbackValue=''}" IsVisible="{Binding HasComparison, FallbackValue=False}" FontSize="22" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Text="{Binding Unlocked, FallbackValue=''}" IsVisible="{Binding HasUnlocked, FallbackValue=False}" FontSize="21" TextAlignment="Center" TextWrapping="Wrap" Foreground="#FFD98A" />
             <TextBlock Text="{Binding Feats, FallbackValue=''}" IsVisible="{Binding HasFeats, FallbackValue=False}" FontSize="19" LineHeight="28" TextAlignment="Center" Foreground="#C8C8CC" />
             <TextBlock Text="{Binding Notes, FallbackValue=''}" IsVisible="{Binding HasNotes, FallbackValue=False}" FontSize="17" TextAlignment="Center" TextWrapping="Wrap" Foreground="#C8C8CC" />
           </StackPanel>

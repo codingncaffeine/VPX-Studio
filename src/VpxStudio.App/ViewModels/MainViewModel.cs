@@ -25,6 +25,7 @@ public sealed partial class MainViewModel : ObservableObject
     private const int AuthorSort = 6;
 
     private readonly AppServices _services;
+
     private readonly Dictionary<string, GameCard> _cards = new(StringComparer.Ordinal);
     private CatalogSearch? _search;
     private IReadOnlyList<CatalogGame> _results = [];
@@ -59,10 +60,20 @@ public sealed partial class MainViewModel : ObservableObject
             Years = AnyYear;
             Author = null;
         });
-        NoticeCommand = new AsyncRelayCommand(() => _services.Vpx.HasProgram ? _services.OpenSettings(SettingsTab.VisualPinball) : _services.OpenSetup());
+        NoticeCommand = new AsyncRelayCommand(() => _offersLive ? AddLiveAsync() : _services.Vpx.HasProgram ? _services.OpenSettings(SettingsTab.VisualPinball) : _services.OpenSetup());
         DismissNoticeCommand = new RelayCommand(() =>
         {
-            _noticeDismissed = true;
+            if (_offersLive)
+            {
+                // It stays in the settings for whoever wants it later.
+                _offersLive = false;
+                _ = Task.Run(() => _services.Settings.Update(settings => settings.ShowLive = false));
+            }
+            else
+            {
+                _noticeDismissed = true;
+            }
+
             ShowNotice();
         });
         _services.Vpx.PropertyChanged += (_, change) =>
@@ -102,6 +113,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var vpx = _services.Vpx;
         await vpx.CheckAsync();
+        _offersLive = vpx.HasProgram && await Task.Run(_services.ShouldOfferLive);
         ShowNotice();
         if (!vpx.HasProgram && !_services.Settings.Read(settings => settings.SetupDismissed))
         {
@@ -117,10 +129,40 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    private async Task AddLiveAsync()
+    {
+        var problem = await Task.Run(() =>
+        {
+            if (_services.IsVisualPinballRunning())
+            {
+                return "Close Visual Pinball first, and then try again.";
+            }
+
+            _services.Settings.Update(settings => settings.ShowLive = true);
+            var wrong = _services.PrepareLive();
+            if (wrong is not null)
+            {
+                _services.Settings.Update(settings => settings.ShowLive = null);
+            }
+
+            return wrong;
+        });
+        _offersLive = problem is not null;
+        ShowNotice();
+        Notice = problem ?? Notice;
+    }
+
+    private bool _offersLive;
+
     private void ShowNotice()
     {
         var vpx = _services.Vpx;
-        if (_noticeDismissed)
+        if (_offersLive && vpx.HasProgram)
+        {
+            Notice = "VPX Studio can show your achievements while you play. That takes a small plugin for Visual Pinball.";
+            NoticeActionText = "Add it";
+        }
+        else if (_noticeDismissed)
         {
             Notice = null;
         }

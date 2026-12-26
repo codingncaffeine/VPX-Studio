@@ -10,7 +10,8 @@ public static class TableLauncher
     /// Starts Visual Pinball on a table and waits until it is closed. Returns the program's exit code.
     /// The program runs from its own folder, where it looks for its libraries and assets.
     /// </summary>
-    public static async Task<int> PlayAsync(string program, string tablePath, CancellationToken cancel = default)
+    /// <param name="liveRequest">The file that tells the plugin in Visual Pinball what to read, if anything.</param>
+    public static async Task<int> PlayAsync(string program, string tablePath, string? liveRequest = null, CancellationToken cancel = default)
     {
         var start = new ProcessStartInfo(program)
         {
@@ -19,6 +20,10 @@ public static class TableLauncher
         };
         start.ArgumentList.Add("-Play");
         start.ArgumentList.Add(tablePath);
+        if (liveRequest is not null)
+        {
+            start.Environment[Play.LiveFeed.Variable] = liveRequest;
+        }
 
         try
         {

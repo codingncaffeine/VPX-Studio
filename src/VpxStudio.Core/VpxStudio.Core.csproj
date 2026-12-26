@@ -12,4 +12,8 @@
     <InternalsVisibleTo Include="VpxStudio.Core.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Play\unlock.wav" LogicalName="unlock.wav" />
+  </ItemGroup>
+
 </Project>

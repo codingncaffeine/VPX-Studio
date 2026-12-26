@@ -5,6 +5,7 @@
 # obj/ folders under src/ like build-release.sh: never run it while a build or a test run is using this tree.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+command -v x86_64-w64-mingw32-gcc > /dev/null || { echo "build-windows: needs the MinGW-w64 gcc" >&2; exit 2; }
 command -v zip > /dev/null || { echo "build-windows: needs zip" >&2; exit 2; }
 
 VER=$(grep -oPm1 '(?<=<VersionPrefix>)[^<]+' Directory.Build.props)
@@ -13,6 +14,9 @@ PUB=$OUT/publish-win
 JOBS=$(( $(nproc --all) / 4 )); [ "$JOBS" -ge 1 ] || JOBS=1
 rm -rf "$PUB" && mkdir -p "$PUB"
 for p in src/*/; do rm -rf "$p/bin" "$p/obj"; done
+
+echo "── the plugin for Visual Pinball"
+rm -rf plugin/out && plugin/build.sh windows
 
 echo "── publish v$VER (self-contained win-x64, ReadyToRun)"
 nice -n 10 dotnet publish src/VpxStudio.App/VpxStudio.App.csproj -c Release -r win-x64 --self-contained true \
@@ -23,6 +27,8 @@ if ! grep -qa CompiledAvaloniaXaml "$PUB/vpxstudio.dll"; then
     echo "!! vpxstudio.dll carries no compiled XAML: refusing to package." >&2
     exit 3
 fi
+
+[ -f "$PUB/vpx-plugin/plugin-vpxstudio-live64.dll" ] && [ -f "$PUB/vpx-plugin/plugin.cfg" ] || { echo "!! the plugin for Visual Pinball is missing from the publish output" >&2; exit 3; }
 
 cp packaging/README-windows.txt "$PUB/README.txt"
 cp LICENSE "$PUB/LICENSE"
