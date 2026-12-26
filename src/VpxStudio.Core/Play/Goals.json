@@ -58,6 +58,50 @@
     "score": 1000000000
    },
    {
+    "id": "super-skill",
+    "name": "Called It",
+    "text": "Make 2 super skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "SUPER SKILL SHOT"
+    ],
+    "target": 2
+   },
+   {
+    "id": "super-jets",
+    "name": "Rattled the Saucers",
+    "text": "Start Super Jets.",
+    "tier": "regular",
+    "symbol": "SJT",
+    "counters": [
+     "SUPER JETS START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "attack-wave",
+    "name": "First Wave Down",
+    "text": "Complete an attack wave.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "ATK. WAVE COMPL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Spare Human",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "super-jackpot",
     "name": "Bigger Payday",
     "text": "Collect a super jackpot in the main multiball.",
@@ -109,6 +153,40 @@
     "symbol": "crown",
     "counters": [
      "R. UNIVERSE WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "martians-20",
+    "name": "Little Green Pile",
+    "text": "Destroy 20 Martians in one game.",
+    "tier": "expert",
+    "symbol": "20",
+    "counters": [
+     "MARTN. ATK. KILLS",
+     "MARTIAN M.B. KILLS"
+    ],
+    "target": 20
+   },
+   {
+    "id": "video",
+    "name": "Eyes on the Mothership",
+    "text": "Complete the video mode.",
+    "tier": "expert",
+    "symbol": "VM",
+    "counters": [
+     "VIDEO COMPL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "attack-mars",
+    "name": "Taking It to Them",
+    "text": "Start the attack on Mars.",
+    "tier": "expert",
+    "symbol": "6",
+    "counters": [
+     "6th WAVE START"
     ],
     "target": 1
    }
@@ -169,6 +247,39 @@
     "target": 1
    },
    {
+    "id": "vanish",
+    "name": "Nothing up My Sleeve",
+    "text": "Make a ball vanish.",
+    "tier": "regular",
+    "symbol": "0",
+    "counters": [
+     "Balls Vanished"
+    ],
+    "target": 1
+   },
+   {
+    "id": "theatre",
+    "name": "Name on the Marquee",
+    "text": "Spell T-H-E-A-T-R-E.",
+    "tier": "regular",
+    "symbol": "ABC",
+    "counters": [
+     "Theatre"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Pulled from a Hat",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 1
+   },
+   {
     "id": "tiger",
     "name": "Big Cat",
     "text": "Start Tiger Multiball.",
@@ -209,6 +320,28 @@
     "symbol": "crown",
     "counters": [
      "Grand Finale"
+    ],
+    "target": 1
+   },
+   {
+    "id": "illusions-6",
+    "name": "Never Reveals the Secret",
+    "text": "Complete 6 illusions in one game.",
+    "tier": "expert",
+    "symbol": "6",
+    "counters": [
+     "Illusions"
+    ],
+    "target": 6
+   },
+   {
+    "id": "secret-lock",
+    "name": "False Bottom",
+    "text": "Find a secret lock.",
+    "tier": "expert",
+    "symbol": "?",
+    "counters": [
+     "Secret Locks"
     ],
     "target": 1
    }
@@ -252,6 +385,39 @@
      "POWERBALL PLAYED"
     ],
     "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Submitted for Your Replay",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "dead-end",
+    "name": "Should Have Turned Left",
+    "text": "Collect a dead end award.",
+    "tier": "regular",
+    "symbol": "DE",
+    "counters": [
+     "DEAD END AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "skill-2",
+    "name": "Dimension of Aim",
+    "text": "Make 2 skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "SKILL SHOTS"
+    ],
+    "target": 2
    },
    {
     "id": "combo-4",
@@ -305,6 +471,28 @@
     "symbol": "crown",
     "counters": [
      "LOST IN THE ZONE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mania-jackpot",
+    "name": "Ceramic Payout",
+    "text": "Collect a jackpot in Powerball Mania.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "P.B. MANIA JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "A Coin on Its Edge",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -361,6 +549,50 @@
     "target": 1
    },
    {
+    "id": "skill-2",
+    "name": "Up the Right Steps",
+    "text": "Make 2 skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "SKILL SHOTS"
+    ],
+    "target": 2
+   },
+   {
+    "id": "frenzy",
+    "name": "Everything Counts Now",
+    "text": "Collect a frenzy.",
+    "tier": "regular",
+    "symbol": "F",
+    "counters": [
+     "FRENZY COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "gangway",
+    "name": "Mind the Moving Floor",
+    "text": "Light the extra ball on the gangway.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "GANGWAY E.B. LIT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "trap-door-3",
+    "name": "Watch That First Step",
+    "text": "Shoot the trap door 3 times in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "TRAP DOOR SHOTS"
+    ],
+    "target": 3
+   },
+   {
     "id": "quick-multiball",
     "name": "No Waiting",
     "text": "Start Quick Multiball.",
@@ -403,6 +635,28 @@
      "MIRROR COMPLETED"
     ],
     "target": 1
+   },
+   {
+    "id": "combo-4",
+    "name": "Knows the Way Around",
+    "text": "Make a 4-way combo.",
+    "tier": "expert",
+    "symbol": "4x",
+    "counters": [
+     "4-WAY COMBO"
+    ],
+    "target": 1
+   },
+   {
+    "id": "million-plus-2",
+    "name": "Worth Losing Sleep Over",
+    "text": "Collect Million Plus 2 times in one game.",
+    "tier": "expert",
+    "symbol": "2",
+    "counters": [
+     "MILLION PLUS"
+    ],
+    "target": 2
    }
   ]
  },
@@ -447,6 +701,17 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Still Standing",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "fault-5",
     "name": "Frequent Driver",
     "text": "Take 5 trips to the fault in one game.",
@@ -478,6 +743,28 @@
      "MILLION SHOTS"
     ],
     "target": 1
+   },
+   {
+    "id": "bonus-5",
+    "name": "Five on the Scale",
+    "text": "Reach a bonus multiplier of 5x.",
+    "tier": "expert",
+    "symbol": "5X",
+    "counters": [
+     "BONUS 5X REACHED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Beachfront in Nevada",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
+    ],
+    "target": 1
    }
   ]
  },
@@ -496,12 +783,34 @@
     "score": 500000
    },
    {
+    "id": "spinner-60",
+    "name": "Humming Along",
+    "text": "Spin the spinner 60 times in one game.",
+    "tier": "regular",
+    "symbol": "60",
+    "switches": [
+     5
+    ],
+    "target": 60
+   },
+   {
     "id": "score-2",
     "name": "Fully Charged",
     "text": "Score 1,000,000 in one game and play it to the end.",
     "tier": "expert",
     "symbol": "crown",
     "score": 1000000
+   },
+   {
+    "id": "special",
+    "name": "She Likes You",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Specials Awarded"
+    ],
+    "target": 1
    }
   ]
  },
@@ -526,6 +835,17 @@
     "tier": "expert",
     "symbol": "crown",
     "score": 2000000
+   },
+   {
+    "id": "special",
+    "name": "Bad Luck for the Beast",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Specials Awarded"
+    ],
+    "target": 1
    }
   ]
  },
@@ -544,12 +864,46 @@
     "score": 750000
    },
    {
+    "id": "spinners-80",
+    "name": "All Gauges Spinning",
+    "text": "Spin the spinners 80 times in one game.",
+    "tier": "regular",
+    "symbol": "80",
+    "switches": [
+     4,
+     5
+    ],
+    "target": 80
+   },
+   {
+    "id": "extra-ball",
+    "name": "Booster Recovered",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls Awarded"
+    ],
+    "target": 1
+   },
+   {
     "id": "score-2",
     "name": "Deep Space",
     "text": "Score 2,500,000 in one game and play it to the end.",
     "tier": "expert",
     "symbol": "crown",
     "score": 2500000
+   },
+   {
+    "id": "special",
+    "name": "Arrived Ahead of Schedule",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Specials Awarded"
+    ],
+    "target": 1
    }
   ]
  },
@@ -568,12 +922,45 @@
     "score": 250000
    },
    {
+    "id": "spinner-60",
+    "name": "Rub Harder",
+    "text": "Spin the spinner 60 times in one game.",
+    "tier": "regular",
+    "symbol": "60",
+    "switches": [
+     33
+    ],
+    "target": 60
+   },
+   {
+    "id": "extra-ball",
+    "name": "Wished for Another Ball",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 1
+   },
+   {
     "id": "score-2",
     "name": "Three Wishes",
     "text": "Score 600,000 in one game and play it to the end.",
     "tier": "expert",
     "symbol": "crown",
     "score": 600000
+   },
+   {
+    "id": "extra-ball-3",
+    "name": "Three Wishes, All Used",
+    "text": "Earn 3 extra balls in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 3
    }
   ]
  },
@@ -593,12 +980,34 @@
     "score": 400000
    },
    {
+    "id": "extra-ball",
+    "name": "Someone Else Lives Here",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 1
+   },
+   {
     "id": "score-2",
     "name": "Lights Out Upstairs",
     "text": "Score 850,000 in one game and play it to the end.",
     "tier": "expert",
     "symbol": "crown",
     "score": 850000
+   },
+   {
+    "id": "special",
+    "name": "The Ghosts Moved Out",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Specials"
+    ],
+    "target": 1
    }
   ]
  },
@@ -619,12 +1028,56 @@
     "score": 300000
    },
    {
+    "id": "spinner-60",
+    "name": "Accretion Disk",
+    "text": "Spin the spinner 60 times in one game.",
+    "tier": "regular",
+    "symbol": "60",
+    "switches": [
+     16
+    ],
+    "target": 60
+   },
+   {
+    "id": "fall-2",
+    "name": "Past the Event Horizon",
+    "text": "Fall into the black hole 2 times in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "switches": [
+     33
+    ],
+    "target": 2
+   },
+   {
+    "id": "extra-ball",
+    "name": "Something Did Escape",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 1
+   },
+   {
     "id": "score-2",
     "name": "No Escape",
     "text": "Score 800,000 in one game and play it to the end.",
     "tier": "expert",
     "symbol": "crown",
     "score": 800000
+   },
+   {
+    "id": "special",
+    "name": "Bent Light and Rules",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Specials"
+    ],
+    "target": 1
    }
   ]
  },
@@ -667,12 +1120,45 @@
     "score": 500000
    },
    {
+    "id": "captive-10",
+    "name": "Shook the Tree",
+    "text": "Hit the captive ball 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "switches": [
+     6
+    ],
+    "target": 10
+   },
+   {
+    "id": "extra-ball",
+    "name": "Saved for the Winter",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 1
+   },
+   {
     "id": "score-2",
     "name": "The Whole Tree",
     "text": "Score 1,500,000 in one game and play it to the end.",
     "tier": "expert",
     "symbol": "crown",
     "score": 1500000
+   },
+   {
+    "id": "extra-ball-2",
+    "name": "Cheeks Are Full",
+    "text": "Earn 2 extra balls in one game.",
+    "tier": "expert",
+    "symbol": "2",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 2
    }
   ]
  },
@@ -715,12 +1201,46 @@
     "score": 2000000
    },
    {
+    "id": "spinners-80",
+    "name": "Rattling Bones",
+    "text": "Spin the spinners 80 times in one game.",
+    "tier": "regular",
+    "symbol": "80",
+    "switches": [
+     14,
+     24
+    ],
+    "target": 80
+   },
+   {
+    "id": "extra-ball",
+    "name": "Funny Bone",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 1
+   },
+   {
     "id": "score-2",
     "name": "Nothing but Bones",
     "text": "Score 6,000,000 in one game and play it to the end.",
     "tier": "expert",
     "symbol": "crown",
     "score": 6000000
+   },
+   {
+    "id": "special",
+    "name": "Whole Skeleton Crew",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Specials"
+    ],
+    "target": 1
    }
   ]
  },
@@ -749,6 +1269,28 @@
     "symbol": "star",
     "counters": [
      "CLIFF JUMPS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "skill-2",
+    "name": "Good Jump off the Gate",
+    "text": "Make 2 skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "SKILL SHOTS"
+    ],
+    "target": 2
+   },
+   {
+    "id": "extra-ball",
+    "name": "Brushed the Dirt Off",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
     ],
     "target": 1
    },
@@ -827,6 +1369,50 @@
     "target": 1
    },
    {
+    "id": "skill-2",
+    "name": "Straight from the Cannon",
+    "text": "Make 2 skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "SKILL SHOT"
+    ],
+    "target": 2
+   },
+   {
+    "id": "combo",
+    "name": "One Hook After Another",
+    "text": "Make a 2-way combo.",
+    "tier": "regular",
+    "symbol": "2x",
+    "counters": [
+     "2 WAY COMBO"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Fresh Recruit",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "sneak",
+    "name": "Quiet on Deck",
+    "text": "Make a sneak attack.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "SNEAK ATTACK"
+    ],
+    "target": 1
+   },
+   {
     "id": "ship-3",
     "name": "Shipwrecker",
     "text": "Sink 3 ships in one game.",
@@ -880,6 +1466,17 @@
      "JACKPOT"
     ],
     "target": 1
+   },
+   {
+    "id": "ricochet",
+    "name": "Off the Port Side",
+    "text": "Score a ricochet.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "RICHOCET"
+    ],
+    "target": 1
    }
   ]
  },
@@ -919,6 +1516,39 @@
     "symbol": "GM",
     "counters": [
      "GOLD MINE MB"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bounty-2",
+    "name": "Paid in Silver",
+    "text": "Collect 2 bounties in one game.",
+    "tier": "regular",
+    "symbol": "$",
+    "counters": [
+     "BOUNTY AWARDS"
+    ],
+    "target": 2
+   },
+   {
+    "id": "combos",
+    "name": "Trick Rider",
+    "text": "Complete the combos.",
+    "tier": "regular",
+    "symbol": "5x",
+    "counters": [
+     "COMBOS COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mother-lode",
+    "name": "Pay Dirt",
+    "text": "Light the Mother Lode.",
+    "tier": "regular",
+    "symbol": "ML",
+    "counters": [
+     "MOTHERLODE LIT"
     ],
     "target": 1
    },
@@ -976,6 +1606,17 @@
      "HIGH NOON WIN"
     ],
     "target": 1
+   },
+   {
+    "id": "marshal",
+    "name": "Tin Star, Gold Trim",
+    "text": "Finish a game with the rank of Marshal.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "MARSHALL (@END)"
+    ],
+    "target": 1
    }
   ]
  },
@@ -1016,6 +1657,28 @@
     "symbol": "JP",
     "counters": [
      "JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "move-car",
+    "name": "Blocking the Exit",
+    "text": "Start Move Your Car.",
+    "tier": "regular",
+    "symbol": "CAR",
+    "counters": [
+     "START MOVE CAR"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Second Showing",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
     ],
     "target": 1
    },
@@ -1062,6 +1725,39 @@
      "UNLIMITED MILL"
     ],
     "target": 1
+   },
+   {
+    "id": "spelled",
+    "name": "Name That Monster",
+    "text": "Spell C-R-E-A-T-U-R-E.",
+    "tier": "expert",
+    "symbol": "ABC",
+    "counters": [
+     "SPELLED CREATURE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-scoring",
+    "name": "Best Row in the Lot",
+    "text": "Start Super Scoring.",
+    "tier": "expert",
+    "symbol": "2X",
+    "counters": [
+     "SUPER SCORING"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpots-3",
+    "name": "Rescue in Three Reels",
+    "text": "Collect 3 jackpots in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "JACKPOT"
+    ],
+    "target": 3
    }
   ]
  },
@@ -1112,6 +1808,39 @@
     "symbol": "KO",
     "counters": [
      "KO BOXER"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Up at the Count of Nine",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cash-fight",
+    "name": "Pass the Hat",
+    "text": "Step into a cash fight.",
+    "tier": "regular",
+    "symbol": "$",
+    "counters": [
+     "CASH FIGHTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "brawl",
+    "name": "Chairs Are Flying",
+    "text": "Start Multi-Brawl.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "START MULTIBRAWL"
     ],
     "target": 1
    },
@@ -1169,6 +1898,28 @@
      "FINISH ULTIMATE"
     ],
     "target": 1
+   },
+   {
+    "id": "jump-rope",
+    "name": "Light on Your Feet",
+    "text": "Complete the jump rope training.",
+    "tier": "expert",
+    "symbol": "JR",
+    "counters": [
+     "JUMP COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bout-5",
+    "name": "Nobody Left to Fight",
+    "text": "Win the fifth bout.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "WIN BOUT 5"
+    ],
+    "target": 1
    }
   ]
  },
@@ -1220,6 +1971,50 @@
     "symbol": "CB",
     "counters": [
      "CANNON MODE WIN"
+    ],
+    "target": 1
+   },
+   {
+    "id": "skill-2",
+    "name": "Straight up the Tent Pole",
+    "text": "Make 2 skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "SKILL SHOTS"
+    ],
+    "target": 2
+   },
+   {
+    "id": "side-show",
+    "name": "Step Right Up",
+    "text": "Earn the side show marvel.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "'SIDE-SHOW' MRVL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Held Over",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "acrobats",
+    "name": "Without a Net",
+    "text": "Earn the acrobats marvel.",
+    "tier": "regular",
+    "symbol": "A",
+    "counters": [
+     "'ACROBATS' MRVL."
     ],
     "target": 1
    },
@@ -1277,6 +2072,28 @@
      "FINAL MODE START"
     ],
     "target": 1
+   },
+   {
+    "id": "hideout",
+    "name": "Found His Trailer",
+    "text": "Collect the Ringmaster's hideout.",
+    "tier": "expert",
+    "symbol": "H",
+    "counters": [
+     "RMASTER. HIDEOUT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "juggle-jackpot",
+    "name": "Three in the Air",
+    "text": "Collect a jackpot in the juggling multiball.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "JUGGLE JACKPOTS"
+    ],
+    "target": 1
    }
   ]
  },
@@ -1309,6 +2126,28 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Ride It Again",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "comet-5",
+    "name": "The Smaller Hill",
+    "text": "Shoot the Comet ramp 5 times in one game.",
+    "tier": "regular",
+    "symbol": "5",
+    "counters": [
+     "COMET SHOTS"
+    ],
+    "target": 5
+   },
+   {
     "id": "coaster-10",
     "name": "Hands in the Air",
     "text": "Ride the big coaster ramp 10 times in one game.",
@@ -1338,6 +2177,17 @@
     "symbol": "1M",
     "counters": [
      "1 MILL. AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Free Pass for the Day",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -1491,6 +2341,28 @@
     "target": 1
    },
    {
+    "id": "bats",
+    "name": "Wings at the Window",
+    "text": "Start the bat mode.",
+    "tier": "regular",
+    "symbol": "B",
+    "counters": [
+     "Bat mode, Total"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Not Quite Dead",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "video",
     "name": "Survived the Night",
     "text": "Win the video mode.",
@@ -1520,6 +2392,17 @@
     "symbol": "crown",
     "counters": [
      "3X Multi-M.Balls"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "A Count Worth Counting",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -1565,6 +2448,28 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Plus One",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "spelled",
+    "name": "Sign the Guest Book",
+    "text": "Spell E-L-V-I-R-A.",
+    "tier": "regular",
+    "symbol": "ABC",
+    "counters": [
+     "ELVIRA SPELLED"
+    ],
+    "target": 1
+   },
+   {
     "id": "jackpot",
     "name": "Party Favor",
     "text": "Collect the jackpot.",
@@ -1583,6 +2488,28 @@
     "symbol": "1M",
     "counters": [
      "RAMP MILLIONS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ramp-million-3",
+    "name": "Three Times the Punch",
+    "text": "Collect 3 ramp millions in one game.",
+    "tier": "expert",
+    "symbol": "3M",
+    "counters": [
+     "RAMP MILLIONS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "special",
+    "name": "The Host Is Impressed",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -1617,6 +2544,17 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Refueled in Flight",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "kills-5",
     "name": "Ace",
     "text": "Get 5 kills in one game.",
@@ -1635,6 +2573,17 @@
     "symbol": "crown",
     "counters": [
      "KILLGEN YAGOV"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Medal on the Flight Deck",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -1658,6 +2607,17 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Slid Down the Pole Again",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "million",
     "name": "Hazard Pay",
     "text": "Collect a million.",
@@ -1676,6 +2636,17 @@
     "symbol": "crown",
     "counters": [
      "P.O. FIRE AWARDED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Key to the City",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -1732,6 +2703,39 @@
     "target": 1
    },
    {
+    "id": "finder",
+    "name": "Something on the Sonar",
+    "text": "Collect a fish finder award.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "FISH FINDER"
+    ],
+    "target": 1
+   },
+   {
+    "id": "long-cast-3",
+    "name": "All in the Wrist",
+    "text": "Make 3 long casts in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "LONG CAST LOOPS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "video",
+    "name": "Torpedo the Skiers",
+    "text": "Play the video mode.",
+    "tier": "regular",
+    "symbol": "VM",
+    "counters": [
+     "VIDEO MODE"
+    ],
+    "target": 1
+   },
+   {
     "id": "monster",
     "name": "A Bigger Boat",
     "text": "Catch the monster fish.",
@@ -1761,6 +2765,28 @@
     "symbol": "SJ",
     "counters": [
      "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double",
+    "name": "Two on One Hook",
+    "text": "Collect a double jackpot.",
+    "tier": "expert",
+    "symbol": "2X",
+    "counters": [
+     "DOUBLE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Mount It on the Wall",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -1806,6 +2832,61 @@
     "target": 1
    },
    {
+    "id": "kickback",
+    "name": "Back on the Road",
+    "text": "Light the kickback again.",
+    "tier": "regular",
+    "symbol": "KB",
+    "counters": [
+     "KICKBACK RELIT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "third-gear",
+    "name": "Find Third",
+    "text": "Redline third gear.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "REDLINE 3RD GEAR"
+    ],
+    "target": 1
+   },
+   {
+    "id": "freeway-10",
+    "name": "Knows Every Exit",
+    "text": "Make 10 freeway loops in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "FREEWAY LOOPS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "extra-ball",
+    "name": "Spare in the Trunk",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "charger",
+    "name": "Forced Induction",
+    "text": "Send the ball around the supercharger.",
+    "tier": "regular",
+    "symbol": "SC",
+    "counters": [
+     "S. CHARGER BOOST"
+    ],
+    "target": 1
+   },
+   {
     "id": "gear-5",
     "name": "Top Gear Ratio",
     "text": "Redline fifth gear.",
@@ -1837,6 +2918,17 @@
      "S. JACKPOTS"
     ],
     "target": 1
+   },
+   {
+    "id": "combos-3",
+    "name": "Lane Change Artist",
+    "text": "Make 3 two-way combos in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "TWO WAY COMBOS"
+    ],
+    "target": 3
    }
   ]
  },
@@ -1869,6 +2961,17 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Sentence Suspended",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "ultimate",
     "name": "Final Verdict",
     "text": "Start the Ultimate Challenge.",
@@ -1878,6 +2981,17 @@
      "ULTIMATE CHALL."
     ],
     "target": 1
+   },
+   {
+    "id": "jackpots-3",
+    "name": "Repeat Offenders",
+    "text": "Collect 3 multiball jackpots in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "M.B. JACKPOTS"
+    ],
+    "target": 3
    }
   ]
  },
@@ -1995,6 +3109,39 @@
     "target": 1
    },
    {
+    "id": "skill-2",
+    "name": "Fashionably on Time",
+    "text": "Make 2 skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "SKILL SHOT"
+    ],
+    "target": 2
+   },
+   {
+    "id": "merry",
+    "name": "Friend of the Bartender",
+    "text": "Collect the B. Merry award.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "B. MERRY AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "One for the Road",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "rocket",
     "name": "Countdown",
     "text": "Collect 5 million on the rocket.",
@@ -2024,6 +3171,28 @@
     "symbol": "crown",
     "counters": [
      "BIG BANG"
+    ],
+    "target": 1
+   },
+   {
+    "id": "saver",
+    "name": "Turned the Music Back On",
+    "text": "Collect a party saver.",
+    "tier": "expert",
+    "symbol": "S",
+    "counters": [
+     "PARTY SAVER"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Guest of Honor",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -2082,6 +3251,44 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Not in This Coffin",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "pathetic",
+    "name": "I Knew You'd Say That",
+    "text": "Get Tele-Pathetic from the spider wheel.",
+    "tier": "regular",
+    "symbol": "TP",
+    "counters": [
+     "SPIDER PATHETIC"
+    ],
+    "target": 1
+   },
+   {
+    "id": "items-3",
+    "name": "Three Chapters In",
+    "text": "Complete 3 of the tales in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "BEAST ITEM COMP.",
+     "COFFIN ITEM COMP.",
+     "CRATE ITEM COMP.",
+     "LAB ITEM COMP.",
+     "LEAPER ITEM COMP.",
+     "SKULL ITEM COMP."
+    ],
+    "target": 3
+   },
+   {
     "id": "spell",
     "name": "Saved by Magic",
     "text": "Have a ball saved by a spell.",
@@ -2111,6 +3318,28 @@
     "symbol": "crown",
     "counters": [
      "STIFF MODE START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "coffin-jackpot",
+    "name": "Raised the Lid Prices",
+    "text": "Collect a coffin jackpot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "COFFIN JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "crate-jackpot",
+    "name": "Whatever Was in There",
+    "text": "Collect a crate jackpot.",
+    "tier": "expert",
+    "symbol": "CJ",
+    "counters": [
+     "CRATE JACKPOT"
     ],
     "target": 1
    }
@@ -2167,6 +3396,28 @@
     "target": 1
    },
    {
+    "id": "skill-2",
+    "name": "Rang the Bell Politely",
+    "text": "Make 2 skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "SKILL SHOTS"
+    ],
+    "target": 2
+   },
+   {
+    "id": "extra-ball",
+    "name": "Distant Relative",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "swamp",
     "name": "Knee Deep",
     "text": "Collect the 5X value in the swamp.",
@@ -2198,6 +3449,28 @@
      "TOUR THE MANSION"
     ],
     "target": 1
+   },
+   {
+    "id": "bear",
+    "name": "He Only Growls at Guests",
+    "text": "Collect the super bear bonus.",
+    "tier": "expert",
+    "symbol": "B",
+    "counters": [
+     "SUPER BEAR GAMES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mansion-10",
+    "name": "Knows Where the Light Is",
+    "text": "Collect 10 mansion awards in one game.",
+    "tier": "expert",
+    "symbol": "10",
+    "counters": [
+     "MANSION AWARDS"
+    ],
+    "target": 10
    }
   ]
  },
@@ -2337,6 +3610,39 @@
     "target": 1
    },
    {
+    "id": "super-skill",
+    "name": "Private Eye for Detail",
+    "text": "Make a super skill shot.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "SUPER SKILL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Alibi Checks Out",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "equipment",
+    "name": "Batteries Not Included",
+    "text": "Collect a piece of equipment.",
+    "tier": "regular",
+    "symbol": "E",
+    "counters": [
+     "EQUIMPENT AWARDS"
+    ],
+    "target": 1
+   },
+   {
     "id": "roulette",
     "name": "Beat the House",
     "text": "Win at roulette.",
@@ -2379,6 +3685,28 @@
      "WHO DUNNITS"
     ],
     "target": 1
+   },
+   {
+    "id": "roof",
+    "name": "Nowhere Left to Run",
+    "text": "Start the roof multiball.",
+    "tier": "expert",
+    "symbol": "MB",
+    "counters": [
+     "ROOF MULTIBALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "solved-3",
+    "name": "Cold Cases Welcome",
+    "text": "Solve 3 murders in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "WHO DUNNITS"
+    ],
+    "target": 3
    }
   ]
  },
@@ -3681,6 +5009,17 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Reinforcements Landed",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "TOTAL EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "nuke",
     "name": "Handle at a Distance",
     "text": "Start Nuke Multiball.",
@@ -3723,6 +5062,28 @@
      "KLENDATHU STARTED"
     ],
     "target": 1
+   },
+   {
+    "id": "orbit-jackpot",
+    "name": "Death from Orbit",
+    "text": "Collect an orbit jackpot.",
+    "tier": "expert",
+    "symbol": "O",
+    "counters": [
+     "ORBIT JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "nukes-3",
+    "name": "Three Holes in the Map",
+    "text": "Score 3 nukes in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "NUKE SCORED"
+    ],
+    "target": 3
    }
   ]
  },
@@ -3971,6 +5332,40 @@
     "target": 1
    },
    {
+    "id": "mystery",
+    "name": "Stranger on the Highway",
+    "text": "Collect a mystery award.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "MYSTERY AWARDED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "targets",
+    "name": "Two Words to Go By",
+    "text": "Complete the LIVE or the RIDE targets.",
+    "tier": "regular",
+    "symbol": "ABC",
+    "counters": [
+     "LIVE TARGETS COMP.",
+     "RIDE TARGETS COMP."
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Kick-Started Again",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "TOTAL EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "red-light",
     "name": "Did Not Even Slow Down",
     "text": "Start Red Light Multiball.",
@@ -4000,6 +5395,28 @@
     "symbol": "crown",
     "counters": [
      "MILWAUKEE MB STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "red-light-super",
+    "name": "Outran the Whole Precinct",
+    "text": "Collect a super jackpot in Red Light Multiball.",
+    "tier": "expert",
+    "symbol": "RL",
+    "counters": [
+     "REDLITE SUPER JPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "homecoming-done",
+    "name": "Parked Where It Was Built",
+    "text": "Complete Milwaukee Multiball.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "MILWAUKEE COMPLETED"
     ],
     "target": 1
    }
@@ -6289,6 +7706,17 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "On the House",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "grill",
     "name": "Hot off the Griddle",
     "text": "Collect 1,500,000 at the grill.",
@@ -6309,6 +7737,17 @@
      "DINE-TIME AWARDS"
     ],
     "target": 1
+   },
+   {
+    "id": "cups-3",
+    "name": "Bottomless Mug",
+    "text": "Collect 3 cup awards in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "CUP AWARDS"
+    ],
+    "target": 3
    }
   ]
  },
@@ -6470,6 +7909,39 @@
     "target": 1
    },
    {
+    "id": "super-skill",
+    "name": "Royal Marksman",
+    "text": "Make a super skill shot.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "SUPER SKILL SHOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jets",
+    "name": "Clang, Clang, Clang",
+    "text": "Start Super Jets.",
+    "tier": "regular",
+    "symbol": "SJT",
+    "counters": [
+     "SUPER JETS START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Another Knight's Work",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "castles-3",
     "name": "Rubble Collector",
     "text": "Destroy 3 castles in one game.",
@@ -6521,6 +7993,41 @@
     "symbol": "crown",
     "counters": [
      "B. KINGDOM COMPL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "barnyard",
+    "name": "Who Let the Pigs Out",
+    "text": "Start Barnyard Multiball.",
+    "tier": "expert",
+    "symbol": "MB",
+    "counters": [
+     "BARNYRD M.B. START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "madness-3",
+    "name": "Everybody Is Shouting",
+    "text": "Start Multiball Madness with 3 or more madnesses.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "3 MADNESS START",
+     "4 MADNESS START",
+     "5 MADNESS START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "video",
+    "name": "Shoo, Ravens",
+    "text": "Complete the video mode.",
+    "tier": "expert",
+    "symbol": "VM",
+    "counters": [
+     "VIDEO COMPL."
     ],
     "target": 1
    }
@@ -6577,6 +8084,28 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Spare Parts",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jets-max",
+    "name": "Bumper to Bumper",
+    "text": "Bring the jet bumpers to their highest value.",
+    "tier": "regular",
+    "symbol": "MAX",
+    "counters": [
+     "JETS AT MAXIMUM"
+    ],
+    "target": 1
+   },
+   {
     "id": "jackpot",
     "name": "Heart of Copper",
     "text": "Collect a jackpot.",
@@ -6619,6 +8148,17 @@
      "BILLION"
     ],
     "target": 1
+   },
+   {
+    "id": "loops-2",
+    "name": "Twice Around Her Finger",
+    "text": "Make 2 combination loops in one game.",
+    "tier": "expert",
+    "symbol": "2",
+    "counters": [
+     "OMBINATION LOOPS"
+    ],
+    "target": 2
    }
   ]
  },
@@ -6900,6 +8440,28 @@
     "target": 1
    },
    {
+    "id": "wild-card",
+    "name": "Found the Real Ticket",
+    "text": "Collect a wild card.",
+    "tier": "regular",
+    "symbol": "W",
+    "counters": [
+     "WILD CARD AWARDED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Stunt Double",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EX BALLS TOTAL"
+    ],
+    "target": 1
+   },
+   {
     "id": "grid",
     "name": "The Whole Storyboard",
     "text": "Complete the grid.",
@@ -6952,6 +8514,28 @@
     "symbol": "crown",
     "counters": [
      "LAH 6 BALL COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ripper-jackpot",
+    "name": "Off the Theater Roof",
+    "text": "Collect a Ripper jackpot.",
+    "tier": "expert",
+    "symbol": "RJ",
+    "counters": [
+     "RIPPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double-super",
+    "name": "The Sequel Paid Better",
+    "text": "Collect a double super jackpot.",
+    "tier": "expert",
+    "symbol": "2X",
+    "counters": [
+     "DOUBLE SUPER J-POTS"
     ],
     "target": 1
    }
@@ -7019,6 +8603,17 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Back from the Grave",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "drac",
     "name": "Sunrise Service",
     "text": "Complete Drac Attack.",
@@ -7070,6 +8665,39 @@
     "symbol": "crown",
     "counters": [
      "ROCK START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "lament",
+    "name": "One Sad Song",
+    "text": "Start Lyman's Lament.",
+    "tier": "expert",
+    "symbol": "L",
+    "counters": [
+     "LAMENT START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Sold Out in Transylvania",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "creature-done",
+    "name": "Dried Him Off",
+    "text": "Complete the creature's mode.",
+    "tier": "expert",
+    "symbol": "C",
+    "counters": [
+     "CREATURE COMPL."
     ],
     "target": 1
    }
@@ -7148,6 +8776,17 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Walked Away from It",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "jumps-consecutive",
     "name": "Hardly Touched the Ground",
     "text": "Make 5 jumps in a row.",
@@ -7199,6 +8838,39 @@
     "symbol": "crown",
     "counters": [
      "MEET MAKER START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jump-this",
+    "name": "Hold My Helmet",
+    "text": "Start Jump This.",
+    "tier": "expert",
+    "symbol": "JT",
+    "counters": [
+     "JUMP THIS START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "air",
+    "name": "Never Used the Runway",
+    "text": "Complete the air challenge.",
+    "tier": "expert",
+    "symbol": "AIR",
+    "counters": [
+     "AIR COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fear-done",
+    "name": "Checked Under the Bed",
+    "text": "Complete Fear Fest.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "FEAR FEST COMPL."
     ],
     "target": 1
    }
@@ -7267,6 +8939,39 @@
     "target": 1
    },
    {
+    "id": "skill-2",
+    "name": "Right Down the Middle",
+    "text": "Make 2 skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "SKILL SHOTS"
+    ],
+    "target": 2
+   },
+   {
+    "id": "extra-ball",
+    "name": "Found Another in the Bag",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "kickback",
+    "name": "Fore and Back Again",
+    "text": "Light the kickback.",
+    "tier": "regular",
+    "symbol": "KB",
+    "counters": [
+     "KICKBACKS LIT"
+    ],
+    "target": 1
+   },
+   {
     "id": "super-jackpot",
     "name": "Signed the Scorecard",
     "text": "Collect a super jackpot.",
@@ -7307,6 +9012,39 @@
     "symbol": "crown",
     "counters": [
      "BUNKER WINS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ripoff",
+    "name": "Greens Fee Went Up",
+    "text": "Start the ripoff multiball.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "RIPOFF STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cart-attack",
+    "name": "No Brakes on the Back Nine",
+    "text": "Start Cart Attack.",
+    "tier": "expert",
+    "symbol": "CA",
+    "counters": [
+     "CART STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ninth",
+    "name": "One Hole to Go",
+    "text": "Start the ninth hole.",
+    "tier": "expert",
+    "symbol": "9",
+    "counters": [
+     "9TH HOLE STARTS"
     ],
     "target": 1
    }
@@ -7651,6 +9389,50 @@
     "target": 1
    },
    {
+    "id": "video",
+    "name": "Corridors All Look Alike",
+    "text": "Play the video mode.",
+    "tier": "regular",
+    "symbol": "VM",
+    "counters": [
+     "Video Mode"
+    ],
+    "target": 1
+   },
+   {
+    "id": "transmat",
+    "name": "Changed Faces Again",
+    "text": "Transmat a Doctor.",
+    "tier": "regular",
+    "symbol": "T",
+    "counters": [
+     "Transmat Doc. Awd."
+    ],
+    "target": 1
+   },
+   {
+    "id": "who-3",
+    "name": "Asked the Obvious Question",
+    "text": "Collect 3 W-H-O awards in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "W-H-O Tot. Awards"
+    ],
+    "target": 3
+   },
+   {
+    "id": "extra-ball",
+    "name": "Another Life to Spend",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "jackpots-3",
     "name": "Three Ahead of Schedule",
     "text": "Collect 3 jackpots in one game.",
@@ -7846,6 +9628,17 @@
     "target": 10
    },
    {
+    "id": "extra-ball",
+    "name": "Let Off with a Warning",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 1
+   },
+   {
     "id": "jackpot",
     "name": "They Never Caught Me",
     "text": "Win the jackpot.",
@@ -7866,6 +9659,17 @@
      "Multiballs"
     ],
     "target": 2
+   },
+   {
+    "id": "special",
+    "name": "Plates Never Matched",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Special Awards"
+    ],
+    "target": 1
    }
   ]
  },
@@ -7920,6 +9724,39 @@
     "target": 1
    },
    {
+    "id": "skill-2",
+    "name": "Must Be This Good to Ride",
+    "text": "Make 2 skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "SKILL SHOT AWARD"
+    ],
+    "target": 2
+   },
+   {
+    "id": "mystery",
+    "name": "Spin for a Prize",
+    "text": "Spin the mystery wheel.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "MYSTERY WHEEL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Stay in Your Seat",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "comet",
     "name": "Shooting Star",
     "text": "Collect a million on the Comet ramp.",
@@ -7949,6 +9786,17 @@
     "symbol": "crown",
     "counters": [
      "BONUS 6X"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Whole Roll of Tickets",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -8005,6 +9853,39 @@
     "target": 1
    },
    {
+    "id": "wall",
+    "name": "Traded Some Paint",
+    "text": "Hit the wall.",
+    "tier": "regular",
+    "symbol": "W",
+    "counters": [
+     "HIT THE WALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wrench",
+    "name": "Finger Tight Will Not Do",
+    "text": "Complete the wrench targets.",
+    "tier": "regular",
+    "symbol": "ABC",
+    "counters": [
+     "WRENCH COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "light-up",
+    "name": "Lit Up the Straightaway",
+    "text": "Complete a light-up wave.",
+    "tier": "regular",
+    "symbol": "L",
+    "counters": [
+     "LITEUP WAVE COMP."
+    ],
+    "target": 1
+   },
+   {
     "id": "pole",
     "name": "Front Row",
     "text": "Complete Go for the Pole.",
@@ -8045,6 +9926,17 @@
     "symbol": "crown",
     "counters": [
      "CHECKERED FLAG"
+    ],
+    "target": 1
+   },
+   {
+    "id": "pit-jackpot",
+    "name": "Four Tires and Fuel",
+    "text": "Collect a pit jackpot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "PIT JACKPOTS"
     ],
     "target": 1
    }
@@ -8101,6 +9993,34 @@
     "target": 1
    },
    {
+    "id": "keno",
+    "name": "Lucky Number Somewhere",
+    "text": "Collect a keno arrow award.",
+    "tier": "regular",
+    "symbol": "K",
+    "counters": [
+     "KENO ARROW AW 1",
+     "KENO ARROW AW 2",
+     "KENO ARROW AW 3",
+     "KENO ARROW AW 4",
+     "KENO ARROW AW 5",
+     "KENO ARROW AW 6",
+     "KENO ARROW AW 7"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Comped by the House",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "jackpot",
     "name": "Metal Payout",
     "text": "Collect a jackpot in multiball.",
@@ -8130,6 +10050,18 @@
     "symbol": "crown",
     "counters": [
      "CASINO RUN"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super",
+    "name": "Tilted the Odds",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "M.B. SUPER J.BOTS",
+     "M. VIS. SUP. J.BOTS"
     ],
     "target": 1
    }
@@ -8197,6 +10129,51 @@
     "target": 1
    },
    {
+    "id": "super-skill",
+    "name": "Right in the Dumpster",
+    "text": "Make the super skill shot.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "SKILL SUPER"
+    ],
+    "target": 1
+   },
+   {
+    "id": "shopping",
+    "name": "Just Looking, Thanks",
+    "text": "Go window shopping.",
+    "tier": "regular",
+    "symbol": "W",
+    "counters": [
+     "SKILL WINDOWS",
+     "BUS SHOPPING"
+    ],
+    "target": 1
+   },
+   {
+    "id": "recycle",
+    "name": "Good as Used",
+    "text": "Recycle a ball.",
+    "tier": "regular",
+    "symbol": "R",
+    "counters": [
+     "TOTAL RECYCLES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Still Runs Fine",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "space",
     "name": "No Return Policy",
     "text": "Reach outer space.",
@@ -8228,6 +10205,17 @@
      "TOTAL BOB DEFTED"
     ],
     "target": 1
+   },
+   {
+    "id": "fireworks-5",
+    "name": "Do Not Try This at Home",
+    "text": "Set off the fireworks 5 times in one game.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "TOTAL FIREWORKS"
+    ],
+    "target": 5
    }
   ]
  },
@@ -8467,6 +10455,28 @@
     "target": 1
    },
    {
+    "id": "skill-2",
+    "name": "Key in the Ignition",
+    "text": "Make 2 skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "MADE SKILL"
+    ],
+    "target": 2
+   },
+   {
+    "id": "extra-ball",
+    "name": "Union Overtime",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "cities-5",
     "name": "Are We There Yet",
     "text": "Start 5 cities in one game.",
@@ -8496,6 +10506,39 @@
     "symbol": "crown",
     "counters": [
      "WEST COAST CITY"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpots-2",
+    "name": "She Signs the Checks",
+    "text": "Collect 2 jackpots in one game.",
+    "tier": "expert",
+    "symbol": "2",
+    "counters": [
+     "JACKPOTS"
+    ],
+    "target": 2
+   },
+   {
+    "id": "blast",
+    "name": "Stand Behind the Tape",
+    "text": "Score a blast at 2x or more.",
+    "tier": "expert",
+    "symbol": "2X",
+    "counters": [
+     "2X PLUS BLAST"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Under Budget for Once",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -8543,6 +10586,28 @@
     "target": 1
    },
    {
+    "id": "cellar",
+    "name": "Dug Under the Street",
+    "text": "Get in through the cellar.",
+    "tier": "regular",
+    "symbol": "C",
+    "counters": [
+     "CELLAR ENT STRTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "alarm-targets",
+    "name": "Cut Every Cord",
+    "text": "Complete the alarm targets.",
+    "tier": "regular",
+    "symbol": "A",
+    "counters": [
+     "ALARM TGTS CMPL."
+    ],
+    "target": 1
+   },
+   {
     "id": "alarm",
     "name": "Wrong Wire",
     "text": "Beat the alarm.",
@@ -8583,6 +10648,17 @@
     "symbol": "crown",
     "counters": [
      "TOKENS VLT. JKPT."
+    ],
+    "target": 1
+   },
+   {
+    "id": "board-game",
+    "name": "Got Past All the Guards",
+    "text": "Win the board game.",
+    "tier": "expert",
+    "symbol": "B",
+    "counters": [
+     "BOARD GAME WINS"
     ],
     "target": 1
    }
@@ -8639,6 +10715,39 @@
     "target": 1
    },
    {
+    "id": "simulation",
+    "name": "Pilot's License",
+    "text": "Play the shuttle simulation.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "CD SIMULATIONS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Reserve Power",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "neutral-zone",
+    "name": "Wrong Side of the Line",
+    "text": "Enter the Neutral Zone.",
+    "tier": "regular",
+    "symbol": "NZ",
+    "counters": [
+     "NEUTRAL ZONES"
+    ],
+    "target": 1
+   },
+   {
     "id": "missions-5",
     "name": "Busy Shift",
     "text": "Play 5 missions in one game.",
@@ -8679,6 +10788,17 @@
     "symbol": "crown",
     "counters": [
      "FINALS FRONTIERS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "captain",
+    "name": "The Chair Is Yours",
+    "text": "Reach the rank of Captain.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "CAPTAINS"
     ],
     "target": 1
    }
@@ -8735,6 +10855,39 @@
     "target": 1
    },
    {
+    "id": "databases-3",
+    "name": "Reading His Files",
+    "text": "Collect 3 database awards in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "DATABASES"
+    ],
+    "target": 3
+   },
+   {
+    "id": "extra-ball",
+    "name": "Told You I'd Return",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "skill-2",
+    "name": "Calibrated",
+    "text": "Make 2 skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "SKILL SHOTS"
+    ],
+    "target": 2
+   },
+   {
     "id": "payback",
     "name": "Bill Comes Due",
     "text": "Start Payback Time.",
@@ -8764,6 +10917,28 @@
     "symbol": "crown",
     "counters": [
      "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "video",
+    "name": "Endoskeletons Everywhere",
+    "text": "Play the video mode.",
+    "tier": "expert",
+    "symbol": "VM",
+    "counters": [
+     "VIDEO MODE START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "chase",
+    "name": "Truck in the Mirror",
+    "text": "Collect 5 million on the chase loop.",
+    "tier": "expert",
+    "symbol": "5M",
+    "counters": [
+     "CHASE LOOP 5 MIL."
     ],
     "target": 1
    }
@@ -8928,6 +11103,39 @@
     "target": 1
    },
    {
+    "id": "skill-win",
+    "name": "Threaded the Needle",
+    "text": "Win the skill shot.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "SKILL SHOT WIN"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fireball",
+    "name": "Too Hot to Hold",
+    "text": "Collect a fireball award.",
+    "tier": "regular",
+    "symbol": "F",
+    "counters": [
+     "FIREBALL AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "One More Night",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "tales-4",
     "name": "A Few of the Thousand",
     "text": "Start 4 tales in one game.",
@@ -8959,6 +11167,29 @@
      "FINAL BATTLE"
     ],
     "target": 1
+   },
+   {
+    "id": "lamp-spins",
+    "name": "Polished to a Shine",
+    "text": "Spin the lamp 50 times in one game.",
+    "tier": "expert",
+    "symbol": "50",
+    "switches": [
+     56,
+     57
+    ],
+    "target": 50
+   },
+   {
+    "id": "bazaar-5",
+    "name": "Haggled All Day",
+    "text": "Collect 5 bazaar awards in one game.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "BAZAAR AWARDS"
+    ],
+    "target": 5
    }
   ]
  },
@@ -9112,6 +11343,28 @@
     "target": 1
    },
    {
+    "id": "skill-2",
+    "name": "Clean Launch",
+    "text": "Make 2 skill shots in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "SKILL SHOTS"
+    ],
+    "target": 2
+   },
+   {
+    "id": "disaster",
+    "name": "Hang On to the Raft",
+    "text": "Take the Disaster Drop.",
+    "tier": "regular",
+    "symbol": "D",
+    "counters": [
+     "DISASTER DROP"
+    ],
+    "target": 1
+   },
+   {
     "id": "combo-5",
     "name": "Never Touched the Bank",
     "text": "Make a five-way combo.",
@@ -9141,6 +11394,39 @@
     "symbol": "crown",
     "counters": [
      "5X JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "triple",
+    "name": "Three Waves at Once",
+    "text": "Collect a triple jackpot.",
+    "tier": "expert",
+    "symbol": "3X",
+    "counters": [
+     "TRIPLE JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "willie",
+    "name": "Checked In Soaking Wet",
+    "text": "Reach Wet Willie's.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "WET WILLIE MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "vacation",
+    "name": "Wish You Were Here",
+    "text": "Collect the vacation jackpot.",
+    "tier": "expert",
+    "symbol": "V",
+    "counters": [
+     "VACATION JACKPOT"
     ],
     "target": 1
    }
@@ -9260,6 +11546,28 @@
     "target": 1
    },
    {
+    "id": "wheel-3",
+    "name": "Fortune Favors the Armored",
+    "text": "Spin the lightning wheel 3 times in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "WHEEL SPINS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "extra-ball",
+    "name": "Only a Flesh Wound",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "three-ball",
     "name": "Third Rider",
     "text": "Start 3-ball multiball.",
@@ -9291,6 +11599,17 @@
      "MILLION VIA WAR"
     ],
     "target": 1
+   },
+   {
+    "id": "ramps-10",
+    "name": "Over the Castle Wall",
+    "text": "Make 10 upper ramp shots in one game.",
+    "tier": "expert",
+    "symbol": "10",
+    "counters": [
+     "UPPER RAMP SHOTS"
+    ],
+    "target": 10
    }
   ]
  },
@@ -9397,6 +11716,28 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Blew Back In",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "quick",
+    "name": "No Warning Siren",
+    "text": "Start Quick Multiball.",
+    "tier": "regular",
+    "symbol": "Q",
+    "counters": [
+     "QUICK MULTIBALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "million",
     "name": "Roof Went Thataway",
     "text": "Make the million shot.",
@@ -9426,6 +11767,17 @@
     "symbol": "crown",
     "counters": [
      "SUPER CELLAR AWD."
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Insurance Paid Out",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -9471,6 +11823,28 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Around the Block",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "joyrides-3",
+    "name": "Took the Scenic Route",
+    "text": "Take 3 joyrides in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "JOYRIDES"
+    ],
+    "target": 3
+   },
+   {
     "id": "jackpot",
     "name": "Biggest Tip Ever",
     "text": "Shoot the jackpot.",
@@ -9489,6 +11863,17 @@
     "symbol": "crown",
     "counters": [
      "MILLION SHOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Cabbie of the Year",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -9715,6 +12100,17 @@
     "target": 3
    },
    {
+    "id": "extra-ball",
+    "name": "Oxygen to Spare",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "jackpot",
     "name": "Moon Money",
     "text": "Collect the jackpot.",
@@ -9735,6 +12131,17 @@
      "MULTI BALL"
     ],
     "target": 2
+   },
+   {
+    "id": "special",
+    "name": "Whole Crew Accounted For",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
+    ],
+    "target": 1
    }
   ]
  },
@@ -10041,6 +12448,17 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Bailed and Got Back Up",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "top-million",
     "name": "Drop In From the Top",
     "text": "Collect the million at the top.",
@@ -10059,6 +12477,17 @@
     "symbol": "crown",
     "counters": [
      "MADE MEGA MILL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Judges Gave It a Ten",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -10093,6 +12522,39 @@
     "target": 1
    },
    {
+    "id": "mixer",
+    "name": "Shake Before Use",
+    "text": "Bring the mixer online.",
+    "tier": "regular",
+    "symbol": "M",
+    "counters": [
+     "MIXER'S ON LINE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "million",
+    "name": "Molecules in Order",
+    "text": "Collect a million.",
+    "tier": "regular",
+    "symbol": "1M",
+    "counters": [
+     "MILLION AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Second Opinion",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
     "id": "jackpot",
     "name": "Science Pays",
     "text": "Collect the jackpot.",
@@ -10122,6 +12584,17 @@
     "symbol": "crown",
     "counters": [
      "GAZILLION HITS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Coolest One in the Lab",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
     ],
     "target": 1
    }
@@ -10411,6 +12884,28 @@
     "target": 1
    },
    {
+    "id": "extra-ball",
+    "name": "Shrunken but Alive",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "TOTAL EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bozo",
+    "name": "Clown in the Collection",
+    "text": "Collect a Bozo award.",
+    "tier": "regular",
+    "symbol": "B",
+    "counters": [
+     "BOZO AWARDS GIVEN"
+    ],
+    "target": 1
+   },
+   {
     "id": "road-trip",
     "name": "Oddities by the Mile",
     "text": "Get a road trip from the temple.",
@@ -10440,6 +12935,329 @@
     "symbol": "crown",
     "counters": [
      "MULTIBALL S.JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "million-plus",
+    "name": "Behind the Third Idol",
+    "text": "Get Million Plus from the temple.",
+    "tier": "expert",
+    "symbol": "M+",
+    "counters": [
+     "TEMPLE AWD MIL PLUS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "pb",
+  "roms": [
+   "pb_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball-eyes",
+    "name": "Look Into Both Eyes",
+    "text": "Get a ball into the eyes 2 times in one game.",
+    "tier": "regular",
+    "symbol": "2",
+    "switches": [
+     25,
+     26
+    ],
+    "target": 2
+   },
+   {
+    "id": "energy",
+    "name": "Flipped the Breaker",
+    "text": "Collect the energy value.",
+    "tier": "regular",
+    "symbol": "E",
+    "counters": [
+     "ENERGY AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Backup Battery",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "planet",
+    "name": "Next Stop, Neptune",
+    "text": "Reach the planet that is flashing.",
+    "tier": "regular",
+    "symbol": "P",
+    "counters": [
+     "REACH AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "solar",
+    "name": "Staring at the Sun",
+    "text": "Collect the solar value.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "SOLAR AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "End of the Solar System",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "SPECIAL AWARDS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "grgar",
+  "roms": [
+   "grgar*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Woke Him Up",
+    "text": "Score 250,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "250K",
+    "score": 250000
+   },
+   {
+    "id": "spinner-60",
+    "name": "Dizzy Demon",
+    "text": "Spin the spinner 60 times in one game.",
+    "tier": "regular",
+    "symbol": "60",
+    "switches": [
+     30
+    ],
+    "target": 60
+   },
+   {
+    "id": "pit-3",
+    "name": "He Got You",
+    "text": "Fall into the snake pit 3 times in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "switches": [
+     23
+    ],
+    "target": 3
+   },
+   {
+    "id": "extra-ball",
+    "name": "Escaped the Pit",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Total Extra Balls"
+    ],
+    "target": 1
+   },
+   {
+    "id": "score-2",
+    "name": "Bigger Than His Bite",
+    "text": "Score 600,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "600K",
+    "score": 600000
+   },
+   {
+    "id": "special",
+    "name": "Beat Him at His Own Game",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Special Credits"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "frpwr",
+  "roms": [
+   "frpwr_l*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Opening Volley",
+    "text": "Score 500,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "500K",
+    "score": 500000
+   },
+   {
+    "id": "extra-ball",
+    "name": "Reloaded",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Total Extra Balls"
+    ],
+    "target": 1
+   },
+   {
+    "id": "score-2",
+    "name": "Return Fire",
+    "text": "Score 800,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "800K",
+    "score": 800000
+   },
+   {
+    "id": "special",
+    "name": "Decorated in Battle",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Special Credits"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "fpwr2",
+  "roms": [
+   "fpwr2_l*"
+  ],
+  "goals": [
+   {
+    "id": "spinner-60",
+    "name": "Smoke from the Barrel",
+    "text": "Spin the spinner 60 times in one game.",
+    "tier": "regular",
+    "symbol": "60",
+    "switches": [
+     18
+    ],
+    "target": 60
+   },
+   {
+    "id": "extra-ball",
+    "name": "One Shell Left",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Total Extra Balls"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Surrender Accepted",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Special Credits"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "comet",
+  "roms": [
+   "comet_l*"
+  ],
+  "goals": [
+   {
+    "id": "cycle-3",
+    "name": "Cleared the Canyon",
+    "text": "Land the motorcycle jump 3 times in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "switches": [
+     25
+    ],
+    "target": 3
+   },
+   {
+    "id": "extra-ball",
+    "name": "Back in the Line",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Named After You",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Special Credits"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "sshtl",
+  "roms": [
+   "sshtl_l*"
+  ],
+  "goals": [
+   {
+    "id": "spinner-60",
+    "name": "Barrel Roll",
+    "text": "Spin the spinner 60 times in one game.",
+    "tier": "regular",
+    "symbol": "60",
+    "switches": [
+     37
+    ],
+    "target": 60
+   },
+   {
+    "id": "extra-ball",
+    "name": "Go for a Second Launch",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "Extra Balls"
+    ],
+    "target": 1
+   },
+   {
+    "id": "special",
+    "name": "Smooth Landing",
+    "text": "Earn a special.",
+    "tier": "expert",
+    "symbol": "SP",
+    "counters": [
+     "Special Credits"
     ],
     "target": 1
    }

@@ -192,6 +192,7 @@ public sealed class MachineGoalTests : IDisposable
             .SelectMany(roms => Directory.EnumerateFiles(roms, "*.zip")).DistinctBy(Path.GetFileNameWithoutExtension)
             .ToDictionary(file => Path.GetFileNameWithoutExtension(file)!, file => new LocalTable(Path.Combine(Path.GetDirectoryName(file)!, "..", "..", "Sample.vpx"), [], false, false), StringComparer.OrdinalIgnoreCase);
         var checkedSets = new HashSet<string>();
+        var unknown = new Dictionary<string, HashSet<string>>();
         foreach (var rom in file.RootElement.EnumerateObject().Select(entry => entry.Name).Where(name => name[0] != '_'))
         {
             var goals = MachineGoals.Of(rom);
@@ -211,7 +212,15 @@ public sealed class MachineGoalTests : IDisposable
 
             var reading = MachineReading.From(_ => 1, map!.Play);
             var labels = reading.Counters.Keys.Select(key => key[(key.IndexOf('/', StringComparison.Ordinal) + 1)..]).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            Assert.All(goals.SelectMany(goal => goal.Goal!.Counters), label => Assert.True(labels.Contains(label), $"{rom}: {label}"));
+
+            // A version may lack a counter that others have, and then its goal is not offered. A name that none of them has is a mistake.
+            var missing = goals.SelectMany(goal => goal.Goal!.Counters).Where(label => !labels.Contains(label)).ToHashSet();
+            if (!unknown.TryAdd(goals[0].Id, missing))
+            {
+                unknown[goals[0].Id].IntersectWith(missing);
+            }
+
+            Assert.True(MachineGoals.CountedBy(map, goals).Count >= goals.Count / 2.0, $"{rom} counts too few of its goals: {string.Join(", ", missing)}");
             Assert.True(goals.All(goal => goal.Goal!.Score is null) || reading.Scores is not null, rom);
 
             // A machine starts over at zero when a score has more digits than it keeps.
@@ -224,6 +233,7 @@ public sealed class MachineGoalTests : IDisposable
             checkedSets.Add(goals[0].Id);
         }
 
+        Assert.All(unknown, set => Assert.True(set.Value.Count == 0, $"{set.Key}: no version counts {string.Join(", ", set.Value)}"));
         Assert.Equal(MachineGoals.All.Count, checkedSets.Count);
     }
 }
