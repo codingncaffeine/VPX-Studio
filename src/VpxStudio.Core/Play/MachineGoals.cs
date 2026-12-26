@@ -39,8 +39,8 @@ public static class MachineGoals
             Goal = new Goal(goal.Counters ?? [], goal.Switches ?? [], (goal.Pictures ?? []).Select(sum => Convert.ToUInt64(sum, 16)).ToList(), goal.Score),
         }).ToList())).ToList();
 
-    /// <summary>The goals for a ROM's machine. Every version of its ROM has the same ones.</summary>
-    public static IReadOnlyList<Achievement> Of(string? rom) => rom is null ? [] : All.FirstOrDefault(set => set.Roms.Any(name => IsIt(name, rom))).Goals ?? [];
+    /// <summary>The goals for a ROM's machine. Every version of its ROM has the same ones, but for a few early ones that count too little.</summary>
+    public static IReadOnlyList<Achievement> Of(string? rom) => rom is null ? [] : All.FirstOrDefault(set => set.Roms.Any(name => IsIt(name, rom)) && !set.Roms.Any(name => name[0] == '!' && IsIt(name[1..], rom))).Goals ?? [];
 
     private static bool IsIt(string name, string rom) => name.EndsWith('*')
         ? rom.StartsWith(name[..^1], StringComparison.OrdinalIgnoreCase)
