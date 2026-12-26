@@ -12,12 +12,6 @@ public enum Measure
     /// <summary>Games on one table.</summary>
     Games,
 
-    /// <summary>Hours on one table.</summary>
-    Hours,
-
-    /// <summary>How often the player beat their own best score on one table.</summary>
-    BestsBeaten,
-
     /// <summary>Scores on one table that were good enough for the machine's own list.</summary>
     Listed,
 
@@ -35,11 +29,11 @@ public enum Measure
 }
 
 /// <summary>Something to reach. The id is kept with every unlock, so it never changes and is never used for anything else.</summary>
-/// <param name="Symbol">What stands in the middle of its badge: "star", "crown" or "arrow", or a few characters.</param>
+/// <param name="Symbol">What stands in the middle of its badge: "star", "crown", or a few characters.</param>
 public sealed record Achievement(string Id, string Name, string Text, AchievementTier Tier, Measure Measure, int Target, string Symbol)
 {
     /// <summary>True when every table has its own.</summary>
-    public bool IsPerTable => Measure is Measure.Games or Measure.Hours or Measure.BestsBeaten or Measure.Listed or Measure.Topped;
+    public bool IsPerTable => Measure is Measure.Games or Measure.Listed or Measure.Topped;
 }
 
 /// <summary>An achievement that was unlocked, as it is kept.</summary>
@@ -56,17 +50,16 @@ public sealed class UnlockLog(string path)
     public void Add(IEnumerable<Unlock> unlocks) => _file.Add(unlocks);
 }
 
-/// <summary>The achievements there are, and which of them the plays so far have earned.</summary>
+/// <summary>
+/// The achievements there are, and which of them the plays so far have earned. What a table has is earned in one game; only
+/// the ones about the whole collection add up. The ids table-games-10, table-games-50, table-hours-1, table-hours-10 and
+/// table-bests-3 are in some players' files and stay unused.
+/// </summary>
 public static class Achievements
 {
     public static IReadOnlyList<Achievement> All { get; } =
     [
         new("table-games-1", "First Plunge", "Play a game on this table.", AchievementTier.Regular, Measure.Games, 1, "1"),
-        new("table-games-10", "Regular Customer", "Play 10 games on this table.", AchievementTier.Regular, Measure.Games, 10, "10"),
-        new("table-games-50", "House Favorite", "Play 50 games on this table.", AchievementTier.Expert, Measure.Games, 50, "50"),
-        new("table-hours-1", "Settling In", "Spend an hour on this table.", AchievementTier.Regular, Measure.Hours, 1, "1h"),
-        new("table-hours-10", "Worn-Out Flippers", "Spend 10 hours on this table.", AchievementTier.Expert, Measure.Hours, 10, "10h"),
-        new("table-bests-3", "Getting the Hang of It", "Beat your own best score on this table three times.", AchievementTier.Regular, Measure.BestsBeaten, 3, "arrow"),
         new("table-listed", "Name in Lights", "Score enough for the machine's own high score list.", AchievementTier.Regular, Measure.Listed, 1, "star"),
         new("table-topped", "Top of the House", "Beat every score on the machine's own high score list.", AchievementTier.Expert, Measure.Topped, 1, "crown"),
         new("all-tables-5", "Looking Around", "Play 5 different tables.", AchievementTier.Regular, Measure.Tables, 5, "5"),
@@ -101,8 +94,7 @@ public static class Achievements
     {
         // A machine that does not count its games was played at least once.
         Measure.Games => plays.Sum(play => play.Games ?? 1),
-        Measure.Hours or Measure.AllHours => (int)(plays.Sum(play => (long)play.Seconds) / 3600),
-        Measure.BestsBeaten => BestsBeaten(plays),
+        Measure.AllHours => (int)(plays.Sum(play => (long)play.Seconds) / 3600),
         Measure.Listed => plays.Count(play => play.Place is not null),
         Measure.Topped => plays.Count(play => play.Place == 1),
         Measure.Tables => plays.Select(play => play.GameId ?? play.Table).Distinct(StringComparer.Ordinal).Count(),
@@ -113,22 +105,6 @@ public static class Achievements
     };
 
     private static bool IsSame(string table, string? gameId, PlayRecord play) => table == play.Table || (gameId is not null && gameId == play.GameId);
-
-    private static int BestsBeaten(IReadOnlyList<PlayRecord> plays)
-    {
-        long? best = null;
-        var beaten = 0;
-        foreach (var score in plays.SelectMany(play => play.OwnScores))
-        {
-            if (best is null || score > best)
-            {
-                beaten += best is null ? 0 : 1;
-                best = score;
-            }
-        }
-
-        return beaten;
-    }
 
     private static int MostDaysInARow(IReadOnlyList<PlayRecord> plays)
     {

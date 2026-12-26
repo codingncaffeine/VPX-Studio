@@ -22,10 +22,9 @@ public static class TableProgress
         bool IsHere(string table, string? id) => tables.Contains(table) || (gameId is not null && id == gameId);
 
         var here = plays.Where(play => !play.ChangedRules && IsHere(play.Table, play.GameId)).ToList();
-        var hours = here.Sum(play => (long)play.Seconds) / 3600.0;
         return Achievements.All.Where(one => one.IsPerTable).Select(one => new AchievementProgress(
             one,
-            Math.Min(one.Target, one.Measure == Measure.Hours ? hours : Achievements.Reached(one.Measure, here)),
+            Math.Min(one.Target, Achievements.Reached(one.Measure, here)),
             unlocks.Where(unlock => unlock.Achievement == one.Id && IsHere(unlock.Table, unlock.GameId)).Select(unlock => (DateTimeOffset?)unlock.At).Min())).ToList();
     }
 

@@ -20,11 +20,11 @@ public sealed record PlayRecord(
     /// <summary>The scores of the finished games for one player before the last one, when the table was followed while it was played.</summary>
     public IReadOnlyList<long>? Earlier { get; init; }
 
-    /// <summary>Every score that is known to be the player's own and from a game that was played to its end, in the order they were made.</summary>
+    /// <summary>Every score that is known to be the player's own and from a game that was played to its end by the maker's rules, in the order they were made.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public IEnumerable<long> OwnScores => (Earlier ?? []).Concat(Scores is [var last] && Finished != false ? [last] : []).Where(score => score > 0);
+    public IEnumerable<long> OwnScores => ChangedRules ? [] : (Earlier ?? []).Concat(Scores is [var last] && Finished != false ? [last] : []).Where(score => score > 0);
 
-    /// <summary>True when the machine's rules were not the maker's. Such a play counts toward no achievement.</summary>
+    /// <summary>True when the machine's rules were not the maker's. Such a play counts toward no achievement, and its scores are not on the player's list.</summary>
     public bool ChangedRules { get; init; }
 
     public string? Maker { get; init; }

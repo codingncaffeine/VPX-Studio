@@ -9,8 +9,7 @@ public sealed class BadgeFace(Achievement achievement)
 {
     public bool IsStar { get; } = achievement.Symbol == "star";
     public bool IsCrown { get; } = achievement.Symbol == "crown";
-    public bool IsArrow { get; } = achievement.Symbol == "arrow";
-    public string? Letters { get; } = achievement.Symbol is "star" or "crown" or "arrow" ? null : achievement.Symbol;
+    public string? Letters { get; } = achievement.Symbol is "star" or "crown" ? null : achievement.Symbol;
 }
 
 /// <summary>An achievement of a table, with how far the player is.</summary>
@@ -24,12 +23,11 @@ public sealed class AchievementCard(AchievementProgress progress, DateTimeOffset
     public double Part { get; } = progress.Part;
 
     /// <summary>One step is either done or not, so there is nothing to show on the way.</summary>
-    public bool HasProgress { get; } = progress.UnlockedAt is null && (progress.Achievement.Target > 1 || progress.Achievement.Measure == Measure.Hours);
+    public bool HasProgress { get; } = progress.UnlockedAt is null && progress.Achievement.Target > 1;
 
     public string State { get; } = progress switch
     {
         { UnlockedAt: { } at } => "Unlocked " + PlayedText.When(at, now),
-        { Achievement.Measure: Measure.Hours } => $"{(progress.Reached > 0 ? PlayedText.Duration(TimeSpan.FromHours(progress.Reached)) : "0 min")} of {progress.Achievement.Target} h",
         { Achievement.Target: > 1 } => string.Create(CultureInfo.CurrentCulture, $"{(int)progress.Reached} of {progress.Achievement.Target}"),
         _ => "Locked",
     };

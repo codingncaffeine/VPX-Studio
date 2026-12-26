@@ -91,6 +91,7 @@ public sealed class LiveTests : IDisposable
         var finished = session.End(Log, Unlocks, null, Now.AddMinutes(5))!;
         Assert.Equal(off, finished.RuleChanges.Count > 0);
         Assert.Equal(off, finished.Unlocked.Count == 0);
+        Assert.Equal((!off, off ? null : (int?)1), (finished.IsBest, finished.Rank));
         Assert.Equal(off, Unlocks.Read().Count == 0);
 
         // With the maker's rules back it counts again, but not the play from before.
@@ -98,7 +99,7 @@ public sealed class LiveTests : IDisposable
         session = PlaySession.Begin(Program, Table, Now.AddHours(1));
         File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(400, 6));
         Assert.Equal(off, session.End(Log, Unlocks, null, Now.AddHours(2))!.Unlocked.Any(one => one.Id == "table-games-1"));
-        Assert.Equal(off ? 1 : 2, TableProgress.Of(Log.Read(), Unlocks.Read(), [Table.TablePath], null).Single(one => one.Achievement.Id == "table-games-10").Reached);
+        Assert.Equal(off ? [4000] : [4000, 3000], HighScores.Of(Log.Read(), Table.TablePath, null).Select(one => one.Score));
     }
 
     [Fact]
@@ -337,7 +338,7 @@ public sealed class LiveTests : IDisposable
         var session = PlaySession.Begin(Program, Table with { RequiredRom = null }, Now);
         Assert.Empty(session.Look(null, Log, Unlocks, null, Now.AddSeconds(59)));
         Assert.Equal(["table-games-1"], session.Look(null, Log, Unlocks, new CatalogGame { Id = "g" }, Now.AddSeconds(61)).Select(one => one.Id));
-        Assert.Equal(["table-hours-1"], session.Look(null, Log, Unlocks, new CatalogGame { Id = "g" }, Now.AddHours(1)).Select(one => one.Id));
+        Assert.Equal(["all-hours-10"], session.Look(null, Log, Unlocks, new CatalogGame { Id = "g" }, Now.AddHours(10)).Select(one => one.Id));
     }
 
     [Theory]

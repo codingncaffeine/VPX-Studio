@@ -116,7 +116,7 @@ public sealed class LastGameWindowTests
         Ui.Click(window, window.FindControl<Button>("BackButton")!);
 
         Ui.Click(window, BrowseWindowTests.Card(window, 2));
-        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("tab").Any(tab => tab.Content as string == "Achievements  0/8")));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("tab").Any(tab => tab.Content as string == "Achievements  0/3")));
         IEnumerable<string?> Texts(string style) => detail.Shown<TextBlock>(style).Select(text => text.Text);
         void Open(string name)
         {
@@ -126,26 +126,26 @@ public sealed class LastGameWindowTests
 
         Open("AchievementsTab");
         Assert.Empty(detail.Shown<Button>("launch"));
-        Assert.Equal(8, detail.Shown<Border>("achievement").Count);
-        Assert.Contains("0 of 8 unlocked", detail.ShownTexts());
-        Assert.Contains("0 of 10", Texts("achievementstate"));
+        Assert.Equal(3, detail.Shown<Border>("achievement").Count);
+        Assert.Contains("0 of 3 unlocked", detail.ShownTexts());
+        Assert.All(Texts("achievementstate"), state => Assert.Equal("Locked", state));
         Assert.Equal([Number(2000000), Number(1000000)], Texts("tobeat"));
         Assert.Equal(["", ""], Texts("beaten"));
         Assert.Contains("Your scores show up here once you've finished a game.", detail.ShownTexts());
 
         Open("TableTab");
         Ui.Click(window, detail.Shown<Button>("launch").Single());
-        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("tab").Any(tab => tab.Content as string == "Achievements  2/8")));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("tab").Any(tab => tab.Content as string == "Achievements  2/3")));
         Open("AchievementsTab");
         Assert.Equal(["First Plunge", "Name in Lights"], detail.Shown<Border>("achievement").Where(card => card.Classes.Contains("unlocked")).Select(card => ((AchievementCard)card.DataContext!).Name));
-        Assert.Contains("1 of 10", Texts("achievementstate"));
+        Assert.Single(Texts("achievementstate"), "Locked");
         Assert.Equal(["", "✓ Beaten"], Texts("beaten"));
         Assert.Equal([Number(1500000)], Texts("ownscore"));
         MachineSettingsWindowTests.Picture(window, "achievements-tab");
 
         // The next table opens on the same tab, and the page starts on the table again after going back.
         Ui.Click(window, window.FindControl<Button>("NextTable")!);
-        Assert.True(Ui.PumpUntil(() => detail.Shown<Border>("achievement").Count == 8 && detail.ShownTexts().Contains("0 of 8 unlocked")));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Border>("achievement").Count == 3 && detail.ShownTexts().Contains("0 of 3 unlocked")));
         Assert.Contains("VPX Studio can't read a high score list from this table, so your own best score is the one to beat.", detail.ShownTexts());
         Ui.Click(window, window.FindControl<Button>("BackButton")!);
         Ui.Click(window, BrowseWindowTests.Card(window, 2));
@@ -321,14 +321,14 @@ public sealed class LastGameWindowTests
         var bytes = lines.Skip(2).Select(line => line.Split(' ')).SelectMany(range => memory.Skip(Convert.ToInt32(range[0], 16) - 0x1000).Take(Convert.ToInt32(range[1], 16)));
         File.WriteAllText(lines[0], $"{StandInMachine.Rom} {StandInMachine.Rom} {Convert.ToHexStringLower([.. bytes])}.\n");
         Assert.True(Ui.PumpUntil(() => badge.ShownTexts().Contains("ACHIEVEMENTS ARE OFF")));
-        Assert.Contains("\"Balls per game\" is set to 5 instead of 3.", badge.ShownTexts());
+        Assert.Contains("\"Balls per game\" is set to 5 instead of 3. Your score won't go on your list, either.", badge.ShownTexts());
         Ui.Pump(0.6);
         MachineSettingsWindowTests.Picture(badge, "achievements-off");
         Assert.Equal(0, rig.UnlockSounds);
 
         File.WriteAllBytes(memoryFile, FiveBalls(StandInMachine.MemoryAfter(300, 1)));
         closing.SetResult(0);
-        Assert.True(Ui.PumpUntil(() => window.ShownTexts().Any(text => text?.Contains("Achievements were off because the rules were changed.", StringComparison.Ordinal) == true)));
+        Assert.True(Ui.PumpUntil(() => window.ShownTexts().Any(text => text?.Contains("doesn't go on your list, and achievements were off", StringComparison.Ordinal) == true)));
         Assert.Empty(rig.Services.UnlockLog.Read());
         MachineSettingsWindowTests.Picture(window, "achievements-off-card");
     });

@@ -8,7 +8,7 @@ namespace VpxStudio.Core.Play;
 /// <param name="Result">What the machine tells about it. Null when it tells nothing and only the time is known.</param>
 public sealed record FinishedPlay(PlayResult? Result, string Rom, long? BestBefore, IReadOnlyList<Achievement> Unlocked)
 {
-    public bool IsBest => Result is { CanBeHighScore: true, OwnScore: > 0 and var score } && !(score <= BestBefore) && !(score <= BestEarlier);
+    public bool IsBest => RuleChanges.Count == 0 && Result is { CanBeHighScore: true, OwnScore: > 0 and var score } && !(score <= BestBefore) && !(score <= BestEarlier);
 
     /// <summary>The scores of the finished games before the last one, as far as they are known.</summary>
     public IReadOnlyList<long> Earlier { get; init; } = [];
@@ -16,10 +16,10 @@ public sealed record FinishedPlay(PlayResult? Result, string Rom, long? BestBefo
     /// <summary>The best of them.</summary>
     public long? BestEarlier => Earlier.Count > 0 ? Earlier.Max() : null;
 
-    /// <summary>The place of the last game's score on the player's own list, 1 being the top. Null without a score, and for a game that was left before its end.</summary>
+    /// <summary>The place of the last game's score on the player's own list, 1 being the top. Null without a score, and for a game that was left before its end or had other rules.</summary>
     public int? Rank { get; init; }
 
-    /// <summary>The rules that were not the maker's, which is why the play counts toward no achievement.</summary>
+    /// <summary>The rules that were not the maker's, which is why the play counts toward no achievement and its scores are not on the player's list.</summary>
     public IReadOnlyList<RuleChange> RuleChanges { get; init; } = [];
 }
 
@@ -124,7 +124,10 @@ public sealed class PlaySession
         if (now is not null)
         {
             _chase ??= new ScoreChase(_saved?.List ?? [], PlayLog.BestOf(_history.Value.Plays, _table.TablePath, _table.InstalledFile?.Id));
-            Chase = _chase.See(own, now.GameOver);
+
+            // A score that will not count is nothing to cheer for.
+            var news = _chase.See(own, now.GameOver);
+            Chase = RuleChanges.Count > 0 ? null : news;
         }
 
         var play = Record(_lastLive, _rom ?? "", PlayResult.PlaceOn(_saved?.HighScores ?? [], _lastLive is { CanBeHighScore: true } ? own : null), game, time);
@@ -214,7 +217,7 @@ public sealed class PlaySession
                 earlier.RemoveAt(earlier.Count - 1);
             }
 
-            var own = result is { CanBeHighScore: true } ? result.OwnScore : null;
+            var own = RuleChanges.Count == 0 && result is { CanBeHighScore: true } ? result.OwnScore : null;
             var place = PlayResult.PlaceOn(list, own);
             var fileId = _table.InstalledFile?.Id;
             var plays = log.Read();

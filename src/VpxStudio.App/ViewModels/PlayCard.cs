@@ -8,6 +8,7 @@ public sealed class PlayCard
 {
     private const int MostFeats = 8;
     private const string LeftEarly = "You left before the game was over, so this score doesn't go on your list.";
+    private const string OtherRules = "This score doesn't go on your list, and achievements were off, because the rules were changed.";
 
     public PlayCard(FinishedPlay play)
     {
@@ -25,6 +26,7 @@ public sealed class PlayCard
         {
             0 => "This machine doesn't keep its score when it's switched off.",
             > 1 => null,
+            _ when play.RuleChanges.Count > 0 => OtherRules,
             _ when !result.CanBeHighScore => play.BestEarlier is { } earlier && !(earlier <= play.BestBefore)
                 ? $"Your new high score is {Number(earlier)}, from an earlier game." : LeftEarly,
             _ when IsBest && play.BestBefore is { } old => $"You beat your best score of {Number(old)}.",
@@ -42,7 +44,7 @@ public sealed class PlayCard
         {
             result.Games is > 1 and var games ? $"You played {games} games. " + (scores.Count > 0 && play.Earlier.Count == 0 ? "The machine only keeps the score of the last one." : "") : null,
             result.Finished == false && Comparison != LeftEarly ? "You left before the game was over." : null,
-            play.RuleChanges.Count > 0 ? "Achievements were off because the rules were changed. " + UnlockCard.Tell(play.RuleChanges) : null,
+            play.RuleChanges.Count > 0 ? (Comparison == OtherRules ? "" : "Achievements were off because the rules were changed. ") + UnlockCard.Tell(play.RuleChanges) : null,
         }.Where(note => note is not null)).Trim();
     }
 

@@ -22,7 +22,7 @@ public sealed class UnlockCard
     {
         Heading = "ACHIEVEMENTS ARE OFF";
         Name = "The rules were changed";
-        Text = Tell(changes);
+        Text = Tell(changes) + " Your score won't go on your list, either.";
     }
 
     public string Heading { get; }
