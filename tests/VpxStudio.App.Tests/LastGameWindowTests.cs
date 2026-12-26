@@ -145,7 +145,7 @@ public sealed class LastGameWindowTests
 
         // The next table opens on the same tab, and the page starts on the table again after going back.
         Ui.Click(window, window.FindControl<Button>("NextTable")!);
-        Assert.True(Ui.PumpUntil(() => detail.Shown<Border>("achievement").Count == 3 && detail.ShownTexts().Contains("0 of 3 unlocked")));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Border>("achievement").Count == 1 && detail.ShownTexts().Contains("0 of 1 unlocked")));
         Assert.Contains("VPX Studio can't read a high score list from this table, so your own best score is the one to beat.", detail.ShownTexts());
         Ui.Click(window, window.FindControl<Button>("BackButton")!);
         Ui.Click(window, BrowseWindowTests.Card(window, 2));

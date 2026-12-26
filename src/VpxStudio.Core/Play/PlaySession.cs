@@ -40,6 +40,7 @@ public sealed class PlaySession
     private string? _rom;
     private bool _isSilent;
     private MachineReading? _saved;
+    private IReadOnlyList<ListedScore>? _list;
     private LiveGame _live;
     private readonly EarlierGames _earlier = new();
     private PlayResult? _lastLive;
@@ -67,6 +68,7 @@ public sealed class PlaySession
         // Another ROM's settings say nothing about this one.
         RuleChanges = Rules.Changes;
         _saved = map is not null && _before.TryGetValue(rom!, out var file) ? MachineReading.From(file, map) : null;
+        _list = _saved?.List;
         _live = new LiveGame(_saved);
     }
 
@@ -104,6 +106,12 @@ public sealed class PlaySession
             _lastLive = _live.See(now) ?? _lastLive;
             _earlier.See(now.Players, _lastLive, now.GameOver == true);
 
+            // Before the first game on a table nothing is saved, and the machine writes its list when it is switched on.
+            if (_list is null && now.GameOver != true && _lastLive is not null)
+            {
+                _list = now.List;
+            }
+
             // While a machine starts, its memory can hold anything.
             if (now.GameOver == false || (now.GameOver is null && _lastLive is not null))
             {
@@ -123,14 +131,14 @@ public sealed class PlaySession
         var own = now?.Players is null or 1 ? _lastLive?.OwnScore : null;
         if (now is not null)
         {
-            _chase ??= new ScoreChase(_saved?.List ?? [], PlayLog.BestOf(_history.Value.Plays, _table.TablePath, _table.InstalledFile?.Id));
+            _chase ??= new ScoreChase(_list ?? [], PlayLog.BestOf(_history.Value.Plays, _table.TablePath, _table.InstalledFile?.Id));
 
             // A score that will not count is nothing to cheer for.
             var news = _chase.See(own, now.GameOver);
             Chase = RuleChanges.Count > 0 ? null : news;
         }
 
-        var play = Record(_lastLive, _rom ?? "", PlayResult.PlaceOn(_saved?.HighScores ?? [], _lastLive is { CanBeHighScore: true } ? own : null), game, time);
+        var play = Record(_lastLive, _rom ?? "", PlayResult.PlaceOn(Scores(_list), _lastLive is { CanBeHighScore: true } ? own : null), game, time);
         var earned = Achievements.Earned([.. _history.Value.Plays, play], _history.Value.Unlocks);
         var kept = earned.Select(one => new Unlock(one.Id, play.Table, play.GameId, time)).ToList();
         unlocks.Add(kept);
@@ -188,13 +196,13 @@ public sealed class PlaySession
                 result = result with { Finished = _lastLive?.Finished };
             }
 
-            return Keep(result, rom, before?.HighScores ?? []);
+            return Keep(result, rom, before?.HighScores ?? (rom.Equals(_rom, StringComparison.OrdinalIgnoreCase) && _list is { Count: > 0 } ? Scores(_list) : ListBefore(after, result.OwnScore)));
         }
 
         // Some machines never save their scores, but were seen to have one.
         if (_lastLive is not null)
         {
-            return Keep(_lastLive, _rom ?? "", _saved?.HighScores ?? []);
+            return Keep(_lastLive, _rom ?? "", Scores(_list));
         }
 
         var tells = files.Any(file => MemoryMap.Load(_program, file.Key) is { } map && MachineReading.From(file.Value, map) is { } reading && PlayResult.CanTell(reading));
@@ -229,6 +237,23 @@ public sealed class PlaySession
             var ranked = own is > 0 and var score ? HighScores.Of([.. plays, play], _table.TablePath, fileId).Count(one => one.Score > score) + 1 : (int?)null;
             return new FinishedPlay(result, rom, best, [.. _unlocked, .. earned]) { Earlier = earlier, Rank = ranked, RuleChanges = RuleChanges };
         }
+    }
+
+    private static IReadOnlyList<long> Scores(IReadOnlyList<ListedScore>? list) => list?.Select(place => place.Score).ToList() ?? [];
+
+    /// <summary>
+    /// The machine's list as it was before the first game, when all there is was saved after it. A score that made the list
+    /// pushed the lowest one off, and that one was no higher than what is the lowest now.
+    /// </summary>
+    private static IReadOnlyList<long> ListBefore(MachineReading after, long? own)
+    {
+        var list = after.HighScores.ToList();
+        if (own is { } score && list.Remove(score))
+        {
+            list.Add(Math.Min(score - 1, list.Count > 0 ? list[^1] : 0));
+        }
+
+        return list;
     }
 
     /// <summary>What the machines of a table have saved, by the name of their ROM.</summary>

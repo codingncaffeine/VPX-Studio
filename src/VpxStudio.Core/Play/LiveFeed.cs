@@ -20,6 +20,7 @@ public sealed class LiveFeed : IDisposable
 
     private readonly string _folder;
     private readonly string _program;
+    private readonly Func<string, IEnumerable<ulong>>? _picturesOf;
     private readonly HashSet<string> _unknown = new(StringComparer.OrdinalIgnoreCase);
     private string _rom = "";
     private MemoryMap? _map;
@@ -27,14 +28,18 @@ public sealed class LiveFeed : IDisposable
     private IReadOnlyList<WatchedRule> _rules = [];
     private string? _last;
 
-    private LiveFeed(string folder, string program)
+    private LiveFeed(string folder, string program, Func<string, IEnumerable<ulong>>? picturesOf)
     {
+        _picturesOf = picturesOf;
         _folder = folder;
         _program = program;
     }
 
     /// <summary>How often each switch on the table has closed since the machine was switched on, by its number. Only those that have.</summary>
     public IReadOnlyDictionary<int, int> Switches { get; private set; } = new Dictionary<int, int>();
+
+    /// <summary>How often each of the pictures that were asked for has come up on the machine's display.</summary>
+    public IReadOnlyDictionary<ulong, int> Pictures { get; private set; } = new Dictionary<ulong, int>();
 
     public string RequestFile => Path.Combine(_folder, "request");
     private string AnswerFile => Path.Combine(_folder, "answer");
@@ -44,7 +49,8 @@ public sealed class LiveFeed : IDisposable
     /// table's script names is only the first guess, because some scripts choose between several.
     /// </summary>
     /// <param name="rules">What to keep an eye on besides the game.</param>
-    public static LiveFeed? Open(string program, LocalTable table, string folder, MachineRules? rules = null)
+    /// <param name="picturesOf">Gives the pictures to look for on the display of a ROM's machine, each as the sum the plugin makes of it.</param>
+    public static LiveFeed? Open(string program, LocalTable table, string folder, MachineRules? rules = null, Func<string, IEnumerable<ulong>>? picturesOf = null)
     {
         if (table.RequiredRom is null && table.Emulator is null)
         {
@@ -57,7 +63,7 @@ public sealed class LiveFeed : IDisposable
         }
 
         Directory.CreateDirectory(folder);
-        var feed = new LiveFeed(folder, program);
+        var feed = new LiveFeed(folder, program, picturesOf);
         if (table.RequiredRom is not { } rom || !feed.Ask(rom, rules))
         {
             // The answer names the machine that is running, and then it is asked about.
@@ -75,13 +81,14 @@ public sealed class LiveFeed : IDisposable
             return false;
         }
 
-        // The game comes first. The rules are read as well where there is room for them.
+        // The game comes first. The machine's list and the rules are read as well where there is room for them.
         var watched = rules?.Rom == rom ? rules.Watched : [];
-        var ranges = watched.Count > 0 ? RangesOf(map.Play, watched) : null;
+        var list = map.Play.HighScores.SelectMany(place => place.Letters.Append(place.Score)).ToList();
+        var ranges = RangesOf(map.Play, [.. list, .. watched.Select(rule => rule.Place)]);
         if (ranges is null)
         {
             watched = [];
-            ranges = RangesOf(map.Play, watched);
+            ranges = RangesOf(map.Play, list) ?? RangesOf(map.Play, []);
         }
 
         if (ranges is null)
@@ -98,15 +105,16 @@ public sealed class LiveFeed : IDisposable
     {
         // The plugin may be reading it right now.
         var part = RequestFile + ".part";
-        File.WriteAllLines(part, ranges.Select(range => string.Create(CultureInfo.InvariantCulture, $"{range.Start:x} {range.Length:x}")).Prepend(rom).Prepend(AnswerFile));
+        File.WriteAllLines(part, ranges.Select(range => string.Create(CultureInfo.InvariantCulture, $"{range.Start:x} {range.Length:x}"))
+            .Concat((_picturesOf?.Invoke(rom) ?? []).Select(picture => $"picture {picture:x16}")).Prepend(rom).Prepend(AnswerFile));
         File.Move(part, RequestFile, overwrite: true);
     }
 
-    private static List<(uint Start, int Length)>? RangesOf(MappedPlay play, IReadOnlyList<WatchedRule> rules)
+    private static List<(uint Start, int Length)>? RangesOf(MappedPlay play, IReadOnlyList<MappedValue> more)
     {
         MappedValue?[] single = [play.Players, play.GameOver, play.Balls];
         var addresses = play.Scores.Concat(play.FinalScores).Concat(play.Counters).Concat(single.OfType<MappedValue>())
-            .Where(value => value.Coding != ValueCoding.Switches).SelectMany(value => value.Addresses).Concat(rules.SelectMany(rule => rule.Place.Addresses)).Distinct().Order().ToList();
+            .Concat(more).Where(value => value.Coding != ValueCoding.Switches).SelectMany(value => value.Addresses).Distinct().Order().ToList();
         var ranges = new List<(uint Start, int Length)>();
         foreach (var address in addresses)
         {
@@ -141,6 +149,11 @@ public sealed class LiveFeed : IDisposable
             {
                 Switches = switches;
             }
+
+            if (ParsePictures(reader.ReadLine()) is { } pictures)
+            {
+                Pictures = pictures;
+            }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -152,27 +165,33 @@ public sealed class LiveFeed : IDisposable
         return steady ? Parse(line!) : null;
     }
 
+    internal static IReadOnlyDictionary<int, int>? ParseSwitches(string? line) =>
+        ParseCounts(line, text => int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? number : (int?)null);
+
+    internal static IReadOnlyDictionary<ulong, int>? ParsePictures(string? line) =>
+        ParseCounts(line, text => ulong.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var sum) ? sum : (ulong?)null);
+
     /// <summary>Null for a line that is not all there.</summary>
-    internal static IReadOnlyDictionary<int, int>? ParseSwitches(string? line)
+    private static Dictionary<TKey, int>? ParseCounts<TKey>(string? line, Func<string, TKey?> parse) where TKey : struct
     {
         if (line is null || !line.EndsWith('.'))
         {
             return null;
         }
 
-        var switches = new Dictionary<int, int>();
+        var counts = new Dictionary<TKey, int>();
         foreach (var part in line[..^1].Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (part.Split(':') is not [var number, var count] || !int.TryParse(number, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var key)
+            if (part.Split(':') is not [var name, var count] || parse(name) is not { } key
                 || !int.TryParse(count, NumberStyles.None, CultureInfo.InvariantCulture, out var times))
             {
                 return null;
             }
 
-            switches[key] = times;
+            counts[key] = times;
         }
 
-        return switches;
+        return counts;
     }
 
     internal MachineReading? Parse(string line)

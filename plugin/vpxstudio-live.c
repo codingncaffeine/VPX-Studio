@@ -12,6 +12,9 @@
 // A second line says how often each switch on the table has closed since the machine was switched on, such as 41:3, for
 // those that have. A ball is over a switch for a few milliseconds only, so they are watched all the time.
 //
+// A request can also have lines such as "picture 1f27...", each with the FNV-1a sum of a picture on the machine's display:
+// its dots from the top left, one byte for each. A third line of the output says how often each of them has come up.
+//
 // It is plain C, so that the built file runs on systems older than the one it was built on.
 
 #ifndef _WIN32
@@ -46,6 +49,9 @@
 #define LOOKS_BETWEEN_READS 5
 #define MAX_SOURCES 64
 #define MAX_SWITCHES 512
+#define PICTURE_INTERVAL 0.03 // seconds
+#define MAX_PICTURES 256
+#define MAX_DISPLAYS 16
 
 static const MsgPluginAPI* api;
 static uint32_t endpoint;
@@ -67,6 +73,11 @@ static unsigned int closings[MAX_SWITCHES];
 static short numbers[MAX_SWITCHES];
 static int watching, watcherStops;
 static char switchLine[(MAX_SWITCHES * 18) + 8], lastSwitchLine[sizeof(switchLine)];
+
+static unsigned int displaySourcesId, lastFrame;
+static uint64_t pictures[MAX_PICTURES], lastPicture;
+static unsigned int pictureCount, shown[MAX_PICTURES];
+static char pictureLine[(MAX_PICTURES * 28) + 8], lastPictureLine[sizeof(pictureLine)];
 
 #ifdef _WIN32
 static CRITICAL_SECTION lock;
@@ -199,6 +210,53 @@ static void WriteSwitches(void)
    strcpy(at, ".\n");
 }
 
+static void WritePictures(void)
+{
+   char* at = pictureLine;
+   for (unsigned int index = 0; index < pictureCount; index++)
+   {
+      if (shown[index] > 0)
+         at += snprintf(at, 29, "%08x%08x:%u ", (unsigned int)(pictures[index] >> 32), (unsigned int)pictures[index], shown[index]);
+   }
+   strcpy(at, ".\n");
+}
+
+static void MSGPIAPI LookAtDisplay(void* unused)
+{
+   static DisplaySrcId displays[MAX_DISPLAYS];
+   GetDisplaySrcMsg message = { .maxEntryCount = MAX_DISPLAYS, .count = 0, .entries = displays };
+   (void)unused;
+   if (stopping)
+      return;
+
+   if (pictureCount > 0)
+      api->BroadcastMsg(endpoint, displaySourcesId, &message);
+   for (unsigned int index = 0; index < message.count && index < MAX_DISPLAYS; index++)
+   {
+      const DisplaySrcId* const display = &displays[index];
+      if (display->GetIdentifyFrame == NULL)
+         continue;
+
+      const DisplayFrame frame = display->GetIdentifyFrame(display->callContext);
+      if (frame.frame != NULL && frame.frameId != lastFrame)
+      {
+         const uint8_t* const dots = (const uint8_t*)frame.frame;
+         uint64_t sum = 0xcbf29ce484222325u;
+         for (unsigned int dot = 0; dot < display->width * display->height; dot++)
+            sum = (sum ^ dots[dot]) * 0x100000001b3u;
+
+         // One that stays up is counted once.
+         for (unsigned int picture = 0; sum != lastPicture && picture < pictureCount; picture++)
+            shown[picture] += pictures[picture] == sum;
+         lastPicture = sum;
+         lastFrame = frame.frameId;
+      }
+      break;
+   }
+
+   api->RunOnMainThread(endpoint, PICTURE_INTERVAL, LookAtDisplay, NULL);
+}
+
 static int IsWanted(const char* name)
 {
    int index = 0;
@@ -253,6 +311,16 @@ static const char* ReadHex(const char* text, uint32_t* value)
    }
 }
 
+static uint64_t ReadSum(const char* text)
+{
+   uint32_t high, low;
+   char half[9] = { 0 };
+   memcpy(half, text, 8);
+   ReadHex(half, &high);
+   ReadHex(text + 8, &low);
+   return ((uint64_t)high << 32) | low;
+}
+
 static int ReadRequest(void)
 {
    FILE* const request = OpenRequest();
@@ -262,6 +330,7 @@ static int ReadRequest(void)
       return 0;
 
    rangeCount = 0;
+   pictureCount = 0;
    wanted[0] = 0;
    if (fgets(text, sizeof(text), request) != NULL && output == NULL)
    {
@@ -276,9 +345,21 @@ static int ReadRequest(void)
       wanted[MAX_NAME] = 0;
    }
 
-   while (output != NULL && rangeCount < MAX_RANGES && fgets(text, sizeof(text), request) != NULL)
+   while (output != NULL && fgets(text, sizeof(text), request) != NULL)
    {
       uint32_t address, length;
+      if (strncmp(text, "picture ", 8) == 0)
+      {
+         if (pictureCount < MAX_PICTURES && strspn(text + 8, "0123456789abcdef") == 16)
+         {
+            shown[pictureCount] = 0;
+            pictures[pictureCount++] = ReadSum(text + 8);
+         }
+         continue;
+      }
+
+      if (rangeCount == MAX_RANGES)
+         continue;
       ReadHex(ReadHex(text, &address), &length);
       if (length == 0 || length > MAX_BYTES - total)
          continue;
@@ -336,14 +417,17 @@ static void MSGPIAPI Look(void* unused)
 
       FindSwitches(machine.rom);
       WriteSwitches();
-      if (strcmp(line, last) != 0 || strcmp(switchLine, lastSwitchLine) != 0)
+      WritePictures();
+      if (strcmp(line, last) != 0 || strcmp(switchLine, lastSwitchLine) != 0 || strcmp(pictureLine, lastPictureLine) != 0)
       {
          rewind(output);
          fputs(line, output);
          fputs(switchLine, output);
+         fputs(pictureLine, output);
          fflush(output);
          strcpy(last, line);
          strcpy(lastSwitchLine, switchLine);
+         strcpy(lastPictureLine, pictureLine);
       }
    }
 
@@ -361,6 +445,9 @@ EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const Msg
    stopping = 0;
    last[0] = 0;
    lastSwitchLine[0] = 0;
+   lastPictureLine[0] = 0;
+   lastFrame = 0;
+   lastPicture = 0;
    switches = NULL;
    switchCount = 0;
    watching = watcherStops = 0;
@@ -372,7 +459,9 @@ EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const Msg
    api->SubscribeMsg(endpoint, sourcesChangedId, OnSourcesChanged, NULL);
    machineStateId = api->GetMsgID(PMPI_NAMESPACE, PMPI_GET_MACHINE_STATE);
    readMemoryId = api->GetMsgID(PMPI_NAMESPACE, PMPI_READ_MEMORY);
+   displaySourcesId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_DISPLAY_GET_SRC_MSG);
    api->RunOnMainThread(endpoint, INTERVAL, Look, NULL);
+   api->RunOnMainThread(endpoint, PICTURE_INTERVAL, LookAtDisplay, NULL);
 }
 
 EXPORT void MSGPIAPI VpxStudioLivePluginUnload(void)
@@ -398,6 +487,7 @@ EXPORT void MSGPIAPI VpxStudioLivePluginUnload(void)
 #ifdef _WIN32
    DeleteCriticalSection(&lock);
 #endif
+   api->ReleaseMsgID(displaySourcesId);
    api->ReleaseMsgID(stateSourcesId);
    api->ReleaseMsgID(sourcesChangedId);
    api->ReleaseMsgID(machineStateId);

@@ -98,12 +98,15 @@ public sealed class TableAchievements
             var plays = services.Plays.Read();
             var now = services.Now();
             var program = services.Settings.Read(settings => settings.VisualPinballPath);
-            var progress = TableProgress.Of(plays, services.UnlockLog.Read(), tables.Select(table => table.TablePath).ToHashSet(StringComparer.Ordinal), gameId);
+            var lists = tables.Select(table => TableProgress.MachineList(program, table, plays)).ToList();
+
+            // Without anything saved there may still be a list, which shows after the first game.
+            var progress = TableProgress.Of(plays, services.UnlockLog.Read(), tables.Select(table => table.TablePath).ToHashSet(StringComparer.Ordinal), gameId, lists.Any(list => list is not { Count: 0 }));
             return new TableAchievements(
                 progress.Select(one => new AchievementCard(one, now)).ToList(),
-                tables.Select(table => new TableScores(
+                tables.Select((table, index) => new TableScores(
                     tables.Count > 1 ? table.Name : null,
-                    TableProgress.MachineList(program, table, plays),
+                    lists[index],
                     HighScores.Of(plays, table.TablePath, table.InstalledFile?.Id),
                     now)).ToList());
         }

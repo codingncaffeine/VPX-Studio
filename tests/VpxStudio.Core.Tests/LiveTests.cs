@@ -32,7 +32,7 @@ public sealed class LiveTests : IDisposable
     private static void Answer(LiveFeed feed, byte[] memory, string game = StandInMachine.Rom, string end = ".")
     {
         var request = File.ReadAllLines(feed.RequestFile);
-        var bytes = request.Skip(2).Select(line => line.Split(' ')).SelectMany(range =>
+        var bytes = request.Skip(2).Where(line => !line.StartsWith("picture", StringComparison.Ordinal)).Select(line => line.Split(' ')).SelectMany(range =>
             memory.Skip(Convert.ToInt32(range[0], 16) - 0x1000).Take(Convert.ToInt32(range[1], 16)));
         File.WriteAllText(request[0], $"{game} {StandInMachine.Rom} {Convert.ToHexStringLower([.. bytes])}{end}\n");
     }
@@ -102,6 +102,36 @@ public sealed class LiveTests : IDisposable
         Assert.Equal(off ? [4000] : [4000, 3000], HighScores.Of(Log.Read(), Table.TablePath, null).Select(one => one.Score));
     }
 
+    [Theory]
+    [InlineData(true, 1200, 1)] // seen while it is played
+    [InlineData(true, 700, 2)]
+    [InlineData(true, 300, null)]
+    [InlineData(false, 1200, 1)] // told by the file alone
+    [InlineData(false, 700, 2)]
+    [InlineData(false, 300, null)]
+    public void TheFirstGameOnATableCanMakeTheMachinesList(bool live, int thousands, int? place)
+    {
+        // Nothing is saved before it.
+        var session = PlaySession.Begin(Program, Table, Now);
+        if (live)
+        {
+            using var feed = LiveFeed.Open(Program, Table, Path.Combine(_root, "live"), session.Rules)!;
+            foreach (var tens in new[] { 0, thousands * 100 })
+            {
+                Answer(feed, StandInMachine.WithList(StandInMachine.MemoryAfter(tens, 1, over: false), 1000, 500, "ABC"));
+                session.Look(feed.Read(), Log, Unlocks, null, Now.AddSeconds(20));
+                session.Look(feed.Read(), Log, Unlocks, null, Now.AddSeconds(20));
+            }
+        }
+
+        var (first, second) = place switch { 1 => (thousands, 1000), 2 => (1000, thousands), _ => (1000, 500) };
+        File.WriteAllBytes(MemoryFile, StandInMachine.WithList(StandInMachine.MemoryAfter(thousands * 100, 1), first, second, "ME"));
+        var finished = session.End(Log, Unlocks, null, Now.AddMinutes(5))!;
+        Assert.Equal(place, Assert.Single(Log.Read()).Place);
+        Assert.Equal(place is not null, Unlocks.Read().Any(one => one.Achievement == "table-listed"));
+        Assert.Equal(place == 1, finished.Unlocked.Any(one => one.Id == "table-topped"));
+    }
+
     [Fact]
     public void ARuleThatIsChangedDuringTheGameIsNoticed()
     {
@@ -125,6 +155,25 @@ public sealed class LiveTests : IDisposable
         File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(300, 5));
         Assert.Empty(session.End(Log, Unlocks, null, Now.AddMinutes(5))!.Unlocked);
         Assert.True(Assert.Single(Log.Read()).ChangedRules);
+    }
+
+    [Fact]
+    public void PicturesAreAskedForByTheRomAndCounted()
+    {
+        using var feed = LiveFeed.Open(Program, Table, Path.Combine(_root, "live"), picturesOf: rom => rom == StandInMachine.Rom ? [0x1fUL, ulong.MaxValue] : [])!;
+        var request = File.ReadAllLines(feed.RequestFile);
+        Assert.Equal(["picture 000000000000001f", "picture ffffffffffffffff"], request[^2..]);
+
+        Assert.Null(feed.Read());
+        Assert.Empty(feed.Pictures);
+        File.WriteAllText(request[0], $"{StandInMachine.Rom} {StandInMachine.Rom} .\n12:1 .\nffffffffffffffff:2 .\n");
+        feed.Read();
+        Assert.Equal((ulong.MaxValue, 2), (Assert.Single(feed.Pictures).Key, feed.Pictures[ulong.MaxValue]));
+
+        // Half a line says nothing new.
+        File.WriteAllText(request[0], $"{StandInMachine.Rom} {StandInMachine.Rom} .\n12:1 .\nffffffffffffffff:");
+        feed.Read();
+        Assert.Equal(2, feed.Pictures[ulong.MaxValue]);
     }
 
     [Fact]

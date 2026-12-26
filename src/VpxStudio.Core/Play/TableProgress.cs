@@ -17,7 +17,8 @@ public static class TableProgress
 {
     /// <summary>Every achievement a table has, in the order they are listed.</summary>
     /// <param name="tables">The files of the game's tables.</param>
-    public static IReadOnlyList<AchievementProgress> Of(IReadOnlyList<PlayRecord> plays, IReadOnlyList<Unlock> unlocks, IReadOnlyCollection<string> tables, string? gameId)
+    /// <param name="hasList">False when no machine of these tables has a high score list that can be read, so nothing can be reached on it.</param>
+    public static IReadOnlyList<AchievementProgress> Of(IReadOnlyList<PlayRecord> plays, IReadOnlyList<Unlock> unlocks, IReadOnlyCollection<string> tables, string? gameId, bool hasList = true)
     {
         bool IsHere(string table, string? id) => tables.Contains(table) || (gameId is not null && id == gameId);
 
@@ -25,7 +26,8 @@ public static class TableProgress
         return Achievements.All.Where(one => one.IsPerTable).Select(one => new AchievementProgress(
             one,
             Math.Min(one.Target, Achievements.Reached(one.Measure, here)),
-            unlocks.Where(unlock => unlock.Achievement == one.Id && IsHere(unlock.Table, unlock.GameId)).Select(unlock => (DateTimeOffset?)unlock.At).Min())).ToList();
+            unlocks.Where(unlock => unlock.Achievement == one.Id && IsHere(unlock.Table, unlock.GameId)).Select(unlock => (DateTimeOffset?)unlock.At).Min()))
+            .Where(one => hasList || one.UnlockedAt is not null || one.Achievement.Measure is not (Measure.Listed or Measure.Topped)).ToList();
     }
 
     /// <summary>
