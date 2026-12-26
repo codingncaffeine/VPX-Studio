@@ -32,6 +32,9 @@ public sealed class LiveFeed : IDisposable
         _program = program;
     }
 
+    /// <summary>How often each switch on the table has closed since the machine was switched on, by its number. Only those that have.</summary>
+    public IReadOnlyDictionary<int, int> Switches { get; private set; } = new Dictionary<int, int>();
+
     public string RequestFile => Path.Combine(_folder, "request");
     private string AnswerFile => Path.Combine(_folder, "answer");
 
@@ -116,6 +119,12 @@ public sealed class LiveFeed : IDisposable
             using var file = new FileStream(AnswerFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var reader = new StreamReader(file);
             line = reader.ReadLine();
+
+            // Each number only ever goes up, so a line that is all there can be used at once.
+            if (ParseSwitches(reader.ReadLine()) is { } switches)
+            {
+                Switches = switches;
+            }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -125,6 +134,29 @@ public sealed class LiveFeed : IDisposable
         var steady = line is not null && line == _last;
         _last = line;
         return steady ? Parse(line!) : null;
+    }
+
+    /// <summary>Null for a line that is not all there.</summary>
+    internal static IReadOnlyDictionary<int, int>? ParseSwitches(string? line)
+    {
+        if (line is null || !line.EndsWith('.'))
+        {
+            return null;
+        }
+
+        var switches = new Dictionary<int, int>();
+        foreach (var part in line[..^1].Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part.Split(':') is not [var number, var count] || !int.TryParse(number, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var key)
+                || !int.TryParse(count, NumberStyles.None, CultureInfo.InvariantCulture, out var times))
+            {
+                return null;
+            }
+
+            switches[key] = times;
+        }
+
+        return switches;
     }
 
     internal MachineReading? Parse(string line)

@@ -9,9 +9,17 @@
 // Whenever a byte changes, the output is written over with one line: the machine's name, its ROM's, then all the bytes
 // in hex, with -- for one that can't be read. A full stop ends the line.
 //
+// A second line says how often each switch on the table has closed since the machine was switched on, such as 41:3, for
+// those that have. A ball is over a switch for a few milliseconds only, so they are watched all the time.
+//
 // It is plain C, so that the built file runs on systems older than the one it was built on.
 
+#ifndef _WIN32
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "plugins/MsgPlugin.h"
+#include "plugins/ControllerPlugin.h"
 #include "PinMAMEPlugin.h"
 
 #include <stdio.h>
@@ -19,6 +27,9 @@
 #include <string.h>
 #ifdef _WIN32
 #include <windows.h>
+#else
+#include <pthread.h>
+#include <time.h>
 #endif
 
 // The one in the header is for C++ only.
@@ -33,6 +44,8 @@
 #define MAX_BYTES 4096
 #define MAX_NAME 64
 #define LOOKS_BETWEEN_READS 5
+#define MAX_SOURCES 64
+#define MAX_SWITCHES 512
 
 static const MsgPluginAPI* api;
 static uint32_t endpoint;
@@ -43,6 +56,148 @@ static FILE* output;
 static char line[(2 * MAX_BYTES) + (2 * MAX_NAME) + 8], last[sizeof(line)];
 static char wanted[MAX_NAME + 1];
 static int stopping, looks;
+
+// The switches belong to the emulator, which says when they are about to change. The watcher looks at them only while it
+// has the lock, and so does whoever changes what is written here.
+static unsigned int stateSourcesId, sourcesChangedId;
+static const StateDef* switches;
+static unsigned int switchCount;
+static unsigned char wasClosed[MAX_SWITCHES];
+static unsigned int closings[MAX_SWITCHES];
+static short numbers[MAX_SWITCHES];
+static int watching, watcherStops;
+static char switchLine[(MAX_SWITCHES * 18) + 8], lastSwitchLine[sizeof(switchLine)];
+
+#ifdef _WIN32
+static CRITICAL_SECTION lock;
+static HANDLE watcher;
+static void Lock(void) { EnterCriticalSection(&lock); }
+static void Unlock(void) { LeaveCriticalSection(&lock); }
+static void Rest(void) { Sleep(1); }
+#else
+static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_t watcher;
+static void Lock(void) { pthread_mutex_lock(&lock); }
+static void Unlock(void) { pthread_mutex_unlock(&lock); }
+static void Rest(void)
+{
+   const struct timespec millisecond = { .tv_sec = 0, .tv_nsec = 1000000 };
+   nanosleep(&millisecond, NULL);
+}
+#endif
+
+static unsigned char IsClosed(unsigned int index)
+{
+   uint8_t state = 0;
+   switches[index].GetState(switches[index].callContext, &state);
+   return state != 0;
+}
+
+static void WatchSwitches(void)
+{
+   for (;;)
+   {
+      Lock();
+      if (watcherStops)
+      {
+         Unlock();
+         return;
+      }
+
+      for (unsigned int index = 0; index < switchCount; index++)
+      {
+         const unsigned char closed = IsClosed(index);
+         if (closed && !wasClosed[index])
+            closings[index]++;
+         wasClosed[index] = closed;
+      }
+
+      Unlock();
+      Rest();
+   }
+}
+
+#ifdef _WIN32
+static DWORD WINAPI Watch(LPVOID unused)
+{
+   (void)unused;
+   WatchSwitches();
+   return 0;
+}
+#else
+static void* Watch(void* unused)
+{
+   (void)unused;
+   WatchSwitches();
+   return NULL;
+}
+#endif
+
+// The emulator's list of switches is no longer good. The next look asks for the new one.
+static void MSGPIAPI OnSourcesChanged(const unsigned int id, void* context, void* data)
+{
+   (void)id;
+   (void)context;
+   (void)data;
+   Lock();
+   switches = NULL;
+   switchCount = 0;
+   Unlock();
+}
+
+static void FindSwitches(const char* rom)
+{
+   static StateSrcId sources[MAX_SOURCES];
+   GetStateSrcMsg message = { .maxEntryCount = MAX_SOURCES, .count = 0, .entries = sources };
+   if (switches != NULL || rom == NULL)
+      return;
+
+   api->BroadcastMsg(endpoint, stateSourcesId, &message);
+   for (unsigned int source = 0; source < message.count && source < MAX_SOURCES; source++)
+   {
+      const StateSrcId* const found = &sources[source];
+      int isGood = found->id.resId == PMPI_GROUP_SWITCH && found->name != NULL && strcmp(found->name, "Switches") == 0 && found->nStates > 0 && found->nStates <= MAX_SWITCHES;
+      for (unsigned int index = 0; isGood && index < found->nStates; index++)
+         isGood = found->stateDefs[index].GetState != NULL && found->stateDefs[index].dataFormat == CTLPI_STATE_FORMAT_UINT8;
+      if (!isGood)
+         continue;
+
+      Lock();
+      switches = found->stateDefs;
+      switchCount = found->nStates;
+      for (unsigned int index = 0; index < switchCount; index++)
+      {
+         closings[index] = 0;
+         wasClosed[index] = IsClosed(index);
+         numbers[index] = (short)switches[index].mappingId;
+      }
+      Unlock();
+      break;
+   }
+
+   if (switches != NULL && !watching)
+   {
+#ifdef _WIN32
+      watcher = CreateThread(NULL, 0, Watch, NULL, 0, NULL);
+      watching = watcher != NULL;
+#else
+      watching = pthread_create(&watcher, NULL, Watch, NULL) == 0;
+#endif
+   }
+}
+
+static void WriteSwitches(void)
+{
+   char* at = switchLine;
+   Lock();
+   for (unsigned int index = 0; index < switchCount; index++)
+   {
+      if (closings[index] > 0)
+         at += snprintf(at, 19, "%d:%u ", numbers[index], closings[index]);
+   }
+   Unlock();
+   strcpy(at, ".\n");
+}
 
 static int IsWanted(const char* name)
 {
@@ -178,12 +333,17 @@ static void MSGPIAPI Look(void* unused)
       *at++ = '.';
       *at++ = '\n';
       *at = 0;
-      if (strcmp(line, last) != 0)
+
+      FindSwitches(machine.rom);
+      WriteSwitches();
+      if (strcmp(line, last) != 0 || strcmp(switchLine, lastSwitchLine) != 0)
       {
          rewind(output);
          fputs(line, output);
+         fputs(switchLine, output);
          fflush(output);
          strcpy(last, line);
+         strcpy(lastSwitchLine, switchLine);
       }
    }
 
@@ -200,6 +360,16 @@ EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const Msg
    endpoint = sessionId;
    stopping = 0;
    last[0] = 0;
+   lastSwitchLine[0] = 0;
+   switches = NULL;
+   switchCount = 0;
+   watching = watcherStops = 0;
+#ifdef _WIN32
+   InitializeCriticalSection(&lock);
+#endif
+   stateSourcesId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_STATE_GET_SRC_MSG);
+   sourcesChangedId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_STATE_ON_SRC_CHG_MSG);
+   api->SubscribeMsg(endpoint, sourcesChangedId, OnSourcesChanged, NULL);
    machineStateId = api->GetMsgID(PMPI_NAMESPACE, PMPI_GET_MACHINE_STATE);
    readMemoryId = api->GetMsgID(PMPI_NAMESPACE, PMPI_READ_MEMORY);
    api->RunOnMainThread(endpoint, INTERVAL, Look, NULL);
@@ -212,6 +382,24 @@ EXPORT void MSGPIAPI VpxStudioLivePluginUnload(void)
 
    stopping = 1;
    api->FlushPendingCallbacks(endpoint);
+   api->UnsubscribeMsg(sourcesChangedId, OnSourcesChanged, NULL);
+   Lock();
+   watcherStops = 1;
+   Unlock();
+   if (watching)
+   {
+#ifdef _WIN32
+      WaitForSingleObject(watcher, INFINITE);
+      CloseHandle(watcher);
+#else
+      pthread_join(watcher, NULL);
+#endif
+   }
+#ifdef _WIN32
+   DeleteCriticalSection(&lock);
+#endif
+   api->ReleaseMsgID(stateSourcesId);
+   api->ReleaseMsgID(sourcesChangedId);
    api->ReleaseMsgID(machineStateId);
    api->ReleaseMsgID(readMemoryId);
    api = NULL;

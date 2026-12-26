@@ -61,6 +61,15 @@ public sealed class LiveTests : IDisposable
         Assert.Null(feed.Parse("other_1 other_1 00."));
     }
 
+    [Theory]
+    [InlineData("12:3 40:20 -7:1 .", "12=3 40=20 -7=1")]
+    [InlineData(".", "")]
+    [InlineData("12:3 40:2", null)]
+    [InlineData("12:3 40 .", null)]
+    [InlineData(null, null)]
+    public void TheSwitchesThatClosedAreCounted(string? line, string? counts) =>
+        Assert.Equal(counts, LiveFeed.ParseSwitches(line) is { } switches ? string.Join(' ', switches.Select(one => $"{one.Key}={one.Value}")) : null);
+
     [Fact]
     public void ATableWithoutAMachineIsNotAskedAbout() =>
         Assert.Null(LiveFeed.Open(Program, Table with { RequiredRom = null }, Path.Combine(_root, "live")));
