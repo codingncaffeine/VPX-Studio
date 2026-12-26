@@ -139,6 +139,10 @@ public sealed partial class FileRow : ObservableObject
     /// <summary>True when the ROM is already in a table's folder.</summary>
     [ObservableProperty]
     public partial bool IsPresent { get; set; }
+
+    /// <summary>For a table in the list that the user has: that table.</summary>
+    [ObservableProperty]
+    public partial LocalTableRow? Mine { get; set; }
     /// <summary>What the list says about the file; for a ROM, the machine and version it is come first.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDetails))]
@@ -356,7 +360,7 @@ public sealed partial class FileRow : ObservableObject
                 VpxStudio.Core.Library.VpxFile.HasScript(path) && VpxStudio.Core.Library.VpxFile.Emulator(path) is null));
             await _services.RefreshLibrary();
             IsDone = true;
-            Status = $"Installed in \"{Path.GetFileName(report.Folder)}\""
+            Status = $"{(report.HasNoTable ? "Saved" : "Installed")} in \"{Path.GetFileName(report.Folder)}\""
                 + (report.Kept.Count switch
                 {
                     0 => ".",

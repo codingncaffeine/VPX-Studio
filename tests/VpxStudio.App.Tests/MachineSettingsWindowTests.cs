@@ -205,7 +205,7 @@ public sealed class MachineSettingsWindowTests
         RightClick(main, BrowseWindowTests.Card(main, 4));
         menu = Menu(main)!;
         Assert.Equal(["Sample Table 0005 (Eastwick 1975)", "Sample Table 0005 (Eastwick 1975) v2", "View table"], Entries(menu).Order());
-        Assert.Equal(["Play", "Preferences…", "Add to favorites", "Choose its game…", "Show folder", "Remove…"], Entries(menu.Items.OfType<MenuItem>().Last()));
+        Assert.Equal(["Play", "Preferences…", "Add to favorites", "Make primary table", "Choose its game…", "Show folder", "Remove…"], Entries(menu.Items.OfType<MenuItem>().Last()));
         menu.Close();
         Opened = null;
         RightClick(main, BrowseWindowTests.Card(main, 0));

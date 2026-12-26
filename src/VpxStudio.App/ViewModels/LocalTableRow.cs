@@ -35,6 +35,7 @@ public sealed partial class LocalTableRow : ObservableObject
         MatchCommand = new AsyncRelayCommand(() => _services.OpenMatch([_table]));
         NotesCommand = new RelayCommand(() => ShowsNotes = !ShowsNotes);
         FavoriteCommand = new AsyncRelayCommand(ToggleFavoriteAsync);
+        PrimaryCommand = new AsyncRelayCommand(MakePrimaryAsync);
         AskRemoveCommand = new AsyncRelayCommand(AskRemoveAsync);
         ConfirmRemoveCommand = new AsyncRelayCommand(() => RemoveAsync(forGood: !_services.TrashAvailable));
         DeleteForGoodCommand = new AsyncRelayCommand(() => RemoveAsync(forGood: true));
@@ -90,18 +91,41 @@ public sealed partial class LocalTableRow : ObservableObject
     /// <summary>Marks the table as a favorite, or takes the mark away. It is kept in the file beside the table that other frontends read too.</summary>
     public IAsyncRelayCommand FavoriteCommand { get; }
 
+    /// <summary>True for the primary one of several tables of the game.</summary>
+    [ObservableProperty]
+    public partial bool IsPrimary { get; set; }
+
+    /// <summary>True when another table of the game is the primary one.</summary>
+    [ObservableProperty]
+    public partial bool OffersPrimary { get; set; }
+
+    /// <summary>Makes this the primary table of its game: the page shows it first, with its pictures, video and authors.</summary>
+    public IAsyncRelayCommand PrimaryCommand { get; }
+
+    private Task MakePrimaryAsync()
+    {
+        var (path, game, now) = (_table.TablePath, _services.Library.GameOf(_table.TablePath), _services.Now());
+        return ChangeInfoAsync(() => TableInfoFile.SetPrimary(path, game, now));
+    }
+
     public IRelayCommand NotesCommand { get; }
 
     /// <summary>Asks which game the table is.</summary>
     public IAsyncRelayCommand MatchCommand { get; }
 
-    private async Task ToggleFavoriteAsync()
+    private Task ToggleFavoriteAsync()
     {
         var (path, favorite) = (_table.TablePath, !IsFavorite);
         var game = _services.Library.GameOf(path);
+        return ChangeInfoAsync(() => TableInfoFile.SetFavorite(path, game, favorite));
+    }
+
+    /// <summary>Changes what is kept in the file beside the table, and shows it.</summary>
+    private async Task ChangeInfoAsync(Action change)
+    {
         try
         {
-            await Task.Run(() => TableInfoFile.SetFavorite(path, game, favorite));
+            await Task.Run(change);
             IsError = false;
             Status = null;
         }

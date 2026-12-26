@@ -195,8 +195,38 @@ public static class TableInfoFile
             info[Own] = own = new JsonObject();
         }
 
-        own[Path.GetFileName(tablePath)] = new JsonObject { ["Id"] = file.Id, ["Version"] = file.Version ?? "" };
+        var about = OwnFor(own, tablePath);
+        (about["Id"], about["Version"]) = (file.Id, file.Version ?? "");
     }, shared: true);
+
+    /// <summary>
+    /// When the user made this the primary one of several tables of a game, or null. The latest one counts, so
+    /// that the others don't have to be changed for it.
+    /// </summary>
+    public static DateTimeOffset? ReadPrimary(string tablePath) => Read<DateTimeOffset?>(tablePath, info =>
+        info[Own] is JsonObject own && own[Path.GetFileName(tablePath)] is JsonObject about && Text(about, "Primary") is { } since
+            && DateTimeOffset.TryParse(since, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var when) ? when : null);
+
+    /// <summary>Makes a table the primary one of its game: it is shown first, with its own pictures and video on the page.</summary>
+    public static void SetPrimary(string tablePath, CatalogGame? game, DateTimeOffset now) => Change(tablePath, game, info =>
+    {
+        if (info[Own] is not JsonObject own)
+        {
+            info[Own] = own = new JsonObject();
+        }
+
+        OwnFor(own, tablePath)["Primary"] = now.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
+    }, shared: true);
+
+    private static JsonObject OwnFor(JsonObject own, string tablePath)
+    {
+        if (own[Path.GetFileName(tablePath)] is not JsonObject about)
+        {
+            own[Path.GetFileName(tablePath)] = about = new JsonObject();
+        }
+
+        return about;
+    }
 
     private const string Own = "VPXStudio";
 

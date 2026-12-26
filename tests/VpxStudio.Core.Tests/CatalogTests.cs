@@ -5,6 +5,24 @@ namespace VpxStudio.Core.Tests;
 public sealed class CatalogTests
 {
     [Fact]
+    public void PatchesAreNotListedAsTables()
+    {
+        var game = new CatalogGame
+        {
+            Id = "g",
+            Name = "Sample Table",
+            TableFiles =
+            [
+                new CatalogFile { Id = "whole", TableFormat = "VPX", UpdatedAt = 1, Features = ["MOD"] },
+                new CatalogFile { Id = "patch", TableFormat = "VPX", UpdatedAt = 3, Features = ["MOD", "VPU Patch"] },
+                new CatalogFile { Id = "plain", TableFormat = "VPX", UpdatedAt = 2 },
+            ],
+        };
+
+        Assert.Equal(["plain", "whole"], game.VpxTables().Select(file => file.Id));
+    }
+
+    [Fact]
     public async Task LoadsGamesAndIndexesThemByIdAndRom()
     {
         var catalog = await Sample.CatalogAsync();

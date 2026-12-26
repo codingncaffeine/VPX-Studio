@@ -21,6 +21,9 @@ public sealed record LocalTable(string TablePath, IReadOnlyList<string> RomNames
     /// <summary>True when the user marked the table as a favorite.</summary>
     public bool IsFavorite { get; init; }
 
+    /// <summary>When the user made it the primary one of several tables of a game. Null when they never did.</summary>
+    public DateTimeOffset? PrimarySince { get; init; }
+
     /// <summary>True when a backglass file sits beside the table under the table's name or its folder's.</summary>
     public bool HasBackglass { get; init; }
 
@@ -87,7 +90,7 @@ public static class TableScanner
                 var roms = RomNames(folder);
                 foreach (var file in files)
                 {
-                    tables.Add(new LocalTable(file, roms, HasMedia(folder, file, "Wheel"), HasInfo(folder, file)) { RequiredRom = VpxFile.RequiredRom(file), Emulator = VpxFile.Emulator(file), HardwareScript = VpxFile.HardwareScript(file), ScriptRead = VpxFile.HasScript(file), Stats = TableInfoFile.ReadStats(file), GameId = TableInfoFile.ReadGameId(file), InstalledFile = TableInfoFile.ReadInstalled(file), IsFavorite = TableInfoFile.IsFavorite(file), HasBackglass = HasBackglassFile(folder, file) });
+                    tables.Add(new LocalTable(file, roms, HasMedia(folder, file, "Wheel"), HasInfo(folder, file)) { RequiredRom = VpxFile.RequiredRom(file), Emulator = VpxFile.Emulator(file), HardwareScript = VpxFile.HardwareScript(file), ScriptRead = VpxFile.HasScript(file), Stats = TableInfoFile.ReadStats(file), GameId = TableInfoFile.ReadGameId(file), InstalledFile = TableInfoFile.ReadInstalled(file), IsFavorite = TableInfoFile.IsFavorite(file), PrimarySince = TableInfoFile.ReadPrimary(file), HasBackglass = HasBackglassFile(folder, file) });
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)

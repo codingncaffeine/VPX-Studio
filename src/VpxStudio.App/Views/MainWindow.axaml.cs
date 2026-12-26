@@ -203,6 +203,11 @@ public partial class MainWindow : Window
         menu.Items.Add(new MenuItem { Header = "Preferences…", Command = row.PreferencesCommand });
         menu.Items.Add(new Separator());
         menu.Items.Add(new MenuItem { Header = row.IsFavorite ? "Remove from favorites" : "Add to favorites", Command = row.FavoriteCommand });
+        if (row.OffersPrimary)
+        {
+            menu.Items.Add(new MenuItem { Header = "Make primary table", Command = row.PrimaryCommand });
+        }
+
         menu.Items.Add(new MenuItem { Header = "Choose its game…", Command = row.MatchCommand });
         menu.Items.Add(new MenuItem { Header = "Show folder", Command = row.ShowFolderCommand });
         menu.Items.Add(new MenuItem

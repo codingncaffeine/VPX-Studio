@@ -304,8 +304,18 @@
                         </Button>
                         <v:ColumnsPanel Grid.Column="2" RowSpacing="10" MinColumnWidth="300" MaxColumnWidth="640" VerticalAlignment="Center">
                           <StackPanel Spacing="3">
-                          <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
-                                     Foreground="{DynamicResource TextPrimaryBrush}" />
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <!-- Which of several tables of the game the page is about. -->
+                            <Border Grid.Column="1" Classes="have primary" IsVisible="{Binding IsPrimary}" Padding="8,0" VerticalAlignment="Top"
+                                    ToolTip.Tip="This page shows this table's pictures, video and authors">
+                              <TextBlock Text="✓ Primary table" />
+                            </Border>
+                            <Button Grid.Column="1" Classes="link makeprimary" Content="Make primary table" Command="{Binding PrimaryCommand}"
+                                    IsVisible="{Binding OffersPrimary}" Margin="8,-2,0,-8" VerticalAlignment="Top"
+                                    ToolTip.Tip="Puts this table first and shows its pictures, video and authors on this page" />
+                          </Grid>
                           <TextBlock Text="{Binding Folder}" FontSize="12" TextWrapping="Wrap"
                                      Foreground="{DynamicResource TextSecondaryBrush}" />
                           <TextBlock Classes="played" Text="{Binding Played}" FontSize="12" TextWrapping="Wrap"
@@ -351,7 +361,7 @@
                                     ToolTip.Tip="{Binding RomFile.Title}" />
                             <Button Classes="link findrom" Content="Find its ROM" Command="{Binding PlaceForRom.Command}" IsVisible="{Binding HasPlaceForRom}"
                                     ToolTip.Tip="{Binding PlaceForRom.Text}" />
-                            <Border Classes="have" IsVisible="{Binding RomInstalled}" ToolTip.Tip="{Binding RomFile.Title}">
+                            <Border Classes="have rom" IsVisible="{Binding RomInstalled}" ToolTip.Tip="{Binding RomFile.Title}">
                               <TextBlock Text="✓ ROM installed" />
                             </Border>
                             <Button Classes="link machine" Content="Preferences" Command="{Binding PreferencesCommand}" IsVisible="{Binding HasMachine}"
@@ -501,6 +511,9 @@
                                 <Button Classes="link" Content="{Binding LinkText}" Command="{Binding OpenCommand}"
                                         IsVisible="{Binding ShowsLink}" />
                               </StackPanel>
+                              <!-- One of the user's own that isn't the one the page is about. -->
+                              <Button Classes="link listprimary" Content="Make primary table" Command="{Binding Mine.PrimaryCommand}" HorizontalAlignment="Left" Margin="0,2,0,0"
+                                      IsVisible="{Binding Mine.OffersPrimary, FallbackValue=False}" ToolTip.Tip="Puts this table first and shows its pictures, video and authors on this page" />
                               <TextBlock Text="{Binding LinkText}" IsVisible="{Binding !HasLink}" FontSize="12"
                                          Foreground="{DynamicResource TextMutedBrush}" />
 

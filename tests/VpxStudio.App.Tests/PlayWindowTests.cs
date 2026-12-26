@@ -247,7 +247,7 @@ public sealed class RomHintWindowTests
         Ui.Click(window, BrowseWindowTests.Card(window, 2));
         var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
         Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("getrom").Count == 2));
-        Assert.Empty(detail.Shown<Border>("have"));
+        Assert.Empty(detail.Shown<Border>("rom"));
 
         // In the list the ROMs come right after the tables.
         var sections = detail.Shown<TextBlock>("section").Select(heading => heading.Text).ToList();
@@ -256,7 +256,7 @@ public sealed class RomHintWindowTests
 
         // One download is enough for both tables, each of which reads the ROM from its own folder.
         Ui.Click(window, detail.Shown<Button>("getrom")[1]);
-        Assert.True(Ui.PumpUntil(() => detail.Shown<Border>("have").Count == 2), string.Join(" | ", detail.ShownTexts()));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Border>("rom").Count == 2), string.Join(" | ", detail.ShownTexts()));
         Assert.Empty(detail.Shown<Button>("getrom"));
         Assert.Contains("✓ ROM installed", detail.ShownTexts());
         Assert.Contains("third/pinmame/roms/sample_3.zip", rig.Installed());

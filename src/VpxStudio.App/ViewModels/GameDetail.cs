@@ -147,6 +147,7 @@ public sealed partial class GameDetail : ObservableObject
             _tableNotes.TryAdd(id, row.Note);
             var version = mine[id].OrderBy(one => one.IsNewer).FirstOrDefault();
             row.IsPresent = version is { IsNewer: false };
+            row.Mine = version is null ? null : Installed.FirstOrDefault(own => services.Library.VersionOf(own.TablePath) == version);
             row.IsWanted = version is { IsNewer: true };
             row.Note = Joined(version switch
             {
@@ -422,6 +423,11 @@ public sealed partial class GameDetail : ObservableObject
             _ = row.ShowAboutAsync();
             return row;
         }).ToList();
+
+        foreach (var (index, row) in Installed.Index())
+        {
+            (row.IsPrimary, row.OffersPrimary) = (index == 0 && Installed.Count > 1, index > 0);
+        }
 
         ShowVersions(services, tables);
         ShowLook(tables);

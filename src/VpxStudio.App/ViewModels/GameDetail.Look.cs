@@ -18,6 +18,7 @@ public sealed partial class GameDetail
     private bool _clipAllowed;
     private int _clipVersion;
     private int _clipWidth = 1280;
+    private string? _clipFor;
     private string? _logoOf;
     private string? _backglassOf;
     private int _backglassVersion;
@@ -128,7 +129,11 @@ public sealed partial class GameDetail
             Clip = null;
         }
 
-        if ((_clip is null) == (tables.Count > 0) && _clipAllowed)
+        // Another table can have become the primary one, and it has a video of its own.
+        var first = tables.FirstOrDefault()?.TablePath;
+        var other = first != _clipFor;
+        _clipFor = first;
+        if ((other || (_clip is null) == (tables.Count > 0)) && _clipAllowed)
         {
             _ = PlayClipAsync();
         }

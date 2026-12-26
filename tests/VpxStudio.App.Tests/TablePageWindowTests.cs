@@ -7,6 +7,7 @@ using SkiaSharp;
 using VpxStudio.App.ViewModels;
 using VpxStudio.App.Views;
 using VpxStudio.Core.Catalog;
+using VpxStudio.Core.Library;
 using VpxStudio.Tests.Shared;
 
 namespace VpxStudio.App.Tests;
@@ -248,6 +249,47 @@ public sealed class TablePageWindowTests
         Assert.True(Ui.PumpUntil(() => !place.IsVisible));
         Ui.Pump(0.2);
         Assert.True(Top(title) < 120, $"{Top(title)}");
+    });
+
+    [Fact]
+    public Task AnotherTableOfAGameCanBeMadeThePrimaryOne() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Authored()));
+        foreach (var (version, author) in new[] { ("1.0", "tidewater"), ("2.0", "quillmaker") })
+        {
+            var table = rig.AddTable("coral", $"Coral Sample (Eastwick 1980) {version}.vpx", StandInMachine.Script());
+            var media = Path.Combine(Path.GetDirectoryName(table)!, "medias");
+            Directory.CreateDirectory(media);
+            File.WriteAllBytes(Path.Combine(media, $"(Playfield) Coral Sample (Eastwick 1980) {version}.mp4"), StandInVideo.Clip);
+            TableInfoFile.SetInstalled(table, new CatalogGame { Id = "c", Name = "Coral Sample" }, new CatalogFile { Id = "c" + version[..1], Version = version });
+        }
+
+        var window = Open(rig, 3);
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Any(card => card.Shown<Border>("badge").Count == 1)));
+        Ui.Click(window, BrowseWindowTests.Cards(window).Single(card => NameOf(card) == "Coral Sample"));
+        var page = window.FindControl<Grid>("TablePage")!;
+        List<string> Order() => ((MainViewModel)window.DataContext!).Selected!.Installed.Select(row => row.Name[^3..]).ToList();
+        Assert.Equal(["1.0", "2.0"], Order());
+        Assert.True(Ui.PumpUntil(() => rig.Videos.Count == 1));
+        Assert.Contains(" 1.0.mp4", rig.Videos[0].File);
+
+        // The second one can take the first one's place, from its card or from the list of tables.
+        Assert.Single(page.Shown<Border>("primary"));
+        Assert.Single(page.Shown<Button>("makeprimary"));
+        Ui.Click(window, page.Shown<Button>("makeprimary")[0]);
+        Assert.True(Ui.PumpUntil(() => Order() is ["2.0", "1.0"]));
+        Assert.True(Ui.PumpUntil(() => rig.Videos.Count == 2 && rig.Videos[0].Disposed), $"{rig.Videos.Count}");
+        Assert.Contains(" 2.0.mp4", rig.Videos[1].File);
+        Assert.Equal(["quillmaker", "Ashby"], window.FindControl<ItemsControl>("AuthorNames")!.Shown<Button>("author").Select(button => button.Content));
+
+        var back = Assert.Single(page.Shown<Button>("listprimary"));
+        rig.Now = rig.Now.AddMinutes(1);
+        back.BringIntoView();
+        Ui.Pump(0.2);
+        Ui.Click(window, back);
+        Assert.True(Ui.PumpUntil(() => Order() is ["1.0", "2.0"]));
+        Assert.True(Ui.PumpUntil(() => rig.Videos.Count == 3));
+        Assert.Contains(" 1.0.mp4", rig.Videos[2].File);
     });
 
     private static SKColor Middle(MainWindow window, Control part) =>

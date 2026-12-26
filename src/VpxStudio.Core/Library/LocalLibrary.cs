@@ -46,6 +46,7 @@ public sealed class LocalLibrary
     /// <summary>The game a table was matched to, or null for one the list has no sure match for.</summary>
     public CatalogGame? GameOf(string tablePath) => _games.GetValueOrDefault(tablePath);
 
+    /// <summary>The user's tables of a game: the primary one first, the others by name.</summary>
     public IReadOnlyList<LocalTable> For(string gameId) => _byGame.TryGetValue(gameId, out var tables) ? tables : [];
 
     /// <summary>Reads the Tables folder and matches every table in it. Touches the disk: call it from a worker.</summary>
@@ -75,6 +76,11 @@ public sealed class LocalLibrary
             {
                 unmatched.Add(table);
             }
+        }
+
+        foreach (var (id, tables) in byGame.Where(one => one.Value.Count > 1).ToList())
+        {
+            byGame[id] = tables.OrderByDescending(table => table.PrimarySince ?? DateTimeOffset.MinValue).ToList();
         }
 
         return new LocalLibrary(byGame, unmatched, games);

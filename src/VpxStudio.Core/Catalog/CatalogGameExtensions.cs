@@ -2,10 +2,14 @@ namespace VpxStudio.Core.Catalog;
 
 public static class CatalogGameExtensions
 {
-    /// <summary>The table files made for Visual Pinball X, newest first.</summary>
+    /// <summary>What the list marks a download with that only holds changes to somebody's table, and is no table by itself.</summary>
+    private const string Patch = "VPU Patch";
+
+    /// <summary>The tables made for Visual Pinball X, newest first. Patches are left out: there is nothing in them to play.</summary>
     public static IReadOnlyList<CatalogFile> VpxTables(this CatalogGame game) =>
         (game.TableFiles ?? [])
             .Where(file => file.TableFormat is null || string.Equals(file.TableFormat, "VPX", StringComparison.OrdinalIgnoreCase))
+            .Where(file => file.Features is null || !file.Features.Contains(Patch, StringComparer.OrdinalIgnoreCase))
             .OrderByDescending(file => file.UpdatedAt)
             .ToList();
 

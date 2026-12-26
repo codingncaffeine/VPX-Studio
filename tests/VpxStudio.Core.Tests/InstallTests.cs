@@ -29,6 +29,21 @@ public sealed class InstallTests : IDisposable
     private IEnumerable<string> FilesUnder(string folder) =>
         Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(folder, path).Replace('\\', '/')).Order(StringComparer.Ordinal);
 
+    [Theory]
+    [InlineData("comet.vpx", null)]
+    [InlineData("comet.dif", "It is a patch, not a complete table")]
+    [InlineData("comet.txt", "There is no table file in it")]
+    public async Task ADownloadWithoutATableInItSaysSo(string name, string? remark)
+    {
+        var archive = Download("comet.zip", StandInSite.Zip((name, StandInSite.Bytes("something")), ("comet.ini", StandInSite.Bytes("settings"))));
+
+        var report = await Installer.InstallAsync(archive, InstallKind.Table, Target, Cancel);
+
+        Assert.Equal(remark is not null, report.HasNoTable);
+        Assert.StartsWith(remark ?? "", report.Remark ?? "");
+        Assert.Equal(remark is null, report.Remark is null);
+    }
+
     [Fact]
     public async Task ATableArchiveIsUnpackedIntoTheTablesFolderWithItsRomInTheRomFolder()
     {

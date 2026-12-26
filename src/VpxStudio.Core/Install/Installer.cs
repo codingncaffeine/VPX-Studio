@@ -58,6 +58,9 @@ public sealed record InstallReport(string Folder, IReadOnlyList<string> Installe
 
     /// <summary>More to tell the user about what was done, in a sentence or two. Null when there is nothing to add.</summary>
     public string? Remark { get; init; }
+
+    /// <summary>True when what was downloaded as a table has no table in it, so that there is nothing new to play.</summary>
+    public bool HasNoTable { get; init; }
 }
 
 public sealed class InstallException(string message) : Exception(message);
@@ -124,7 +127,15 @@ public static partial class Installer
             throw new InstallException("The download had nothing in it to install.");
         }
 
-        return new InstallReport(target.TableFolder, installed, kept) { LeftOut = leftOut, Remark = remark };
+        var hasNoTable = kind == InstallKind.Table && !installed.Concat(kept).Any(path => path.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase));
+        if (hasNoTable)
+        {
+            remark = installed.Concat(kept).Any(path => path.EndsWith(".dif", StringComparison.OrdinalIgnoreCase))
+                ? "It is a patch, not a complete table, so there is nothing new to play yet. It has to be applied to the table it was made for, with a separate program such as VPURemix."
+                : "There is no table file in it, so there is nothing new to play.";
+        }
+
+        return new InstallReport(target.TableFolder, installed, kept) { LeftOut = leftOut, Remark = remark, HasNoTable = hasNoTable };
     }
 
     private static void ExtractTable(string file, InstallTarget target, List<string> installed, List<string> kept, List<string> leftOut, CancellationToken cancel)

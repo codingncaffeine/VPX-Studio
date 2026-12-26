@@ -83,6 +83,29 @@ public sealed class TableVersionTests : IDisposable
     }
 
     [Fact]
+    public async Task TheTableMadePrimaryLastComesFirst()
+    {
+        var names = new[] { "Sample Table (Eastwick 1973) A", "Sample Table (Eastwick 1973) B", "Sample Table (Eastwick 1973) C" };
+        var paths = names.Select(name => Table(name)).ToList();
+        var matcher = new TableMatcher(await GameCatalog.LoadAsync(new MemoryStream("""
+            [ { "id": "g1", "name": "Sample Table", "manufacturer": "Eastwick", "year": 1973, "updatedAt": 1, "tableFiles": [ { "id": "a", "tableFormat": "VPX", "updatedAt": 1 } ] } ]
+            """u8.ToArray()), TestContext.Current.CancellationToken));
+        List<string> Order() => LocalLibrary.Scan(_root, matcher).For("g1").Select(table => table.Name).ToList();
+        Assert.Equal(names, Order());
+
+        var now = new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.FromHours(-7));
+        TableInfoFile.SetPrimary(paths[2], Game, now);
+        Assert.Equal([names[2], names[0], names[1]], Order());
+        TableInfoFile.SetPrimary(paths[1], Game, now.AddSeconds(1));
+        Assert.Equal([names[1], names[2], names[0]], Order());
+
+        // Installing a newer version over it doesn't undo the choice.
+        TableInfoFile.SetInstalled(paths[1], Game, new CatalogFile { Id = "b", Version = "1.2" });
+        Assert.Equal(names[1], Order()[0]);
+        Assert.Equal(new InstalledFile("b", "1.2"), TableInfoFile.ReadInstalled(paths[1]));
+    }
+
+    [Fact]
     public void ChoosingAGameReplacesWhatTheFileSaidAndKeepsTheRest()
     {
         var path = Table("something odd");

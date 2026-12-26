@@ -353,7 +353,7 @@ public sealed partial class Arrivals : ObservableObject
 
             await _services.RefreshLibrary();
             arrival.State = ArrivalState.Done;
-            arrival.Text = $"Installed \"{name}\" for {arrival.Game.Name} in \"{Path.GetFileName(report.Folder)}\"."
+            arrival.Text = $"{(report.HasNoTable ? "Saved" : "Installed")} \"{name}\" for {arrival.Game.Name} in \"{Path.GetFileName(report.Folder)}\"."
                 + (report.Remark is { } remark ? " " + remark : "")
                 + (removed ?? " The download is still in your Downloads folder.");
             arrival.SecondaryText = "OK";
