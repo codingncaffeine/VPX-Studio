@@ -23,7 +23,7 @@ public static partial class VpxFile
     private const uint MaxRegular = 0xFFFFFFFA;
     private const int MaxScriptBytes = 32 * 1024 * 1024;
 
-    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Beside, DateTime BesideWritten, string? Rom, string? Emulator, string? HardwareScript, bool HasScript, string? Checksum)> Known = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Beside, long BesideLength, DateTime BesideWritten, string? Rom, string? Emulator, string? HardwareScript, bool HasScript, string? Checksum)> Known = new(StringComparer.Ordinal);
 
     /// <summary>The script names its ROM in a line like: Const cGameName = "abc_123"</summary>
     [GeneratedRegex(@"\bcGameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
@@ -69,9 +69,11 @@ public static partial class VpxFile
 
             // A script beside the table is the one that runs, so it is the one that is read.
             var beside = TableScript.Beside(tablePath);
-            var besideWritten = beside is null ? default : File.GetLastWriteTimeUtc(beside);
+            var besideInfo = beside is null ? null : new FileInfo(beside);
+            var besideLength = besideInfo?.Length ?? 0;
+            var besideWritten = besideInfo?.LastWriteTimeUtc ?? default;
             if (Known.TryGetValue(tablePath, out var known) && known.Length == info.Length && known.Written == info.LastWriteTimeUtc
-                && known.Beside == beside && known.BesideWritten == besideWritten)
+                && known.Beside == beside && known.BesideLength == besideLength && known.BesideWritten == besideWritten)
             {
                 return (known.Rom, known.Emulator, known.HardwareScript, known.HasScript, known.Checksum);
             }
@@ -81,7 +83,7 @@ public static partial class VpxFile
             var emulator = script is null ? null : EmulatorIn(script);
             var hardware = script is null ? null : HardwareScriptIn(script);
             var checksum = script is null || beside is not null ? null : TableScript.Checksum(Encoding.Latin1.GetBytes(script));
-            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, beside, besideWritten, rom, emulator, hardware, script is not null, checksum);
+            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, beside, besideLength, besideWritten, rom, emulator, hardware, script is not null, checksum);
             return (rom, emulator, hardware, script is not null, checksum);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

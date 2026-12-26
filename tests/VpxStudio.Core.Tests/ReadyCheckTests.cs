@@ -192,6 +192,20 @@ public sealed class ReadyCheckTests : IDisposable
         Assert.Equal(theirs, File.ReadAllText(Path.Combine(Path.GetDirectoryName(TablePath)!, "before-changes", "Sample 2026-12-25 18.30.00.vbs")));
     }
 
+    [Fact]
+    public void AScriptChangedWithinTheSameMomentIsReadAgain()
+    {
+        Put(TableFile.ScriptFor("smpl_100"));
+        File.WriteAllText(Beside, TableFile.ScriptFor("smpl"));
+        File.SetLastWriteTimeUtc(Beside, Now.UtcDateTime);
+        Assert.Equal("smpl", Table().RequiredRom);
+
+        File.WriteAllText(Beside, TableFile.ScriptFor("smpl_200"));
+        File.SetLastWriteTimeUtc(Beside, Now.UtcDateTime);
+
+        Assert.Equal("smpl_200", Table().RequiredRom);
+    }
+
     [Theory]
     [InlineData("user", "Sample.vbs")]
     [InlineData("scripts", "sample.VBS")]
