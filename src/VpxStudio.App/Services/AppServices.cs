@@ -97,6 +97,22 @@ public sealed class AppServices
         }
     }
 
+    /// <summary>What the player has reached on the game of a table. It touches the disk: call it from a worker.</summary>
+    public Reached ReachedOn(LocalTable table, string? gameId)
+    {
+        try
+        {
+            var program = Settings.Read(settings => settings.VisualPinballPath);
+            var plays = Plays.Read();
+            var tables = gameId is null ? [table] : Library.For(gameId) is { Count: > 0 } all ? all : [table];
+            return Reached.In(TableProgress.Read(program, tables, gameId, plays, UnlockLog.Read(), tables.Any(one => TableProgress.HasList(program, one, plays))));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return default;
+        }
+    }
+
     /// <summary>Every achievement unlocked so far.</summary>
     public UnlockLog UnlockLog { get; }
 

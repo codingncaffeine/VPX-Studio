@@ -67,6 +67,15 @@ public sealed partial class GameCard : ObservableObject, IThumbnailHolder
 
     public string BadgeText => (IsFavorite ? "★ " : "") + (NeedsLook ? "Needs a look" : HasNewer ? "Newer version" : "Installed");
 
+    /// <summary>What the player has reached on it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasReached), nameof(ReachedText), nameof(IsFinished))]
+    public partial Reached Reached { get; set; }
+
+    public bool HasReached => Reached.IsStarted;
+    public bool IsFinished => Reached.IsFinished;
+    public string ReachedText => $"{Reached.Unlocked}/{Reached.Total}";
+
     /// <summary>For a game the user has: when it was last played and for how long. Empty otherwise.</summary>
     [ObservableProperty]
     public partial string Played { get; set; } = "";

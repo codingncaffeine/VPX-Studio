@@ -31,6 +31,27 @@ public static class TableProgress
             .Where(one => hasList || one.UnlockedAt is not null || one.Achievement.Measure is not (Measure.Listed or Measure.Topped)).ToList();
     }
 
+    /// <summary>
+    /// The same, with what the machines of these tables add. Without anything saved a machine may still have a list, which
+    /// shows after its first game. It touches the disk: call it from a worker.
+    /// </summary>
+    public static IReadOnlyList<AchievementProgress> Read(string? program, IReadOnlyList<LocalTable> tables, string? gameId, IReadOnlyList<PlayRecord> plays, IReadOnlyList<Unlock> unlocks, bool hasList) =>
+        Of(plays, unlocks, tables.Select(table => table.TablePath).ToHashSet(StringComparer.Ordinal), gameId, hasList,
+            tables.SelectMany(table => MachineGoals.For(program, table, RomOf(table, plays))).ToList());
+
+    /// <summary>The achievements that are about the whole collection.</summary>
+    public static IReadOnlyList<AchievementProgress> OfCollection(IReadOnlyList<PlayRecord> plays, IReadOnlyList<Unlock> unlocks)
+    {
+        var counted = plays.Where(play => !play.ChangedRules).ToList();
+        return Achievements.All.Where(one => !one.IsPerTable).Select(one => new AchievementProgress(
+            one,
+            Math.Min(one.Target, Achievements.Reached(one.Measure, counted)),
+            unlocks.Where(unlock => unlock.Achievement == one.Id).Select(unlock => (DateTimeOffset?)unlock.At).Min())).ToList();
+    }
+
+    /// <summary>True when a table's machine has a high score list, also when nothing has been saved in it yet.</summary>
+    public static bool HasList(string? program, LocalTable table, IReadOnlyList<PlayRecord> plays) => MachineList(program, table, plays) is not { Count: 0 };
+
     /// <summary>The table may run another ROM than the one its script names first, and the last game says which.</summary>
     public static string? RomOf(LocalTable table, IReadOnlyList<PlayRecord> plays) =>
         plays.LastOrDefault(play => play.Table == table.TablePath && play.Rom.Length > 0)?.Rom ?? table.RequiredRom;

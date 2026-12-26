@@ -194,9 +194,9 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string ResultText { get; set; } = "";
 
     /// <summary>The ways the grid can be narrowed and ordered. The choices are lists the window shows as they are.</summary>
-    public IReadOnlyList<string> ShowChoices { get; } = ["All tables", "Installed", "Not installed", "Needs a look", "Favorites", "Newer version out"];
+    public IReadOnlyList<string> ShowChoices { get; } = ["All tables", "Installed", "Not installed", "Needs a look", "Favorites", "Newer version out", "No achievements yet", "Some achievements", "All achievements"];
 
-    public IReadOnlyList<string> SortChoices { get; } = ["Name", "Newest first", "Oldest first", "Maker", "Last played", "Recently updated", "Table author"];
+    public IReadOnlyList<string> SortChoices { get; } = ["Name", "Newest first", "Oldest first", "Maker", "Last played", "Recently updated", "Table author", "Achievements"];
 
     /// <summary>"All makers", the original tables, the real machines, then every maker in the list.</summary>
     [ObservableProperty]
@@ -473,6 +473,7 @@ public sealed partial class MainViewModel : ObservableObject
         Author = author;
         IsPictureOpen = false;
         IsViewing = false;
+        IsOnCollection = false;
     }
 
     /// <summary>The most dots the video on a page is to be wide. The window says how large it shows it.</summary>
@@ -507,7 +508,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public IRelayCommand OpenPictureCommand { get; }
 
-    /// <summary>One step back: from the picture to the page, or from the page to the grid.</summary>
+    /// <summary>One step back: from the picture to the page, and from the page to what it was opened from.</summary>
     public IRelayCommand BackCommand { get; }
 
     private void Back()
@@ -516,9 +517,13 @@ public sealed partial class MainViewModel : ObservableObject
         {
             IsPictureOpen = false;
         }
-        else
+        else if (IsViewing)
         {
             IsViewing = false;
+        }
+        else
+        {
+            IsOnCollection = false;
         }
     }
 
@@ -608,6 +613,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _ = CheckReadyAsync(library, program);
+        _ = ReadCollectionAsync(library, program);
         _services.Pictures.Look();
         UnmatchedText = library.Unmatched.Count switch
         {
@@ -631,6 +637,7 @@ public sealed partial class MainViewModel : ObservableObject
         var query = Query;
         var library = _services.Library;
         var ready = _services.Ready;
+        var reached = Collection?.ByGame ?? new Dictionary<string, Reached>();
         var (show, sort, maker, years, author, authors) = (Show, Sort, Maker ?? AllMakers, Years ?? AnyYear, Author, _services.Authors);
         var decade = years.Length == 5 && int.TryParse(years.AsSpan(0, 4), out var start) ? start : (int?)null;
         SaveChoices();
@@ -645,6 +652,9 @@ public sealed partial class MainViewModel : ObservableObject
                 3 => games.Where(game => NeedsLook(library, ready, game.Id)),
                 4 => games.Where(game => library.For(game.Id).Any(table => table.IsFavorite)),
                 5 => games.Where(game => library.HasNewer(game.Id)),
+                NotStarted => games.Where(game => reached.TryGetValue(game.Id, out var one) && !one.IsStarted),
+                InProgress => games.Where(game => reached.TryGetValue(game.Id, out var one) && one is { IsStarted: true, IsFinished: false }),
+                Finished => games.Where(game => reached.TryGetValue(game.Id, out var one) && one.IsFinished),
                 _ => games,
             };
             games = maker switch
@@ -679,6 +689,7 @@ public sealed partial class MainViewModel : ObservableObject
                     .ThenByDescending(game => library.Has(game.Id)),
                 AuthorSort => games.OrderBy(game => authors.LeadOf(game) is null).ThenBy(game => authors.LeadOf(game)?.Name, StringComparer.OrdinalIgnoreCase),
                 5 => games.OrderByDescending(game => game.VpxTables().Select(file => file.UpdatedAt).DefaultIfEmpty(0).Max()),
+                ReachedSort => games.OrderByDescending(game => reached.GetValueOrDefault(game.Id).Part).ThenByDescending(game => library.Has(game.Id)),
                 _ => games,
             }).ToList() as IReadOnlyList<CatalogGame>;
         });
@@ -759,6 +770,19 @@ public sealed partial class MainViewModel : ObservableObject
         card.Played = PlayedText.Short(new TableStats(last, seconds > 0 ? TimeSpan.FromSeconds(seconds) : null, null), now);
     }
 
+    private GameCard CardOf(CatalogGame game)
+    {
+        if (!_cards.TryGetValue(game.Id, out var card))
+        {
+            _cards[game.Id] = card = new GameCard(game, _services.Thumbnails, View);
+            ShowLibrary(card, _services.Library, _services.Now());
+            card.NeedsLook = NeedsLook(_services.Library, _services.Ready, game.Id);
+            ShowReached(card);
+        }
+
+        return card;
+    }
+
     private void Rebuild()
     {
         var rows = new List<CardRow>((_results.Count / _columns) + 1);
@@ -768,13 +792,7 @@ public sealed partial class MainViewModel : ObservableObject
             for (var i = start; i < Math.Min(start + _columns, _results.Count); i++)
             {
                 var game = _results[i];
-                if (!_cards.TryGetValue(game.Id, out var card))
-                {
-                    _cards[game.Id] = card = new GameCard(game, _services.Thumbnails, View);
-                    ShowLibrary(card, _services.Library, _services.Now());
-                    card.NeedsLook = NeedsLook(_services.Library, _services.Ready, game.Id);
-                }
-
+                var card = CardOf(game);
                 card.ShowAuthor(_byAuthor ? _services.Authors.LeadOf(game) : null);
                 cards.Add(card);
             }
@@ -791,6 +809,8 @@ public sealed partial class MainViewModel : ObservableObject
             : Show == 1 && alone ? "No tables of yours were found"
             : Show == 4 && alone ? "You have no favorites yet. The star is on a table's page"
             : Show == 5 && alone ? "No newer versions of your tables were found"
+            : Show == InProgress && alone ? "No achievements yet. The first one is for playing a game"
+            : Show == Finished && alone ? "You haven't unlocked everything on a table yet"
             : "No tables match these choices";
         ResultText = _results.Count == 1 ? "1 table" : $"{_results.Count:N0} tables";
     }

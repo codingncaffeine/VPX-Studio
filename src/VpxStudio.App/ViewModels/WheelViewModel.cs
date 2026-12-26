@@ -53,8 +53,20 @@ public sealed partial class WheelItem : ObservableObject
 
     public bool HasBest => Best is not null;
 
-    internal async Task ShowBestAsync(AppServices services) =>
-        Best = await Task.Run(() => services.ScoresOf(Table)) is [var best, ..] ? "Your high score: " + best.Score.ToString("N0", CultureInfo.CurrentCulture) : null;
+    /// <summary>What the player has reached on its game.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasReached), nameof(ReachedText))]
+    public partial Reached Reached { get; set; }
+
+    public bool HasReached => Reached.Total > 0;
+    public string ReachedText => string.Create(CultureInfo.CurrentCulture, $"{Reached.Unlocked} of {Reached.Total} achievements");
+
+    internal async Task ShowBestAsync(AppServices services)
+    {
+        var (scores, reached) = await Task.Run(() => (services.ScoresOf(Table), services.ReachedOn(Table, Game?.Id)));
+        Best = scores is [var best, ..] ? "Your high score: " + best.Score.ToString("N0", CultureInfo.CurrentCulture) : null;
+        Reached = reached;
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNoWheel))]

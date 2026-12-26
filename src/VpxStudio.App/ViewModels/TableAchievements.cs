@@ -13,8 +13,11 @@ public sealed class BadgeFace(Achievement achievement)
 }
 
 /// <summary>An achievement of a table, with how far the player is.</summary>
-public sealed class AchievementCard(AchievementProgress progress, DateTimeOffset now)
+/// <param name="seesSwitches">False while the plugin is off, so that nothing can be seen of the table itself.</param>
+public sealed class AchievementCard(AchievementProgress progress, DateTimeOffset now, bool seesSwitches = true)
 {
+    public const string NeedsLive = "Turn on \"Show achievements while I play\" in Settings to unlock this";
+
     public BadgeFace Face { get; } = new(progress.Achievement);
     public string Name { get; } = progress.Achievement.Name;
     public string Text { get; } = progress.Achievement.Text;
@@ -29,6 +32,7 @@ public sealed class AchievementCard(AchievementProgress progress, DateTimeOffset
     {
         { UnlockedAt: { } at } => "Unlocked " + PlayedText.When(at, now),
         { Achievement: { Target: > 1, Measure: not Measure.Goal } } => string.Create(CultureInfo.CurrentCulture, $"{(int)progress.Reached} of {progress.Achievement.Target}"),
+        { Achievement.Goal.NeedsLive: true } when !seesSwitches => NeedsLive,
         _ => "Locked",
     };
 }
@@ -98,13 +102,12 @@ public sealed class TableAchievements
             var plays = services.Plays.Read();
             var now = services.Now();
             var program = services.Settings.Read(settings => settings.VisualPinballPath);
+            var live = services.Settings.Read(settings => settings.ShowLive) == true;
             var lists = tables.Select(table => TableProgress.MachineList(program, table, plays)).ToList();
 
-            // Without anything saved there may still be a list, which shows after the first game.
-            var progress = TableProgress.Of(plays, services.UnlockLog.Read(), tables.Select(table => table.TablePath).ToHashSet(StringComparer.Ordinal), gameId, lists.Any(list => list is not { Count: 0 }),
-                tables.SelectMany(table => MachineGoals.For(program, table, TableProgress.RomOf(table, plays))).ToList());
+            var progress = TableProgress.Read(program, tables, gameId, plays, services.UnlockLog.Read(), lists.Any(list => list is not { Count: 0 }));
             return new TableAchievements(
-                progress.Select(one => new AchievementCard(one, now)).ToList(),
+                progress.Select(one => new AchievementCard(one, now, live)).ToList(),
                 tables.Select((table, index) => new TableScores(
                     tables.Count > 1 ? table.Name : null,
                     lists[index],

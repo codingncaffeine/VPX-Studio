@@ -93,6 +93,15 @@ public partial class MainWindow : Window
             }
         };
 
+        // In a narrow window the search field keeps its room, and the name and the count step aside.
+        TopBar.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == BoundsProperty)
+            {
+                AppName.IsVisible = ResultCount.IsVisible = TopBar.Bounds.Width >= 1000;
+            }
+        };
+
         // The grid fits as many cards to a row as its width allows.
         GridScroll.PropertyChanged += (_, change) =>
         {
@@ -232,7 +241,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (Model is not { IsViewing: true } model)
+        if (Model is not { } model || !(model.IsViewing || model.IsOnCollection))
         {
             return;
         }
@@ -241,6 +250,10 @@ public partial class MainWindow : Window
         {
             model.BackCommand.Execute(null);
             e.Handled = true;
+        }
+        else if (!model.IsViewing)
+        {
+            // The other keys turn the pages of a table.
         }
         else if (model.IsPictureOpen && e.Key is Key.Left or Key.Right && e.KeyModifiers == KeyModifiers.None)
         {
@@ -261,7 +274,7 @@ public partial class MainWindow : Window
 
     private void OnPagePointer(object? sender, PointerPressedEventArgs e)
     {
-        if (Model is { IsViewing: true } model && e.GetCurrentPoint(this).Properties.IsXButton1Pressed)
+        if (Model is { } model && (model.IsViewing || model.IsOnCollection) && e.GetCurrentPoint(this).Properties.IsXButton1Pressed)
         {
             model.BackCommand.Execute(null);
             e.Handled = true;
@@ -293,15 +306,17 @@ public partial class MainWindow : Window
             DetailScroll.Offset = default;
         }
 
-        if (e.PropertyName != nameof(MainViewModel.IsViewing))
+        if (e.PropertyName is not (nameof(MainViewModel.IsViewing) or nameof(MainViewModel.IsOnCollection)))
         {
             return;
         }
 
         foreach (var covered in new Control[] { TopBar, ChoicesBar, GridArea })
         {
-            KeyboardNavigation.SetTabNavigation(covered, model.IsViewing ? KeyboardNavigationMode.None : KeyboardNavigationMode.Continue);
+            KeyboardNavigation.SetTabNavigation(covered, model.IsViewing || model.IsOnCollection ? KeyboardNavigationMode.None : KeyboardNavigationMode.Continue);
         }
+
+        KeyboardNavigation.SetTabNavigation(CollectionPage, model.IsViewing ? KeyboardNavigationMode.None : KeyboardNavigationMode.Continue);
 
         // The keyboard can only go to what is on screen already.
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -310,6 +325,18 @@ public partial class MainWindow : Window
             {
                 DetailScroll.Offset = default;
                 BackButton.Focus();
+                return;
+            }
+
+            if (model.IsOnCollection)
+            {
+                CollectionBack.Focus();
+                return;
+            }
+
+            if (e.PropertyName == nameof(MainViewModel.IsOnCollection))
+            {
+                CollectionButton.Focus();
                 return;
             }
 

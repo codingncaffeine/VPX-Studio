@@ -14,6 +14,9 @@ public sealed record Goal(IReadOnlyList<string> Counters, IReadOnlyList<int> Swi
 {
     /// <summary>Switches that all have to close, each of them as often as the target says. Hitting one of them again does not stand in for another.</summary>
     public IReadOnlyList<int> Each { get; init; } = [];
+
+    /// <summary>True when only the plugin can tell that it was reached: the machine keeps no count that could be read afterward.</summary>
+    public bool NeedsLive => Counters.Count == 0 && Score is null;
 }
 
 /// <summary>The achievements that were written for certain machines.</summary>

@@ -154,6 +154,98 @@ public sealed class LastGameWindowTests
     });
 
     [Fact]
+    public Task TheCollectionPageShowsEveryTableAndLeadsToItAndBack() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = rig.OpenMain();
+        AddMachine(rig, StandInMachine.WithList(StandInMachine.MemoryAfter(150000, 1), 2000, 1000, "ABC"));
+        rig.AddTable("fourth", "Sample Table 0004 (Eastwick 1974).vpx");
+        var memoryFile = Directory.EnumerateFiles(rig.Tables, "*.nv", SearchOption.AllDirectories).Single();
+        File.WriteAllBytes(memoryFile, StandInMachine.WithList(StandInMachine.Memory(), 2000, 1000, "ABC"));
+        var model = (MainViewModel)window.DataContext!;
+        Ui.Wait(model.RefreshLibraryAsync());
+        Assert.True(Ui.PumpUntil(() => model.Collection is { Games.Count: 2 }));
+
+        // Nothing is unlocked yet, so no card says so.
+        Assert.Empty(window.Shown<Border>("reached"));
+        var show = window.FindControl<ComboBox>("ShowBox")!;
+        var count = window.FindControl<TextBlock>("ResultCount")!;
+        show.SelectedItem = "No achievements yet";
+        Assert.True(Ui.PumpUntil(() => count.Text == "2 tables"), count.Text);
+        show.SelectedItem = "Some achievements";
+        Assert.True(Ui.PumpUntil(() => count.Text == "0 tables"), count.Text);
+        show.SelectedItem = "All tables";
+        Assert.True(Ui.PumpUntil(() => count.Text == "30 tables"), count.Text);
+
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
+        Ui.Click(window, detail.Shown<Button>("launch").Single());
+        Assert.True(Ui.PumpUntil(() => model.Collection!.Unlocked == 2));
+        Ui.Click(window, window.FindControl<Button>("BackButton")!);
+        Ui.Pump(0.1);
+        Assert.Equal(["2/3"], window.Shown<Border>("reached").Select(chip => ((TextBlock)chip.Child!).Text));
+        show.SelectedItem = "Some achievements";
+        Assert.True(Ui.PumpUntil(() => count.Text == "1 table"), count.Text);
+        show.SelectedItem = "All tables";
+
+        Ui.Click(window, window.FindControl<Button>("CollectionButton")!);
+        var page = window.FindControl<Grid>("CollectionPage")!;
+        Assert.True(Ui.PumpUntil(() => page.IsVisible && page.Shown<Button>("gamereached").Count == 2));
+        var own = VpxStudio.Core.Play.Achievements.All.Count(one => !one.IsPerTable);
+        Assert.Contains($"2 of {4 + own} unlocked", page.ShownTexts());
+        Assert.Equal(["2 of 3", "0 of 1"], page.Shown<TextBlock>("reachedstate").Select(text => text.Text));
+        Assert.Equal(["First Plunge", "Name in Lights"], page.Shown<TextBlock>("latestname").Select(text => text.Text).Order());
+        Assert.Contains("1 of 5", page.Shown<TextBlock>("achievementstate").Select(text => text.Text));
+        MachineSettingsWindowTests.Picture(window, "collection-page");
+
+        // A table opens on its achievements, and the way back leads here first and then to the grid.
+        Ui.Click(window, page.Shown<Button>("gamereached")[0]);
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Border>("achievement").Count == 3));
+        Assert.Contains("Achievements", window.FindControl<Button>("BackButton")!.ShownTexts());
+        Ui.Click(window, window.FindControl<Button>("BackButton")!);
+        Ui.Pump(0.1);
+        Assert.True(page.IsVisible);
+        Assert.False(window.FindControl<Grid>("TablePage")!.IsVisible);
+        window.KeyPressQwerty(Avalonia.Input.PhysicalKey.Escape, Avalonia.Input.RawInputModifiers.None);
+        Ui.Pump(0.1);
+        Assert.False(page.IsVisible);
+        Ui.Click(window, BrowseWindowTests.Card(window, 0));
+        Ui.Pump(0.1);
+        Assert.Contains("All tables", window.FindControl<Button>("BackButton")!.ShownTexts());
+    });
+
+    [Fact]
+    public Task TheTopBarFitsTheSmallestWindow() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = rig.OpenMain();
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(window).Count > 0));
+        (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
+        Ui.Pump(0.2);
+        MachineSettingsWindowTests.Picture(window, "smallest-window");
+        var settings = window.FindControl<Button>("SettingsButton")!;
+        var right = Avalonia.VisualExtensions.TranslatePoint(settings, new Avalonia.Point(settings.Bounds.Width, 0), window)!.Value.X;
+        Assert.True(right <= window.ClientSize.Width, $"Settings ends at {right}");
+        var search = window.FindControl<TextBox>("SearchBox")!.Bounds.Width;
+        Assert.True(search >= 140, $"The search field is {search} wide");
+    });
+
+    [Fact]
+    public void AGoalThatOnlySwitchesTellOfSaysSoWhileTheAppCantSeeThem()
+    {
+        var now = DateTimeOffset.UnixEpoch;
+        var bySwitch = VpxStudio.Core.Play.MachineGoals.Of("grgar_l1").First(goal => goal.Goal!.Switches.Count > 0 || goal.Goal.Each.Count > 0);
+        var locked = new VpxStudio.Core.Play.AchievementProgress(bySwitch, 0, null);
+        Assert.Equal("Locked", new AchievementCard(locked, now, seesSwitches: true).State);
+        Assert.Equal(AchievementCard.NeedsLive, new AchievementCard(locked, now, seesSwitches: false).State);
+        Assert.StartsWith("Unlocked", new AchievementCard(locked with { UnlockedAt = now }, now, seesSwitches: false).State);
+
+        // One that the machine counts itself is found without the plugin.
+        Assert.Equal("Locked", new AchievementCard(new(VpxStudio.Core.Play.MachineGoals.Of("afm_113b").First(goal => goal.Goal!.Counters.Count > 0), 0, null), now, seesSwitches: false).State);
+    }
+
+    [Fact]
     public void OnlyTheBestFiftyScoresAreListed()
     {
         var now = new DateTimeOffset(2026, 5, 4, 20, 0, 0, TimeSpan.Zero);
@@ -191,6 +283,10 @@ public sealed class LastGameWindowTests
         Assert.Contains("Unlocked: First Plunge", wheel.ShownTexts());
         Assert.Contains("HIGH SCORE!", wheel.ShownTexts());
         Assert.True(Ui.PumpUntil(() => wheel.FindControl<TextBlock>("WheelBest")!.Text == "Your high score: " + Number(1234560)));
+        var reached = wheel.FindControl<StackPanel>("WheelReached")!;
+        Assert.True(reached.IsVisible);
+        Assert.Matches("^[1-9] of [0-9]+ achievements$", Assert.Single(reached.ShownTexts())!);
+        MachineSettingsWindowTests.Picture(wheel, "wheel-achievements");
         MachineSettingsWindowTests.Picture(wheel, "last-game-wheel");
 
         // The first press of the close button puts the card away, and the wheel stays.

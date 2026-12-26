@@ -295,6 +295,43 @@
   <Style Selector="ProgressBar.gold">
     <Setter Property="Foreground" Value="#FFC65A" />
   </Style>
+  <!-- How many of a table's achievements are unlocked, on its card and on the page of the collection. -->
+  <Style Selector="Border.reached">
+    <Setter Property="Background" Value="#D90F0F10" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="6,2" />
+  </Style>
+  <Style Selector="Border.reached TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="#FFD98A" />
+  </Style>
+  <Style Selector="Border.reached.finished">
+    <Setter Property="Background" Value="#FFC65A" />
+  </Style>
+  <Style Selector="Border.reached.finished TextBlock">
+    <Setter Property="Foreground" Value="#1A1A1D" />
+  </Style>
+  <Style Selector="Button.gamereached">
+    <Setter Property="Background" Value="#CC1A1A1D" />
+    <Setter Property="BorderBrush" Value="#26FFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="12,10" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.gamereached:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.gamereached:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#FF26262A" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="TextBlock.reachedstate">
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.reachedstate.finished">
+    <Setter Property="Foreground" Value="#FFD98A" />
+  </Style>
   <Style Selector="TextBlock.tobeat, TextBlock.ownscore">
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
