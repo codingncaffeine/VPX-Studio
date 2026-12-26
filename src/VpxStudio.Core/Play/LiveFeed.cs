@@ -78,7 +78,7 @@ public sealed class LiveFeed : IDisposable
     /// <summary>Asks about a ROM's machine from now on. False when nothing is known about it, and then nothing changes.</summary>
     private bool Ask(string rom, MachineRules? rules = null)
     {
-        if (MemoryMap.For(_program, _table, rom) is not { } map)
+        if (MemoryMap.For(_program, _table, rom) is not { IsFileOnly: false } map)
         {
             return false;
         }

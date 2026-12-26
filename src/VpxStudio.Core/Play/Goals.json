@@ -13584,5 +13584,1112 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "gbust",
+  "roms": [
+   "gbust_*"
+  ],
+  "goals": [
+   {
+    "id": "skill-shot",
+    "name": "Switch Me On",
+    "text": "Make a skill shot.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "SKILL SHOT MADE TOP LEFT LANE",
+     "SKILL SHOT MADE TOP CENTER LANE",
+     "SKILL SHOT MADE TOP RIGHT LANE",
+     "SKILL SHOT MADE LEFT EJECT",
+     "SKILL SHOT MADE LEFT ORBIT",
+     "SKILL SHOT MADE LEFT RAMP",
+     "SKILL SHOT MADE RIGHT ORBIT",
+     "SKILL SHOT MADE RIGHT RAMP",
+     "SKILL SHOT MADE RIGHT EJECT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "library",
+    "name": "Shushed by a Ghost",
+    "text": "Finish a scene in the library.",
+    "tier": "regular",
+    "symbol": "LIB",
+    "counters": [
+     "SCENE LIBRARY 1 COMPLETE",
+     "SCENE LIBRARY 2 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "slimer-scene",
+    "name": "Room Service Is Ruined",
+    "text": "Finish a Slimer scene.",
+    "tier": "regular",
+    "symbol": "GRN",
+    "counters": [
+     "SCENE SLIMER 1 COMPLETE",
+     "SCENE SLIMER 2 COMPLETE",
+     "SCENE SLIMER 3 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "slimer-battle",
+    "name": "Slimed Him Back",
+    "text": "Win a battle with Slimer.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "BATTLE SLIMER COMPLETES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "stay-puft",
+    "name": "Toasted Golden Brown",
+    "text": "Finish a Stay Puft scene.",
+    "tier": "regular",
+    "symbol": "SP",
+    "counters": [
+     "SCENE STAY PUFT 1 COMPLETE",
+     "SCENE STAY PUFT 2 COMPLETE",
+     "SCENE STAY PUFT 3 COMPLETE",
+     "SCENE STAY PUFT 4 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "storage",
+    "name": "Containment Failure",
+    "text": "Start Storage Facility Multiball.",
+    "tier": "regular",
+    "symbol": "SF",
+    "counters": [
+     "STORAGE FACILITY STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "loopers",
+    "name": "Dizzy Little Spooks",
+    "text": "Collect a Loopin' Supers award.",
+    "tier": "regular",
+    "symbol": "LS",
+    "counters": [
+     "LOOPN SUPER AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "pke",
+    "name": "Needle in the Red",
+    "text": "Start PKE Frenzy.",
+    "tier": "regular",
+    "symbol": "PKE",
+    "counters": [
+     "PKE FRENZY STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "spirit-guide",
+    "name": "Required Reading",
+    "text": "Collect Tobin's Spirit Guide.",
+    "tier": "regular",
+    "symbol": "book",
+    "counters": [
+     "TOTAL TOBIN SPIRIT GUIDES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "One More Night Shift",
+    "text": "Light an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALL LIT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super",
+    "name": "Full Stream",
+    "text": "Collect a super jackpot.",
+    "tier": "regular",
+    "symbol": "SJ",
+    "counters": [
+     "1X SUPER JACKPOT COLLECTED",
+     "2X SUPER JACKPOT COLLECTED",
+     "3X SUPER JACKPOT COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "brothers",
+    "name": "Case Dismissed",
+    "text": "Defeat the Scoleri Brothers.",
+    "tier": "expert",
+    "symbol": "2",
+    "counters": [
+     "BROTHERS COMPLETES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "scenes-6",
+    "name": "Busy Night Downtown",
+    "text": "Finish 6 scenes in one game.",
+    "tier": "expert",
+    "symbol": "6",
+    "counters": [
+     "SCENE LIBRARY 1 COMPLETE",
+     "SCENE LIBRARY 2 COMPLETE",
+     "SCENE SLIMER 1 COMPLETE",
+     "SCENE SLIMER 2 COMPLETE",
+     "SCENE SLIMER 3 COMPLETE",
+     "SCENE STAY PUFT 1 COMPLETE",
+     "SCENE STAY PUFT 2 COMPLETE",
+     "SCENE STAY PUFT 3 COMPLETE",
+     "SCENE STAY PUFT 4 COMPLETE"
+    ],
+    "target": 6
+   },
+   {
+    "id": "ramps-30",
+    "name": "Up and Down the Fire Pole",
+    "text": "Shoot the ramps 30 times in one game.",
+    "tier": "expert",
+    "symbol": "30",
+    "counters": [
+     "LEFT RAMP",
+     "RIGHT RAMP"
+    ],
+    "target": 30
+   },
+   {
+    "id": "triple-super",
+    "name": "Total Reversal",
+    "text": "Collect a triple super jackpot.",
+    "tier": "expert",
+    "symbol": "3X",
+    "counters": [
+     "3X SUPER JACKPOT COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "stay-puft-4",
+    "name": "A Hundred Feet of Sugar",
+    "text": "Finish the fourth Stay Puft scene.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "SCENE STAY PUFT 4 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hysteria",
+    "name": "Cats, Dogs, and Pinballs",
+    "text": "Start Mass Hysteria.",
+    "tier": "expert",
+    "symbol": "MH",
+    "counters": [
+     "MASS HYSTERIA STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "came-saw",
+    "name": "Best Vacuuming in Town",
+    "text": "Start We Came, We Saw.",
+    "tier": "expert",
+    "symbol": "WC",
+    "counters": [
+     "WE CAME WE SAW STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "god",
+    "name": "The Correct Answer Is Yes",
+    "text": "Start Are You a God.",
+    "tier": "expert",
+    "symbol": "YES",
+    "counters": [
+     "ARE YOU A GOD STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "madness",
+    "name": "Twelve Strikes, No Sleep",
+    "text": "Start Midnight Madness.",
+    "tier": "expert",
+    "symbol": "12",
+    "counters": [
+     "MIDNIGHT MADNESS STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "shr",
+  "roms": [
+   "shr_*"
+  ],
+  "goals": [
+   {
+    "id": "donkey-pinball",
+    "name": "A Table of His Own",
+    "text": "Start Donkey Pinball.",
+    "tier": "regular",
+    "symbol": "D",
+    "counters": [
+     "DONKEY PINBALL STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Swamp's Getting Crowded",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL STARTS",
+     "DONKEY MULTIBALL STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "swamp",
+    "name": "Get Out of My Mud",
+    "text": "Shoot the swamp hole 5 times in one game.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SWAMP HOLE"
+    ],
+    "target": 5
+   },
+   {
+    "id": "mirror-5",
+    "name": "Seven Years of Good Luck",
+    "text": "Shoot the Magic Mirror 5 times in one game.",
+    "tier": "regular",
+    "symbol": "5",
+    "counters": [
+     "MAGIC MIRROR SHOTS"
+    ],
+    "target": 5
+   },
+   {
+    "id": "onions",
+    "name": "Layer by Layer",
+    "text": "Start Ogres Are Onions.",
+    "tier": "regular",
+    "symbol": "O",
+    "counters": [
+     "OGRES ARE ONIONS STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "dinner",
+    "name": "Pass the Slug Pudding",
+    "text": "Start Dinner Theatre.",
+    "tier": "regular",
+    "symbol": "DT",
+    "counters": [
+     "DINNER THEATRE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "character",
+    "name": "Fairy Tale Friend",
+    "text": "Complete a character.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "MINI FIONA COMPLETES",
+     "MINI (GINGY) MAN COMPLETES",
+     "MINI SHREK COMPLETES",
+     "MINI PUSS COMPLETES",
+     "MINI CHARM(ING) COMPLETES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "donkey-10",
+    "name": "How Much Farther?",
+    "text": "Shoot Donkey 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "DONKEY SHOTS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "guards-3",
+    "name": "Storming the Castle Gate",
+    "text": "Complete the 4-bank of drop targets 3 times in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "4-BANK DROPS COMPLETED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "potion",
+    "name": "Read the Label First",
+    "text": "Start Potion Problems.",
+    "tier": "expert",
+    "symbol": "PP",
+    "counters": [
+     "POTION PROBLEMS STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wrestling",
+    "name": "From the Top Turnpike",
+    "text": "Start the Wrestling Match.",
+    "tier": "expert",
+    "symbol": "WM",
+    "counters": [
+     "WRESTLING MATCH STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bridge",
+    "name": "Don't Look Down, Donkey",
+    "text": "Start Bridge to Fiona.",
+    "tier": "expert",
+    "symbol": "BR",
+    "counters": [
+     "BRIDGE TO FIONA STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "dragon",
+    "name": "She's a Girl Dragon",
+    "text": "Start the dragon multiball from the mirror.",
+    "tier": "expert",
+    "symbol": "DR",
+    "counters": [
+     "MIRROR DRAGON MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "debt",
+    "name": "Paid the Godmother",
+    "text": "Start Repay Your Debt.",
+    "tier": "expert",
+    "symbol": "$",
+    "counters": [
+     "REPAY YOUR DEBT STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "characters-4",
+    "name": "Whole Cast on the Lawn",
+    "text": "Complete 4 characters in one game.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "MINI FIONA COMPLETES",
+     "MINI (GINGY) MAN COMPLETES",
+     "MINI SHREK COMPLETES",
+     "MINI PUSS COMPLETES",
+     "MINI CHARM(ING) COMPLETES"
+    ],
+    "target": 4
+   }
+  ]
+ },
+ {
+  "key": "sprk",
+  "roms": [
+   "sprk_*"
+  ],
+  "goals": [
+   {
+    "id": "skill-shot",
+    "name": "Early for the Bus",
+    "text": "Make the skill shot.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "SKILL SHOT MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "The Whole Gang's Here",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "kenny-hits",
+    "name": "Bad Day for Kenny",
+    "text": "Hit Kenny 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "KENNY OPTO"
+    ],
+    "target": 10
+   },
+   {
+    "id": "toilet-3",
+    "name": "Howdy Ho",
+    "text": "Shoot the toilet 3 times in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "TOILET UNDERTROUGH"
+    ],
+    "target": 3
+   },
+   {
+    "id": "chef",
+    "name": "Seconds, Please",
+    "text": "Start Chef's mode.",
+    "tier": "regular",
+    "symbol": "CH",
+    "counters": [
+     "CHEF MODE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "volcano",
+    "name": "Duck and Cover",
+    "text": "Start the volcano.",
+    "tier": "regular",
+    "symbol": "V",
+    "counters": [
+     "VOLCANO STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "spooky",
+    "name": "Cheap Effects Budget",
+    "text": "Start Spooky Vision.",
+    "tier": "regular",
+    "symbol": "EYE",
+    "counters": [
+     "SPOOKY VISION STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Snow Day",
+    "text": "Earn an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "TOTAL EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mode",
+    "name": "Learned Something Today",
+    "text": "Complete a character's mode.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "CARTMAN MODE COMPLETED",
+     "KYLE MODE COMPLETED",
+     "KENNY MODE COMPLETED",
+     "CHEF MODE COMPLETED",
+     "STAN MODE COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cartman",
+    "name": "Not Fat, Big Boned",
+    "text": "Complete Cartman's mode.",
+    "tier": "expert",
+    "symbol": "C",
+    "counters": [
+     "CARTMAN MODE COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "kenny",
+    "name": "He Lived This Time",
+    "text": "Complete Kenny's mode.",
+    "tier": "expert",
+    "symbol": "K",
+    "counters": [
+     "KENNY MODE COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "volcano-done",
+    "name": "Plugged with a Snowball",
+    "text": "Complete the volcano.",
+    "tier": "expert",
+    "symbol": "VC",
+    "counters": [
+     "VOLCANO COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpots-5",
+    "name": "Cheesy Jackpots",
+    "text": "Collect 5 multiball jackpots in one game.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "MBALL JACKPOTS"
+    ],
+    "target": 5
+   },
+   {
+    "id": "super",
+    "name": "Goin' Up to the Mountain",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "modes-3",
+    "name": "Three Kids Home Safe",
+    "text": "Complete 3 characters' modes in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "CARTMAN MODE COMPLETED",
+     "KYLE MODE COMPLETED",
+     "KENNY MODE COMPLETED",
+     "CHEF MODE COMPLETED",
+     "STAN MODE COMPLETED"
+    ],
+    "target": 3
+   }
+  ]
+ },
+ {
+  "key": "trek",
+  "roms": [
+   "trek_*"
+  ],
+  "goals": [
+   {
+    "id": "skill-shot",
+    "name": "Phasers on Target",
+    "text": "Make a skill shot.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "SKILL SHOT 1 MADE",
+     "SKILL SHOT 2 MADE",
+     "SKILL SHOT 3 MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "All Hands to Stations",
+    "text": "Start multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ice-planet",
+    "name": "Dress Warmly, Ensign",
+    "text": "Collect an ice planet award.",
+    "tier": "regular",
+    "symbol": "ICE",
+    "counters": [
+     "LEFT ICEPLANET AWARD",
+     "RIGHT ICEPLANET AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "tribbles",
+    "name": "Too Many to Feed",
+    "text": "Get Tribble Trouble from the scanner.",
+    "tier": "regular",
+    "symbol": "T",
+    "counters": [
+     "SCANNER, TRIBBLE TROUBLE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "shields",
+    "name": "Shields Are Holding",
+    "text": "Use the shields.",
+    "tier": "regular",
+    "symbol": "SH",
+    "counters": [
+     "SHIELDS USED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ramp-million",
+    "name": "Impulse Power",
+    "text": "Make a ramp million.",
+    "tier": "regular",
+    "symbol": "1M",
+    "counters": [
+     "RAMP MILLIONS MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Not Dead Yet, Jim",
+    "text": "Light an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALL LIT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ramps-25",
+    "name": "Up through the Clouds",
+    "text": "Shoot the ramps 25 times in one game.",
+    "tier": "regular",
+    "symbol": "25",
+    "counters": [
+     "LEFT RAMP SHOTS",
+     "RIGHT RAMP SHOTS"
+    ],
+    "target": 25
+   },
+   {
+    "id": "jackpot",
+    "name": "Beam Up the Winnings",
+    "text": "Collect a jackpot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "5 MILLION JACKPOT AWD",
+     "10 MILLION JACKPOT AWD",
+     "15 MILLION JACKPOT AWD",
+     "20 MILLION JACKPOT AWD",
+     "25 MILLION JACKPOT AWD",
+     "50 MILLION JACKPOT AWD",
+     "100 MILLION JCKPOT AWD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "unlimited",
+    "name": "Beyond the Final Digit",
+    "text": "Collect an unlimited million.",
+    "tier": "expert",
+    "symbol": "UM",
+    "counters": [
+     "1 UNLIMITED MILLION AWD",
+     "2 UNLIMITED MILLION AWD",
+     "3 UNLIMITED MILLION AWD",
+     "4 UNLIMITED MILLION AWD",
+     "5+ UNLMITED MILLION AWD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bonus-10x",
+    "name": "Warp Factor Ten",
+    "text": "Reach a bonus multiplier of 10x.",
+    "tier": "expert",
+    "symbol": "10X",
+    "counters": [
+     "10X MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "victory",
+    "name": "Medal Ceremony",
+    "text": "Make a victory shot.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "# OF VICTORY SHOTS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "st",
+  "roms": [
+   "st_1*"
+  ],
+  "goals": [
+   {
+    "id": "vengeance",
+    "name": "Ship in the Shadows",
+    "text": "Start a Vengeance battle.",
+    "tier": "regular",
+    "symbol": "V",
+    "counters": [
+     "VENGEANCE BATTLE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "klingon",
+    "name": "A Good Day for Pinball",
+    "text": "Start Klingon Multiball.",
+    "tier": "regular",
+    "symbol": "K",
+    "counters": [
+     "KLINGON MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double",
+    "name": "Dilithium Boost",
+    "text": "Start double scoring.",
+    "tier": "regular",
+    "symbol": "2X",
+    "counters": [
+     "DOUBLE SCORING STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-ramps",
+    "name": "Saucer Section Drifting",
+    "text": "Complete the super ramps.",
+    "tier": "regular",
+    "symbol": "SR",
+    "counters": [
+     "SUPER RAMPS COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "amok",
+    "name": "Who's Flying This Thing?",
+    "text": "Start Enterprise Amok.",
+    "tier": "regular",
+    "symbol": "EA",
+    "counters": [
+     "ENTERPRISE AMOK STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "extra-ball",
+    "name": "Spare Red Shirt",
+    "text": "Light an extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "EXTRA BALL LIT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "rescue",
+    "name": "No One Left Behind",
+    "text": "Collect a rescue award.",
+    "tier": "regular",
+    "symbol": "R",
+    "counters": [
+     "RESCUE AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hurry-up",
+    "name": "Before They Reload",
+    "text": "Collect a Vengeance hurry-up.",
+    "tier": "regular",
+    "symbol": "HU",
+    "counters": [
+     "VENGEANCE HURRYUP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "maru",
+    "name": "Changed the Conditions",
+    "text": "Start Kobayashi Maru Multiball.",
+    "tier": "expert",
+    "symbol": "KM",
+    "counters": [
+     "KOBAYASHI MARU MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "maru-done",
+    "name": "Beat the No-Win Scenario",
+    "text": "Complete Kobayashi Maru Multiball.",
+    "tier": "expert",
+    "symbol": "WIN",
+    "counters": [
+     "KOBAYASHI MARU M.B. COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "klingon-super",
+    "name": "Honor on the Battlefield",
+    "text": "Collect a super jackpot in Klingon Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "KLINGON M.B. SUPER JACKPOTS",
+     "KLINGON M.B. DOUBLE S.JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "vengeance-done",
+    "name": "Outgunned, Not Outflown",
+    "text": "Complete Vengeance Multiball.",
+    "tier": "expert",
+    "symbol": "VC",
+    "counters": [
+     "VENGEANCE MULTIBALL COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "amok-done",
+    "name": "Back on the Bridge",
+    "text": "Complete Enterprise Amok.",
+    "tier": "expert",
+    "symbol": "AC",
+    "counters": [
+     "ENTERPRISE AMOK COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard",
+    "name": "Captain's Chair",
+    "text": "Start the wizard mode.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "WIZARD MULTIBALL STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "robo",
+  "roms": [
+   "robo_*"
+  ],
+  "goals": [
+   {
+    "id": "spinner-60",
+    "name": "Rapid Fire Mode",
+    "text": "Spin the spinner 60 times in one game.",
+    "tier": "regular",
+    "symbol": "60",
+    "switches": [
+     44
+    ],
+    "target": 60
+   },
+   {
+    "id": "holes-10",
+    "name": "Serve the Public Trust",
+    "text": "Get a ball into the upper kickout holes 10 times in one game.",
+    "tier": "expert",
+    "symbol": "10",
+    "switches": [
+     28,
+     29,
+     30
+    ],
+    "target": 10
+   }
+  ]
+ },
+ {
+  "key": "sfight2",
+  "roms": [
+   "sfight2*"
+  ],
+  "goals": [
+   {
+    "id": "car-10",
+    "name": "Not the Windshield!",
+    "text": "Hit the car 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "switches": [
+     15,
+     81
+    ],
+    "target": 10
+   },
+   {
+    "id": "car-25",
+    "name": "Totaled in Twenty Seconds",
+    "text": "Hit the car 25 times in one game.",
+    "tier": "expert",
+    "symbol": "25",
+    "switches": [
+     15,
+     81
+    ],
+    "target": 25
+   }
+  ]
+ },
+ {
+  "key": "freddy",
+  "roms": [
+   "freddy*"
+  ],
+  "goals": [
+   {
+    "id": "boiler-8",
+    "name": "Who Left the Boiler On?",
+    "text": "Hit the boiler door 8 times in one game.",
+    "tier": "regular",
+    "symbol": "8",
+    "switches": [
+     110
+    ],
+    "target": 8
+   },
+   {
+    "id": "head-3",
+    "name": "Inside His Head",
+    "text": "Get a ball into Freddy's head 3 times in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "switches": [
+     80
+    ],
+    "target": 3
+   }
+  ]
+ },
+ {
+  "key": "stargat",
+  "roms": [
+   "stargat*"
+  ],
+  "goals": [
+   {
+    "id": "drops-20",
+    "name": "Tomb Robber's Shortcut",
+    "text": "Knock down 20 drop targets in one game.",
+    "tier": "regular",
+    "symbol": "20",
+    "switches": [
+     17,
+     27,
+     37,
+     26,
+     36,
+     35
+    ],
+    "target": 20
+   }
+  ]
+ },
+ {
+  "key": "bbb",
+  "roms": [
+   "bbb1*"
+  ],
+  "goals": [
+   {
+    "id": "spinner-60",
+    "name": "The Room Is Spinning",
+    "text": "Spin the spinner 60 times in one game.",
+    "tier": "regular",
+    "symbol": "60",
+    "switches": [
+     25
+    ],
+    "target": 60
+   },
+   {
+    "id": "drops-20",
+    "name": "Cleared the Bar Top",
+    "text": "Knock down 20 drop targets in one game.",
+    "tier": "expert",
+    "symbol": "20",
+    "switches": [
+     17,
+     18,
+     19,
+     20,
+     49,
+     50,
+     51,
+     58
+    ],
+    "target": 20
+   }
+  ]
+ },
+ {
+  "key": "stk",
+  "roms": [
+   "stk_sprs*"
+  ],
+  "goals": [
+   {
+    "id": "spinner-60",
+    "name": "Hook, Line, and Spinner",
+    "text": "Spin the spinner 60 times in one game.",
+    "tier": "regular",
+    "symbol": "60",
+    "switches": [
+     25
+    ],
+    "target": 60
+   }
+  ]
  }
 ]

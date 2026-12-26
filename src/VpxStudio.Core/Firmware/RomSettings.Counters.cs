@@ -187,7 +187,7 @@ public static partial class RomSettings
 
             // Only a setting has a lowest and a highest value.
             var row = found.Rom.AsSpan(at + found.Kind, found.Size - found.Kind);
-            return (row[0] & 0x0F) is 0x01 or 0x03 or 0x07 or 0x0F && row[0] < 0xA0 && !row[3..].ContainsAnyExcept((byte)0)
+            return (row[0] & 0x0F) is 0x01 or 0x03 or 0x06 or 0x07 or 0x0F && row[0] < 0xA0 && !row[3..].ContainsAnyExcept((byte)0)
                 ? new CountRow(row[0], BinaryPrimitives.ReadUInt16BigEndian(row[1..]))
                 : null;
         }

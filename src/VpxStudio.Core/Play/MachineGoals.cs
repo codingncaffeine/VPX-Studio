@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Library;
 
@@ -69,7 +70,7 @@ public static class MachineGoals
 /// Follows the goals of a machine from game to game while it is being played. Everything is counted from the start of each
 /// game, and only in games for one player, because in others it can't be told whose shot it was.
 /// </summary>
-public sealed class GoalWatch(IReadOnlyList<Achievement> goals)
+public sealed partial class GoalWatch(IReadOnlyList<Achievement> goals)
 {
     private MachineReading? _last;
     private MachineReading? _start;
@@ -138,11 +139,16 @@ public sealed class GoalWatch(IReadOnlyList<Achievement> goals)
             return [];
         }
 
+        // Some machines keep no scores, but count their games by how many played.
+        var alone = !result.Counted.Keys.Any(key => SeveralPlayers().IsMatch(key));
         var best = earlier.Append(result.CanBeHighScore ? result.OwnScore ?? 0 : 0).Max();
         return goals.Where(one => one.Goal is { } goal && (goal.Score is { } score
             ? best >= score
-            : goal.Counters.Count > 0 && result.Games == 1 && result.Counted.Where(count => Is(goal, count.Key)).Sum(count => count.Value) >= one.Target)).ToList();
+            : goal.Counters.Count > 0 && alone && result.Counted.Where(count => Is(goal, count.Key) && (result.Games == 1 || result.LastGame.Contains(count.Key))).Sum(count => count.Value) >= one.Target)).ToList();
     }
+
+    [GeneratedRegex(@"\b(two|three|four|[2-6])[- ]players? games|\bgames [2-6] players?", RegexOptions.IgnoreCase)]
+    private static partial Regex SeveralPlayers();
 
     private long CountedSince(Goal goal, MachineReading now) => goal.Counters.Count == 0 ? 0
         : now.Counters.Where(count => Is(goal, count.Key)).Sum(count => _from.TryGetValue(count.Key, out var old) ? Math.Max(0, count.Value - old) : 0);

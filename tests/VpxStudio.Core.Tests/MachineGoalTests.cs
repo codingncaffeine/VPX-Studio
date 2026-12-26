@@ -193,7 +193,10 @@ public sealed class MachineGoalTests : IDisposable
             .ToDictionary(file => Path.GetFileNameWithoutExtension(file)!, file => new LocalTable(Path.Combine(Path.GetDirectoryName(file)!, "..", "..", "Sample.vpx"), [], false, false), StringComparer.OrdinalIgnoreCase);
         var checkedSets = new HashSet<string>();
         var unknown = new Dictionary<string, HashSet<string>>();
-        foreach (var rom in file.RootElement.EnumerateObject().Select(entry => entry.Name).Where(name => name[0] != '_'))
+        // Some machines have no map, and their ROM says it all.
+        var mapped = file.RootElement.EnumerateObject().Select(entry => entry.Name).Where(name => name[0] != '_').ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var others = tables.Where(table => !mapped.Contains(table.Key) && MemoryMap.For(program, table.Value, table.Key) is not null).Select(table => table.Key).ToList();
+        foreach (var rom in mapped.Concat(others))
         {
             var goals = MachineGoals.Of(rom);
             if (goals.Count == 0)

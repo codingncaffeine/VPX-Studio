@@ -9,6 +9,9 @@ public sealed record PlayResult(IReadOnlyList<long> Scores, int? Games, bool? Fi
 {
     public int Players => Scores.Count;
 
+    /// <summary>The counters that say what was done in the last game alone, however many were played.</summary>
+    public IReadOnlySet<string> LastGame { get; init; } = new HashSet<string>();
+
     /// <summary>
     /// The player's score in a game for one player.
     /// </summary>
@@ -59,7 +62,7 @@ public sealed record PlayResult(IReadOnlyList<long> Scores, int? Games, bool? Fi
         }
 
         var scores = changed ? ForPlayers(after) : [];
-        return new PlayResult(scores, games > 0 ? games : null, scores.Count > 0 ? after.GameOver : null, after.Balls, counted);
+        return new PlayResult(scores, games > 0 ? games : null, scores.Count > 0 ? after.GameOver : null, after.Balls, counted) { LastGame = after.PerGame };
     }
 
     /// <summary>
@@ -92,8 +95,9 @@ public sealed record PlayResult(IReadOnlyList<long> Scores, int? Games, bool? Fi
 
     private static string? GamesKey(MachineReading reading)
     {
-        return Find("games started") ?? Find("total plays") ?? Find("total games");
+        return Find("games started") ?? Find("total plays") ?? Find("total games") ?? Find("total regular plays");
 
-        string? Find(string label) => reading.Counters.Keys.FirstOrDefault(name => name[(name.IndexOf('/', StringComparison.Ordinal) + 1)..].StartsWith(label, StringComparison.OrdinalIgnoreCase));
+        string? Find(string label) => reading.Counters.Keys.FirstOrDefault(name => name[(name.IndexOf('/', StringComparison.Ordinal) + 1)..] is var own
+            && own.StartsWith(label, StringComparison.OrdinalIgnoreCase) && !own.EndsWith(" ended", StringComparison.OrdinalIgnoreCase));
     }
 }

@@ -34,6 +34,16 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
         SavedMemory memory;
         try
         {
+            if (map.IsFileOnly)
+            {
+                if (ProgramRecords.Unpack(file, map.Records) is not { } records)
+                {
+                    return null;
+                }
+
+                file = [.. records, .. new byte[MemoryMap.Trailer]];
+            }
+
             memory = new SavedMemory(file, map);
         }
         catch (InvalidDataException)

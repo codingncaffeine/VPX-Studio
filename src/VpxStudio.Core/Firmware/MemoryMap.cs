@@ -126,7 +126,7 @@ public sealed class MemoryMap
             return map.With(known);
         }
 
-        if (map is null || map.Play.Counters.Count > 0 || !(RomSettings.CanRead(map.Platform) || RomRecords.CanRead(map.Platform)))
+        if (map is not null && (map.Play.Counters.Count > 0 || !(RomSettings.CanRead(map.Platform) || RomRecords.CanRead(map.Platform))))
         {
             return map;
         }
@@ -134,6 +134,11 @@ public sealed class MemoryMap
         try
         {
             var archive = Path.Combine(table.Folder, "pinmame", "roms", rom + ".zip");
+            if (map is null)
+            {
+                return File.Exists(archive) && ProgramRecords.Read(archive) is { } names ? OfRecords(names) : null;
+            }
+
             return File.Exists(archive) ? map.With(RomRecords.CanRead(map.Platform) ? RomRecords.ReadCounters(archive, map) : RomSettings.ReadCounters(archive, map)) : map;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -146,6 +151,19 @@ public sealed class MemoryMap
     {
         BallsAt = BallsAt, CreditsAt = CreditsAt, Play = Play with { Counters = counters }, Halves = Halves,
     };
+
+    /// <summary>The map of a machine that has none, made from the counts its program names.</summary>
+    internal static MemoryMap OfRecords(IReadOnlyList<(string Name, bool IsPerGame)> names) =>
+        new([new SavedRegion(0, ProgramRecords.LengthOf(names.Count), 0, Nibble.Both)], [], [], [], [], "", bigEndian: false)
+        {
+            Records = names.Count, Play = MappedPlay.None with { Counters = ProgramRecords.Counters(names) },
+        };
+
+    /// <summary>How many records have to be taken out of the emulator's file first. Zero when the file is the memory itself.</summary>
+    internal int Records { get; private init; }
+
+    /// <summary>True when only the saved file says anything, and nothing can be read while the machine runs.</summary>
+    public bool IsFileOnly => Records > 0;
 
     /// <summary>How long the emulator's file for this machine is. A file of any other length is not what the map describes.</summary>
     public int FileLength => Regions.Sum(region => region.Size) + Trailer;

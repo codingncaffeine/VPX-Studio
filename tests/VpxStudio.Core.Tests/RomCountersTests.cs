@@ -38,6 +38,15 @@ public sealed class RomCountersTests : IDisposable
     }
 
     [Fact]
+    public void APercentageCanHaveAKindOfItsOwn()
+    {
+        var kinds = new Dictionary<string, byte> { ["REPLAY PERCENT"] = 0x16, ["SPECIAL PERCENT"] = 0x16 };
+        var usual = Map(StandInRom.Layout.Near, 6).Play.Counters.Select(one => (one.Label, one.Addresses[0])).ToList();
+        Assert.NotEmpty(usual);
+        Assert.Equal(usual, Map(StandInRom.Layout.Near, 6, kinds).Play.Counters.Select(one => (one.Label, one.Addresses[0])));
+    }
+
+    [Fact]
     public void UnusedPlacesThatShareOneNameAreNoCounts()
     {
         var whole = Map(StandInRom.Layout.Paged, 3).Play.Counters.Select(one => (one.Label, one.Addresses[0])).ToList();
