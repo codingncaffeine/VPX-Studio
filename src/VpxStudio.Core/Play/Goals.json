@@ -6407,5 +6407,433 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "mm",
+  "roms": [
+   "mm_*"
+  ],
+  "goals": [
+   {
+    "id": "castle",
+    "name": "Mind the Gate",
+    "text": "Destroy a castle.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "1st CASTLE COMPL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Over the Drawbridge",
+    "text": "Start Castle Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "CASTLE M.B. START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "trolls",
+    "name": "Under New Management",
+    "text": "Defeat the trolls.",
+    "tier": "regular",
+    "symbol": "T",
+    "counters": [
+     "TROLLS! COMPL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "madness",
+    "name": "Village in an Uproar",
+    "text": "Start Multiball Madness.",
+    "tier": "regular",
+    "symbol": "MM",
+    "counters": [
+     "M.B. MADNESS START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hurry-up",
+    "name": "No Time for Tea",
+    "text": "Collect a hurry-up.",
+    "tier": "regular",
+    "symbol": "0:01",
+    "counters": [
+     "HURRY UP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "castles-3",
+    "name": "Rubble Collector",
+    "text": "Destroy 3 castles in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "3rd CASTLE COMPL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "castle-super",
+    "name": "Siege Mentality",
+    "text": "Collect a super jackpot in Castle Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "CASTLE M.B. S.J."
+    ],
+    "target": 1
+   },
+   {
+    "id": "royal",
+    "name": "By Royal Invitation",
+    "text": "Start Royal Madness.",
+    "tier": "expert",
+    "symbol": "RM",
+    "counters": [
+     "R. MADNESS START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "kingdom",
+    "name": "Not on My Land",
+    "text": "Start Battle for the Kingdom.",
+    "tier": "expert",
+    "symbol": "BK",
+    "counters": [
+     "B. KINGDOM START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "kingdom-won",
+    "name": "Long Live the Player",
+    "text": "Win Battle for the Kingdom.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "B. KINGDOM COMPL."
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "bop",
+  "roms": [
+   "bop_*"
+  ],
+  "goals": [
+   {
+    "id": "face-2",
+    "name": "First Word",
+    "text": "Turn the head to its second face.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "MADE FACE 2"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Both Eyes Open",
+    "text": "Start multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wheel",
+    "name": "Round It Goes",
+    "text": "Spin the small wheel.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "SMALL WHEEL SPIN"
+    ],
+    "target": 1
+   },
+   {
+    "id": "skill-shot",
+    "name": "Steady Hand",
+    "text": "Make the 200,000 skill shot.",
+    "tier": "regular",
+    "symbol": "200K",
+    "counters": [
+     "SKILL SHOT 200K"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Heart of Copper",
+    "text": "Collect a jackpot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "big-wheel",
+    "name": "High Stakes",
+    "text": "Spin the big wheel.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "BIG WHEEL SPINS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "face-4",
+    "name": "Almost Human",
+    "text": "Turn the head to its fourth face.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "MADE FACE 4"
+    ],
+    "target": 1
+   },
+   {
+    "id": "billion",
+    "name": "A Lot of Zeros",
+    "text": "Collect the billion.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "BILLION"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "xfiles",
+  "roms": [
+   "xfiles*"
+  ],
+  "goals": [
+   {
+    "id": "case",
+    "name": "Case Opened",
+    "text": "Open an X-File.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "X-FILE OPENED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Lights in the Sky",
+    "text": "Start multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Hard Evidence",
+    "text": "Collect a multiball jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "MBALL JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "video",
+    "name": "Eyes on the Screen",
+    "text": "Complete the video mode.",
+    "tier": "regular",
+    "symbol": "V",
+    "counters": [
+     "VIDEO MODE COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cabinet-10",
+    "name": "Filed Under Dents",
+    "text": "Hit the file cabinet 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "FILE CABINET HIT"
+    ],
+    "target": 10
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Nobody Will Believe It",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "truth",
+    "name": "Closer Than Ever",
+    "text": "Start Truth Multiball.",
+    "tier": "expert",
+    "symbol": "T",
+    "counters": [
+     "TRUTH MBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "truth-super",
+    "name": "Declassified",
+    "text": "Collect a super jackpot in Truth Multiball.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "TRUTH MBALL SUPER JPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard",
+    "name": "The Last Folder",
+    "text": "Start the wizard mode.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "WIZARD MODE STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "rab",
+  "roms": [
+   "rab_*"
+  ],
+  "goals": [
+   {
+    "id": "tri-ball",
+    "name": "Three-Ring Circus",
+    "text": "Start Tri-Ball.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "TRIBALL AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Up the Sleeve",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOT AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "nell",
+    "name": "Just Before the Train",
+    "text": "Save Nell.",
+    "tier": "regular",
+    "symbol": "N",
+    "counters": [
+     "AWARD NELL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fuse",
+    "name": "Short Fuse",
+    "text": "Put out the fuse.",
+    "tier": "regular",
+    "symbol": "0:01",
+    "counters": [
+     "PUT OUT FUSE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "treasure",
+    "name": "X on the Napkin",
+    "text": "Collect the treasure pot.",
+    "tier": "regular",
+    "symbol": "$",
+    "counters": [
+     "AWARD TREASURE POT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double-jackpot",
+    "name": "Twice as Clever",
+    "text": "Collect a double jackpot.",
+    "tier": "expert",
+    "symbol": "2x",
+    "counters": [
+     "DOUBLE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "lion",
+    "name": "Head in the Lion",
+    "text": "Collect the lion jackpot.",
+    "tier": "expert",
+    "symbol": "L",
+    "counters": [
+     "AWARD LION JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "rhino",
+    "name": "Mind the Horn",
+    "text": "Collect the rhino jackpot.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "AWARD RHINO JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hat-trick",
+    "name": "Wrong Hat, Right Trick",
+    "text": "Complete the full hat trick.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "FULL HAT TRICK"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]
