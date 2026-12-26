@@ -13,7 +13,8 @@
 // those that have. A ball is over a switch for a few milliseconds only, so they are watched all the time.
 //
 // A request can also have lines such as "picture 1f27...", each with the FNV-1a sum of a picture on the machine's display:
-// its dots from the top left, one byte for each. A third line of the output says how often each of them has come up.
+// its dots from the top left, one byte for each. On a display made of letters it is the sum of one line of them, two bytes
+// for each letter with a bit for every segment that is lit, the low byte first. A third line of the output says how often each of them has come up.
 //
 // It is plain C, so that the built file runs on systems older than the one it was built on.
 
@@ -52,6 +53,9 @@
 #define PICTURE_INTERVAL 0.03 // seconds
 #define MAX_PICTURES 256
 #define MAX_DISPLAYS 16
+#define MAX_LETTER_LINES 32
+#define LIT 0.25f
+#define FIRST_SUM 0xcbf29ce484222325u
 
 static const MsgPluginAPI* api;
 static uint32_t endpoint;
@@ -74,8 +78,8 @@ static short numbers[MAX_SWITCHES];
 static int watching, watcherStops;
 static char switchLine[(MAX_SWITCHES * 18) + 8], lastSwitchLine[sizeof(switchLine)];
 
-static unsigned int displaySourcesId, lastFrame;
-static uint64_t pictures[MAX_PICTURES], lastPicture;
+static unsigned int displaySourcesId, letterSourcesId, lastFrame;
+static uint64_t pictures[MAX_PICTURES], lastPicture, lastLetters[MAX_LETTER_LINES];
 static unsigned int pictureCount, shown[MAX_PICTURES];
 static char pictureLine[(MAX_PICTURES * 28) + 8], lastPictureLine[sizeof(pictureLine)];
 
@@ -221,6 +225,42 @@ static void WritePictures(void)
    strcpy(at, ".\n");
 }
 
+// One that stays up is counted once.
+static void Count(uint64_t sum, uint64_t* before)
+{
+   for (unsigned int picture = 0; sum != *before && picture < pictureCount; picture++)
+      shown[picture] += pictures[picture] == sum;
+   *before = sum;
+}
+
+static uint64_t Add(uint64_t sum, uint8_t byte)
+{
+   return (sum ^ byte) * 0x100000001b3u;
+}
+
+static void LookAtLetters(void)
+{
+   static SegSrcId lines[MAX_LETTER_LINES];
+   GetSegSrcMsg message = { .maxEntryCount = MAX_LETTER_LINES, .count = 0, .entries = lines };
+   api->BroadcastMsg(endpoint, letterSourcesId, &message);
+   for (unsigned int index = 0; index < message.count && index < MAX_LETTER_LINES; index++)
+   {
+      if (lines[index].GetState == NULL)
+         continue;
+
+      const SegDisplayFrame frame = lines[index].GetState(lines[index].callContext);
+      uint64_t sum = FIRST_SUM;
+      for (unsigned int letter = 0; frame.frame != NULL && letter < lines[index].nElements; letter++)
+      {
+         unsigned int segments = 0;
+         for (unsigned int segment = 0; segment < 16; segment++)
+            segments |= (unsigned int)(frame.frame[(letter * 16) + segment] > LIT) << segment;
+         sum = Add(Add(sum, (uint8_t)segments), (uint8_t)(segments >> 8));
+      }
+      Count(sum, &lastLetters[index]);
+   }
+}
+
 static void MSGPIAPI LookAtDisplay(void* unused)
 {
    static DisplaySrcId displays[MAX_DISPLAYS];
@@ -230,7 +270,11 @@ static void MSGPIAPI LookAtDisplay(void* unused)
       return;
 
    if (pictureCount > 0)
+   {
       api->BroadcastMsg(endpoint, displaySourcesId, &message);
+      LookAtLetters();
+   }
+
    for (unsigned int index = 0; index < message.count && index < MAX_DISPLAYS; index++)
    {
       const DisplaySrcId* const display = &displays[index];
@@ -241,14 +285,10 @@ static void MSGPIAPI LookAtDisplay(void* unused)
       if (frame.frame != NULL && frame.frameId != lastFrame)
       {
          const uint8_t* const dots = (const uint8_t*)frame.frame;
-         uint64_t sum = 0xcbf29ce484222325u;
+         uint64_t sum = FIRST_SUM;
          for (unsigned int dot = 0; dot < display->width * display->height; dot++)
-            sum = (sum ^ dots[dot]) * 0x100000001b3u;
-
-         // One that stays up is counted once.
-         for (unsigned int picture = 0; sum != lastPicture && picture < pictureCount; picture++)
-            shown[picture] += pictures[picture] == sum;
-         lastPicture = sum;
+            sum = Add(sum, dots[dot]);
+         Count(sum, &lastPicture);
          lastFrame = frame.frameId;
       }
       break;
@@ -448,6 +488,7 @@ EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const Msg
    lastPictureLine[0] = 0;
    lastFrame = 0;
    lastPicture = 0;
+   memset(lastLetters, 0, sizeof(lastLetters));
    switches = NULL;
    switchCount = 0;
    watching = watcherStops = 0;
@@ -460,6 +501,7 @@ EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const Msg
    machineStateId = api->GetMsgID(PMPI_NAMESPACE, PMPI_GET_MACHINE_STATE);
    readMemoryId = api->GetMsgID(PMPI_NAMESPACE, PMPI_READ_MEMORY);
    displaySourcesId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_DISPLAY_GET_SRC_MSG);
+   letterSourcesId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_SEG_GET_SRC_MSG);
    api->RunOnMainThread(endpoint, INTERVAL, Look, NULL);
    api->RunOnMainThread(endpoint, PICTURE_INTERVAL, LookAtDisplay, NULL);
 }
@@ -488,6 +530,7 @@ EXPORT void MSGPIAPI VpxStudioLivePluginUnload(void)
    DeleteCriticalSection(&lock);
 #endif
    api->ReleaseMsgID(displaySourcesId);
+   api->ReleaseMsgID(letterSourcesId);
    api->ReleaseMsgID(stateSourcesId);
    api->ReleaseMsgID(sourcesChangedId);
    api->ReleaseMsgID(machineStateId);
