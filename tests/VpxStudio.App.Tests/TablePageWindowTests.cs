@@ -60,7 +60,8 @@ public sealed class TablePageWindowTests
         Ui.Click(window, next);
         Assert.Equal((names[1], "2 of 200"), (Title(window), PlaceText(window)));
         Assert.Equal(0, scroll.Offset.Y);
-        Assert.Equal(place, next.TranslatePoint(default, window));
+        // A button is drawn a little smaller for a moment after it is pressed.
+        Assert.True(Ui.PumpUntil(() => next.TranslatePoint(default, window) == place), $"{place} {next.TranslatePoint(default, window)}");
         Assert.True(previous.IsEffectivelyEnabled);
 
         for (var step = 0; step < 88; step++)
