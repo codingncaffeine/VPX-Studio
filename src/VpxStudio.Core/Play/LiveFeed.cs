@@ -19,31 +19,72 @@ public sealed class LiveFeed : IDisposable
     private const int LongestRange = 1024, MostBytes = 4096, MostRanges = 256;
 
     private readonly string _folder;
-    private readonly string _rom;
-    private readonly MemoryMap _map;
-    private readonly List<(uint Start, int Length)> _ranges;
+    private readonly string _program;
+    private readonly HashSet<string> _unknown = new(StringComparer.OrdinalIgnoreCase);
+    private string _rom = "";
+    private MemoryMap? _map;
+    private List<(uint Start, int Length)> _ranges = [];
     private string? _last;
 
-    private LiveFeed(string folder, string rom, MemoryMap map, List<(uint, int)> ranges)
+    private LiveFeed(string folder, string program)
     {
         _folder = folder;
-        _rom = rom;
-        _map = map;
-        _ranges = ranges;
+        _program = program;
     }
 
     public string RequestFile => Path.Combine(_folder, "request");
     private string AnswerFile => Path.Combine(_folder, "answer");
 
-    /// <summary>Asks for what the map of a table's machine says about its games. Null for a table without a machine or one without a map.</summary>
+    /// <summary>
+    /// Asks for what the map of a table's machine says about its games. Null for a table without a machine. The ROM that the
+    /// table's script names is only the first guess, because some scripts choose between several.
+    /// </summary>
     public static LiveFeed? Open(string program, LocalTable table, string folder)
     {
-        if (table.RequiredRom is not { } rom || MemoryMap.Load(program, rom) is not { } map)
+        if (table.RequiredRom is null && table.Emulator is null)
         {
             return null;
         }
 
-        var play = map.Play;
+        if (Directory.Exists(folder))
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+
+        Directory.CreateDirectory(folder);
+        var feed = new LiveFeed(folder, program);
+        if (table.RequiredRom is not { } rom || !feed.Ask(rom))
+        {
+            // The answer names the machine that is running, and then it is asked about.
+            feed.Write("", []);
+        }
+
+        return feed;
+    }
+
+    /// <summary>Asks about a ROM's machine from now on. False when nothing is known about it, and then nothing changes.</summary>
+    private bool Ask(string rom)
+    {
+        if (MemoryMap.Load(_program, rom) is not { } map || RangesOf(map.Play) is not { } ranges)
+        {
+            return false;
+        }
+
+        Write(rom, ranges);
+        (_rom, _map, _ranges) = (rom, map, ranges);
+        return true;
+    }
+
+    private void Write(string rom, List<(uint Start, int Length)> ranges)
+    {
+        // The plugin may be reading it right now.
+        var part = RequestFile + ".part";
+        File.WriteAllLines(part, ranges.Select(range => string.Create(CultureInfo.InvariantCulture, $"{range.Start:x} {range.Length:x}")).Prepend(rom).Prepend(AnswerFile));
+        File.Move(part, RequestFile, overwrite: true);
+    }
+
+    private static List<(uint Start, int Length)>? RangesOf(MappedPlay play)
+    {
         MappedValue?[] single = [play.Players, play.GameOver, play.Balls];
         var addresses = play.Scores.Concat(play.FinalScores).Concat(play.Counters).Concat(single.OfType<MappedValue>())
             .Where(value => value.Coding != ValueCoding.Switches).SelectMany(value => value.Addresses).Distinct().Order().ToList();
@@ -60,20 +101,7 @@ public sealed class LiveFeed : IDisposable
             }
         }
 
-        if (ranges.Count is 0 or > MostRanges || ranges.Sum(range => range.Length) > MostBytes)
-        {
-            return null;
-        }
-
-        if (Directory.Exists(folder))
-        {
-            Directory.Delete(folder, recursive: true);
-        }
-
-        Directory.CreateDirectory(folder);
-        var feed = new LiveFeed(folder, rom, map, ranges);
-        File.WriteAllLines(feed.RequestFile, ranges.Select(range => string.Create(CultureInfo.InvariantCulture, $"{range.Start:x} {range.Length:x}")).Prepend(feed.AnswerFile));
-        return feed;
+        return ranges.Count is 0 or > MostRanges || ranges.Sum(range => range.Length) > MostBytes ? null : ranges;
     }
 
     /// <summary>
@@ -102,8 +130,36 @@ public sealed class LiveFeed : IDisposable
     internal MachineReading? Parse(string line)
     {
         // The machine goes by its ROM's name or by another one the user gave it.
-        if (line.Split(' ') is not [var game, var rom, var text] || !text.EndsWith('.') || text.Length != (_ranges.Sum(range => range.Length) * 2) + 1
-            || !(game.Equals(_rom, StringComparison.OrdinalIgnoreCase) || rom.Equals(_rom, StringComparison.OrdinalIgnoreCase)))
+        if (line.Split(' ') is not [var game, var rom, var text] || !text.EndsWith('.'))
+        {
+            return null;
+        }
+
+        if (!(game.Equals(_rom, StringComparison.OrdinalIgnoreCase) || rom.Equals(_rom, StringComparison.OrdinalIgnoreCase)))
+        {
+            // Another machine than the one asked about is running. A name that says nothing is not looked up again.
+            foreach (var name in new[] { rom, game }.Where(name => name.Length > 0 && !_unknown.Contains(name)))
+            {
+                try
+                {
+                    if (Ask(name))
+                    {
+                        break;
+                    }
+
+                    _unknown.Add(name);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    // The plugin has the file open. The next look tries again.
+                    break;
+                }
+            }
+
+            return null;
+        }
+
+        if (_map is null || text.Length != (_ranges.Sum(range => range.Length) * 2) + 1)
         {
             return null;
         }
@@ -121,7 +177,7 @@ public sealed class LiveFeed : IDisposable
             }
         }
 
-        return MachineReading.From(value => SavedMemory.ReadLive(value, _map, bytes), _map.Play);
+        return MachineReading.From(value => SavedMemory.ReadLive(value, _map, bytes), _map.Play) with { Rom = _rom };
     }
 
     public void Dispose()

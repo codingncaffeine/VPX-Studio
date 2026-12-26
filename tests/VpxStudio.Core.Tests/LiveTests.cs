@@ -32,7 +32,7 @@ public sealed class LiveTests : IDisposable
     private static void Answer(LiveFeed feed, byte[] memory, string game = StandInMachine.Rom, string end = ".")
     {
         var request = File.ReadAllLines(feed.RequestFile);
-        var bytes = request.Skip(1).Select(line => line.Split(' ')).SelectMany(range =>
+        var bytes = request.Skip(2).Select(line => line.Split(' ')).SelectMany(range =>
             memory.Skip(Convert.ToInt32(range[0], 16) - 0x1000).Take(Convert.ToInt32(range[1], 16)));
         File.WriteAllText(request[0], $"{game} {StandInMachine.Rom} {Convert.ToHexStringLower([.. bytes])}{end}\n");
     }
@@ -62,10 +62,39 @@ public sealed class LiveTests : IDisposable
     }
 
     [Fact]
-    public void ATableWithoutAMachineOrAMapIsNotAskedAbout()
-    {
+    public void ATableWithoutAMachineIsNotAskedAbout() =>
         Assert.Null(LiveFeed.Open(Program, Table with { RequiredRom = null }, Path.Combine(_root, "live")));
-        Assert.Null(LiveFeed.Open(Program, Table with { RequiredRom = "unknown" }, Path.Combine(_root, "live")));
+
+    [Theory]
+    [InlineData("other_1", null)]
+    [InlineData("unknown", null)]
+    [InlineData(null, "VPinMAME")]
+    public void ATableThatChoosesItsRomItselfIsFollowedOnceItRuns(string? named, string? emulator)
+    {
+        // The script names one ROM first, or none, or one without a map, and the table runs another.
+        StandInMachine.WriteMaps(Program, "other_1", StandInMachine.Rom);
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(100, 4));
+        var table = Table with { RequiredRom = named, Emulator = emulator };
+        var session = PlaySession.Begin(Program, table, Now);
+        using var feed = LiveFeed.Open(Program, table, Path.Combine(_root, "live"))!;
+        IEnumerable<string> Look() => session.Look(feed.Read(), Log, Unlocks, null, Now.AddSeconds(20)).Select(one => one.Id);
+
+        // All the plugin says is which machine is running.
+        File.WriteAllText(File.ReadAllLines(feed.RequestFile)[0], $"{StandInMachine.Rom} {StandInMachine.Rom} .\n");
+        Assert.Empty(Look());
+        Assert.Empty(Look());
+        Assert.Equal(StandInMachine.Rom, File.ReadAllLines(feed.RequestFile)[1]);
+
+        Answer(feed, StandInMachine.MemoryAfter(0, 5, over: false));
+        Assert.Empty(Look());
+        Assert.Equal(["table-games-1"], Look());
+        Answer(feed, StandInMachine.MemoryAfter(300, 5, over: false));
+        Assert.Empty(Look().Concat(Look()));
+
+        // The memory never changes on the disk, so the score is the one that was seen.
+        var finished = session.End(Log, Unlocks, null, Now.AddSeconds(50))!;
+        Assert.Equal(StandInMachine.Rom, finished.Rom);
+        Assert.Equal([3000], finished.Result!.Scores);
     }
 
     [Fact]
@@ -106,7 +135,7 @@ public sealed class LiveTests : IDisposable
         File.WriteAllText(map, File.ReadAllText(map).Replace("\"start\": \"0x1039\", \"length\": 3", "\"start\": \"0x0100\", \"length\": 4", StringComparison.Ordinal));
 
         using var feed = LiveFeed.Open(Program, Table, Path.Combine(_root, "live"))!;
-        var ranges = File.ReadAllLines(feed.RequestFile).Skip(1).ToList();
+        var ranges = File.ReadAllLines(feed.RequestFile).Skip(2).ToList();
         Assert.Equal("100 4", ranges[0]);
         var rest = ranges.Skip(1).Sum(range => Convert.ToInt32(range.Split(' ')[1], 16));
 

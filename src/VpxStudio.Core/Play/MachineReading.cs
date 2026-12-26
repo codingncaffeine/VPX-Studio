@@ -12,6 +12,9 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
     /// <summary>The machine's own high score list, the best one first. Empty when it keeps none that can be read.</summary>
     public IReadOnlyList<ListedScore> List { get; init; } = [];
 
+    /// <summary>The ROM of the machine that said this, when it was read from one that is running.</summary>
+    public string? Rom { get; init; }
+
     /// <summary>Only the scores of that list.</summary>
     public IReadOnlyList<long> HighScores => List.Select(place => place.Score).ToList();
 

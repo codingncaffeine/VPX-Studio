@@ -159,7 +159,7 @@ public sealed class LastGameWindowTests
         void Machine(byte[] memory)
         {
             var lines = File.ReadAllLines(request!);
-            var bytes = lines.Skip(1).Select(line => line.Split(' ')).SelectMany(range => memory.Skip(Convert.ToInt32(range[0], 16) - 0x1000).Take(Convert.ToInt32(range[1], 16)));
+            var bytes = lines.Skip(2).Select(line => line.Split(' ')).SelectMany(range => memory.Skip(Convert.ToInt32(range[0], 16) - 0x1000).Take(Convert.ToInt32(range[1], 16)));
             File.WriteAllText(lines[0], $"{StandInMachine.Rom} {StandInMachine.Rom} {Convert.ToHexStringLower([.. bytes])}.\n");
         }
 

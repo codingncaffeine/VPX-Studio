@@ -34,9 +34,10 @@ public sealed class PlaySession
     private readonly DateTimeOffset _started;
     private readonly Dictionary<string, byte[]> _before;
     private readonly List<Achievement> _unlocked = [];
-    private readonly bool _isSilent;
-    private readonly MachineReading? _saved;
-    private readonly LiveGame _live;
+    private string? _rom;
+    private bool _isSilent;
+    private MachineReading? _saved;
+    private LiveGame _live;
     private readonly EarlierGames _earlier = new();
     private PlayResult? _lastLive;
     private ScoreChase? _chase;
@@ -48,9 +49,17 @@ public sealed class PlaySession
         _table = table;
         _started = started;
         _before = before;
-        var map = table.RequiredRom is { } rom ? MemoryMap.Load(program, rom) : null;
+        Follow(table.RequiredRom);
+    }
+
+    /// <summary>Goes by a ROM's machine from now on.</summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_live))]
+    private void Follow(string? rom)
+    {
+        var map = rom is null ? null : MemoryMap.Load(_program, rom);
+        _rom = rom;
         _isSilent = map is null;
-        _saved = map is not null && before.TryGetValue(table.RequiredRom!, out var file) ? MachineReading.From(file, map) : null;
+        _saved = map is not null && _before.TryGetValue(rom!, out var file) ? MachineReading.From(file, map) : null;
         _live = new LiveGame(_saved);
     }
 
@@ -65,6 +74,12 @@ public sealed class PlaySession
     {
         if (now is not null)
         {
+            if (now.Rom is { } running && !running.Equals(_rom, StringComparison.OrdinalIgnoreCase))
+            {
+                // The table chose another ROM than the one its script names first.
+                Follow(running);
+            }
+
             _lastLive = _live.See(now) ?? _lastLive;
             _earlier.See(now.Players, _lastLive);
         }
@@ -85,7 +100,7 @@ public sealed class PlaySession
             Chase = _chase.See(own);
         }
 
-        var play = Record(_lastLive, _table.RequiredRom ?? "", PlayResult.PlaceOn(_saved?.HighScores ?? [], own), game, time);
+        var play = Record(_lastLive, _rom ?? "", PlayResult.PlaceOn(_saved?.HighScores ?? [], own), game, time);
         var earned = Achievements.Earned([.. _history.Value.Plays, play], _history.Value.Unlocks);
         var kept = earned.Select(one => new Unlock(one.Id, play.Table, play.GameId, time)).ToList();
         unlocks.Add(kept);
@@ -117,7 +132,7 @@ public sealed class PlaySession
         var files = ReadFiles(_table);
         var changed = files
             .Where(file => !_before.TryGetValue(file.Key, out var old) || !old.AsSpan().SequenceEqual(file.Value))
-            .OrderByDescending(file => string.Equals(file.Key, _table.RequiredRom, StringComparison.OrdinalIgnoreCase));
+            .OrderByDescending(file => string.Equals(file.Key, _rom, StringComparison.OrdinalIgnoreCase));
         foreach (var (rom, bytes) in changed)
         {
             if (MemoryMap.Load(_program, rom) is not { } map || MachineReading.From(bytes, map) is not { } after)
@@ -143,7 +158,7 @@ public sealed class PlaySession
         // Some machines never save their scores, but were seen to have one.
         if (_lastLive is not null)
         {
-            return Keep(_lastLive, _table.RequiredRom ?? "", _saved?.HighScores ?? []);
+            return Keep(_lastLive, _rom ?? "", _saved?.HighScores ?? []);
         }
 
         var tells = files.Any(file => MemoryMap.Load(_program, file.Key) is { } map && MachineReading.From(file.Value, map) is { } reading && PlayResult.CanTell(reading));

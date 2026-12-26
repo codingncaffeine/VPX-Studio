@@ -3,7 +3,9 @@
 // Tells VPX Studio what is in a machine's memory while its table is being played. It only reads, and it does nothing
 // at all unless VPX Studio started the table: only then is there a file that says what to read and where to write it.
 //
-// The first line of that file is the path of the file to write. Each line after it is an address and a length, in hex.
+// The first line of that file is the path of the file to write, and the second the ROM it asks about. Each line after
+// them is an address and a length, in hex. When another ROM runs, only the names are written, and the file is read again
+// now and then: a table can choose its ROM itself, and VPX Studio asks about the right one once it knows the name.
 // Whenever a byte changes, the output is written over with one line: the machine's name, its ROM's, then all the bytes
 // in hex, with -- for one that can't be read. A full stop ends the line.
 //
@@ -30,6 +32,7 @@
 #define MAX_RANGES 256
 #define MAX_BYTES 4096
 #define MAX_NAME 64
+#define LOOKS_BETWEEN_READS 5
 
 static const MsgPluginAPI* api;
 static uint32_t endpoint;
@@ -38,7 +41,23 @@ static struct { uint32_t address, length; } ranges[MAX_RANGES];
 static unsigned int rangeCount;
 static FILE* output;
 static char line[(2 * MAX_BYTES) + (2 * MAX_NAME) + 8], last[sizeof(line)];
-static int stopping;
+static char wanted[MAX_NAME + 1];
+static int stopping, looks;
+
+static int IsWanted(const char* name)
+{
+   int index = 0;
+   if (name == NULL || wanted[0] == 0)
+      return 0;
+   for (; name[index] != 0 && wanted[index] != 0; index++)
+   {
+      const char one = name[index] >= 'A' && name[index] <= 'Z' ? (char)(name[index] + 32) : name[index];
+      const char other = wanted[index] >= 'A' && wanted[index] <= 'Z' ? (char)(wanted[index] + 32) : wanted[index];
+      if (one != other)
+         return 0;
+   }
+   return name[index] == wanted[index];
+}
 
 static FILE* OpenPath(const char* utf8, int write)
 {
@@ -88,10 +107,18 @@ static int ReadRequest(void)
       return 0;
 
    rangeCount = 0;
-   if (fgets(text, sizeof(text), request) != NULL)
+   wanted[0] = 0;
+   if (fgets(text, sizeof(text), request) != NULL && output == NULL)
    {
       text[strcspn(text, "\r\n")] = 0;
       output = OpenPath(text, 1);
+   }
+
+   if (fgets(text, sizeof(text), request) != NULL)
+   {
+      text[strcspn(text, "\r\n")] = 0;
+      strncpy(wanted, text, MAX_NAME);
+      wanted[MAX_NAME] = 0;
    }
 
    while (output != NULL && rangeCount < MAX_RANGES && fgets(text, sizeof(text), request) != NULL)
@@ -131,8 +158,12 @@ static void MSGPIAPI Look(void* unused)
    if (machine.rom != NULL)
    {
       uint8_t bytes[MAX_BYTES];
+      if (!IsWanted(machine.game) && !IsWanted(machine.rom) && ++looks % LOOKS_BETWEEN_READS == 0)
+         ReadRequest();
+
+      const int answers = IsWanted(machine.game) || IsWanted(machine.rom);
       char* at = AddName(AddName(line, machine.game), machine.rom);
-      for (unsigned int range = 0; range < rangeCount; range++)
+      for (unsigned int range = 0; answers && range < rangeCount; range++)
       {
          PinMAMEReadMemoryMsg message = { .version = 1, .address = ranges[range].address, .size = ranges[range].length, .data = bytes };
          api->BroadcastMsg(endpoint, readMemoryId, &message);
@@ -161,6 +192,7 @@ static void MSGPIAPI Look(void* unused)
 
 EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const MsgPluginAPI* msgApi)
 {
+   looks = 0;
    if (!ReadRequest())
       return;
 
