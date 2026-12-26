@@ -21,7 +21,7 @@ public static class TableProgress
     {
         bool IsHere(string table, string? id) => tables.Contains(table) || (gameId is not null && id == gameId);
 
-        var here = plays.Where(play => IsHere(play.Table, play.GameId)).ToList();
+        var here = plays.Where(play => !play.ChangedRules && IsHere(play.Table, play.GameId)).ToList();
         var hours = here.Sum(play => (long)play.Seconds) / 3600.0;
         return Achievements.All.Where(one => one.IsPerTable).Select(one => new AchievementProgress(
             one,

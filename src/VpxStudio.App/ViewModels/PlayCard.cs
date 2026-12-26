@@ -42,6 +42,7 @@ public sealed class PlayCard
         {
             result.Games is > 1 and var games ? $"You played {games} games. " + (scores.Count > 0 && play.Earlier.Count == 0 ? "The machine only keeps the score of the last one." : "") : null,
             result.Finished == false && Comparison != LeftEarly ? "You left before the game was over." : null,
+            play.RuleChanges.Count > 0 ? "Achievements were off because the rules were changed. " + UnlockCard.Tell(play.RuleChanges) : null,
         }.Where(note => note is not null)).Trim();
     }
 

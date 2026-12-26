@@ -82,12 +82,13 @@ public static class Achievements
     /// <summary>What the last of these plays unlocked. All of them are in the order they were played.</summary>
     public static IReadOnlyList<Achievement> Earned(IReadOnlyList<PlayRecord> plays, IReadOnlyList<Unlock> unlocks)
     {
-        if (plays.Count == 0)
+        if (plays.Count == 0 || plays[^1].ChangedRules)
         {
             return [];
         }
 
         var last = plays[^1];
+        plays = plays.Where(play => !play.ChangedRules).ToList();
         var here = plays.Where(play => IsSame(play.Table, play.GameId, last)).ToList();
         return All
             .Where(one => !unlocks.Any(unlock => unlock.Achievement == one.Id && (!one.IsPerTable || IsSame(unlock.Table, unlock.GameId, last))))

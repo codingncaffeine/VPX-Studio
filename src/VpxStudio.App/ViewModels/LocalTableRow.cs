@@ -584,7 +584,7 @@ public sealed partial class LocalTableRow : ObservableObject
         _ => $"{Math.Max(1, bytes / 1024)} KB",
     };
 
-    private LiveFeed? OpenFeed(string program)
+    private LiveFeed? OpenFeed(string program, MachineRules rules)
     {
         if (_services.PrepareLive() is not null || _services.Settings.Read(settings => settings.ShowLive) != true)
         {
@@ -593,7 +593,7 @@ public sealed partial class LocalTableRow : ObservableObject
 
         try
         {
-            return LiveFeed.Open(program, _table, Path.Combine(_services.WorkFolder, "live"));
+            return LiveFeed.Open(program, _table, Path.Combine(_services.WorkFolder, "live"), rules);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -611,11 +611,22 @@ public sealed partial class LocalTableRow : ObservableObject
 
         var tellsChase = !_services.Settings.Read(settings => settings.HideChase);
         ChaseNews? chase = null;
+        var saidOff = false;
         while (!playing.IsCompleted)
         {
             try
             {
-                var unlocked = session.Look(feed?.Read(), _services.Plays, _services.UnlockLog, game, _services.Now());
+                var reading = feed?.Read();
+                var unlocked = session.Look(reading, _services.Plays, _services.UnlockLog, game, _services.Now());
+
+                // It is said once the machine runs. Before that, the table is still loading.
+                if (!saidOff && reading is not null && session.RuleChanges.Count > 0)
+                {
+                    saidOff = true;
+                    var card = new UnlockCard(session.RuleChanges);
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => _services.Unlocks.Show([card]));
+                }
+
                 if (unlocked.Count > 0)
                 {
                     var cards = unlocked.Select(one => new UnlockCard(one, game?.Name ?? _table.Name)).ToList();
@@ -678,7 +689,7 @@ public sealed partial class LocalTableRow : ObservableObject
                 var session = PlaySession.Begin(program!, _table, _services.Now());
                 // With an information file beside the table, Visual Pinball counts every play of it from now on.
                 TableInfoFile.EnsureExists(_table.TablePath, game);
-                using var feed = OpenFeed(program!);
+                using var feed = OpenFeed(program!, session.Rules);
                 var playing = _services.PlayTable(program!, _table.TablePath, feed?.RequestFile);
                 await FollowAsync(playing, session, feed, game);
                 var code = await playing;

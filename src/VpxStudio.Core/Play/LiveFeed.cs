@@ -24,6 +24,7 @@ public sealed class LiveFeed : IDisposable
     private string _rom = "";
     private MemoryMap? _map;
     private List<(uint Start, int Length)> _ranges = [];
+    private IReadOnlyList<WatchedRule> _rules = [];
     private string? _last;
 
     private LiveFeed(string folder, string program)
@@ -42,7 +43,8 @@ public sealed class LiveFeed : IDisposable
     /// Asks for what the map of a table's machine says about its games. Null for a table without a machine. The ROM that the
     /// table's script names is only the first guess, because some scripts choose between several.
     /// </summary>
-    public static LiveFeed? Open(string program, LocalTable table, string folder)
+    /// <param name="rules">What to keep an eye on besides the game.</param>
+    public static LiveFeed? Open(string program, LocalTable table, string folder, MachineRules? rules = null)
     {
         if (table.RequiredRom is null && table.Emulator is null)
         {
@@ -56,7 +58,7 @@ public sealed class LiveFeed : IDisposable
 
         Directory.CreateDirectory(folder);
         var feed = new LiveFeed(folder, program);
-        if (table.RequiredRom is not { } rom || !feed.Ask(rom))
+        if (table.RequiredRom is not { } rom || !feed.Ask(rom, rules))
         {
             // The answer names the machine that is running, and then it is asked about.
             feed.Write("", []);
@@ -66,15 +68,29 @@ public sealed class LiveFeed : IDisposable
     }
 
     /// <summary>Asks about a ROM's machine from now on. False when nothing is known about it, and then nothing changes.</summary>
-    private bool Ask(string rom)
+    private bool Ask(string rom, MachineRules? rules = null)
     {
-        if (MemoryMap.Load(_program, rom) is not { } map || RangesOf(map.Play) is not { } ranges)
+        if (MemoryMap.Load(_program, rom) is not { } map)
+        {
+            return false;
+        }
+
+        // The game comes first. The rules are read as well where there is room for them.
+        var watched = rules?.Rom == rom ? rules.Watched : [];
+        var ranges = watched.Count > 0 ? RangesOf(map.Play, watched) : null;
+        if (ranges is null)
+        {
+            watched = [];
+            ranges = RangesOf(map.Play, watched);
+        }
+
+        if (ranges is null)
         {
             return false;
         }
 
         Write(rom, ranges);
-        (_rom, _map, _ranges) = (rom, map, ranges);
+        (_rom, _map, _ranges, _rules) = (rom, map, ranges, watched);
         return true;
     }
 
@@ -86,11 +102,11 @@ public sealed class LiveFeed : IDisposable
         File.Move(part, RequestFile, overwrite: true);
     }
 
-    private static List<(uint Start, int Length)>? RangesOf(MappedPlay play)
+    private static List<(uint Start, int Length)>? RangesOf(MappedPlay play, IReadOnlyList<WatchedRule> rules)
     {
         MappedValue?[] single = [play.Players, play.GameOver, play.Balls];
         var addresses = play.Scores.Concat(play.FinalScores).Concat(play.Counters).Concat(single.OfType<MappedValue>())
-            .Where(value => value.Coding != ValueCoding.Switches).SelectMany(value => value.Addresses).Distinct().Order().ToList();
+            .Where(value => value.Coding != ValueCoding.Switches).SelectMany(value => value.Addresses).Concat(rules.SelectMany(rule => rule.Place.Addresses)).Distinct().Order().ToList();
         var ranges = new List<(uint Start, int Length)>();
         foreach (var address in addresses)
         {
@@ -209,7 +225,8 @@ public sealed class LiveFeed : IDisposable
             }
         }
 
-        return MachineReading.From(value => SavedMemory.ReadLive(value, _map, bytes), _map.Play) with { Rom = _rom };
+        var changes = _rules.Select(rule => SavedMemory.ReadLive(rule.Place, _map, bytes) is { } value && value != rule.Setting.Factory ? MachineRules.ChangeOf(rule.Setting, value) : null);
+        return MachineReading.From(value => SavedMemory.ReadLive(value, _map, bytes), _map.Play) with { Rom = _rom, RuleChanges = [.. changes.OfType<RuleChange>()] };
     }
 
     public void Dispose()

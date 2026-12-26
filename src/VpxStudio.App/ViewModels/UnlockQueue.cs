@@ -1,19 +1,44 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Play;
 
 namespace VpxStudio.App.ViewModels;
 
-/// <summary>An unlocked achievement as it is shown.</summary>
-public sealed class UnlockCard(Achievement achievement, string table)
+/// <summary>An unlocked achievement as it is shown, or word that nothing will be unlocked in this game.</summary>
+public sealed class UnlockCard
 {
-    public string Heading { get; } = achievement.Tier == AchievementTier.Expert ? "EXPERT ACHIEVEMENT UNLOCKED" : "ACHIEVEMENT UNLOCKED";
-    public string Name { get; } = achievement.Name;
-    public string Text { get; } = achievement.Text;
-    public string? Table { get; } = achievement.IsPerTable ? table : null;
+    public UnlockCard(Achievement achievement, string table)
+    {
+        Heading = achievement.Tier == AchievementTier.Expert ? "EXPERT ACHIEVEMENT UNLOCKED" : "ACHIEVEMENT UNLOCKED";
+        Name = achievement.Name;
+        Text = achievement.Text;
+        Table = achievement.IsPerTable ? table : null;
+        Face = new(achievement);
+    }
+
+    public UnlockCard(IReadOnlyList<RuleChange> changes)
+    {
+        Heading = "ACHIEVEMENTS ARE OFF";
+        Name = "The rules were changed";
+        Text = Tell(changes);
+    }
+
+    public string Heading { get; }
+    public string Name { get; }
+    public string Text { get; }
+    public string? Table { get; }
     public bool HasTable => Table is not null;
-    public BadgeFace Face { get; } = new(achievement);
+
+    /// <summary>Null when nothing was unlocked.</summary>
+    public BadgeFace? Face { get; }
+    public bool HasFace => Face is not null;
+
+    /// <summary>Which rules are not the maker's, in a sentence for each of the first two.</summary>
+    public static string Tell(IReadOnlyList<RuleChange> changes) =>
+        string.Join(" ", changes.Take(2).Select(change => $"\"{change.Name}\" is set to {change.Value} instead of {change.Factory}."))
+        + (changes.Count > 2 ? $" {changes.Count - 2} more {(changes.Count == 3 ? "rule was" : "rules were")} changed, too." : "");
 }
 
 /// <summary>Shows the achievements that were just unlocked one after the other, each with its sound.</summary>
@@ -65,7 +90,10 @@ public sealed partial class UnlockQueue : ObservableObject
         if (card is not null)
         {
             _timer.Start();
-            _playSound();
+            if (card.HasFace)
+            {
+                _playSound();
+            }
         }
     }
 }

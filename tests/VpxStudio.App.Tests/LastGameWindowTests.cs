@@ -283,6 +283,57 @@ public sealed class LastGameWindowTests
     });
 
     [Fact]
+    public Task ItSaysSoWhenTheRulesWereChangedAndNothingIsUnlocked() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = rig.OpenMain();
+        AddMachine(rig);
+        var memoryFile = Directory.EnumerateFiles(rig.Tables, "*.nv", SearchOption.AllDirectories).Single();
+        static byte[] FiveBalls(byte[] memory)
+        {
+            (memory[2], memory[3]) = (5, 250);
+            return memory;
+        }
+
+        File.WriteAllBytes(memoryFile, FiveBalls(StandInMachine.Memory()));
+        rig.Settings.Update(settings => settings.ShowLive = true);
+        var closing = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string? request = null;
+        rig.Services.PlayTable = (_, _, live) =>
+        {
+            Volatile.Write(ref request, live);
+            return closing.Task;
+        };
+        var badge = Ui.Show(new UnlockWindow(rig.Services.Unlocks, rig.Services.Chase, null));
+        Ui.Wait(((MainViewModel)window.DataContext!).RefreshLibraryAsync());
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
+        Ui.Click(window, detail.Shown<Button>("launch").Single());
+        Assert.True(Ui.PumpUntil(() => Volatile.Read(ref request) is not null));
+
+        // It waits until the machine runs, and then it comes without the sound of an achievement.
+        Ui.Pump(0.6);
+        Assert.False(rig.Services.Unlocks.IsShowing);
+        var lines = File.ReadAllLines(request!);
+        var memory = FiveBalls(StandInMachine.MemoryAfter(0, 1, over: false));
+        var bytes = lines.Skip(2).Select(line => line.Split(' ')).SelectMany(range => memory.Skip(Convert.ToInt32(range[0], 16) - 0x1000).Take(Convert.ToInt32(range[1], 16)));
+        File.WriteAllText(lines[0], $"{StandInMachine.Rom} {StandInMachine.Rom} {Convert.ToHexStringLower([.. bytes])}.\n");
+        Assert.True(Ui.PumpUntil(() => badge.ShownTexts().Contains("ACHIEVEMENTS ARE OFF")));
+        Assert.Contains("\"Balls per game\" is set to 5 instead of 3.", badge.ShownTexts());
+        Ui.Pump(0.6);
+        MachineSettingsWindowTests.Picture(badge, "achievements-off");
+        Assert.Equal(0, rig.UnlockSounds);
+
+        File.WriteAllBytes(memoryFile, FiveBalls(StandInMachine.MemoryAfter(300, 1)));
+        closing.SetResult(0);
+        Assert.True(Ui.PumpUntil(() => window.ShownTexts().Any(text => text?.Contains("Achievements were off because the rules were changed.", StringComparison.Ordinal) == true)));
+        Assert.Empty(rig.Services.UnlockLog.Read());
+        MachineSettingsWindowTests.Picture(window, "achievements-off-card");
+    });
+
+    [Fact]
     public Task TheBadgeIsShownInTheCornerThatIsChosenInTheSettings() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));

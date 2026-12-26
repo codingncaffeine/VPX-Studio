@@ -18,6 +18,9 @@ public sealed record FinishedPlay(PlayResult? Result, string Rom, long? BestBefo
 
     /// <summary>The place of the last game's score on the player's own list, 1 being the top. Null without a score, and for a game that was left before its end.</summary>
     public int? Rank { get; init; }
+
+    /// <summary>The rules that were not the maker's, which is why the play counts toward no achievement.</summary>
+    public IReadOnlyList<RuleChange> RuleChanges { get; init; } = [];
 }
 
 /// <summary>
@@ -53,14 +56,32 @@ public sealed class PlaySession
     }
 
     /// <summary>Goes by a ROM's machine from now on.</summary>
-    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_live))]
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_live), nameof(Rules))]
     private void Follow(string? rom)
     {
         var map = rom is null ? null : MemoryMap.Load(_program, rom);
         _rom = rom;
         _isSilent = map is null;
+        Rules = MachineRules.Read(_program, _table, rom);
+
+        // Another ROM's settings say nothing about this one.
+        RuleChanges = Rules.Changes;
         _saved = map is not null && _before.TryGetValue(rom!, out var file) ? MachineReading.From(file, map) : null;
         _live = new LiveGame(_saved);
+    }
+
+    /// <summary>The machine's rules as they were saved before the table was started.</summary>
+    public MachineRules Rules { get; private set; }
+
+    /// <summary>The rules that are not the maker's, or were not at some time since the start. With any of them nothing is unlocked.</summary>
+    public IReadOnlyList<RuleChange> RuleChanges { get; private set; } = [];
+
+    private void Note(IReadOnlyList<RuleChange> changes)
+    {
+        if (changes.Any(change => RuleChanges.All(known => known.Name != change.Name)))
+        {
+            RuleChanges = [.. RuleChanges, .. changes.Where(change => RuleChanges.All(known => known.Name != change.Name))];
+        }
     }
 
     /// <summary>Remembers the machine's memory as it is. Call it right before the table is started.</summary>
@@ -82,6 +103,12 @@ public sealed class PlaySession
 
             _lastLive = _live.See(now) ?? _lastLive;
             _earlier.See(now.Players, _lastLive, now.GameOver == true);
+
+            // While a machine starts, its memory can hold anything.
+            if (now.GameOver == false || (now.GameOver is null && _lastLive is not null))
+            {
+                Note(now.RuleChanges);
+            }
         }
 
         if (_lastLive is null && !(_isSilent && time - _started >= Played))
@@ -117,6 +144,7 @@ public sealed class PlaySession
             result?.Scores ?? [], result?.Games, result?.Finished, result?.Balls, result?.Counted ?? new Dictionary<string, long>())
         {
             Place = place,
+            ChangedRules = RuleChanges.Count > 0,
             Earlier = (earlier ?? _earlier.Scores) is { Count: > 0 } scores ? [.. scores] : null,
             Maker = game?.Manufacturer,
             Year = game?.Year,
@@ -171,6 +199,8 @@ public sealed class PlaySession
 
         FinishedPlay Keep(PlayResult? result, string rom, IReadOnlyList<long> list)
         {
+            // They can have been changed during the play.
+            Note(MachineRules.Read(_program, _table, rom.Length > 0 ? rom : null).Changes);
             var earlier = _earlier.Scores.ToList();
             if (result is { Scores.Count: 0 } && earlier.Count > 0 && _earlier.HasLastEnded)
             {
@@ -194,7 +224,7 @@ public sealed class PlaySession
             var earned = Achievements.Earned([.. plays, play], unlocks.Read());
             unlocks.Add(earned.Select(one => new Unlock(one.Id, play.Table, play.GameId, now)));
             var ranked = own is > 0 and var score ? HighScores.Of([.. plays, play], _table.TablePath, fileId).Count(one => one.Score > score) + 1 : (int?)null;
-            return new FinishedPlay(result, rom, best, [.. _unlocked, .. earned]) { Earlier = earlier, Rank = ranked };
+            return new FinishedPlay(result, rom, best, [.. _unlocked, .. earned]) { Earlier = earlier, Rank = ranked, RuleChanges = RuleChanges };
         }
     }
 

@@ -33,6 +33,14 @@
         </Animation>
       </Style.Animations>
     </Style>
+    <Style Selector="Border.plate">
+      <Setter Property="Margin" Value="0,113,0,0" />
+      <Setter Property="Padding" Value="18,48,18,12" />
+    </Style>
+    <Style Selector="Border.plate.plain">
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="18,14" />
+    </Style>
   </UserControl.Styles>
 
   <ContentControl Content="{Binding Current}">
@@ -41,7 +49,7 @@
         <Button Classes="unlock" Command="{Binding $parent[v:UnlockPopup].((vm:UnlockQueue)DataContext).NextCommand}">
           <Panel>
             <!-- The badge stands over the upper edge of the plate with the words. -->
-            <Border Margin="0,113,0,0" Padding="18,48,18,12" MinWidth="200" MaxWidth="280" CornerRadius="10" Background="#202023" BorderBrush="#FFC65A" BorderThickness="1.5"
+            <Border Classes="plate" Classes.plain="{Binding !HasFace}" MinWidth="200" MaxWidth="280" CornerRadius="10" Background="#202023" BorderBrush="#FFC65A" BorderThickness="1.5"
                     BoxShadow="0 6 24 0 #A0000000">
               <StackPanel Spacing="3">
                 <TextBlock Text="{Binding Heading}" FontSize="10" FontWeight="SemiBold" LetterSpacing="1" TextAlignment="Center" Foreground="#FFD98A" />
@@ -50,7 +58,7 @@
                 <TextBlock Text="{Binding Table}" IsVisible="{Binding HasTable}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Foreground="#A8A8AE" />
               </StackPanel>
             </Border>
-            <v:BadgeView DataContext="{Binding Face}" HorizontalAlignment="Center" VerticalAlignment="Top" />
+            <v:BadgeView DataContext="{Binding Face}" IsVisible="{Binding $parent[Panel].((vm:UnlockCard)DataContext).HasFace}" HorizontalAlignment="Center" VerticalAlignment="Top" />
           </Panel>
         </Button>
       </DataTemplate>

@@ -70,6 +70,62 @@ public sealed class LiveTests : IDisposable
     public void TheSwitchesThatClosedAreCounted(string? line, string? counts) =>
         Assert.Equal(counts, LiveFeed.ParseSwitches(line) is { } switches ? string.Join(' ', switches.Select(one => $"{one.Key}={one.Value}")) : null);
 
+    /// <summary>The machine's memory with one record changed, and its check byte with it.</summary>
+    private static byte[] With(byte[] memory, int at, byte value)
+    {
+        (memory[at], memory[at + 1]) = (value, (byte)~value);
+        return memory;
+    }
+
+    [Theory]
+    [InlineData(0, 10, false)] // the volume
+    [InlineData(4, 1, false)] // free play
+    [InlineData(2, 5, true)] // balls
+    public void OnlyChangedRulesTurnAchievementsOff(int at, byte value, bool off)
+    {
+        File.WriteAllBytes(MemoryFile, With(StandInMachine.MemoryAfter(100, 4), at, value));
+        var session = PlaySession.Begin(Program, Table, Now);
+        Assert.Equal(off ? [new RuleChange("Balls per game", "5", "3")] : [], session.RuleChanges);
+
+        File.WriteAllBytes(MemoryFile, With(StandInMachine.MemoryAfter(300, 5), at, value));
+        var finished = session.End(Log, Unlocks, null, Now.AddMinutes(5))!;
+        Assert.Equal(off, finished.RuleChanges.Count > 0);
+        Assert.Equal(off, finished.Unlocked.Count == 0);
+        Assert.Equal(off, Unlocks.Read().Count == 0);
+
+        // With the maker's rules back it counts again, but not the play from before.
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(300, 5));
+        session = PlaySession.Begin(Program, Table, Now.AddHours(1));
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(400, 6));
+        Assert.Equal(off, session.End(Log, Unlocks, null, Now.AddHours(2))!.Unlocked.Any(one => one.Id == "table-games-1"));
+        Assert.Equal(off ? 1 : 2, TableProgress.Of(Log.Read(), Unlocks.Read(), [Table.TablePath], null).Single(one => one.Achievement.Id == "table-games-10").Reached);
+    }
+
+    [Fact]
+    public void ARuleThatIsChangedDuringTheGameIsNoticed()
+    {
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(100, 4));
+        var session = PlaySession.Begin(Program, Table, Now);
+        using var feed = LiveFeed.Open(Program, Table, Path.Combine(_root, "live"), session.Rules)!;
+        void Look(byte[] memory)
+        {
+            Answer(feed, memory);
+            Assert.Empty(session.Look(feed.Read(), Log, Unlocks, null, Now.AddSeconds(20)));
+            Assert.Empty(session.Look(feed.Read(), Log, Unlocks, null, Now.AddSeconds(20)));
+        }
+
+        // Before a game is on, the memory can hold anything.
+        Look(With(StandInMachine.MemoryAfter(100, 4), 2, 5));
+        Assert.Empty(session.RuleChanges);
+        Look(With(StandInMachine.MemoryAfter(0, 5, over: false), 2, 5));
+        Assert.Equal([new RuleChange("Balls per game", "5", "3")], session.RuleChanges);
+
+        // Putting it back before the end does not help.
+        File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(300, 5));
+        Assert.Empty(session.End(Log, Unlocks, null, Now.AddMinutes(5))!.Unlocked);
+        Assert.True(Assert.Single(Log.Read()).ChangedRules);
+    }
+
     [Fact]
     public void ATableWithoutAMachineIsNotAskedAbout() =>
         Assert.Null(LiveFeed.Open(Program, Table with { RequiredRom = null }, Path.Combine(_root, "live")));
@@ -83,6 +139,7 @@ public sealed class LiveTests : IDisposable
         // The script names one ROM first, or none, or one without a map, and the table runs another.
         StandInMachine.WriteMaps(Program, "other_1", StandInMachine.Rom);
         File.WriteAllBytes(MemoryFile, StandInMachine.MemoryAfter(100, 4));
+        File.WriteAllBytes(MemoryFile.Replace(StandInMachine.Rom, "other_1"), With(StandInMachine.MemoryAfter(100, 4), 2, 5));
         var table = Table with { RequiredRom = named, Emulator = emulator };
         var session = PlaySession.Begin(Program, table, Now);
         using var feed = LiveFeed.Open(Program, table, Path.Combine(_root, "live"))!;
@@ -103,6 +160,7 @@ public sealed class LiveTests : IDisposable
         // The memory never changes on the disk, so the score is the one that was seen.
         var finished = session.End(Log, Unlocks, null, Now.AddSeconds(50))!;
         Assert.Equal(StandInMachine.Rom, finished.Rom);
+        Assert.Empty(finished.RuleChanges);
         Assert.Equal([3000], finished.Result!.Scores);
     }
 

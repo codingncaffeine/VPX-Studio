@@ -15,6 +15,9 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
     /// <summary>The ROM of the machine that said this, when it was read from one that is running.</summary>
     public string? Rom { get; init; }
 
+    /// <summary>The rules that were changed since the table was started, when the machine is running.</summary>
+    public IReadOnlyList<RuleChange> RuleChanges { get; init; } = [];
+
     /// <summary>Only the scores of that list.</summary>
     public IReadOnlyList<long> HighScores => List.Select(place => place.Score).ToList();
 

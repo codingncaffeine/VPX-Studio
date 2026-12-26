@@ -24,6 +24,9 @@ public sealed record PlayRecord(
     [System.Text.Json.Serialization.JsonIgnore]
     public IEnumerable<long> OwnScores => (Earlier ?? []).Concat(Scores is [var last] && Finished != false ? [last] : []).Where(score => score > 0);
 
+    /// <summary>True when the machine's rules were not the maker's. Such a play counts toward no achievement.</summary>
+    public bool ChangedRules { get; init; }
+
     public string? Maker { get; init; }
     public int? Year { get; init; }
 }
