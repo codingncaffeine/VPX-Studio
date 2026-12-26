@@ -399,17 +399,25 @@ internal sealed class Rig : IDisposable
         /// <summary>What a test answers itself, or null for the usual picture.</summary>
         public Func<Uri, HttpResponseMessage?>? Answer { get; set; }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+        /// <summary>The same for a test that has to see more of the request than its address.</summary>
+        public Func<HttpRequestMessage, Task<HttpResponseMessage?>>? AnswerRequest { get; set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
         {
             Interlocked.Increment(ref Requests);
-            if (Answer?.Invoke(request.RequestUri!) is { } own)
+            if (AnswerRequest is { } answer && await answer(request) is { } seen)
             {
-                return Task.FromResult(own);
+                return seen;
             }
 
-            return Task.FromResult(request.RequestUri!.AbsolutePath.Contains("missing", StringComparison.Ordinal)
+            if (Answer?.Invoke(request.RequestUri!) is { } own)
+            {
+                return own;
+            }
+
+            return request.RequestUri!.AbsolutePath.Contains("missing", StringComparison.Ordinal)
                 ? new HttpResponseMessage(HttpStatusCode.NotFound)
-                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(png) });
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(png) };
         }
     }
 }

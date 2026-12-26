@@ -44,6 +44,8 @@ public sealed partial class MainViewModel : ObservableObject
         RetryCommand = new AsyncRelayCommand(LoadAsync);
         SettingsCommand = new AsyncRelayCommand(() => _services.OpenSettings(SettingsTab.Logins));
         ControlsCommand = new AsyncRelayCommand(() => _services.OpenControls());
+        OnlineCommand = new AsyncRelayCommand(() => _services.OpenOnline());
+        _services.OnlineChanged = () => OnPropertyChanged(nameof(OnlineText));
         WheelCommand = new RelayCommand(() => _services.OpenWheel(Selected?.Installed.FirstOrDefault()?.TablePath));
         OpenPictureCommand = new RelayCommand(() => IsPictureOpen = Selected is { HasNoPicture: false });
         BackCommand = new RelayCommand(Back);
@@ -89,6 +91,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     public IAsyncRelayCommand SettingsCommand { get; }
     public IAsyncRelayCommand ControlsCommand { get; }
+    public IAsyncRelayCommand OnlineCommand { get; }
+
+    /// <summary>The player's initials, or the way to get some.</summary>
+    public string OnlineText => _services.Online switch
+    {
+        { IsSignedIn: false } => "Sign in",
+        { Initials: { } initials } => initials,
+        _ => "Profile",
+    };
 
     /// <summary>Opens the wheel view, on the table that is chosen when it is one of the user's.</summary>
     public IRelayCommand WheelCommand { get; }

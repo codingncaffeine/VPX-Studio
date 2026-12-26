@@ -4,6 +4,7 @@ using VpxStudio.Core.Downloads;
 using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Library;
 using VpxStudio.Core.Media;
+using VpxStudio.Core.Online;
 using VpxStudio.Core.Play;
 using VpxStudio.Core.Settings;
 using VpxStudio.App.ViewModels;
@@ -45,6 +46,7 @@ public sealed class AppServices
         Settings = settings;
         Accounts = accounts;
         ScreenScraper = new ScreenScraperAccount(new ScreenScraper(http), settings, accounts.Secrets);
+        Online = new OnlineAccount(new OnlineServer(http), settings, accounts.Secrets);
         Art = new ArtFetcher(http, cancel => LoadMedia(cancel), ScreenScraper, PictureTurner.HalfTurn);
         ArtLog = new ArtLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "pictures-asked.json"), () => Now());
         Plays = new PlayLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "plays.jsonl"));
@@ -173,6 +175,15 @@ public sealed class AppServices
 
     /// <summary>Asks which game each of these tables is. The main window sets it.</summary>
     public Func<IReadOnlyList<LocalTable>, Task> OpenMatch { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>The player's online account.</summary>
+    public OnlineAccount Online { get; }
+
+    /// <summary>Called when the player has signed in or out, or has other initials. The main window's view model sets it.</summary>
+    public Action OnlineChanged { get; set; } = () => { };
+
+    /// <summary>Opens the window of the online account. The main window sets it.</summary>
+    public Func<Task> OpenOnline { get; set; } = () => Task.CompletedTask;
 
     /// <summary>The user's ScreenScraper login, a second source of pictures.</summary>
     public ScreenScraperAccount ScreenScraper { get; set; }

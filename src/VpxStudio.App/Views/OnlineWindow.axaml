@@ -1,0 +1,160 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VpxStudio.App.ViewModels"
+        xmlns:v="using:VpxStudio.App.Views"
+        x:Class="VpxStudio.App.Views.OnlineWindow"
+        x:DataType="vm:OnlineViewModel"
+        Title="Online profile"
+        Icon="/Assets/icon.png"
+        Width="560" Height="760" MinWidth="460" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgPrimaryBrush}">
+
+  <Window.Styles>
+    <Style Selector="Button.avatar">
+      <Setter Property="Padding" Value="3" />
+      <Setter Property="Margin" Value="0,0,6,6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="32" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.avatar.picked">
+      <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.avatar.picked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="*,Auto" Margin="24,20">
+    <ScrollViewer Grid.Row="0">
+      <Panel Margin="0,0,14,0">
+
+        <!-- Not signed in. -->
+        <StackPanel x:Name="SignedOutPart" IsVisible="{Binding IsSignedOut}" Spacing="14">
+          <TextBlock Text="Your online profile" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}"
+                     Text="Sign in to choose the initials, picture and place other players will see. You sign in with Discord or GitHub, in your own browser." />
+          <Button x:Name="SignInButton" Classes="accent" Content="Sign in" Command="{Binding SignInCommand}" />
+          <Border Classes="panel">
+            <StackPanel Spacing="6">
+              <TextBlock Text="What is kept" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+              <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="Your initials, your picture, and your place if you choose one. To recognize you the next time, the server also keeps a scrambled version of your account number. VPX Studio never sees your password, and it doesn't keep your Discord or GitHub name or your email address. You can delete all of it at any time." />
+              <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Text="Your scores aren't sent yet. That comes in a later version." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Waiting for the browser. -->
+        <StackPanel x:Name="WaitingPart" IsVisible="{Binding IsWaiting}" Spacing="14">
+          <TextBlock Text="Finish signing in with your browser" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" Text="A page has opened there. Make sure it shows this code, and then choose Discord or GitHub." />
+          <Border Classes="panel">
+            <SelectableTextBlock x:Name="SignInCode" Text="{Binding Code}" FontSize="34" FontWeight="Bold" LetterSpacing="3" HorizontalAlignment="Center" Foreground="#FFD98A" />
+          </Border>
+          <ProgressBar IsIndeterminate="{Binding IsWaiting}" Height="4" MinHeight="4" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="OpenPageButton" Classes="link" Content="Open the page again" Command="{Binding OpenPageCommand}" />
+            <Button x:Name="CancelButton" Classes="link" Content="Cancel" Command="{Binding CancelSignInCommand}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- The profile. -->
+        <StackPanel x:Name="ProfilePart" IsVisible="{Binding IsProfile}" Spacing="12">
+          <TextBlock x:Name="Welcome" Text="Welcome! Choose your initials to finish." IsVisible="{Binding IsNew}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="#FFD98A" />
+
+          <Grid ColumnDefinitions="Auto,20,*">
+            <v:AvatarView x:Name="Picture" Avatar="{Binding Avatar}" Width="92" Height="92" VerticalAlignment="Top" />
+            <StackPanel Grid.Column="2" Spacing="6">
+              <TextBlock Text="Initials" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+              <TextBox x:Name="InitialsBox" Classes="field" Text="{Binding Initials}" PlaceholderText="AAA" FontSize="28" FontWeight="Bold" LetterSpacing="6" Width="136" HorizontalAlignment="Left"
+                       AutomationProperties.Name="Initials" />
+              <TextBlock Text="Three letters, just like on a real machine." FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+          </Grid>
+
+          <TextBlock Text="Picture" FontSize="15" FontWeight="SemiBold" Margin="0,6,0,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <ItemsControl x:Name="DrawingChoices" ItemsSource="{Binding Drawings}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AvatarChoice">
+                <Button Classes="avatar" Classes.picked="{Binding IsPicked}" Command="{Binding Command}" ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+                  <v:AvatarView Avatar="{Binding Avatar}" Width="46" Height="46" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ItemsControl x:Name="ColorChoices" ItemsSource="{Binding Colors}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AvatarColor">
+                <Button Classes="avatar" Classes.picked="{Binding IsPicked}" Command="{Binding Command}" ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+                  <Ellipse Width="22" Height="22" Fill="{Binding Brush}" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock Text="Place (optional)" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasPlace}">
+            <TextBlock x:Name="PlaceName" Text="{Binding PlaceName}" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <Button x:Name="RemovePlaceButton" Grid.Column="1" Classes="link" Content="Remove" Command="{Binding RemovePlaceCommand}" />
+          </Grid>
+          <TextBox x:Name="PlaceBox" Classes="field" Text="{Binding PlaceQuery}" PlaceholderText="Type a city, a state or a country" AutomationProperties.Name="Search for a place" />
+          <ScrollViewer MaxHeight="190" IsVisible="{Binding Places, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Panel>
+              <ItemsControl x:Name="PlaceChoices" ItemsSource="{Binding Places}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PlaceChoice">
+                    <Button Classes="link place" Command="{Binding Command}" Content="{Binding Name}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,14,4" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock x:Name="NoPlaces" Text="No place was found. Small towns may be missing: try the next larger one, or only your state or country." IsVisible="{Binding HasNoPlaces}"
+                         FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Panel>
+          </ScrollViewer>
+          <TextBlock Text="Everyone can see it. Places are from GeoNames (geonames.org), CC BY 4.0." FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+
+          <Border Classes="panel" Margin="0,8,0,0">
+            <StackPanel Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Text="Your friend code" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <SelectableTextBlock x:Name="FriendCode" Text="{Binding FriendCode}" FontSize="15" FontWeight="SemiBold" LetterSpacing="1" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+              </StackPanel>
+              <TextBlock Text="{Binding KeyNote}" IsVisible="{Binding HasKeyNote}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="SignOutButton" Classes="link" Content="Sign out" Command="{Binding SignOutCommand}" />
+                <Button x:Name="AskToDeleteButton" Classes="link" Content="Delete my online account…" Command="{Binding AskToDeleteCommand}" />
+              </StackPanel>
+              <StackPanel x:Name="DeletePart" IsVisible="{Binding IsAskingToDelete}" Spacing="8">
+                <TextBlock Text="This removes everything the server has about you, and it can't be undone. Nothing on this computer is deleted." FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button x:Name="DeleteButton" Classes="accent small" Content="Delete it" Command="{Binding DeleteCommand}" />
+                  <Button Classes="link" Content="Keep it" Command="{Binding AskToDeleteCommand}" />
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Panel>
+    </ScrollViewer>
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="0,12,0,0">
+      <TextBlock x:Name="StatusText" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+      <Button Grid.Column="1" x:Name="RetryButton" Classes="link" Content="Try again" Command="{Binding RetryCommand}" IsVisible="{Binding IsUnreachable}" />
+      <Button Grid.Column="2" x:Name="SaveButton" Classes="accent" Content="Save" Command="{Binding SaveCommand}" IsVisible="{Binding IsProfile}" />
+    </Grid>
+  </Grid>
+</Window>

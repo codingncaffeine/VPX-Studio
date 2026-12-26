@@ -47,6 +47,12 @@ public sealed class AppSettings
     /// <summary>Whether achievements are shown while a table is played, which takes a plugin in Visual Pinball. Null until the user has said.</summary>
     public bool? ShowLive { get; set; }
 
+    /// <summary>Set while there is an online account on this computer. Its key is in the password store.</summary>
+    public bool OnlineSignedIn { get; set; }
+
+    /// <summary>The player's initials, to show them without asking the server.</summary>
+    public string? OnlineInitials { get; set; }
+
     /// <summary>How the grid was narrowed and ordered when the app was last used.</summary>
     public int GridShow { get; set; }
     public int GridSort { get; set; }

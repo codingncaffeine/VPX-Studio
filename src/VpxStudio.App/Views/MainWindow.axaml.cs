@@ -99,6 +99,7 @@ public partial class MainWindow : Window
             if (change.Property == BoundsProperty)
             {
                 AppName.IsVisible = ResultCount.IsVisible = TopBar.Bounds.Width >= 1000;
+                TopButtons.Spacing = TopBar.Bounds.Width >= 1000 ? 16 : 8;
             }
         };
 
@@ -377,6 +378,12 @@ public partial class MainWindow : Window
                 var controls = new ControlsViewModel(services);
                 _ = controls.LoadAsync();
                 await new ControlsWindow { DataContext = controls }.ShowDialog(this);
+            };
+            services.OpenOnline = async () =>
+            {
+                var online = new OnlineViewModel(services);
+                _ = online.LoadAsync();
+                await new OnlineWindow { DataContext = online }.ShowDialog(this);
             };
             services.OpenWheel = startAt =>
             {

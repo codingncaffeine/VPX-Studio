@@ -224,9 +224,9 @@ public sealed class LastGameWindowTests
         (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
         Ui.Pump(0.2);
         MachineSettingsWindowTests.Picture(window, "smallest-window");
-        var settings = window.FindControl<Button>("SettingsButton")!;
-        var right = Avalonia.VisualExtensions.TranslatePoint(settings, new Avalonia.Point(settings.Bounds.Width, 0), window)!.Value.X;
-        Assert.True(right <= window.ClientSize.Width, $"Settings ends at {right}");
+        var last = window.FindControl<Button>("OnlineButton")!;
+        var right = Avalonia.VisualExtensions.TranslatePoint(last, new Avalonia.Point(last.Bounds.Width, 0), window)!.Value.X;
+        Assert.True(right <= window.ClientSize.Width, $"The last button ends at {right}");
         var search = window.FindControl<TextBox>("SearchBox")!.Bounds.Width;
         Assert.True(search >= 140, $"The search field is {search} wide");
     });
