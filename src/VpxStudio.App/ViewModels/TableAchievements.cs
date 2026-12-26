@@ -1,0 +1,117 @@
+using System.Globalization;
+using VpxStudio.Core.Library;
+using VpxStudio.Core.Play;
+
+namespace VpxStudio.App.ViewModels;
+
+/// <summary>What stands in the middle of an achievement's badge.</summary>
+public sealed class BadgeFace(Achievement achievement)
+{
+    public bool IsStar { get; } = achievement.Symbol == "star";
+    public bool IsCrown { get; } = achievement.Symbol == "crown";
+    public bool IsArrow { get; } = achievement.Symbol == "arrow";
+    public string? Letters { get; } = achievement.Symbol is "star" or "crown" or "arrow" ? null : achievement.Symbol;
+}
+
+/// <summary>An achievement of a table, with how far the player is.</summary>
+public sealed class AchievementCard(AchievementProgress progress, DateTimeOffset now)
+{
+    public BadgeFace Face { get; } = new(progress.Achievement);
+    public string Name { get; } = progress.Achievement.Name;
+    public string Text { get; } = progress.Achievement.Text;
+    public bool IsExpert { get; } = progress.Achievement.Tier == AchievementTier.Expert;
+    public bool IsUnlocked { get; } = progress.UnlockedAt is not null;
+    public double Part { get; } = progress.Part;
+
+    /// <summary>One step is either done or not, so there is nothing to show on the way.</summary>
+    public bool HasProgress { get; } = progress.UnlockedAt is null && (progress.Achievement.Target > 1 || progress.Achievement.Measure == Measure.Hours);
+
+    public string State { get; } = progress switch
+    {
+        { UnlockedAt: { } at } => "Unlocked " + PlayedText.When(at, now),
+        { Achievement.Measure: Measure.Hours } => $"{(progress.Reached > 0 ? PlayedText.Duration(TimeSpan.FromHours(progress.Reached)) : "0 min")} of {progress.Achievement.Target} h",
+        { Achievement.Target: > 1 } => string.Create(CultureInfo.CurrentCulture, $"{(int)progress.Reached} of {progress.Achievement.Target}"),
+        _ => "Locked",
+    };
+}
+
+/// <summary>A score on the machine's own list.</summary>
+public sealed class ScoreToBeatRow(int place, ListedScore score, long? best)
+{
+    public string Place { get; } = place.ToString(CultureInfo.CurrentCulture);
+    public string Score { get; } = score.Score.ToString("N0", CultureInfo.CurrentCulture);
+    public string Initials { get; } = score.Initials ?? "";
+    public bool IsBeaten { get; } = best > score.Score;
+
+    /// <summary>The player's own best score, which the machine put on its list.</summary>
+    public bool IsOwn { get; } = best == score.Score;
+
+    public string State => IsOwn ? "Your best" : IsBeaten ? "✓ Beaten" : "";
+}
+
+/// <summary>The scores on one of the user's tables: the machine's own, and the player's.</summary>
+public sealed class TableScores
+{
+    /// <summary>How many of the player's own scores are listed.</summary>
+    public const int MostScores = 50;
+
+    /// <param name="name">The table's name when the game has several, or null.</param>
+    /// <param name="machine">The machine's own list, or null when it has saved nothing yet.</param>
+    public TableScores(string? name, IReadOnlyList<ListedScore>? machine, IReadOnlyList<HighScore> own, DateTimeOffset now)
+    {
+        Name = name;
+        ToBeat = (machine ?? []).Select((score, index) => new ScoreToBeatRow(index + 1, score, own.Count > 0 ? own[0].Score : null)).ToList();
+        ToBeatNote = machine is null ? "The machine's scores show up here after your first game."
+            : machine.Count == 0 ? "VPX Studio can't read a high score list from this table, so your own best score is the one to beat." : null;
+        Own = own.Take(MostScores).Select((score, index) => new HighScoreRow(index + 1, score, now)).ToList();
+        OwnNote = own.Count == 0 ? "Your scores show up here once you've played." : own.Count > MostScores ? $"Your best {MostScores} of {own.Count:N0} scores." : null;
+    }
+
+    public string? Name { get; }
+    public bool HasName => Name is not null;
+    public IReadOnlyList<ScoreToBeatRow> ToBeat { get; }
+    public string? ToBeatNote { get; }
+    public bool HasToBeatNote => ToBeatNote is not null;
+    public IReadOnlyList<HighScoreRow> Own { get; }
+    public string? OwnNote { get; }
+    public bool HasOwnNote => OwnNote is not null;
+}
+
+/// <summary>The achievements tab of a game's page.</summary>
+public sealed class TableAchievements
+{
+    private TableAchievements(IReadOnlyList<AchievementCard> cards, IReadOnlyList<TableScores> scores)
+    {
+        Cards = cards;
+        Scores = scores;
+    }
+
+    public IReadOnlyList<AchievementCard> Cards { get; }
+    public IReadOnlyList<TableScores> Scores { get; }
+    public int Unlocked => Cards.Count(card => card.IsUnlocked);
+    public double Part => (double)Unlocked / Cards.Count;
+    public string Summary => $"{Unlocked} of {Cards.Count} unlocked";
+
+    /// <summary>Puts the tab together. It touches the disk: call it from a worker.</summary>
+    public static TableAchievements? Read(Services.AppServices services, IReadOnlyList<LocalTable> tables, string gameId)
+    {
+        try
+        {
+            var plays = services.Plays.Read();
+            var now = services.Now();
+            var program = services.Settings.Read(settings => settings.VisualPinballPath);
+            var progress = TableProgress.Of(plays, services.UnlockLog.Read(), tables.Select(table => table.TablePath).ToHashSet(StringComparer.Ordinal), gameId);
+            return new TableAchievements(
+                progress.Select(one => new AchievementCard(one, now)).ToList(),
+                tables.Select(table => new TableScores(
+                    tables.Count > 1 ? table.Name : null,
+                    TableProgress.MachineList(program, table, plays),
+                    HighScores.Of(plays, table.TablePath, table.InstalledFile?.Id),
+                    now)).ToList());
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+}

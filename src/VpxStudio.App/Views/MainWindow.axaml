@@ -290,8 +290,114 @@
               </Border>
             </Grid>
 
+            <StackPanel x:Name="PageTabs" Orientation="Horizontal" Spacing="22" Margin="0,14,0,0" IsVisible="{Binding HasInstalled}">
+              <Button x:Name="TableTab" Classes="tab" Classes.current="{Binding IsOnTable}" Content="Table" Command="{Binding ShowTableCommand}" />
+              <Button x:Name="AchievementsTab" Classes="tab" Classes.current="{Binding IsOnAchievements}" Content="{Binding AchievementsTitle}" Command="{Binding ShowAchievementsCommand}" />
+            </StackPanel>
+
+            <!-- What the player has reached on this table, and the scores to beat. -->
+            <ContentControl x:Name="AchievementsPage" Content="{Binding Achievements}" IsVisible="{Binding IsOnAchievements}" HorizontalContentAlignment="Stretch" Margin="0,16,0,0">
+              <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="vm:TableAchievements">
+                  <StackPanel>
+                    <Grid ColumnDefinitions="Auto,14,Auto" Margin="0,0,0,12">
+                      <TextBlock x:Name="AchievementsSummary" Text="{Binding Summary}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      <ProgressBar Grid.Column="2" Classes="gold" Value="{Binding Part, Mode=OneWay}" Maximum="1" Height="6" MinHeight="6" Width="240" VerticalAlignment="Center" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Cards}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <v:TilesPanel />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AchievementCard">
+                          <Border Classes="achievement" Classes.unlocked="{Binding IsUnlocked}" MinHeight="112">
+                            <Grid ColumnDefinitions="84,12,*">
+                              <Viewbox Classes="badge" Width="84" Height="84" VerticalAlignment="Center">
+                                <v:BadgeView DataContext="{Binding Face}" />
+                              </Viewbox>
+                              <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center">
+                                <TextBlock Text="EXPERT" IsVisible="{Binding IsExpert}" FontSize="10" FontWeight="SemiBold" LetterSpacing="1" Foreground="#FFD98A" />
+                                <TextBlock Classes="achievementname" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" Foreground="#C8C8CC" />
+                                <ProgressBar Classes="gold" Value="{Binding Part, Mode=OneWay}" Maximum="1" Height="4" MinHeight="4" MinWidth="0" Margin="0,4,0,0" IsVisible="{Binding HasProgress}" />
+                                <TextBlock Classes="achievementstate" Text="{Binding State}" FontSize="11" />
+                              </StackPanel>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <ItemsControl ItemsSource="{Binding Scores}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TableScores">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Name}" IsVisible="{Binding HasName}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,18,0,-6" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <v:ColumnsPanel MinColumnWidth="300" MaxColumnWidth="610" Spacing="10" HorizontalAlignment="Left">
+                              <StackPanel>
+                                <TextBlock Classes="section" Text="SCORES TO BEAT" />
+                                <Border Background="#CC1A1A1D" CornerRadius="10" Padding="14,10">
+                                  <StackPanel>
+                                    <TextBlock Text="{Binding ToBeatNote}" IsVisible="{Binding HasToBeatNote}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ItemsControl ItemsSource="{Binding ToBeat}" Grid.IsSharedSizeScope="True">
+                                      <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ScoreToBeatRow">
+                                          <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                              <ColumnDefinition Width="28" />
+                                              <ColumnDefinition Width="Auto" SharedSizeGroup="ToBeat" />
+                                              <ColumnDefinition Width="*" />
+                                              <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Place}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="1" Classes="tobeat" Classes.first="{Binding IsOwn}" Text="{Binding Score}" FontSize="13" FontWeight="SemiBold" TextAlignment="Right" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Initials}" FontSize="12" VerticalAlignment="Center" Margin="14,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="3" Classes="beaten" Classes.first="{Binding IsOwn}" Text="{Binding State}" FontSize="12" VerticalAlignment="Center" />
+                                          </Grid>
+                                        </DataTemplate>
+                                      </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                  </StackPanel>
+                                </Border>
+                              </StackPanel>
+                              <StackPanel>
+                                <TextBlock Classes="section" Text="YOUR HIGH SCORES" />
+                                <Border Background="#CC1A1A1D" CornerRadius="10" Padding="14,10">
+                                  <StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Own}" Grid.IsSharedSizeScope="True">
+                                      <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:HighScoreRow">
+                                          <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                              <ColumnDefinition Width="28" />
+                                              <ColumnDefinition Width="Auto" SharedSizeGroup="Own" />
+                                              <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Place}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="1" Classes="ownscore" Classes.first="{Binding IsFirst}" Text="{Binding Score}" FontSize="13" FontWeight="SemiBold" TextAlignment="Right" />
+                                            <TextBlock Grid.Column="2" Text="{Binding When}" FontSize="12" VerticalAlignment="Center" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                          </Grid>
+                                        </DataTemplate>
+                                      </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{Binding OwnNote}" IsVisible="{Binding HasOwnNote}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                  </StackPanel>
+                                </Border>
+                              </StackPanel>
+                            </v:ColumnsPanel>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ContentControl.ContentTemplate>
+            </ContentControl>
+
             <!-- The user's own tables of this game: one press of the launch button plays one. -->
-            <StackPanel IsVisible="{Binding HasInstalled}">
+            <StackPanel IsVisible="{Binding ShowsInstalled}">
               <TextBlock Classes="section" Text="ON THIS COMPUTER" />
               <ItemsControl ItemsSource="{Binding Installed}">
                 <ItemsControl.ItemTemplate>
@@ -451,7 +557,7 @@
             </StackPanel>
 
           <!-- For a table the user doesn't have, where to get it comes before what is known about it. -->
-          <v:ColumnsPanel LastFirst="{Binding !HasInstalled}" HorizontalAlignment="Left">
+          <v:ColumnsPanel LastFirst="{Binding !HasInstalled}" IsVisible="{Binding IsOnTable}" HorizontalAlignment="Left">
             <StackPanel>
               <!-- What is known about the game. -->
               <StackPanel x:Name="FactsPanel" IsVisible="{Binding HasGameFacts}">

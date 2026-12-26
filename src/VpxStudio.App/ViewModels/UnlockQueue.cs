@@ -13,10 +13,7 @@ public sealed class UnlockCard(Achievement achievement, string table)
     public string Text { get; } = achievement.Text;
     public string? Table { get; } = achievement.IsPerTable ? table : null;
     public bool HasTable => Table is not null;
-    public bool IsStar { get; } = achievement.Symbol == "star";
-    public bool IsCrown { get; } = achievement.Symbol == "crown";
-    public bool IsArrow { get; } = achievement.Symbol == "arrow";
-    public string? Letters { get; } = achievement.Symbol is "star" or "crown" or "arrow" ? null : achievement.Symbol;
+    public BadgeFace Face { get; } = new(achievement);
 }
 
 /// <summary>Shows the achievements that were just unlocked one after the other, each with its sound.</summary>

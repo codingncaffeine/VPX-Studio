@@ -192,7 +192,8 @@ public sealed class PlaySession
         }
     }
 
-    private static Dictionary<string, byte[]> ReadFiles(LocalTable table)
+    /// <summary>What the machines of a table have saved, by the name of their ROM.</summary>
+    internal static Dictionary<string, byte[]> ReadFiles(LocalTable table)
     {
         var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         var folder = Path.Combine(table.Folder, "pinmame", "nvram");

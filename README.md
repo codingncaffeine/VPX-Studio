@@ -52,6 +52,8 @@ When you close a table, VPX Studio shows the score of the game you just played, 
 
 Playing also unlocks achievements. Every table has a few of its own, such as playing ten games on it or scoring enough for the machine's own high score list, and others are about your whole collection, such as playing tables from four different decades. When you unlock one, its badge appears in a corner of the screen while you're still playing, along with a short sound. You can choose the corner in the settings. To do that, VPX Studio adds a small plugin to Visual Pinball. It asks you first, the plugin only reads the machine's memory, and you can turn it off again in the settings, where you can also change how loud the sound is or mute it. The same plugin lets VPX Studio tell you when you're close to beating a score, either one on the machine's high score list or your own best. A bar shows how far you have to go and fills up as you play. Without the plugin, you'll see what you unlocked after you close the table. Tables whose scores can't be read count as played once they have been open for a minute.
 
+The Achievements tab on a table's page shows how far along you are with each of that table's achievements and when you unlocked the ones you have. It also lists the scores to beat on the machine's own high score list, along with up to 50 of your own best scores.
+
 A table you no longer want can be removed from the same place. VPX Studio tells you exactly what goes with it, asks first, and moves it to the trash, so it can still be brought back.
 
 ### Wheel view

@@ -89,6 +89,75 @@ public sealed class LastGameWindowTests
     });
 
     [Fact]
+    public Task TheAchievementsTabShowsProgressScoresToBeatAndTheOwnList() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = rig.OpenMain();
+        AddMachine(rig, StandInMachine.WithList(StandInMachine.MemoryAfter(150000, 1), 2000, 1000, "ABC"));
+        rig.AddTable("fourth", "Sample Table 0004 (Eastwick 1974).vpx");
+        var memoryFile = Directory.EnumerateFiles(rig.Tables, "*.nv", SearchOption.AllDirectories).Single();
+        File.WriteAllBytes(memoryFile, StandInMachine.WithList(StandInMachine.Memory(), 2000, 1000, "ABC"));
+        Ui.Wait(((MainViewModel)window.DataContext!).RefreshLibraryAsync());
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (2)"));
+
+        // A game that isn't on this computer has no tabs.
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Ui.Click(window, BrowseWindowTests.Card(window, 0));
+        Assert.True(Ui.PumpUntil(() => window.FindControl<Grid>("TablePage")!.IsVisible));
+        Assert.Empty(detail.Shown<Button>("tab"));
+        Ui.Click(window, window.FindControl<Button>("BackButton")!);
+
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("tab").Any(tab => tab.Content as string == "Achievements  0/8")));
+        IEnumerable<string?> Texts(string style) => detail.Shown<TextBlock>(style).Select(text => text.Text);
+        void Open(string name)
+        {
+            Ui.Click(window, window.FindControl<Button>(name)!);
+            Ui.Pump(0.1);
+        }
+
+        Open("AchievementsTab");
+        Assert.Empty(detail.Shown<Button>("launch"));
+        Assert.Equal(8, detail.Shown<Border>("achievement").Count);
+        Assert.Contains("0 of 8 unlocked", detail.ShownTexts());
+        Assert.Contains("0 of 10", Texts("achievementstate"));
+        Assert.Equal([Number(2000000), Number(1000000)], Texts("tobeat"));
+        Assert.Equal(["", ""], Texts("beaten"));
+        Assert.Contains("Your scores show up here once you've played.", detail.ShownTexts());
+
+        Open("TableTab");
+        Ui.Click(window, detail.Shown<Button>("launch").Single());
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("tab").Any(tab => tab.Content as string == "Achievements  2/8")));
+        Open("AchievementsTab");
+        Assert.Equal(["First Plunge", "Name in Lights"], detail.Shown<Border>("achievement").Where(card => card.Classes.Contains("unlocked")).Select(card => ((AchievementCard)card.DataContext!).Name));
+        Assert.Contains("1 of 10", Texts("achievementstate"));
+        Assert.Equal(["", "✓ Beaten"], Texts("beaten"));
+        Assert.Equal([Number(1500000)], Texts("ownscore"));
+        MachineSettingsWindowTests.Picture(window, "achievements-tab");
+
+        // The next table opens on the same tab, and the page starts on the table again after going back.
+        Ui.Click(window, window.FindControl<Button>("NextTable")!);
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Border>("achievement").Count == 8 && detail.ShownTexts().Contains("0 of 8 unlocked")));
+        Assert.Contains("VPX Studio can't read a high score list from this table, so your own best score is the one to beat.", detail.ShownTexts());
+        Ui.Click(window, window.FindControl<Button>("BackButton")!);
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
+        Assert.Empty(detail.Shown<Border>("achievement"));
+    });
+
+    [Fact]
+    public void OnlyTheBestFiftyScoresAreListed()
+    {
+        var now = new DateTimeOffset(2026, 5, 4, 20, 0, 0, TimeSpan.Zero);
+        var own = Enumerable.Range(0, 60).Select(index => new VpxStudio.Core.Play.HighScore(6000 - index, now)).ToList();
+        var scores = new TableScores(null, [new(7000, "ABC"), new(6000, null), new(10, null)], own, now);
+        Assert.Equal(50, scores.Own.Count);
+        Assert.Equal("Your best 50 of 60 scores.", scores.OwnNote);
+        Assert.Equal(["", "Your best", "✓ Beaten"], scores.ToBeat.Select(row => row.State));
+        Assert.Equal("The machine's scores show up here after your first game.", new TableScores(null, null, [], now).ToBeatNote);
+    }
+
+    [Fact]
     public Task TheWheelShowsTheScoreUntilTheNextButton() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
