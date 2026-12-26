@@ -2383,6 +2383,157 @@
   ]
  },
  {
+  "key": "hd",
+  "roms": [
+   "hd_l*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Riding in Formation",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "trap",
+    "name": "Smile for the Officer",
+    "text": "Go through the speed trap.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "SPEED TRAP"
+    ],
+    "target": 1
+   },
+   {
+    "id": "five-million",
+    "name": "Long Haul",
+    "text": "Collect the five million.",
+    "tier": "expert",
+    "symbol": "5M",
+    "counters": [
+     "FIVE MILLION"
+    ],
+    "target": 1
+   },
+   {
+    "id": "usa",
+    "name": "Coast to Coast",
+    "text": "Collect the U.S.A. bonus.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "USA BONUS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "ij",
+  "roms": [
+   "ij_l*",
+   "ij_d*",
+   "ij_h*",
+   "ij_i*"
+  ],
+  "goals": [
+   {
+    "id": "scene",
+    "name": "First Reel",
+    "text": "Start a mode.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "MODE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "dogfight",
+    "name": "Wing and a Prayer",
+    "text": "Win the dogfight.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "DOGFIGHT AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "idol",
+    "name": "Weigh It First",
+    "text": "Start the 3-ball idol multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "IDOL 3BALL MULTI"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cart",
+    "name": "Keep Your Arms Inside",
+    "text": "Finish the mine cart ride.",
+    "tier": "expert",
+    "symbol": "MC",
+    "counters": [
+     "MINE CART FINISH"
+    ],
+    "target": 1
+   },
+   {
+    "id": "path",
+    "name": "Watch the Third Step",
+    "text": "Complete the Path of Adventure.",
+    "tier": "expert",
+    "symbol": "PA",
+    "counters": [
+     "PATH COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cup",
+    "name": "A Modest Choice",
+    "text": "Choose wisely.",
+    "tier": "expert",
+    "symbol": "?",
+    "counters": [
+     "CHOOSE WISE WIN"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super",
+    "name": "It Belongs in a Museum",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "eternal",
+    "name": "Older Than Dust",
+    "text": "Start Eternal Life.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "ETERNAL LIFE"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
   "key": "lotr",
   "roms": [
    "lotr*"
@@ -7656,100 +7807,6 @@
   ]
  },
  {
-  "key": "hd",
-  "roms": [
-   "hd_*"
-  ],
-  "goals": [
-   {
-    "id": "multiball",
-    "name": "Two Up",
-    "text": "Start multiball.",
-    "tier": "regular",
-    "symbol": "MB",
-    "counters": [
-     "MULTIBALL"
-    ],
-    "target": 1
-   },
-   {
-    "id": "speed-trap",
-    "name": "Sorry, Officer",
-    "text": "Get caught in the speed trap.",
-    "tier": "regular",
-    "symbol": "mph",
-    "counters": [
-     "SPEED TRAP"
-    ],
-    "target": 1
-   },
-   {
-    "id": "bonus-4",
-    "name": "Fourth Gear",
-    "text": "Reach a bonus multiplier of 4x.",
-    "tier": "regular",
-    "symbol": "4x",
-    "counters": [
-     "BONUS 4X"
-    ],
-    "target": 1
-   },
-   {
-    "id": "jackpot",
-    "name": "Chrome and Cash",
-    "text": "Collect a jackpot.",
-    "tier": "regular",
-    "symbol": "JP",
-    "counters": [
-     "JACKPOT X 1",
-     "JACKPOT X 2",
-     "JACKPOT X 3",
-     "JACKPOT X 4",
-     "JACKPOT X 5",
-     "JACKPOT X 6",
-     "JACKPOT X 7",
-     "JACKPOT X 8",
-     "JACKPOT X 9",
-     "JACKPOT X 10"
-    ],
-    "target": 1
-   },
-   {
-    "id": "usa",
-    "name": "Coast to Coast",
-    "text": "Collect the USA bonus.",
-    "tier": "expert",
-    "symbol": "USA",
-    "counters": [
-     "USA BONUS"
-    ],
-    "target": 1
-   },
-   {
-    "id": "five-million",
-    "name": "Paid in Full",
-    "text": "Collect 5 million.",
-    "tier": "expert",
-    "symbol": "5M",
-    "counters": [
-     "FIVE MILLION"
-    ],
-    "target": 1
-   },
-   {
-    "id": "speed-5",
-    "name": "Wind in Your Teeth",
-    "text": "Reach level 5 of the speed bonus.",
-    "tier": "expert",
-    "symbol": "crown",
-    "counters": [
-     "SPEED BON. LEV. 5"
-    ],
-    "target": 1
-   }
-  ]
- },
- {
   "key": "hs",
   "roms": [
    "hs_*"
@@ -7988,102 +8045,6 @@
     "symbol": "crown",
     "counters": [
      "CHECKERED FLAG"
-    ],
-    "target": 1
-   }
-  ]
- },
- {
-  "key": "ij",
-  "roms": [
-   "ij_*"
-  ],
-  "goals": [
-   {
-    "id": "mode",
-    "name": "Passport Stamped",
-    "text": "Start a mode.",
-    "tier": "regular",
-    "symbol": "1",
-    "counters": [
-     "MODE STARTED"
-    ],
-    "target": 1
-   },
-   {
-    "id": "multiball",
-    "name": "Weight of the Sandbag",
-    "text": "Start the main multiball.",
-    "tier": "regular",
-    "symbol": "MB",
-    "counters": [
-     "IDOL 3BALL MULTI"
-    ],
-    "target": 1
-   },
-   {
-    "id": "path",
-    "name": "Leap Before You Look",
-    "text": "Complete the Path of Adventure.",
-    "tier": "regular",
-    "symbol": "star",
-    "counters": [
-     "PATH COMPLETED"
-    ],
-    "target": 1
-   },
-   {
-    "id": "ark-jackpot",
-    "name": "Do Not Open the Lid",
-    "text": "Collect the Ark jackpot.",
-    "tier": "regular",
-    "symbol": "JP",
-    "counters": [
-     "ARK JACKPOT"
-    ],
-    "target": 1
-   },
-   {
-    "id": "modes-5",
-    "name": "Frequent Flyer",
-    "text": "Start 5 modes in one game.",
-    "tier": "expert",
-    "symbol": "5",
-    "counters": [
-     "MODE STARTED"
-    ],
-    "target": 5
-   },
-   {
-    "id": "choose",
-    "name": "Pick the Plain One",
-    "text": "Choose wisely.",
-    "tier": "expert",
-    "symbol": "C",
-    "counters": [
-     "CHOOSE WISE WIN"
-    ],
-    "target": 1
-   },
-   {
-    "id": "super-jackpot",
-    "name": "Worth the Snakes",
-    "text": "Collect a super jackpot.",
-    "tier": "expert",
-    "symbol": "SJ",
-    "counters": [
-     "SUPER JACKPOT"
-    ],
-    "target": 1
-   },
-   {
-    "id": "eternal-life",
-    "name": "Never Getting Older",
-    "text": "Start Eternal Life.",
-    "tier": "expert",
-    "symbol": "crown",
-    "counters": [
-     "ETERNAL LIFE"
     ],
     "target": 1
    }
