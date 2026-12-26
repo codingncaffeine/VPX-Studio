@@ -86,6 +86,20 @@
     <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
   </Style>
 
+  <!-- A table's title and what goes with it, on the picture of the backglass. The shade is as tall as the words, which can be read on any picture. -->
+  <Style Selector="Border.header.over">
+    <Setter Property="Padding" Value="24,84,24,18" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="CornerRadius" Value="0,0,10,10" />
+    <Setter Property="Background">
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#00000000" />
+        <GradientStop Offset="0.38" Color="#A8000000" />
+        <GradientStop Offset="1" Color="#EB000000" />
+      </LinearGradientBrush>
+    </Setter>
+  </Style>
+
   <!-- The name of a table's author on its page. -->
   <Style Selector="Button.author">
     <Setter Property="Padding" Value="0,1" />

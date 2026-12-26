@@ -89,7 +89,7 @@ public partial class MainWindow : Window
         {
             if (change.Property == BoundsProperty)
             {
-                BackglassPlace.Height = Math.Max(90, Math.Min(DetailScroll.Bounds.Height * 0.36, (DetailScroll.Bounds.Width - 56) * 9 / 16));
+                BackglassPlace.MinHeight = Math.Min(DetailScroll.Bounds.Height * 0.48, (DetailScroll.Bounds.Width - 56) * 9 / 16);
             }
         };
 

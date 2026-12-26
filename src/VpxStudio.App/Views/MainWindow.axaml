@@ -255,37 +255,39 @@
 
         <ScrollViewer Grid.Column="1" x:Name="DetailScroll">
           <StackPanel DataContext="{Binding Selected}" x:DataType="vm:GameDetail" Margin="28,22,28,28" MaxWidth="1544" HorizontalAlignment="Left">
-            <!-- The backglass goes above everything, as it does on the machine. -->
-            <Panel x:Name="BackglassPlace" IsVisible="{Binding HasBackglass}" Margin="0,0,0,18">
-              <Border CornerRadius="10" ClipToBounds="True" HorizontalAlignment="Left" BoxShadow="0 10 40 0 #90000000"
-                      IsVisible="{Binding Backglass, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <Image x:Name="BackglassImage" Source="{Binding Backglass}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <!-- What the table is and who made it, on its backglass when there is a picture of one. -->
+            <Grid>
+              <Border x:Name="BackglassPlace" IsVisible="{Binding HasBackglass}" CornerRadius="10" ClipToBounds="True" RenderOptions.BitmapInterpolationMode="HighQuality">
+                <!-- What doesn't fit is cut off at the bottom: the name of the game is mostly at the top. -->
+                <Border.Background>
+                  <ImageBrush Source="{Binding Backglass}" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Top" />
+                </Border.Background>
               </Border>
-            </Panel>
-
-            <!-- What the table is, and who made it. -->
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Spacing="4" VerticalAlignment="Center">
-                <TextBlock x:Name="DetailTitle" Text="{Binding Title}" FontSize="36" FontWeight="Bold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock x:Name="FactsText" Text="{Binding Facts}" FontSize="13" TextWrapping="Wrap" Foreground="#C8C8CC" />
-                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasAuthors}">
-                  <TextBlock Text="Table by" FontSize="13" Margin="0,2,7,0" Foreground="#A8A8AE" />
-                  <ItemsControl Grid.Column="1" x:Name="AuthorNames" ItemsSource="{Binding Authors}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="2" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:OtherPlace">
-                        <Button Classes="author" Content="{Binding Text}" Command="{Binding Command}" ToolTip.Tip="Show everything this author made" />
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
+              <Border x:Name="HeaderText" Classes="header" Classes.over="{Binding HasBackglass}">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="4" VerticalAlignment="Center">
+                    <TextBlock x:Name="DetailTitle" Text="{Binding Title}" FontSize="36" FontWeight="Bold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="FactsText" Text="{Binding Facts}" FontSize="13" TextWrapping="Wrap" Foreground="#C8C8CC" />
+                    <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasAuthors}">
+                      <TextBlock Text="Table by" FontSize="13" Margin="0,2,7,0" Foreground="#A8A8AE" />
+                      <ItemsControl Grid.Column="1" x:Name="AuthorNames" ItemsSource="{Binding Authors}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="2" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:OtherPlace">
+                            <Button Classes="author" Content="{Binding Text}" Command="{Binding Command}" ToolTip.Tip="Show everything this author made" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Grid>
+                  </StackPanel>
+                  <Image Grid.Column="1" x:Name="LogoImage" Source="{Binding Logo}" IsVisible="{Binding Logo, Converter={x:Static ObjectConverters.IsNotNull}}"
+                         MaxHeight="116" MaxWidth="230" Stretch="Uniform" Margin="20,0,0,0" VerticalAlignment="Center" />
                 </Grid>
-              </StackPanel>
-              <Image Grid.Column="1" x:Name="LogoImage" Source="{Binding Logo}" IsVisible="{Binding Logo, Converter={x:Static ObjectConverters.IsNotNull}}"
-                     MaxHeight="116" MaxWidth="230" Stretch="Uniform" Margin="20,0,0,0" VerticalAlignment="Center" />
+              </Border>
             </Grid>
 
             <!-- The user's own tables of this game: one press of the launch button plays one. -->

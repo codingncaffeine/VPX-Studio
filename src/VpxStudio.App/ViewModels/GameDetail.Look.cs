@@ -30,7 +30,7 @@ public sealed partial class GameDetail
     [ObservableProperty]
     public partial Bitmap? Logo { get; set; }
 
-    /// <summary>The backglass, at the top of the page: the user's own picture of it, or one from the lists.</summary>
+    /// <summary>The backglass, behind the title at the top of the page: the user's own picture of it, or one from the lists.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasBackglass))]
     public partial Bitmap? Backglass { get; set; }
@@ -198,7 +198,7 @@ public sealed partial class GameDetail
             try
             {
                 using var stream = File.OpenRead(own);
-                return (own, Bitmap.DecodeToWidth(stream, 1280));
+                return (own, Bitmap.DecodeToWidth(stream, 1920));
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
             {

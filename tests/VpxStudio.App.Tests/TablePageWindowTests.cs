@@ -168,7 +168,7 @@ public sealed class TablePageWindowTests
     });
 
     [Fact]
-    public Task TheBackglassStandsAboveTheTitleWhereverItsPictureIsFrom() => Ui.Run(() =>
+    public Task TheBackglassIsBehindTheTitleWhereverItsPictureIsFrom() => Ui.Run(() =>
     {
         static byte[] Painted(SKColor color)
         {
@@ -177,7 +177,7 @@ public sealed class TablePageWindowTests
             return bitmap.Encode(SKEncodedImageFormat.Png, 100).ToArray();
         }
 
-        var (own, listed, other) = (new SKColor(20, 60, 210), new SKColor(200, 30, 40), new SKColor(30, 170, 60));
+        var (own, listed, other) = (SKColors.White, new SKColor(200, 30, 40), new SKColor(30, 170, 60));
         using var rig = new Rig(_ => GameCatalog.LoadAsync(new MemoryStream("""
             [
               { "id": "a", "name": "Amber Sample", "manufacturer": "Eastwick", "year": 1980, "type": "SS", "players": 4, "updatedAt": 1, "tableFiles": [ { "id": "a1", "tableFormat": "VPX", "updatedAt": 1, "authors": ["tidewater"] } ],
@@ -196,32 +196,21 @@ public sealed class TablePageWindowTests
         };
         rig.Services.LoadMedia = cancel => MediaIndex.LoadAsync(new MemoryStream("""{ "b": { "1k": { "bg": "https://pictures.example/other.png" } } }"""u8.ToArray()), cancel);
         var window = Open(rig, 3);
-        var (place, image, title) = (window.FindControl<Panel>("BackglassPlace")!, window.FindControl<Image>("BackglassImage")!, window.FindControl<TextBlock>("DetailTitle")!);
+        var (place, title) = (window.FindControl<Border>("BackglassPlace")!, window.FindControl<TextBlock>("DetailTitle")!);
         double Top(Control part) => part.TranslatePoint(default, window)!.Value.Y;
+        SKColor Art() => Dot(window, place.TranslatePoint(new Point(place.Bounds.Width / 2, 12), window)!.Value);
 
-        // The table list's newest one: the backglass, the title, what the machine is, and who made the table, in that order.
+        // The table list's newest one: behind the title, what the machine is, and who made the table, in that order.
         Ui.Click(window, BrowseWindowTests.Cards(window).Single(card => NameOf(card) == "Amber Sample"));
         Assert.True(place.IsVisible);
         Ui.Pump(0.05);
         var before = Top(title);
-        Assert.True(Ui.PumpUntil(() => image.IsEffectivelyVisible && image.Bounds.Width > 0));
-        Ui.Pump(0.2);
-        Assert.Equal(listed, Middle(window, image));
+        Assert.True(Ui.PumpUntil(() => Art() == listed));
         Assert.Equal(before, Top(title), 1.0);
         var facts = window.FindControl<TextBlock>("FactsText")!;
         Assert.StartsWith("Eastwick · 1980", facts.Text);
-        Assert.True(Top(image) + image.Bounds.Height <= Top(title));
+        Assert.InRange(Top(title), Top(place) + 40, Top(place) + place.Bounds.Height);
         Assert.True(Top(title) < Top(facts) && Top(facts) < Top(window.FindControl<ItemsControl>("AuthorNames")!));
-
-        // In the smallest window it still fits, in its own shape.
-        var size = (window.Width, window.Height);
-        (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
-        Ui.Pump(0.3);
-        Assert.Equal(160.0 / 90, image.Bounds.Width / image.Bounds.Height, 0.05);
-        Assert.True(image.TranslatePoint(new Point(image.Bounds.Width, 0), window)!.Value.X <= window.Bounds.Width);
-        Assert.True(Top(title) < window.Bounds.Height);
-        (window.Width, window.Height) = size;
-        Ui.Pump(0.2);
 
         // The user's own picture goes before the list's, as soon as there is one.
         var table = rig.AddTable("amber", "Amber Sample (Eastwick 1980).vpx", "Sub Table_Init\r\nEnd Sub\r\n");
@@ -229,12 +218,31 @@ public sealed class TablePageWindowTests
         Directory.CreateDirectory(media);
         File.WriteAllBytes(Path.Combine(media, "(Backglass) Amber Sample (Eastwick 1980).png"), Painted(own));
         Ui.Wait(((MainViewModel)window.DataContext!).RefreshLibraryAsync());
-        Assert.True(Ui.PumpUntil(() => Middle(window, image) == own));
+        Assert.True(Ui.PumpUntil(() => Art() == own));
+
+        // The words can be read on the brightest picture, in the smallest window too, and all of them are on it.
+        var size = (window.Width, window.Height);
+        foreach (var (width, height) in new[] { size, (window.MinWidth, window.MinHeight) })
+        {
+            (window.Width, window.Height) = (width, height);
+            Ui.Pump(0.3);
+            foreach (var words in new Control[] { title, facts, window.FindControl<ItemsControl>("AuthorNames")! })
+            {
+                var behind = Dot(window, words.TranslatePoint(new Point(-4, 1), window)!.Value);
+                Assert.True(behind.Red < 120, $"{words.Name} at {width}: {behind}");
+                Assert.True(Top(words) + words.Bounds.Height <= Top(place) + place.Bounds.Height);
+            }
+
+            Assert.True(place.TranslatePoint(new Point(place.Bounds.Width, 0), window)!.Value.X <= window.Bounds.Width);
+        }
+
+        (window.Width, window.Height) = size;
+        Ui.Pump(0.2);
 
         // The picture list steps in when the table list's can't be had. With neither, the page is as it was without one.
         Press(window, PhysicalKey.ArrowRight);
         Assert.Equal("Blue Sample", Title(window));
-        Assert.True(Ui.PumpUntil(() => image.IsEffectivelyVisible && Middle(window, image) == other));
+        Assert.True(Ui.PumpUntil(() => Art() == other));
         Press(window, PhysicalKey.ArrowRight);
         Assert.Equal("Coral Sample", Title(window));
         Assert.True(Ui.PumpUntil(() => !place.IsVisible));
@@ -242,9 +250,11 @@ public sealed class TablePageWindowTests
         Assert.True(Top(title) < 120, $"{Top(title)}");
     });
 
-    private static SKColor Middle(MainWindow window, Control part)
+    private static SKColor Middle(MainWindow window, Control part) =>
+        Dot(window, part.TranslatePoint(new Point(part.Bounds.Width / 2, part.Bounds.Height / 2), window)!.Value);
+
+    private static SKColor Dot(MainWindow window, Point at)
     {
-        var at = part.TranslatePoint(new Point(part.Bounds.Width / 2, part.Bounds.Height / 2), window)!.Value;
         using var shown = window.CaptureRenderedFrame()!;
         using var pixels = shown.Lock();
         var dot = new byte[4];
