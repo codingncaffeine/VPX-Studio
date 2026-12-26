@@ -162,6 +162,29 @@ if (args.Length is 4 or 5 && args[0] == "played")
     return 0;
 }
 
+// vpxstudio-cli counters <Visual Pinball program> <table file> [<ROM name>]
+// Lists what a table's machine counts, with what its memory file says now.
+if (args.Length is 3 or 4 && args[0] == "counters")
+{
+    var file = Path.GetFullPath(args[2]);
+    if (TableScanner.Scan(Path.GetDirectoryName(file)!).FirstOrDefault(found => found.TablePath == file) is not { } table || (args.ElementAtOrDefault(3) ?? table.RequiredRom) is not { } rom
+        || VpxStudio.Core.Firmware.MemoryMap.For(args[1], table, rom) is not { } map)
+    {
+        Console.WriteLine("there is no map for this table's ROM");
+        return 1;
+    }
+
+    var memory = VpxStudio.Core.Firmware.MachineSettings.MemoryPathFor(table, rom);
+    var counts = File.Exists(memory) ? VpxStudio.Core.Play.MachineReading.From(File.ReadAllBytes(memory), map)?.Counters : null;
+    Console.WriteLine($"{rom}: {map.Play.Counters.Count} counters");
+    foreach (var counter in map.Play.Counters)
+    {
+        Console.WriteLine($"{counter.Addresses[0]:x4} {counter.Label} = {(counts?.TryGetValue(VpxStudio.Core.Play.MachineReading.KeyOf(counter), out var count) == true ? count : "?")}");
+    }
+
+    return 0;
+}
+
 // vpxstudio-cli achievements <Visual Pinball program> <ROM name>
 // Lists the achievements that were written for a ROM's machine, each with what it is told by.
 if (args.Length == 3 && args[0] == "achievements")

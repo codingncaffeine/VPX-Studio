@@ -64,7 +64,7 @@ public sealed class PlaySession
     [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_live), nameof(Rules))]
     private void Follow(string? rom)
     {
-        var map = rom is null ? null : MemoryMap.Load(_program, rom);
+        var map = rom is null ? null : MemoryMap.For(_program, _table, rom);
         _rom = rom;
         _isSilent = map is null;
         Rules = MachineRules.Read(_program, _table, rom);
@@ -183,7 +183,7 @@ public sealed class PlaySession
             .OrderByDescending(file => string.Equals(file.Key, _rom, StringComparison.OrdinalIgnoreCase));
         foreach (var (rom, bytes) in changed)
         {
-            if (MemoryMap.Load(_program, rom) is not { } map || MachineReading.From(bytes, map) is not { } after)
+            if (MemoryMap.For(_program, _table, rom) is not { } map || MachineReading.From(bytes, map) is not { } after)
             {
                 continue;
             }
@@ -214,7 +214,7 @@ public sealed class PlaySession
             return Keep(_lastLive, _rom ?? "", Scores(_list));
         }
 
-        var tells = files.Any(file => MemoryMap.Load(_program, file.Key) is { } map && MachineReading.From(file.Value, map) is { } reading && PlayResult.CanTell(reading));
+        var tells = files.Any(file => MemoryMap.For(_program, _table, file.Key) is { } map && MachineReading.From(file.Value, map) is { } reading && PlayResult.CanTell(reading));
         return tells || now - _started < Played ? null : Keep(null, "", []);
 
         FinishedPlay Keep(PlayResult? result, string rom, IReadOnlyList<long> list)

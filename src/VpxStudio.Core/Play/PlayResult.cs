@@ -83,7 +83,7 @@ public sealed record PlayResult(IReadOnlyList<long> Scores, int? Games, bool? Fi
 
     private static string? GamesKey(MachineReading reading)
     {
-        return Find("games started") ?? Find("total plays");
+        return Find("games started") ?? Find("total plays") ?? Find("total games");
 
         string? Find(string label) => reading.Counters.Keys.FirstOrDefault(name => name[(name.IndexOf('/', StringComparison.Ordinal) + 1)..].StartsWith(label, StringComparison.OrdinalIgnoreCase));
     }

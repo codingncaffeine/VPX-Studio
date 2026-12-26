@@ -2532,5 +2532,2158 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "lotr",
+  "roms": [
+   "lotr*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Setting Out",
+    "text": "Start one of the three big multiballs.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "FOTR MB STARTED",
+     "TTT MB STARTED",
+     "ROTK MB STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "gollum",
+    "name": "Two Faces",
+    "text": "Start Gollum Multiball.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "GOLLUM MBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mode-won",
+    "name": "Battle Tested",
+    "text": "Win one of the six ring modes.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "ESCAPE MODE WON",
+     "BATTLE MODE WON",
+     "WARG MODE WON",
+     "ENT MODE WON",
+     "SHELOB MODE WON",
+     "WITCHKING MODE WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "combos-3",
+    "name": "Quick Fingers",
+    "text": "Make 3 ring combos in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "RING COMBOS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "first-won",
+    "name": "Across the Bridge",
+    "text": "Win the first of the three big multiballs.",
+    "tier": "expert",
+    "symbol": "I",
+    "counters": [
+     "FOTR MB WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "second-won",
+    "name": "Dawn at the Wall",
+    "text": "Win the second of the three big multiballs.",
+    "tier": "expert",
+    "symbol": "II",
+    "counters": [
+     "TTT MB WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "destroy-ring",
+    "name": "Into the Fire",
+    "text": "Start Destroy the Ring.",
+    "tier": "expert",
+    "symbol": "DR",
+    "counters": [
+     "DESTROY RING STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ring-destroyed",
+    "name": "Weight Off My Shoulders",
+    "text": "Win Destroy the Ring.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "DESTROY RING WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "valinor",
+    "name": "The Last Ship Out",
+    "text": "Start Valinor.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "VALINOR STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "simpprty",
+  "roms": [
+   "simpprt*",
+   "simp300*",
+   "simp400*"
+  ],
+  "goals": [
+   {
+    "id": "couch",
+    "name": "Couch Potatoes",
+    "text": "Start Couch Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "COUCH MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "tv-mode",
+    "name": "Must-See TV",
+    "text": "Win a TV mode.",
+    "tier": "regular",
+    "symbol": "TV",
+    "counters": [
+     "DUFFMAN WON",
+     "HOMER WON",
+     "WILLIE WON",
+     "WIGGUM WON",
+     "BART WON",
+     "KRUSTY WON",
+     "MONORAIL WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hurry-up",
+    "name": "Tick, Tick, Tick",
+    "text": "Collect a hurry-up.",
+    "tier": "regular",
+    "symbol": "0:01",
+    "counters": [
+     "HUS COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "combo-3",
+    "name": "Three on the Fly",
+    "text": "Make a 3-way combo.",
+    "tier": "regular",
+    "symbol": "3x",
+    "counters": [
+     "3-WAY COMBOS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "combo-5",
+    "name": "The Long Way Around",
+    "text": "Make a 5-way combo.",
+    "tier": "expert",
+    "symbol": "5x",
+    "counters": [
+     "5-WAY COMBOS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "couch-super",
+    "name": "Best Seat in the House",
+    "text": "Collect a super jackpot in Couch Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "COUCH SUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "invasion",
+    "name": "Unexpected Company",
+    "text": "Start Alien Invasion.",
+    "tier": "expert",
+    "symbol": "AI",
+    "counters": [
+     "INVASION STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard",
+    "name": "One for Each Hand",
+    "text": "Start Super Duper Mega Extreme Wizard Mode.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "SDMEWM STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "term3",
+  "roms": [
+   "term3*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "More Where That Came From",
+    "text": "Start the main multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "START MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "weapons-3",
+    "name": "Well Armed",
+    "text": "Collect 3 weapons in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "WEAPON 3 AQUIRED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "security-4",
+    "name": "Clearance Granted",
+    "text": "Reach security level 4.",
+    "tier": "regular",
+    "symbol": "4",
+    "counters": [
+     "SECURITY LEVEL 4"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Scrap Value",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "payback",
+    "name": "With Interest",
+    "text": "Start Payback Time.",
+    "tier": "regular",
+    "symbol": "$",
+    "counters": [
+     "PAYBACK TIME START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Meltdown Metal",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "t850",
+    "name": "Same Model, Better Side",
+    "text": "Win the T-850 mode.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "T-850 WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "weapons-5",
+    "name": "Nothing Left in the Rack",
+    "text": "Collect 5 weapons in one game.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "WEAPON 5 AQUIRED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "final-battle",
+    "name": "Tomorrow Is Not Canceled",
+    "text": "Start Final Battle.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "START FINAL BATTLE"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "rctycn",
+  "roms": [
+   "rctycn*",
+   "rct600*",
+   "rct701*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Gates Open",
+    "text": "Start the main multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MB STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Season Pass",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "kiosk-3",
+    "name": "Window Shopping",
+    "text": "Collect 3 kiosk awards in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "KIOSK AWARDS GIVEN"
+    ],
+    "target": 3
+   },
+   {
+    "id": "cookies",
+    "name": "Too Soon After Lunch",
+    "text": "Complete Toss Cookies.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "TOSS COOKIES COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "food-3",
+    "name": "Hot Dogs for Everyone",
+    "text": "Build 3 food stands in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "FOOD STANDS BUILT"
+    ],
+    "target": 3
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Sold Out",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-dunk",
+    "name": "Splash Zone",
+    "text": "Start Super Dunk Multiball.",
+    "tier": "expert",
+    "symbol": "SD",
+    "counters": [
+     "SUPER DUNK MB START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "boo-time",
+    "name": "Haunted After Hours",
+    "text": "Start Boo Time.",
+    "tier": "expert",
+    "symbol": "BOO",
+    "counters": [
+     "BOO TIME START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "tycoon",
+    "name": "Name on the Front Gate",
+    "text": "Start Park Tycoon.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "PARK TYCOON STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "austin",
+  "roms": [
+   "austin*",
+   "aust2*",
+   "aust3*"
+  ],
+  "goals": [
+   {
+    "id": "mojo",
+    "name": "Groove Restored",
+    "text": "Start Mojo.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "MOJO STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "modes-3",
+    "name": "Busy Schedule",
+    "text": "Start 3 different modes in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "3 GAMES STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mode-complete",
+    "name": "Mission Report",
+    "text": "Complete a mode.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "1 GAME COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "flowers-100",
+    "name": "Watered Daily",
+    "text": "Collect 100 flowers in one game.",
+    "tier": "regular",
+    "symbol": "100",
+    "counters": [
+     "100 FLOWERS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mojo-super",
+    "name": "Strut Like You Mean It",
+    "text": "Collect a super jackpot in Mojo.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "MOJO SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "flowers-500",
+    "name": "The Whole Greenhouse",
+    "text": "Collect 500 flowers in one game.",
+    "tier": "expert",
+    "symbol": "500",
+    "counters": [
+     "500 FLOWERS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "virtucon",
+    "name": "Hostile Takeover",
+    "text": "Start Virtucon.",
+    "tier": "expert",
+    "symbol": "VC",
+    "counters": [
+     "VIRTUCON STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "moon-base",
+    "name": "Rent-Free in Orbit",
+    "text": "Start Moon Base.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "MOON BASE STARTS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "godzilla",
+  "roms": [
+   "godzilla",
+   "godz_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Evacuation Order",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Big Footprints",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "TAXI MBALL JACKPOTS",
+     "HELICOPTER MBALL JACKPOTS",
+     "GODZILLA MBALL JACKPOTS",
+     "SONAR MBALL JACKPOTS",
+     "BABY MBALL JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bumpers-50",
+    "name": "Rattling Windows",
+    "text": "Hit the pop bumpers 50 times in one game.",
+    "tier": "regular",
+    "symbol": "50",
+    "counters": [
+     "POP BUMPER HITS"
+    ],
+    "target": 50
+   },
+   {
+    "id": "multiball-2",
+    "name": "It Came Back",
+    "text": "Start a second multiball in the same game.",
+    "tier": "expert",
+    "symbol": "2",
+    "counters": [
+     "2+ MBALL STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mean-green",
+    "name": "Seeing Green",
+    "text": "Start Mean Green.",
+    "tier": "expert",
+    "symbol": "MG",
+    "counters": [
+     "MEAN GREEN"
+    ],
+    "target": 1
+   },
+   {
+    "id": "save-city",
+    "name": "Bright Lights, Big Lizard",
+    "text": "Start Save New York.",
+    "tier": "expert",
+    "symbol": "NY",
+    "counters": [
+     "SAVE NEW YORK"
+    ],
+    "target": 1
+   },
+   {
+    "id": "city-saved",
+    "name": "Skyline Intact",
+    "text": "Complete Save New York.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "SAVE NEW YORK COMPLETED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "apollo13",
+  "roms": [
+   "apollo13",
+   "apollo14"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Ignition",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "blastoff",
+    "name": "Counting Down",
+    "text": "Complete the letters of BLASTOFF.",
+    "tier": "regular",
+    "symbol": "0",
+    "counters": [
+     "BLASTOFF COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "missions-3",
+    "name": "Busy Checklist",
+    "text": "Start 3 missions in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "LIFE SUPPORT STARTS",
+     "MANUAL BURN STARTS",
+     "CO2 STARTS",
+     "ROCKET 2-BALL STARTS",
+     "DOCKING STARTS",
+     "MOON'S GRAVITY STARTS",
+     "ORBITER STARTS",
+     "UNDER VOLT STARTS",
+     "POWER DOWN STARTS",
+     "POWER UP STARTS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "jackpot",
+    "name": "Hazardous Duty Pay",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS SCORED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Textbook Landing",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS SCORED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "thirteen",
+    "name": "A Baker's Dozen",
+    "text": "Start 13-Ball Multiball.",
+    "tier": "expert",
+    "symbol": "13",
+    "counters": [
+     "13 BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "splashdown",
+    "name": "Warm Blankets Waiting",
+    "text": "Start Splashdown.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "SPLASHDOWN STARTS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "swtril43",
+  "roms": [
+   "swtril*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Engines Hot",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fighters-10",
+    "name": "Target Practice",
+    "text": "Shoot down 10 fighters in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "TIE FIGHTERS KILLED"
+    ],
+    "target": 10
+   },
+   {
+    "id": "heroics",
+    "name": "Hero for a Day",
+    "text": "Play one of the heroics.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "HEROICS OF LUKE",
+     "HEROICS OF LEIA",
+     "HEROICS OF HAN SOLO",
+     "HEROICS OF C-3PO/R2-D2",
+     "HEROICS OF CHEWBACCA",
+     "HEROICS OF OBI-WAN"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Combat Pay",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "MBALL RAMP JACKPOTS",
+     "MBALL FORCE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Straight Down the Shaft",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fast-ship",
+    "name": "Faster Than She Looks",
+    "text": "Start Falcon Multiball.",
+    "tier": "expert",
+    "symbol": "FM",
+    "counters": [
+     "FALCON MBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "thawed",
+    "name": "Defrosted",
+    "text": "Thaw Han Solo.",
+    "tier": "expert",
+    "symbol": "0°",
+    "counters": [
+     "HAN SOLO THAWED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard",
+    "name": "Medals for Everyone",
+    "text": "Start the wizard mode.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "WIZARD MODE"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "monopoly",
+  "roms": [
+   "monop*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "All Aboard",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "dice-5",
+    "name": "Roll Again",
+    "text": "Roll the dice 5 times in one game.",
+    "tier": "regular",
+    "symbol": "5",
+    "counters": [
+     "DICE ROLLS"
+    ],
+    "target": 5
+   },
+   {
+    "id": "cards-3",
+    "name": "Luck of the Draw",
+    "text": "Draw 3 cards in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "CHANCE/CHEST CARDS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "cash-grab",
+    "name": "Sticky Fingers",
+    "text": "Collect an award in Cash Grab.",
+    "tier": "regular",
+    "symbol": "$",
+    "counters": [
+     "CASH GRAB AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Rent Is Due",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Own the Whole Block",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball-2",
+    "name": "Double Mortgage",
+    "text": "Start a second multiball in the same game.",
+    "tier": "expert",
+    "symbol": "2",
+    "counters": [
+     "2+ MBALL STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "land-grab",
+    "name": "Real Estate Boom",
+    "text": "Start Land Grab.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "LAND GRAB START"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "gldneye",
+  "roms": [
+   "gldneye"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Signal Acquired",
+    "text": "Start Satellite or Tank Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "SATELLITE MULTIBALL",
+     "TANK MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "shootout",
+    "name": "Quick Draw",
+    "text": "Complete a shootout.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "SHOOTOUT COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Expense Account",
+    "text": "Collect a jackpot in a multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "MULTIBALL JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "video",
+    "name": "Small Screen, Big Stakes",
+    "text": "Play the video mode.",
+    "tier": "regular",
+    "symbol": "TV",
+    "counters": [
+     "VIDEO MODE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "eject",
+    "name": "Passenger Seat",
+    "text": "Start Eject or Die.",
+    "tier": "expert",
+    "symbol": "EJ",
+    "counters": [
+     "EJECT OR DIE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "tank",
+    "name": "Not Street Legal",
+    "text": "Start Tank Multiball.",
+    "tier": "expert",
+    "symbol": "TM",
+    "counters": [
+     "TANK MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Cleared for Everything",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "twst",
+  "roms": [
+   "twst_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Storm Warning",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "compass",
+    "name": "Which Way Is North",
+    "text": "Complete the compass.",
+    "tier": "regular",
+    "symbol": "N",
+    "counters": [
+     "COMPASS COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Insurance Claim",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "chase",
+    "name": "Eye Witness",
+    "text": "Collect the Chase Hurry-Up.",
+    "tier": "regular",
+    "symbol": "0:01",
+    "counters": [
+     "CHASE HURRY-UP SCORED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "chase-multiball",
+    "name": "Driving the Wrong Way",
+    "text": "Start Chase Multiball.",
+    "tier": "expert",
+    "symbol": "CM",
+    "counters": [
+     "CHASE MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cow",
+    "name": "Flying Livestock",
+    "text": "Start Cow Multiball.",
+    "tier": "expert",
+    "symbol": "COW",
+    "counters": [
+     "COW MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "five-ball",
+    "name": "Category Five",
+    "text": "Get to 5-Ball Multiball.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "5 BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Roof Not Included",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOT"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "startrp",
+  "roms": [
+   "startrp*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Reporting for Duty",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "warriors-10",
+    "name": "Bug Spray",
+    "text": "Hit the warrior bug 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "WARRIOR HITS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "planet",
+    "name": "World Tour",
+    "text": "Collect a planet hurry-up.",
+    "tier": "regular",
+    "symbol": "0:01",
+    "counters": [
+     "PLANET HURRY-UP SCORED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "recon",
+    "name": "Scout Badge",
+    "text": "Collect a recon award.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "RECON SCORED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "nuke",
+    "name": "Handle at a Distance",
+    "text": "Start Nuke Multiball.",
+    "tier": "expert",
+    "symbol": "NM",
+    "counters": [
+     "NUKE MBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Field Promotion",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "recon-4",
+    "name": "Deep Behind the Lines",
+    "text": "Reach recon level 4.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "RECON LEVEL 4"
+    ],
+    "target": 1
+   },
+   {
+    "id": "home-planet",
+    "name": "Home of the Swarm",
+    "text": "Start Klendathu.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "KLENDATHU STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "jplstw",
+  "roms": [
+   "jplstw*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "The Fence Is Down",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mode",
+    "name": "Field Trip",
+    "text": "Start one of the five modes.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "RAPTOR STARTED",
+     "BABY T-REX STARTED",
+     "GPS MODE STARTED",
+     "SITE B STARTED",
+     "MOBILE LAB STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mode-complete",
+    "name": "Safe Return",
+    "text": "Complete one of the five modes.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "RAPTOR MODE COMPLETED",
+     "BABY T-REX COMPLETED",
+     "GPS MODE COMPLETED",
+     "SITE B MODE COMPLETED",
+     "MOBILE LAB COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Danger Pay",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "MBALL RAMP JACKPOTS",
+     "MBALL ORBIT JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "modes-3",
+    "name": "Research Grant",
+    "text": "Complete 3 modes in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "RAPTOR MODE COMPLETED",
+     "BABY T-REX COMPLETED",
+     "GPS MODE COMPLETED",
+     "SITE B MODE COMPLETED",
+     "MOBILE LAB COMPLETED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Biggest Thing on Two Legs",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "city",
+    "name": "Loose in the City",
+    "text": "Start San Diego.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "SAN DIEGO STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "id4",
+  "roms": [
+   "id4*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Look Up",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "First Strike",
+    "text": "Collect a single jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "SINGLE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hurry-up",
+    "name": "Short Runway",
+    "text": "Collect the F-18 Hurry-Up.",
+    "tier": "regular",
+    "symbol": "0:01",
+    "counters": [
+     "F-18 HURRY-UP"
+    ],
+    "target": 1
+   },
+   {
+    "id": "red-alert",
+    "name": "Every Phone Is Ringing",
+    "text": "Start Red Alert.",
+    "tier": "regular",
+    "symbol": "!",
+    "counters": [
+     "RED ALERT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "area",
+    "name": "It Was Never Here",
+    "text": "Start Area 51 Multiball.",
+    "tier": "expert",
+    "symbol": "51",
+    "counters": [
+     "AREA 51 MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "triple",
+    "name": "Three at a Blow",
+    "text": "Collect a triple jackpot.",
+    "tier": "expert",
+    "symbol": "3x",
+    "counters": [
+     "TRIPLE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Fireworks Come Early",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "virus",
+    "name": "Have You Tried Rebooting",
+    "text": "Complete the virus.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "VIRUS COMPLETED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "harl",
+  "roms": [
+   "harl_*"
+  ],
+  "goals": [
+   {
+    "id": "jackpot",
+    "name": "Full Throttle",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "MBALL JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cities-3",
+    "name": "Weekend Ride",
+    "text": "Collect 3 cities in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "CITIES AWARDED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "patch",
+    "name": "Something for the Vest",
+    "text": "Collect a patch.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "PATCHES COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "video",
+    "name": "Eyes on the Road",
+    "text": "Complete the video mode.",
+    "tier": "regular",
+    "symbol": "TV",
+    "counters": [
+     "VIDEO MODE COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "red-light",
+    "name": "Did Not Even Slow Down",
+    "text": "Start Red Light Multiball.",
+    "tier": "expert",
+    "symbol": "RL",
+    "counters": [
+     "REDLITE MB STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Chrome Finish",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "homecoming",
+    "name": "Homecoming",
+    "text": "Start Milwaukee Multiball.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "MILWAUKEE MB STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "gnr",
+  "roms": [
+   "gnr_300*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "House Lights Down",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START (RAMP)",
+     "MULTIBALL FROM VUK"
+    ],
+    "target": 1
+   },
+   {
+    "id": "drops-3",
+    "name": "Trashed Dressing Room",
+    "text": "Complete 3 banks of drop targets in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "LEFT DROPS COMPLETED",
+     "RIGHT DROPS COMPLETED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "jackpot",
+    "name": "Gold Record",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball-2",
+    "name": "Encore",
+    "text": "Start a second multiball in the same game.",
+    "tier": "expert",
+    "symbol": "2",
+    "counters": [
+     "2+ MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Sold-Out Stadium",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "city",
+    "name": "Greener Grass",
+    "text": "Reach Paradise City.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "PARADISE CITY"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "tftc",
+  "roms": [
+   "tftc_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Creaking Door",
+    "text": "Start a 3-ball multiball.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "3 BALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "grave-10",
+    "name": "Disturbing the Peace",
+    "text": "Hit the gravestone 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "GRAVE STONE HIT"
+    ],
+    "target": 10
+   },
+   {
+    "id": "combos-3",
+    "name": "Twist Ending",
+    "text": "Make 3 combo shots in one game.",
+    "tier": "regular",
+    "symbol": "3x",
+    "counters": [
+     "COMBO SHOTS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "jackpot",
+    "name": "Blood Money",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOT AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "six-ball",
+    "name": "Six Feet Under",
+    "text": "Start a 6-ball multiball.",
+    "tier": "expert",
+    "symbol": "6",
+    "counters": [
+     "6 BALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Final Chapter",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "deepest-door",
+    "name": "Last Door Down the Hall",
+    "text": "Open the deepest door.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "GOT DEEPEST DOORS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "stwr",
+  "roms": [
+   "stwr_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Three in Formation",
+    "text": "Start Tri-Ball.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "TRI-BALL AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Weak Spot",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "1 JACKPOT AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hyperspace",
+    "name": "Stars Turn to Lines",
+    "text": "Collect a hyperspace award.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "HYPERSPACE AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cantina",
+    "name": "First Round's on You",
+    "text": "Play the cantina.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "CANTINA"
+    ],
+    "target": 1
+   },
+   {
+    "id": "teacher",
+    "name": "Small but Wise",
+    "text": "Collect a Yoda award.",
+    "tier": "expert",
+    "symbol": "Y",
+    "counters": [
+     "YODA AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpots-4",
+    "name": "Four for Four",
+    "text": "Collect 4 jackpots in one multiball.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "4 OR MORE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "victory",
+    "name": "Parade Route",
+    "text": "Collect the victory ramps.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "VICTORY RAMPS AWARDED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "btmn",
+  "roms": [
+   "btmn_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Night Patrol",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "2 BALL MULTIBALL",
+     "3 BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ramps-10",
+    "name": "Over the Rooftops",
+    "text": "Shoot the ramp 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "RAMP SHOTS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "skill",
+    "name": "Never Misses",
+    "text": "Make the skill shot.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "SKILL SHOTS MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Museum Heist",
+    "text": "Collect the jackpot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOT AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "three-ball",
+    "name": "Three Shadows",
+    "text": "Start a 3-ball multiball.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "3 BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bonus-10",
+    "name": "Ten Times Darker",
+    "text": "Reach the 10X bonus.",
+    "tier": "expert",
+    "symbol": "10X",
+    "counters": [
+     "10X MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cave",
+    "name": "Home Underground",
+    "text": "Collect the special in the cave.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "BAT CAVE SPECIAL AWARD"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "tmnt",
+  "roms": [
+   "tmnt_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Sewer Party",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "2 TO 3 BALL MULTIBALL",
+     "3 BALL MULTIBALL",
+     "PANEL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ramps-10",
+    "name": "Half-Pipe",
+    "text": "Shoot the ramps 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "LEFT RAMP SHOTS",
+     "RITE RAMP SHOTS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "skill",
+    "name": "Nice Reflexes",
+    "text": "Make the skill shot.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "SKILL SHOT MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "million",
+    "name": "Pizza Money",
+    "text": "Collect a million.",
+    "tier": "regular",
+    "symbol": "1M",
+    "counters": [
+     "LEFT MILLION AWARDS",
+     "RITE MILLION AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Hard Shell, Soft Landing",
+    "text": "Collect a jackpot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "1 MIL. JACKPOT AWARD",
+     "2 MIL. JACKPOT AWARD",
+     "3 MIL. JACKPOT AWARD",
+     "4 MIL. JACKPOT AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bonus-8",
+    "name": "Dizzy Heights",
+    "text": "Reach the 8X bonus.",
+    "tier": "expert",
+    "symbol": "8X",
+    "counters": [
+     "8X"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ten-million",
+    "name": "Ten Large, No Anchovies",
+    "text": "Collect the 10 million award.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "10 MILLION AWARDED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "batmanf",
+  "roms": [
+   "batmanf*",
+   "bmf_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Double Life",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "signal",
+    "name": "Light in the Sky",
+    "text": "Complete the signal.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "BAT SIGNALS COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Costume Budget",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "TOTAL SINGLE JACKPOTS",
+     "TOTAL DOUBLE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cannon",
+    "name": "Air Support",
+    "text": "Fire the cannon.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "BATWING CANNON FIRED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "four-ball",
+    "name": "Four Corners",
+    "text": "Start a 4-ball multiball.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "4-BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Both Masks Off",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "TOTAL SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "forever",
+    "name": "No End in Sight",
+    "text": "Start the wizard mode.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "FOREVER MODE STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "bttf",
+  "roms": [
+   "bttf_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Up to Speed",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ramps-10",
+    "name": "Skating Lesson",
+    "text": "Shoot the ramps 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "RAMP LEFT",
+     "RAMP RIGHT"
+    ],
+    "target": 10
+   },
+   {
+    "id": "million",
+    "name": "Sure Bet",
+    "text": "Collect a million.",
+    "tier": "regular",
+    "symbol": "1M",
+    "counters": [
+     "MILLION AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Old Money",
+    "text": "Collect a jackpot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "1885 JP 500,000",
+     "1885 JP 750,000",
+     "1885 JP 1,000,000",
+     "2015 JP 500,000",
+     "2015 JP 750,000",
+     "2015 JP 1,000,000"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot-million",
+    "name": "Worth the Trip",
+    "text": "Collect a jackpot of 1,000,000.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "1885 JP 1,000,000",
+     "2015 JP 1,000,000"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bonus-6",
+    "name": "Six Times Over",
+    "text": "Reach the 6X bonus.",
+    "tier": "expert",
+    "symbol": "6X",
+    "counters": [
+     "6 X"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "simp",
+  "roms": [
+   "simp_a*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Shift Change",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "2 BALL M ULTIBALL",
+     "3 BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ramps-10",
+    "name": "Uphill Skateboarder",
+    "text": "Shoot the ramp 10 times in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "RAMP SHOTS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "million",
+    "name": "Safety Bonus",
+    "text": "Collect a million.",
+    "tier": "regular",
+    "symbol": "1M",
+    "counters": [
+     "MILLION AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "three-ball",
+    "name": "Three-Eyed Luck",
+    "text": "Start a 3-ball multiball.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "3 BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Plant Manager",
+    "text": "Collect a jackpot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOT 1,000,000",
+     "JACKPOT 2,000,000",
+     "JACKPOT 3,000,000",
+     "JACKPOT 4,000,000"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot-4",
+    "name": "Early Retirement",
+    "text": "Collect a jackpot of 4,000,000.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "JACKPOT 4,000,000"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bonus-6",
+    "name": "Chalk on Every Finger",
+    "text": "Reach the 6X bonus.",
+    "tier": "expert",
+    "symbol": "6X",
+    "counters": [
+     "6 X"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]

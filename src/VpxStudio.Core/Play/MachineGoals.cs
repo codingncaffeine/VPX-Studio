@@ -1,4 +1,6 @@
 using System.Text.Json;
+using VpxStudio.Core.Firmware;
+using VpxStudio.Core.Library;
 
 namespace VpxStudio.Core.Play;
 
@@ -41,6 +43,22 @@ public static class MachineGoals
 
     /// <summary>The goals for a ROM's machine. Every version of its ROM has the same ones, but for a few early ones that count too little.</summary>
     public static IReadOnlyList<Achievement> Of(string? rom) => rom is null ? [] : All.FirstOrDefault(set => set.Roms.Any(name => IsIt(name, rom)) && !set.Roms.Any(name => name[0] == '!' && IsIt(name[1..], rom))).Goals ?? [];
+
+    /// <summary>The goals of a table that its own ROM can count. It may read the ROM archive: call it from a worker.</summary>
+    public static IReadOnlyList<Achievement> For(string? program, LocalTable table, string? rom) =>
+        Of(rom) is { Count: > 0 } goals ? CountedBy(MemoryMap.For(program, table, rom!), goals) : [];
+
+    /// <summary>Leaves out goals that only counters tell of when this version of the machine has none of them.</summary>
+    internal static IReadOnlyList<Achievement> CountedBy(MemoryMap? map, IReadOnlyList<Achievement> goals)
+    {
+        if (map is null)
+        {
+            return goals;
+        }
+
+        var labels = map.Play.Counters.Select(counter => counter.Label).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return goals.Where(one => one.Goal is not { Counters.Count: > 0, Switches.Count: 0, Pictures.Count: 0 } goal || goal.Counters.Any(labels.Contains)).ToList();
+    }
 
     private static bool IsIt(string name, string rom) => name.EndsWith('*')
         ? rom.StartsWith(name[..^1], StringComparison.OrdinalIgnoreCase)

@@ -20,6 +20,7 @@ public sealed class LiveFeed : IDisposable
 
     private readonly string _folder;
     private readonly string _program;
+    private readonly LocalTable _table;
     private readonly Func<string, IEnumerable<ulong>>? _picturesOf;
     private readonly HashSet<string> _unknown = new(StringComparer.OrdinalIgnoreCase);
     private string _rom = "";
@@ -28,11 +29,12 @@ public sealed class LiveFeed : IDisposable
     private IReadOnlyList<WatchedRule> _rules = [];
     private string? _last;
 
-    private LiveFeed(string folder, string program, Func<string, IEnumerable<ulong>>? picturesOf)
+    private LiveFeed(string folder, string program, LocalTable table, Func<string, IEnumerable<ulong>>? picturesOf)
     {
         _picturesOf = picturesOf;
         _folder = folder;
         _program = program;
+        _table = table;
     }
 
     /// <summary>How often each switch on the table has closed since the machine was switched on, by its number. Only those that have.</summary>
@@ -63,7 +65,7 @@ public sealed class LiveFeed : IDisposable
         }
 
         Directory.CreateDirectory(folder);
-        var feed = new LiveFeed(folder, program, picturesOf);
+        var feed = new LiveFeed(folder, program, table, picturesOf);
         if (table.RequiredRom is not { } rom || !feed.Ask(rom, rules))
         {
             // The answer names the machine that is running, and then it is asked about.
@@ -76,7 +78,7 @@ public sealed class LiveFeed : IDisposable
     /// <summary>Asks about a ROM's machine from now on. False when nothing is known about it, and then nothing changes.</summary>
     private bool Ask(string rom, MachineRules? rules = null)
     {
-        if (MemoryMap.Load(_program, rom) is not { } map)
+        if (MemoryMap.For(_program, _table, rom) is not { } map)
         {
             return false;
         }

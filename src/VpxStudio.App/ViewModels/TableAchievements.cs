@@ -102,7 +102,7 @@ public sealed class TableAchievements
 
             // Without anything saved there may still be a list, which shows after the first game.
             var progress = TableProgress.Of(plays, services.UnlockLog.Read(), tables.Select(table => table.TablePath).ToHashSet(StringComparer.Ordinal), gameId, lists.Any(list => list is not { Count: 0 }),
-                tables.SelectMany(table => MachineGoals.Of(TableProgress.RomOf(table, plays))).ToList());
+                tables.SelectMany(table => MachineGoals.For(program, table, TableProgress.RomOf(table, plays))).ToList());
             return new TableAchievements(
                 progress.Select(one => new AchievementCard(one, now)).ToList(),
                 tables.Select((table, index) => new TableScores(

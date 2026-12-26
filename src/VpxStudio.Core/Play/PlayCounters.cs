@@ -16,6 +16,6 @@ public static partial class PlayCounters
     [GeneratedRegex("earning|histogram|stamp", RegexOptions.IgnoreCase)]
     private static partial Regex OperatorGroup();
 
-    [GeneratedRegex(@"coin|slot\b|chute|cred|minute|\bmin\b|time|\bscore|reset|burn|games started|total (plays|free)|balls? played|play(e)?r\.? games|drain|outlane|flipper|h\.?s\.?t\.?d|h\.s\.|hgtd|highest|percentage|replay|tilt|check|checksum|cleared|match|ticket|printout|service", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"coin|slot\b|chute|cred|minute|\bmin\b|time|\bscore|reset|burn|games started|total (plays|free)|balls? played|play(e)?r\.? games|drain|outlane|flipper|h\.?s\.?t\.?d|h\.s\.|hgtd|highest|percentage|replay|tilt|check|checksum|cleared|match|ticket|printout|service|lost ball|ball search|average|percent|buy-?in|attract|proprietary|tournament|failure|regular|novice|\breg game|hi-?score|games? \d player|total games|^balls total|balls saved|\d.*(million|billion)( plus)?$|\d\+ mil\b", RegexOptions.IgnoreCase)]
     private static partial Regex OperatorLabel();
 }

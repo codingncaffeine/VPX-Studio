@@ -192,9 +192,12 @@ public static partial class RomSettings
     private static bool IsKind(byte kind) => (kind & 0x0F) is 0x07 or 0x0C or 0x0D or 0x0F && kind < 0xA0;
 
     /// <summary>Finds the list of names by one every machine has, whose neighbors in the list are names as well.</summary>
-    private static Names? FindNames(IEnumerable<byte[]> files)
+    private static Names? FindNames(IEnumerable<byte[]> files) => FindList(files, "TILT WARNINGS\0"u8, names =>
+        Enumerable.Range(-6, 18).All(index => NameAt(names, index) is not null) && NameAt(names, 0) == "TILT WARNINGS" && NameAt(names, -1) == "BALLS PER GAME");
+
+    /// <summary>Finds a list by the text of one name in it and by what stands around that name.</summary>
+    private static Names? FindList(IEnumerable<byte[]> files, ReadOnlySpan<byte> text, Func<Names, bool> isIt)
     {
-        var text = "TILT WARNINGS\0"u8;
         foreach (var rom in files)
         {
             for (var at = rom.AsSpan().IndexOf(text); at >= 0;)
@@ -214,7 +217,7 @@ public static partial class RomSettings
                         for (var entry = rom.AsSpan().IndexOf(pointer); entry >= 0;)
                         {
                             var names = new Names(rom, entry, at, kind);
-                            if (Enumerable.Range(-6, 18).All(index => NameAt(names, index) is not null) && NameAt(names, 0) == "TILT WARNINGS" && NameAt(names, -1) == "BALLS PER GAME")
+                            if (isIt(names))
                             {
                                 return names;
                             }

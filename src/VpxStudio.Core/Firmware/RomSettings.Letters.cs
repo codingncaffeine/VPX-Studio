@@ -88,7 +88,8 @@ public static partial class RomSettings
     }
 
     /// <summary>The longest stretch of rows, of which only those among the machine's settings are returned.</summary>
-    private static List<LetterRow>? LetterRows(byte[] rom, int from, int to)
+    /// <param name="withNumbers">True to take names with a number in them, which only counts have.</param>
+    private static List<LetterRow>? LetterRows(byte[] rom, int from, int to, bool withNumbers = false)
     {
         List<LetterRow>? best = null;
         for (var start = 0; start < rom.Length; start++)
@@ -125,7 +126,7 @@ public static partial class RomSettings
 
             var row = rom.AsSpan(at, LetterRowLength);
             var address = BinaryPrimitives.ReadUInt16BigEndian(row[2..]);
-            return address is >= 0x0100 and < 0x2000 && NameOf(rom, BinaryPrimitives.ReadUInt16BigEndian(row[6..]), BinaryPrimitives.ReadUInt16BigEndian(row[8..])) is { } name
+            return address is >= 0x0100 and < 0x2000 && NameOf(rom, BinaryPrimitives.ReadUInt16BigEndian(row[6..]), BinaryPrimitives.ReadUInt16BigEndian(row[8..]), withNumbers) is { } name
                 ? new LetterRow(row[0], row[1], address, Digits(row[4]), Digits(row[5]), name)
                 : null;
         }
@@ -159,24 +160,29 @@ public static partial class RomSettings
         return word + 2 <= rom.Length && Cell(rom, BinaryPrimitives.ReadUInt16BigEndian(rom.AsSpan(word))) is { } text && text.Trim() is { Length: > 0 } trimmed ? trimmed : null;
     }
 
-    private static string? NameOf(byte[] rom, int left, int right)
+    private static string? NameOf(byte[] rom, int left, int right, bool withNumbers)
     {
-        if (Cell(rom, left) is not { } one || Cell(rom, right) is not { } two)
+        if (Cell(rom, left, withNumbers) is not { } one || Cell(rom, right, withNumbers) is not { } two)
         {
             return null;
         }
 
         // Two cells in a row are one text, which can be cut in the middle of a word.
         var name = string.Join(' ', (right == left + CellLength ? one + two : $"{one} {two}").Split(' ', StringSplitOptions.RemoveEmptyEntries));
-        return name.Length == 0 ? null : LaterNames.GetValueOrDefault(name, name);
+        return name.Length == 0 && !withNumbers ? null : LaterNames.GetValueOrDefault(name, name);
     }
 
     /// <summary>Eight letters. A letter with its period lit is a character of its own; one bracket stands in for a D.</summary>
-    private static string? Cell(byte[] rom, int at)
+    private static string? Cell(byte[] rom, int at, bool withNumbers = false)
     {
         if (at < 0x4000 || at + CellLength > rom.Length)
         {
             return null;
+        }
+
+        if (withNumbers && !rom.AsSpan(at, CellLength).ContainsAnyExcept((byte)0))
+        {
+            return new string(' ', CellLength);
         }
 
         var text = new StringBuilder(CellLength);
@@ -186,6 +192,13 @@ public static partial class RomSettings
             {
                 case (byte)')':
                     text.Append('D');
+                    break;
+                case <= 0x09 when withNumbers:
+                    text.Append((char)('0' + letter));
+                    break;
+                case >= 0x10 and <= 0x19 when withNumbers:
+                    // A digit with the comma after it lit.
+                    text.Append((char)('0' + letter - 0x10)).Append(',');
                     break;
                 case >= 0x20 and < 0x7B:
                     text.Append((char)letter);

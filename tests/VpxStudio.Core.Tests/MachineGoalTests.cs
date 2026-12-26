@@ -187,6 +187,10 @@ public sealed class MachineGoalTests : IDisposable
         Assert.SkipWhen(index is null || !File.Exists(index), "VPXSTUDIO_PROGRAM names no Visual Pinball with maps.");
 
         using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllText(index!));
+        var folder = Path.Combine(Path.GetDirectoryName(program)!, "Tables");
+        var tables = (Directory.Exists(folder) ? Directory.EnumerateDirectories(folder) : []).Select(one => Path.Combine(one, "pinmame", "roms")).Where(Directory.Exists)
+            .SelectMany(roms => Directory.EnumerateFiles(roms, "*.zip")).DistinctBy(Path.GetFileNameWithoutExtension)
+            .ToDictionary(file => Path.GetFileNameWithoutExtension(file)!, file => new LocalTable(Path.Combine(Path.GetDirectoryName(file)!, "..", "..", "Sample.vpx"), [], false, false), StringComparer.OrdinalIgnoreCase);
         var checkedSets = new HashSet<string>();
         foreach (var rom in file.RootElement.EnumerateObject().Select(entry => entry.Name).Where(name => name[0] != '_'))
         {
@@ -196,8 +200,15 @@ public sealed class MachineGoalTests : IDisposable
                 continue;
             }
 
-            var map = MemoryMap.Load(program!, rom);
+            // What a map leaves out is in the ROM, which is only there for the tables that are installed.
+            var table = tables.GetValueOrDefault(rom);
+            var map = table is null ? MemoryMap.Load(program!, rom) : MemoryMap.For(program!, table, rom);
             Assert.True(map is not null, rom);
+            if (table is null && map!.Play.Counters.Count == 0 && goals.Any(goal => goal.Goal!.Counters.Count > 0))
+            {
+                continue;
+            }
+
             var reading = MachineReading.From(_ => 1, map!.Play);
             var labels = reading.Counters.Keys.Select(key => key[(key.IndexOf('/', StringComparison.Ordinal) + 1)..]).ToHashSet(StringComparer.OrdinalIgnoreCase);
             Assert.All(goals.SelectMany(goal => goal.Goal!.Counters), label => Assert.True(labels.Contains(label), $"{rom}: {label}"));

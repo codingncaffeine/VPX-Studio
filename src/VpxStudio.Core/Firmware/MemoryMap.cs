@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using VpxStudio.Core.Library;
 
 namespace VpxStudio.Core.Firmware;
 
@@ -112,6 +113,34 @@ public sealed class MemoryMap
 
     /// <summary>The same map with settings found another way.</summary>
     public MemoryMap With(IReadOnlyList<MappedSetting> settings) => new(Regions, Sums, Mirrors, settings, Switches, Platform, BigEndian) { BallsAt = BallsAt, CreditsAt = CreditsAt, Play = Play, Halves = Halves };
+
+    /// <summary>
+    /// The map for a ROM of a table. Some maps leave out what the machine counts, and then that is read from the ROM
+    /// itself, which is beside the table.
+    /// </summary>
+    public static MemoryMap? For(string? program, LocalTable table, string rom)
+    {
+        var map = Load(program, rom);
+        if (map is null || map.Play.Counters.Count > 0 || !RomSettings.CanRead(map.Platform))
+        {
+            return map;
+        }
+
+        try
+        {
+            var archive = Path.Combine(table.Folder, "pinmame", "roms", rom + ".zip");
+            return File.Exists(archive) ? map.With(RomSettings.ReadCounters(archive, map)) : map;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return map;
+        }
+    }
+
+    private MemoryMap With(IReadOnlyList<MappedValue> counters) => new(Regions, Sums, Mirrors, Settings, Switches, Platform, BigEndian)
+    {
+        BallsAt = BallsAt, CreditsAt = CreditsAt, Play = Play with { Counters = counters }, Halves = Halves,
+    };
 
     /// <summary>How long the emulator's file for this machine is. A file of any other length is not what the map describes.</summary>
     public int FileLength => Regions.Sum(region => region.Size) + Trailer;
