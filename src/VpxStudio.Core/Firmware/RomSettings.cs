@@ -57,7 +57,61 @@ public static partial class RomSettings
             return [];
         }
 
-        var files = Files(archive);
+        return WithNeighbors(archive, files => Read(files, map, block, memory), setting => (setting.Label, setting.Start));
+    }
+
+    /// <summary>
+    /// Reads an archive, together with a neighbor when that is what it takes: a later version of a ROM can come with
+    /// only the files that are new in it, and the emulator takes the others from an earlier version in the same folder.
+    /// Empty when two neighbors give different answers.
+    /// </summary>
+    private static IReadOnlyList<T> WithNeighbors<T>(string archive, Func<List<byte[]>, IReadOnlyList<T>> read, Func<T, (string, uint)> key)
+    {
+        var own = Files(archive);
+        if (read(own) is { Count: > 0 } alone)
+        {
+            return alone;
+        }
+
+        IReadOnlyList<T> only = [];
+        foreach (var neighbor in Neighbors(archive))
+        {
+            List<byte[]> others;
+            try
+            {
+                others = Files(neighbor);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                continue;
+            }
+
+            // A file of the same size is the earlier version of one that is new.
+            var found = read([.. own, .. others.Where(file => !own.Exists(one => one.Length == file.Length))]);
+            if (found.Count > 0 && only.Count > 0 && !found.Select(key).SequenceEqual(only.Select(key)))
+            {
+                return [];
+            }
+
+            only = found.Count > 0 ? found : only;
+        }
+
+        return only;
+    }
+
+    /// <summary>The other versions of a machine's ROM in the same folder. Their names are alike up to the underscore.</summary>
+    private static IEnumerable<string> Neighbors(string archive)
+    {
+        var name = Path.GetFileNameWithoutExtension(archive);
+        var machine = name[..(name.IndexOf('_', StringComparison.Ordinal) + 1)];
+        return machine.Length < 2 ? [] : Directory.EnumerateFiles(Path.GetDirectoryName(archive)!)
+            .Where(path => Path.GetExtension(path).Equals(".zip", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(path).StartsWith(machine, StringComparison.OrdinalIgnoreCase)
+                && !Path.GetFileNameWithoutExtension(path).Equals(name, StringComparison.OrdinalIgnoreCase))
+            .Order(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static IReadOnlyList<MappedSetting> Read(List<byte[]> files, MemoryMap map, MemorySum block, byte[] memory)
+    {
         var first = (int)block.Start;
         if (FindTable(files, first, first + Math.Max(block.Length, 0x90)) is not { } table || (FindNames(files) ?? FindNames(Joined(files))) is not { } names)
         {
@@ -273,7 +327,7 @@ public static partial class RomSettings
     {
         for (var tilt = 1; tilt < rows.Count; tilt++)
         {
-            if (rows[tilt] is not { Low: 0, High: 3 } || rows[tilt - 1] is not { Low: >= 1, High: >= 5 and <= 10 } balls || balls.Address + 1 != rows[tilt].Address)
+            if (rows[tilt] is not { Low: 0, High: 3 or 5 } || rows[tilt - 1] is not { Low: >= 1, High: >= 5 and <= 10 } balls || balls.Address + 1 != rows[tilt].Address)
             {
                 continue;
             }

@@ -28,16 +28,20 @@ public static partial class RomSettings
             return [];
         }
 
-        var files = Files(archive);
+        return WithNeighbors(archive, files => ReadCounters(files, memory.Size), counter => (counter.Label, counter.Addresses[0]));
+    }
+
+    private static IReadOnlyList<MappedValue> ReadCounters(List<byte[]> files, int size)
+    {
         if (FindList(files, FreePlays, IsCountList) is not { } list && (FindList(Joined(files), FreePlays, IsCountList) is not { } joined || (list = joined) is null))
         {
-            return Counters(LetterCounts(files, memory.Size));
+            return Counters(LetterCounts(files, size));
         }
 
-        return CountRows(files, memory.Size) is var (rows, areBlocks) ? Counters(Match(CountNames(list), rows, areBlocks)) : [];
+        return CountRows(files, size) is var (rows, areBlocks) ? Counters(Match(CountNames(list), rows, areBlocks)) : [];
 
         List<MappedValue> Counters(IEnumerable<(string? Name, CountRow Row)> pairs) => pairs
-            .Where(pair => pair.Row.Kind == CountKind && pair.Row.Address >= FirstCount && pair.Row.Address + 4 <= memory.Size && pair.Name is { Length: > 0 } name && !NoCount().IsMatch(name) && !IsAverage().IsMatch(name))
+            .Where(pair => pair.Row.Kind == CountKind && pair.Row.Address >= FirstCount && pair.Row.Address + 4 <= size && pair.Name is { Length: > 0 } name && !NoCount().IsMatch(name) && !IsAverage().IsMatch(name))
             .DistinctBy(pair => pair.Name)
             .Select(pair => new MappedValue("Audits", pair.Name!, ValueCoding.Decimal, [.. Enumerable.Range(pair.Row.Address, 4).Select(at => (uint)at)])).ToList();
     }

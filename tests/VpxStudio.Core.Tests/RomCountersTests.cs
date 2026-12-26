@@ -65,6 +65,48 @@ public sealed class RomCountersTests : IDisposable
         Assert.Null(MemoryMap.For(Program, Table, "other_100"));
     }
 
+    /// <summary>Makes the archive an update that has only the program, with the whole earlier version beside it.</summary>
+    private string Split(string neighbor)
+    {
+        var whole = Path.Combine(Path.GetDirectoryName(Archive)!, neighbor + ".zip");
+        File.Copy(Archive, whole);
+        using var zip = System.IO.Compression.ZipFile.Open(Archive, System.IO.Compression.ZipArchiveMode.Update);
+        zip.GetEntry("display.bin")!.Delete();
+        return whole;
+    }
+
+    [Fact]
+    public void AnUpdateTakesTheNamesFromTheVersionBesideIt()
+    {
+        var machine = StandInRom.Rom[..StandInRom.Rom.IndexOf('_')];
+        var whole = Map(StandInRom.Layout.Paged, 5).Play.Counters.Select(one => (one.Label, one.Addresses[0])).ToList();
+        Assert.NotEmpty(whole);
+        var neighbor = Split(machine + "_001");
+        Assert.Equal(whole, MemoryMap.For(Program, Table, StandInRom.Rom)!.Play.Counters.Select(one => (one.Label, one.Addresses[0])));
+
+        // One that can't be read is passed over, and another machine's is not looked at.
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(neighbor)!, machine + "_000.zip"), "not an archive");
+        Assert.Equal(whole.Count, MemoryMap.For(Program, Table, StandInRom.Rom)!.Play.Counters.Count);
+        File.Move(neighbor, Path.Combine(Path.GetDirectoryName(neighbor)!, "other_001.zip"));
+        Assert.Empty(MemoryMap.For(Program, Table, StandInRom.Rom)!.Play.Counters);
+    }
+
+    [Fact]
+    public void AnUpdatesOwnProgramSaysWhereTheCountsAre()
+    {
+        // In the earlier version the places don't fit the names, which must not matter.
+        Map(StandInRom.Layout.Paged, 5, new Dictionary<string, byte> { ["REPLAY PERCENT"] = 3, ["SPECIAL PERCENT"] = 3 });
+        var earlier = Path.Combine(Path.GetDirectoryName(Archive)!, StandInRom.Rom[..StandInRom.Rom.IndexOf('_')] + "_001.zip");
+        File.Move(Archive, earlier);
+        StandInCounts.Write(Archive, StandInRom.Layout.Paged, 5);
+        using (var zip = System.IO.Compression.ZipFile.Open(Archive, System.IO.Compression.ZipArchiveMode.Update))
+        {
+            zip.GetEntry("display.bin")!.Delete();
+        }
+
+        Assert.NotEmpty(MemoryMap.For(Program, Table, StandInRom.Rom)!.Play.Counters);
+    }
+
     [Fact]
     public void AMachineWithLettersNamesItsCountsInTheRows()
     {

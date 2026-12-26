@@ -27,6 +27,19 @@ public sealed class RomSettingsTests : IDisposable
     private static string Shown(MachineSettings machine, string label) =>
         machine.Settings.Single(setting => setting.MakersLabel == label) is var setting ? setting.Show(setting.Value) : "";
 
+    [Fact]
+    public void AMachineThatAllowsMoreTiltWarningsIsReadAsWell()
+    {
+        var (state, machine) = Load(change: files =>
+        {
+            var row = files["cpu.bin"].AsSpan().IndexOf<byte>([0x2C, 0x1E, 0x09, 0x00, 0x03]);
+            files["cpu.bin"][row + 4] = 0x05;
+        });
+        Assert.Equal(SettingsState.Ready, state);
+        Assert.Equal(5, machine!.Settings.Single(setting => setting.MakersLabel == "TILT WARNINGS").Maximum);
+        Assert.Equal(20, machine.Settings.Count);
+    }
+
     [Theory]
     [InlineData(StandInRom.Layout.Paged)]
     [InlineData(StandInRom.Layout.Near)]

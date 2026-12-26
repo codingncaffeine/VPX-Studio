@@ -6835,5 +6835,373 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "lah",
+  "roms": [
+   "lah_*"
+  ],
+  "goals": [
+   {
+    "id": "multiball",
+    "name": "Popcorn Everywhere",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "3 BALL START",
+     "4 BALL START",
+     "5 BALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Opening Weekend",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOT AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ripper-3",
+    "name": "Mind the Axe",
+    "text": "Shoot the Ripper 3 times in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "RIPPER SHOTS"
+    ],
+    "target": 3
+   },
+   {
+    "id": "ramps-10",
+    "name": "He Does His Own Stunts",
+    "text": "Make 10 ramp shots in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "RAMP SHOTS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "missile",
+    "name": "Special Effects Budget",
+    "text": "Use the Smart Missile.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "SMART MISSILE USED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "grid",
+    "name": "The Whole Storyboard",
+    "text": "Complete the grid.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "GRID COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "crane",
+    "name": "Mind the Hook",
+    "text": "Collect a crane jackpot.",
+    "tier": "expert",
+    "symbol": "C",
+    "counters": [
+     "CRANE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Critics Be Quiet",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS",
+     "DOUBLE SUPER J-POTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "premiere",
+    "name": "On the Red Carpet",
+    "text": "Start World Premiere.",
+    "tier": "expert",
+    "symbol": "WP",
+    "counters": [
+     "WORLD PREMIERE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "six-ball",
+    "name": "Roll the Credits",
+    "text": "Complete the six-ball multiball.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "LAH 6 BALL COMPLETED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "mb",
+  "roms": [
+   "mb_*"
+  ],
+  "goals": [
+   {
+    "id": "creature",
+    "name": "Something in the Water",
+    "text": "Start the creature's mode.",
+    "tier": "regular",
+    "symbol": "C",
+    "counters": [
+     "CREATURE START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "full-moon",
+    "name": "Bark at the Ceiling",
+    "text": "Start Full Moon Fever.",
+    "tier": "regular",
+    "symbol": "FM",
+    "counters": [
+     "MOON FEVER START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "frank",
+    "name": "Some Assembly Required",
+    "text": "Start Frankenstein Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "FRANK. M.B. START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ball-chain",
+    "name": "Til Death Did Us Part",
+    "text": "Complete Ball and Chain.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "BALL/CHAIN COMPL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "mosh",
+    "name": "Stage Dive",
+    "text": "Start Mosh Pit Multiball.",
+    "tier": "regular",
+    "symbol": "MP",
+    "counters": [
+     "MOSH M.B. START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "drac",
+    "name": "Sunrise Service",
+    "text": "Complete Drac Attack.",
+    "tier": "expert",
+    "symbol": "D",
+    "counters": [
+     "DRAC-ATK. COMPL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "mayhem",
+    "name": "Wrapped Up Nicely",
+    "text": "Complete Mummy Mayhem.",
+    "tier": "expert",
+    "symbol": "M",
+    "counters": [
+     "MAYHEM COMPL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "frank-complete",
+    "name": "It Stands on Its Own",
+    "text": "Complete Frankenstein Multiball.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "FRANK. M.B. COMPL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "bash",
+    "name": "The Band Is Together",
+    "text": "Start Monster Bash.",
+    "tier": "expert",
+    "symbol": "B",
+    "counters": [
+     "BASH START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "rock",
+    "name": "Encore for the Undead",
+    "text": "Start Monsters of Rock.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "ROCK START"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "nf",
+  "roms": [
+   "nf_*"
+  ],
+  "goals": [
+   {
+    "id": "mode",
+    "name": "Helmet On",
+    "text": "Start one of the sports modes.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "NUM MODES START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jumps-10",
+    "name": "Air Time",
+    "text": "Make 10 jump shots in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "JUMP SHOTS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "raceways-10",
+    "name": "Left Lane Only",
+    "text": "Make 10 raceway shots in one game.",
+    "tier": "regular",
+    "symbol": "10",
+    "counters": [
+     "RACEWAYS"
+    ],
+    "target": 10
+   },
+   {
+    "id": "multiball",
+    "name": "Three Bikes, One Track",
+    "text": "Play a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "TOT. M.BALL GAMES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "video",
+    "name": "Button Masher",
+    "text": "Complete the video mode.",
+    "tier": "regular",
+    "symbol": "V",
+    "counters": [
+     "VIDEO MODE CMPL."
+    ],
+    "target": 1
+   },
+   {
+    "id": "payback",
+    "name": "The Skull Owes You",
+    "text": "Start Payback Time.",
+    "tier": "regular",
+    "symbol": "$",
+    "counters": [
+     "PAYBACK START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jumps-consecutive",
+    "name": "Hardly Touched the Ground",
+    "text": "Make 5 jumps in a row.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "5 CONSEC JUMPS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Top of the Podium",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "no-limits",
+    "name": "Past the Warning Signs",
+    "text": "Start No Limits.",
+    "tier": "expert",
+    "symbol": "NL",
+    "counters": [
+     "NO LIMITS START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fear-fest",
+    "name": "What Was That Noise",
+    "text": "Start Fear Fest.",
+    "tier": "expert",
+    "symbol": "FF",
+    "counters": [
+     "FEAR FEST START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "meet-maker",
+    "name": "Face to Face at Last",
+    "text": "Start Meet Your Maker.",
+    "tier": "expert",
+    "symbol": "crown",
+    "counters": [
+     "MEET MAKER START"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]
