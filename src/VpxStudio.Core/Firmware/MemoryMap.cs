@@ -165,6 +165,12 @@ public sealed class MemoryMap
     /// <summary>True when only the saved file says anything, and nothing can be read while the machine runs.</summary>
     public bool IsFileOnly => Records > 0;
 
+    /// <summary>
+    /// How far from its place in the map the memory is found while the machine runs. This platform's memory shows up at four
+    /// places, and the emulator only gives out what is in it at the second.
+    /// </summary>
+    internal uint LiveOffset => Platform == "zaccaria-gen2" ? 0x2000u : 0;
+
     /// <summary>How long the emulator's file for this machine is. A file of any other length is not what the map describes.</summary>
     public int FileLength => Regions.Sum(region => region.Size) + Trailer;
 

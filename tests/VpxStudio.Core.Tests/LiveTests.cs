@@ -61,6 +61,27 @@ public sealed class LiveTests : IDisposable
         Assert.Null(feed.Parse("other_1 other_1 00."));
     }
 
+    /// <summary>The emulator gives out nothing but zeros at the first of the places where this memory shows up.</summary>
+    [Fact]
+    public void AMachineWhoseMemoryShowsUpFourTimesIsReadAtTheSecondPlace()
+    {
+        string[] Asked()
+        {
+            using var feed = LiveFeed.Open(Program, Table, Path.Combine(_root, "live"))!;
+            return [.. File.ReadAllLines(feed.RequestFile).Skip(2)];
+        }
+
+        var before = Asked();
+        var maps = Path.Combine(Path.GetDirectoryName(Program)!, "plugins", "pinmame", "memmaps");
+        File.Copy(Path.Combine(maps, "platforms", "sample.json"), Path.Combine(maps, "platforms", "zaccaria-gen2.json"));
+        var map = Path.Combine(maps, "maps", "sample.map.json");
+        var text = File.ReadAllText(map).Replace("\"platform\": \"sample\"", "\"platform\": \"zaccaria-gen2\"", StringComparison.Ordinal);
+        Assert.Contains("zaccaria-gen2", text, StringComparison.Ordinal);
+        File.WriteAllText(map, text);
+        Assert.NotEmpty(before);
+        Assert.Equal(before.Select(line => line.Split(' ')).Select(range => $"{Convert.ToInt32(range[0], 16) + 0x2000:x} {range[1]}"), Asked());
+    }
+
     [Theory]
     [InlineData("12:3 40:20 -7:1 .", "12=3 40=20 -7=1")]
     [InlineData(".", "")]

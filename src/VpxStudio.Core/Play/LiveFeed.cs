@@ -101,7 +101,7 @@ public sealed class LiveFeed : IDisposable
             return false;
         }
 
-        Write(rom, ranges);
+        Write(rom, ranges.ConvertAll(range => (range.Start + map.LiveOffset, range.Length)));
         (_rom, _map, _ranges, _rules) = (rom, map, ranges, watched);
         return true;
     }
