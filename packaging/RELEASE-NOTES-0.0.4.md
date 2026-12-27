@@ -3,6 +3,7 @@ This version adds scores and achievements. VPX Studio now reads what a machine k
 ## Downloads
 
 - **Linux:** `VPXStudio-0.0.4-x86_64.AppImage` (one file for any current distro: make it executable and run it) or `VPXStudio-0.0.4-linux-x64.tar.gz` (unpack it anywhere and run `./vpxstudio`).
+- **Debian and Ubuntu:** `vpx-studio_0.0.4_amd64.deb`, for example with `sudo apt install ./vpx-studio_0.0.4_amd64.deb`. It works on Debian 12, Ubuntu 22.04 and anything newer.
 - **Arch Linux:** the [`vpx-studio-bin`](https://aur.archlinux.org/packages/vpx-studio-bin) package from the AUR, for example with `yay -S vpx-studio-bin`.
 - **Windows:** `VPXStudio-0.0.4-win-x64.zip` (Windows 10 or 11, 64-bit): unzip it anywhere and run `vpxstudio.exe`. Nothing is installed.
 

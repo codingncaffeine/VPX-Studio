@@ -7,12 +7,13 @@
 #                            packaging/RELEASE-NOTES-<version>.md is the release's text
 #
 # Before it: commit and push, and let CI finish (it builds, tests and starts the app on Linux and on Windows).
-# Needs gcc, the MinGW-w64 gcc, gh (logged in), podman or docker, xvfb-run, dbus-run-session, zip, makepkg and an SSH key for aur.archlinux.org.
+# Needs gcc, the MinGW-w64 gcc, gh (logged in), podman or docker, dpkg-deb, xvfb-run, dbus-run-session, zip, makepkg and an SSH key for aur.archlinux.org.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VER=$(grep -oPm1 '(?<=<VersionPrefix>)[^<]+' Directory.Build.props)
 TAG="v$VER"
 TARBALL="packaging/out/VPXStudio-$VER-linux-x64.tar.gz"
+DEB="packaging/out/vpx-studio_${VER}_amd64.deb"
 APPIMAGE="packaging/out/VPXStudio-$VER-x86_64.AppImage"
 ZIP="packaging/out/VPXStudio-$VER-win-x64.zip"
 NOTES="packaging/RELEASE-NOTES-$VER.md"
@@ -60,8 +61,8 @@ packaging/build-release.sh
 packaging/build-appimage.sh
 packaging/build-windows.sh
 
-say "smoke: the tarball and the AppImage, on a private screen and bus"
-"${SMOKE[@]}" "$TARBALL" "$APPIMAGE"
+say "smoke: the tarball, the .deb and the AppImage, on a private screen and bus"
+"${SMOKE[@]}" "$TARBALL" "$DEB" "$APPIMAGE"
 
 say "smoke: the AUR package, built from the local tarball"
 rm -rf scratch/aur-build && mkdir -p scratch/aur-build
@@ -69,6 +70,9 @@ cp packaging/aur/PKGBUILD "$TARBALL" scratch/aur-build/
 (cd scratch/aur-build && sed -i 's|^source=.*|source=("VPXStudio-$pkgver-linux-x64.tar.gz")|; s|^sha256sums=.*|sha256sums=("SKIP")|; s|^pkgver=.*|pkgver='"$VER"'|; s|^pkgrel=.*|pkgrel=1|' PKGBUILD \
     && PKGEXT=.pkg.tar.zst makepkg -f --nodeps > makepkg.log 2>&1) || { tail -20 scratch/aur-build/makepkg.log; exit 1; }
 "${SMOKE[@]}" "scratch/aur-build/$PKG-$VER-1-x86_64.pkg.tar.zst"
+
+say "the .deb installed with apt in clean Debian and Ubuntu containers"
+packaging/deb-install-test.sh "$DEB"
 
 say "the AppImage run in clean containers of several distros"
 packaging/appimage-test.sh "$APPIMAGE"
@@ -78,7 +82,7 @@ git tag -a "$TAG" -m "VPX Studio $VER"
 git push -q origin "$TAG"
 
 say "GitHub release"
-gh release create "$TAG" --title "VPX Studio $VER" --notes-file "$NOTES" "$TARBALL" "$APPIMAGE" "$ZIP"
+gh release create "$TAG" --title "VPX Studio $VER" --notes-file "$NOTES" "$TARBALL" "$DEB" "$APPIMAGE" "$ZIP"
 gh release view "$TAG" --json url -q .url
 
 say "AUR: $PKG $VER-1"
@@ -102,4 +106,4 @@ git diff --cached --quiet || git commit -q -m "Set the checksum of the $VER pack
 git push -q origin HEAD:main
 
 say "released $TAG"
-sha256sum "$TARBALL" "$APPIMAGE" "$ZIP"
+sha256sum "$TARBALL" "$DEB" "$APPIMAGE" "$ZIP"

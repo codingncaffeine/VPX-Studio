@@ -4,7 +4,7 @@
 # crash. A packaging slip (a narrowed copy, uncompiled XAML, a missing native library) unpacks cleanly and only
 # shows when the app runs.
 #
-# Usage: packaging/smoke-test.sh <artifact> [...]     a release .tar.gz, an .AppImage or an Arch package
+# Usage: packaging/smoke-test.sh <artifact> [...]     a release .tar.gz, a .deb, an .AppImage or an Arch package
 # On a desktop machine run it as:
 #   xvfb-run -a dbus-run-session --config-file=packaging/isolated-bus.conf -- packaging/smoke-test.sh <artifact>
 # (a private screen, then a private bus that starts no services, so nothing reaches the desktop); it refuses a
@@ -33,12 +33,14 @@ smoke_one() {
 
     case $artifact in
         *.tar.gz|*.pkg.tar.zst) bsdtar -xf "$artifact" -C "$tmp" 2>/dev/null || tar -xf "$artifact" -C "$tmp" ;;
+        *.deb) dpkg-deb -x "$artifact" "$tmp" ;;
         # Unpacked by its own runtime, so the check needs no FUSE (a container has none).
         *.AppImage) [[ -x $artifact ]] || fail "the image is not executable"; (cd "$tmp" && "$artifact" --appimage-extract > /dev/null 2>&1) ;;
         *) fail "unrecognized artifact type"; return 1 ;;
     esac || { fail "could not unpack"; return 1; }
 
-    payload=$(find "$tmp" -name vpxstudio -type f -perm -u+x -printf '%h\n' | head -1)
+    # A package also has a launcher of that name in /usr/bin: the program is the one with its library beside it.
+    payload=$(find "$tmp" -name vpxstudio -type f -perm -u+x -printf '%h\n' | while read -r folder; do [[ -f $folder/vpxstudio.dll ]] && echo "$folder"; done | head -1)
     [[ -n $payload ]] || { fail "no vpxstudio program in the artifact"; return 1; }
     ok "payload at ${payload#"$tmp"}/"
 
