@@ -72,7 +72,7 @@ static char line[(2 * MAX_BYTES) + (2 * MAX_NAME) + 8], last[sizeof(line)];
 static char wanted[MAX_NAME + 1];
 static int stopping, looks;
 static char recording[MAX_NAME + 1], library[2048];
-static unsigned int gameStartsId;
+static unsigned int machineIsMadeId;
 
 // The switches belong to the emulator, which says when they are about to change. The watcher looks at them only while it
 // has the lock, and so does whoever changes what is written here.
@@ -370,8 +370,9 @@ static void Record(const char* name)
       setRecord(name);
 }
 
-// This comes before the table's script starts the machine.
-static void MSGPIAPI OnGameStarts(const unsigned int id, void* context, void* data)
+// The emulator's plugin asks for this interface while it makes a machine for the table's script, just before the machine
+// starts. By the time Visual Pinball says that a game starts, the machine has been running for a while.
+static void MSGPIAPI OnMachineIsMade(const unsigned int id, void* context, void* data)
 {
    (void)id;
    (void)context;
@@ -552,8 +553,8 @@ EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const Msg
    stateSourcesId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_STATE_GET_SRC_MSG);
    sourcesChangedId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_STATE_ON_SRC_CHG_MSG);
    api->SubscribeMsg(endpoint, sourcesChangedId, OnSourcesChanged, NULL);
-   gameStartsId = api->GetMsgID("VPX", "OnGameStart:1");
-   api->SubscribeMsg(endpoint, gameStartsId, OnGameStarts, NULL);
+   machineIsMadeId = api->GetMsgID("VPX", "GetAPI:1");
+   api->SubscribeMsg(endpoint, machineIsMadeId, OnMachineIsMade, NULL);
    machineStateId = api->GetMsgID(PMPI_NAMESPACE, PMPI_GET_MACHINE_STATE);
    readMemoryId = api->GetMsgID(PMPI_NAMESPACE, PMPI_READ_MEMORY);
    displaySourcesId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_DISPLAY_GET_SRC_MSG);
@@ -570,7 +571,7 @@ EXPORT void MSGPIAPI VpxStudioLivePluginUnload(void)
    stopping = 1;
    api->FlushPendingCallbacks(endpoint);
    api->UnsubscribeMsg(sourcesChangedId, OnSourcesChanged, NULL);
-   api->UnsubscribeMsg(gameStartsId, OnGameStarts, NULL);
+   api->UnsubscribeMsg(machineIsMadeId, OnMachineIsMade, NULL);
    Record(NULL);
    Lock();
    watcherStops = 1;
@@ -591,7 +592,7 @@ EXPORT void MSGPIAPI VpxStudioLivePluginUnload(void)
    api->ReleaseMsgID(letterSourcesId);
    api->ReleaseMsgID(stateSourcesId);
    api->ReleaseMsgID(sourcesChangedId);
-   api->ReleaseMsgID(gameStartsId);
+   api->ReleaseMsgID(machineIsMadeId);
    api->ReleaseMsgID(machineStateId);
    api->ReleaseMsgID(readMemoryId);
    api = NULL;
