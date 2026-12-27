@@ -6,6 +6,7 @@ using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Library;
 using VpxStudio.Core.Play;
 using VpxStudio.Core.Settings;
+using VpxStudio.Core.Vpx;
 
 namespace VpxStudio.App.ViewModels;
 
@@ -13,6 +14,11 @@ namespace VpxStudio.App.ViewModels;
 public sealed record ReadyItem(string Text, string? FixText, IAsyncRelayCommand? FixCommand)
 {
     public bool HasFix => FixCommand is not null;
+
+    /// <summary>Opens the page where the user finds what the fix needs, when there is one.</summary>
+    public IAsyncRelayCommand? PageCommand { get; init; }
+
+    public bool HasPage => PageCommand is not null;
 }
 
 /// <summary>One of the player's own best scores on a table.</summary>
@@ -301,6 +307,13 @@ public sealed partial class LocalTableRow : ObservableObject
             return;
         }
 
+        if (Vpmu.Is(table.Emulator))
+        {
+            // The check before playing says what VPMU needs.
+            (RomMissing, RomText) = (false, null);
+            return;
+        }
+
         var text = table.HasRequiredRom
             ? $"Asks for the ROM file {rom}.zip, which is in its folder."
             : $"Asks for the ROM file {rom}.zip, which is not in its folder."
@@ -344,6 +357,9 @@ public sealed partial class LocalTableRow : ObservableObject
 
     private ReadyReport? _report;
 
+    /// <summary>Who made the machine.</summary>
+    public string? Maker { get; set; }
+
     /// <summary>Says what was found when the table was looked over.</summary>
     public void ShowReady(ReadyReport? report)
     {
@@ -380,6 +396,25 @@ public sealed partial class LocalTableRow : ObservableObject
                             : $"{_table.RequiredRom}.zip is missing sound files, so the game will be silent. Some sites leave files out of a ROM or split it into parts. A complete copy has the sound too.",
                         get is null ? null : "Get a complete copy", get));
                     break;
+                case ReadyIssue.Emulator when Vpmu.Is(_table.Emulator):
+                    items.Add(new ReadyItem("This table runs on VPMU, a free emulator for newer machines that Visual Pinball doesn't come with. VPX Studio can download it and add it to Visual Pinball.",
+                        "Install VPMU", new AsyncRelayCommand(() => InstallAsync("Starting the download…", async progress =>
+                        {
+                            var version = await _services.InstallNewestVpmuAsync(progress);
+                            return $"VPMU {version} is installed.";
+                        }))));
+                    break;
+                case ReadyIssue.GameFile:
+                    var wanted = _table.RequiredRom!;
+                    items.Add(new ReadyItem((report!.IsUpdatePackage
+                            ? $"{wanted}.zip is the maker's update for a USB stick, and VPMU can't run a game from that. "
+                            : $"VPMU needs a game file called {wanted}.zip. ")
+                        + "VPX Studio can make it from the machine's full SD card image, which you can get from the maker's website. Its name usually ends in .sdcard.raw.zip.",
+                        "Choose the card image…", new AsyncRelayCommand(() => MakeGameAsync(wanted)))
+                    {
+                        PageCommand = Vpmu.CardImagesOf(Maker) is { } page ? new AsyncRelayCommand(() => _services.OpenLink(page)) : null,
+                    });
+                    break;
                 case ReadyIssue.Emulator:
                     items.Add(new ReadyItem($"This table needs the {_table.Emulator} emulator, which Visual Pinball doesn't have on this computer. The machine will not start.", null, null));
                     break;
@@ -406,6 +441,56 @@ public sealed partial class LocalTableRow : ObservableObject
         }
 
         ReadyItems = items;
+    }
+
+    private async Task MakeGameAsync(string rom)
+    {
+        if (await _services.PickGameSoftware() is not { Length: > 0 } software)
+        {
+            return;
+        }
+
+        await InstallAsync($"Making {rom}.zip from the card image. This can take a few minutes…", async _ =>
+        {
+            var file = _services.FindControlsFile() ?? throw new VpxInstallException("Start Visual Pinball once, so that it has a settings file, and try again.");
+            await _services.MakeVpmuGame(file, software, rom, _table.Folder);
+            return $"{rom}.zip is made and is in the table's folder.";
+        });
+    }
+
+    /// <summary>Installs something the table needs, says how it goes, and looks the table over again.</summary>
+    private async Task InstallAsync(string starting, Func<IProgress<VpxInstallStage>, Task<string>> work)
+    {
+        NeedsProgram = false;
+        IsError = false;
+        if (!_services.TryBeginPlaying())
+        {
+            IsError = true;
+            Status = "Visual Pinball is running. Close it first.";
+            return;
+        }
+
+        Status = starting;
+        var working = true;
+        var progress = new Progress<VpxInstallStage>(stage => Status = working ? VpmuViewModel.Describe(stage) : Status);
+        try
+        {
+            var done = await Task.Run(() => _services.IsVisualPinballRunning() ? throw new VpxInstallException("Visual Pinball is running. Close it first.") : work(progress));
+            working = false;
+            Status = done;
+        }
+        catch (VpxInstallException error)
+        {
+            working = false;
+            IsError = true;
+            Status = error.Message;
+        }
+        finally
+        {
+            _services.EndPlaying();
+        }
+
+        await _services.RefreshLibrary();
     }
 
     private void Change(string? program, Func<MachineSettings, IReadOnlyDictionary<string, long>> wanted)

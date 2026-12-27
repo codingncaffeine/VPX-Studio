@@ -1,4 +1,5 @@
 using VpxStudio.Core.Firmware;
+using VpxStudio.Core.Vpx;
 
 namespace VpxStudio.Core.Library;
 
@@ -19,6 +20,9 @@ public enum ReadyIssue
 
     /// <summary>The table runs on an emulator that Visual Pinball does not have here.</summary>
     Emulator,
+
+    /// <summary>The table runs on VPMU, and its game file is missing or is something that VPMU can't use.</summary>
+    GameFile,
 
     /// <summary>The machine takes no coins until it has been set up.</summary>
     NotSetUp,
@@ -52,6 +56,9 @@ public sealed record ReadyReport(IReadOnlyList<ReadyIssue> Issues)
     /// <summary>The kind of machine the table's ROM is for, when the ROM tells.</summary>
     public MachineHardware? Hardware { get; init; }
 
+    /// <summary>True when the file with the game's name is the maker's update for a USB stick, which can't be played.</summary>
+    public bool IsUpdatePackage { get; init; }
+
     /// <summary>True when the volume is at nothing at all.</summary>
     public bool Silent { get; init; }
 }
@@ -77,14 +84,28 @@ public static class ReadyCheck
         return asked.Zip(states ?? []).Where(pair => pair.Second != RomState.Complete).ToDictionary(pair => pair.First.TablePath, pair => pair.Second, StringComparer.Ordinal);
     }
 
-    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms, ScriptFixes? fixes = null, IReadOnlyDictionary<string, RomState>? incomplete = null, RomRepair? repair = null)
+    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms, ScriptFixes? fixes = null, IReadOnlyDictionary<string, RomState>? incomplete = null, RomRepair? repair = null, Version? vpmu = null)
     {
         var fix = fixes?.For(table);
         var issues = new List<ReadyIssue>();
         string? other = null;
         var (coins, silent) = (0, false);
         var builtIn = table.Emulator is null || table.Emulator.Equals(BuiltIn, StringComparison.OrdinalIgnoreCase);
-        if (!builtIn && !HasEmulator(table.Emulator!))
+        var update = false;
+        if (Vpmu.Is(table.Emulator))
+        {
+            if (vpmu is null)
+            {
+                issues.Add(ReadyIssue.Emulator);
+            }
+
+            update = table.HasRequiredRom && Vpmu.IsUpdatePackage(Path.Combine(table.Folder, "pinmame", "roms", table.RequiredRom + ".zip"));
+            if (table.RequiredRom is not null && (update || !table.HasRequiredRom))
+            {
+                issues.Add(ReadyIssue.GameFile);
+            }
+        }
+        else if (!builtIn && !HasEmulator(table.Emulator!))
         {
             issues.Add(ReadyIssue.Emulator);
         }
@@ -140,11 +161,11 @@ public static class ReadyCheck
             }
         }
 
-        return new ReadyReport(issues) { OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent, Hardware = FirmwareTips.FromRom(program, table) };
+        return new ReadyReport(issues) { IsUpdatePackage = update, OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent, Hardware = FirmwareTips.FromRom(program, table) };
     }
 
     /// <summary>
-    /// True when an emulator other than the built-in one can be there. On Windows it is a program of its own that
+    /// True when an emulator other than the built-in one and VPMU can be there. On Windows it is a program of its own that
     /// registers itself; on other systems Visual Pinball has only the one it comes with.
     /// </summary>
     private static bool HasEmulator(string name) => OperatingSystem.IsWindows() && Type.GetTypeFromProgID(name + ".Controller") is not null;

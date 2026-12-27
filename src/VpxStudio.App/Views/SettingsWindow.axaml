@@ -98,6 +98,23 @@
           </StackPanel>
         </Border>
 
+        <!-- The emulator for newer machines, which is a project of its own. -->
+        <TextBlock Text="VPMU, for newer machines" FontSize="15" FontWeight="SemiBold" Margin="0,18,0,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <Border Classes="panel" Margin="0,6,0,0">
+          <StackPanel Spacing="8" DataContext="{Binding Vpmu}" x:DataType="vm:VpmuViewModel">
+            <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                       Text="Some tables of machines from about 2016 on need this free emulator. It is a separate project and works alongside the one built into Visual Pinball." />
+            <TextBlock x:Name="VpmuInstalled" Text="{Binding InstalledText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Name="VpmuInstall" Classes="accent small" Content="{Binding InstallText}" Command="{Binding InstallCommand}" IsVisible="{Binding CanInstall}" IsEnabled="{Binding !IsBusy}" />
+              <Button x:Name="VpmuCheck" Classes="link" Content="Check for updates" Command="{Binding CheckCommand}" IsEnabled="{Binding !IsBusy}" />
+              <Button x:Name="VpmuRemove" Classes="link" Content="Remove" Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" IsEnabled="{Binding !IsBusy}" />
+            </StackPanel>
+            <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="True" Height="4" MinHeight="4" />
+            <TextBlock x:Name="VpmuStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
         <TextBlock Text="Tables folder" FontSize="15" FontWeight="SemiBold" Margin="0,18,0,0" Foreground="{DynamicResource TextPrimaryBrush}" />
         <Grid ColumnDefinitions="*,8,Auto">
           <TextBox Grid.Column="0" x:Name="TablesFolderBox" Classes="field" Text="{Binding TablesFolder}"

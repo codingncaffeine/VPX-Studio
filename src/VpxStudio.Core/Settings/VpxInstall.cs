@@ -144,13 +144,14 @@ public static class VpxInstall
     /// </summary>
     public static string? ReadSetting(string section, string key, string? settingsRoot = null)
     {
+        return SettingsFile(settingsRoot) is { } ini ? ReadSettingIn(ini, section, key) : null;
+    }
+
+    /// <summary>One of the settings in a settings file of Visual Pinball. Null when it isn't there or is empty.</summary>
+    public static string? ReadSettingIn(string ini, string section, string key)
+    {
         try
         {
-            if (SettingsFile(settingsRoot) is not { } ini)
-            {
-                return null;
-            }
-
             var inSection = false;
             foreach (var raw in File.ReadLines(ini))
             {

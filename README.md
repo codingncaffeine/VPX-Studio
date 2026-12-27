@@ -118,6 +118,14 @@ Where a machine keeps each setting comes from the [Pinball Memory Maps](https://
 
 VPX Studio can download Visual Pinball X for you the first time it starts, or use the one you already have. It checks Visual Pinball's release page for newer builds, tells you at the bottom of the window when there is one, and updates your install from Settings. An update replaces the program's own files, keeps the previous version in a folder beside them, and never touches your tables.
 
+### Newer machines
+
+Some tables of machines from about 2016 on need VPMU, a free emulator that Visual Pinball doesn't come with. When a table needs it, its page has a button that downloads VPMU and adds it to Visual Pinball, next to the built-in emulator. Settings shows which version you have, updates it and can remove it again.
+
+These tables also need a game file. You choose the machine's SD card image, which you download from the maker, and VPX Studio has VPMU make the game file from it and puts it in the table's folder. If you have the maker's update for a USB stick instead, VPX Studio tells you, because a game file can't be made from that.
+
+VPMU's Linux version needs version 2.38 or later of the GNU C library, which Debian 13 and Ubuntu 24.04 have.
+
 ## Your logins
 
 Member names are kept in the app's settings file. On Linux, passwords are stored in your desktop keyring through libsecret's `secret-tool`. On Windows, they are stored in the Credential Manager. Passwords are never saved in a file.
@@ -166,6 +174,7 @@ VPX Studio relies on work that the community shares openly:
 - The [Internet Pinball Database](https://www.ipdb.org/) for its pages about real machines, which the app links to.
 - The [VPX standalone scripts](https://github.com/jsm174/vpx-standalone-scripts) for the corrected table scripts.
 - [Visual Pinball](https://github.com/vpinball/vpinball), which plays the tables.
+- [VPMU](https://github.com/VPMUnleashed/vpmu), which runs the newer machines.
 
 Thank you as well to the sites that host the files you can get through the app, and to everyone who makes and shares them:
 

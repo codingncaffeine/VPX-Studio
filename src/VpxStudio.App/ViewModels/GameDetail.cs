@@ -417,6 +417,7 @@ public sealed partial class GameDetail : ObservableObject
         Installed = tables.Select(table =>
         {
             var row = known.TryGetValue(table.TablePath, out var kept) ? kept : new LocalTableRow(services, table);
+            row.Maker = Game.Manufacturer;
             row.ShowRom(table, emulator);
             row.ShowStats(table);
             _ = row.ShowScoresAsync();
@@ -475,8 +476,10 @@ public sealed partial class GameDetail : ObservableObject
         // The table's own card has the button for its ROM too, so that nobody has to look for it in the list.
         foreach (var (row, table) in Installed.Zip(tables))
         {
-            row.RomInstalled = table.HasRequiredRom;
-            row.RomFile = _roms?.Files.FirstOrDefault(file => file.RomName is { } name && name.Equals(table.RequiredRom, StringComparison.OrdinalIgnoreCase));
+            // VPMU's game files are made here and not downloaded, and the row says so itself.
+            var downloads = !VpxStudio.Core.Vpx.Vpmu.Is(table.Emulator);
+            row.RomInstalled = downloads && table.HasRequiredRom;
+            row.RomFile = !downloads ? null : _roms?.Files.FirstOrDefault(file => file.RomName is { } name && name.Equals(table.RequiredRom, StringComparison.OrdinalIgnoreCase));
         }
 
         // With no ROM to name and no table of the user's to read one from, the section says so in words: an

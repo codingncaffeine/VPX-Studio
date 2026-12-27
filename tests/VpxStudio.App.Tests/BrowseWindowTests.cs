@@ -109,6 +109,8 @@ internal sealed class Rig : IDisposable
         services.FindControlsFile = () => ControlsFile;
 
         // The app may have been built with its plugin or without it: a test says so itself.
+        services.LatestVpmu = _ => Task.FromResult<VpmuRelease?>(null);
+        services.WhyNoVpmu = () => null;
         services.FindLivePlugin = () => null;
         services.OpenControllers = _ => Controllers;
         services.Pictures.HasRoom = _ => HasRoom;

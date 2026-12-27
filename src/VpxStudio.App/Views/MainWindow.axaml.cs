@@ -363,6 +363,15 @@ public partial class MainWindow : Window
             services.OpenLink = async uri => await Launcher.LaunchUriAsync(uri);
             services.ShowFolder = async folder => await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));
             services.OpenFile = async file => await Launcher.LaunchFileInfoAsync(new FileInfo(file));
+            services.PickGameSoftware = async () =>
+            {
+                var picked = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                {
+                    Title = "Choose the machine's SD card image",
+                    AllowMultiple = false,
+                });
+                return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
+            };
             services.OpenSetup = () => new SetupWindow { DataContext = new SetupViewModel(services) }.ShowDialog(this);
             services.OpenSettings = async tab =>
             {

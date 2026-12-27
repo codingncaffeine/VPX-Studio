@@ -1,6 +1,5 @@
 using System.Formats.Tar;
 using System.IO.Compression;
-using System.Security.Cryptography;
 using VpxStudio.Core.Settings;
 
 namespace VpxStudio.Core.Vpx;
@@ -82,7 +81,8 @@ public static class VpxInstaller
         var staging = Path.Combine(folder, StagingFolder);
         try
         {
-            await DownloadAsync(http, release, archive, progress, cancel).ConfigureAwait(false);
+            await VerifiedDownload.SaveAsync(http, release.Download, archive, release.Size, release.Sha256, "Visual Pinball",
+                (received, total) => progress?.Report(new VpxInstallStage.Downloading(received, total)), cancel).ConfigureAwait(false);
 
             progress?.Report(new VpxInstallStage.Unpacking());
             Directory.CreateDirectory(folder);
@@ -120,44 +120,7 @@ public static class VpxInstaller
         }
     }
 
-    private static async Task DownloadAsync(HttpClient http, VpxRelease release, string archive, IProgress<VpxInstallStage>? progress, CancellationToken cancel)
-    {
-        using var response = await http.GetAsync(release.Download, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
-        var total = response.Content.Headers.ContentLength ?? release.Size;
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        await using (var source = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false))
-        await using (var target = File.Create(archive + ".part"))
-        {
-            var buffer = new byte[256 * 1024];
-            long received = 0;
-            long reported = 0;
-            int read;
-            while ((read = await source.ReadAsync(buffer, cancel).ConfigureAwait(false)) > 0)
-            {
-                hash.AppendData(buffer, 0, read);
-                await target.WriteAsync(buffer.AsMemory(0, read), cancel).ConfigureAwait(false);
-                received += read;
-                if (received - reported >= 1024 * 1024)
-                {
-                    reported = received;
-                    progress?.Report(new VpxInstallStage.Downloading(received, total));
-                }
-            }
-
-            progress?.Report(new VpxInstallStage.Downloading(received, total));
-        }
-
-        // The release page publishes each file's checksum: a download that does not match is not used.
-        if (release.Sha256 is { } expected && !Convert.ToHexStringLower(hash.GetHashAndReset()).Equals(expected, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new VpxInstallException("The download does not match the checksum Visual Pinball published for it, so it was not installed. Try again.");
-        }
-
-        File.Move(archive + ".part", archive, overwrite: true);
-    }
-
-    private static void Unpack(string archive, string staging)
+    internal static void Unpack(string archive, string staging)
     {
         if (archive.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         {

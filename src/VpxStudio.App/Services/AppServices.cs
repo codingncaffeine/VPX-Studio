@@ -38,7 +38,10 @@ public sealed class AppServices
         var releases = new VpxReleases(http, releasesSource);
         LatestRelease = cancel => releases.LatestAsync(VpxReleases.ThisPlatform, cancel);
         InstallVpx = (release, folder, progress) => VpxInstaller.InstallAsync(http, release, folder, Path.Combine(workFolder, "visual-pinball"), progress);
+        LatestVpmu = cancel => Vpmu.LatestAsync(http, VpxReleases.ThisPlatform, cancel: cancel);
+        InstallVpmu = (release, program, settingsFile, progress) => Vpmu.InstallAsync(http, release, program, settingsFile, Path.Combine(workFolder, "vpmu"), progress);
         InstallScriptFix = (table, fix) => ScriptFixes.InstallAsync(http, table, fix);
+        MakeVpmuGame = (settingsFile, software, rom, folder) => Vpmu.MakeGameAsync(settingsFile, software, rom, folder, path => MoveToTrash(path));
         WorkFolder = workFolder;
         _http = http;
         LoadCatalog = loadCatalog;
@@ -281,6 +284,60 @@ public sealed class AppServices
         {
             return $"The plugin could not be added to Visual Pinball: {error.Message}";
         }
+    }
+
+    /// <summary>Asks VPMU's release page for its newest version. Tests put their own answer here.</summary>
+    public Func<CancellationToken, Task<VpmuRelease?>> LatestVpmu { get; set; }
+
+    /// <summary>Installs a version of VPMU for a Visual Pinball program and its settings file.</summary>
+    public Func<VpmuRelease, string, string, IProgress<VpxInstallStage>?, Task> InstallVpmu { get; set; }
+
+    /// <summary>Why VPMU can't run on this computer, or null.</summary>
+    public Func<string?> WhyNoVpmu { get; set; } = Vpmu.WhyNotHere;
+
+    /// <summary>Makes a game file: the settings file, the maker's software, the name the table asks for and the table's folder.</summary>
+    public Func<string, string, string, string, Task> MakeVpmuGame { get; set; } = (_, _, _, _) => Task.CompletedTask;
+
+    /// <summary>Asks the user for the maker's software for a machine. The main window sets it.</summary>
+    public Func<Task<string?>> PickGameSoftware { get; set; } = () => Task.FromResult<string?>(null);
+
+    /// <summary>The VPMU that Visual Pinball has, or null. It touches the disk: call it from a worker.</summary>
+    public Version? InstalledVpmu() => Vpmu.Installed(Settings.Read(settings => settings.VisualPinballPath), FindControlsFile());
+
+    /// <summary>Installs the newest VPMU and gives its version. Not while Visual Pinball runs.</summary>
+    public async Task<Version> InstallNewestVpmuAsync(IProgress<VpxInstallStage>? progress)
+    {
+        var (program, file) = PlacesForVpmu();
+        if (WhyNoVpmu() is { } reason)
+        {
+            throw new VpxInstallException(reason);
+        }
+
+        VpmuRelease release;
+        try
+        {
+            release = await LatestVpmu(CancellationToken.None).ConfigureAwait(false) ?? throw new VpxInstallException("VPMU has no version for this kind of computer.");
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or IOException)
+        {
+            throw new VpxInstallException("VPMU could not be downloaded. Check your internet connection.");
+        }
+
+        await InstallVpmu(release, program, file, progress).ConfigureAwait(false);
+        return release.Version;
+    }
+
+    public Task RemoveVpmuAsync() => Vpmu.RemoveAsync(PlacesForVpmu().SettingsFile);
+
+    private (string Program, string SettingsFile) PlacesForVpmu()
+    {
+        if (IsVisualPinballRunning())
+        {
+            throw new VpxInstallException("Visual Pinball is running. Close it, then try again.");
+        }
+
+        return Settings.Read(settings => settings.VisualPinballPath) is { Length: > 0 } program && FindControlsFile() is { } file
+            ? (program, file) : throw new VpxInstallException("Start Visual Pinball once, so that it has a settings file, and try again.");
     }
 
     /// <summary>The time now. Tests set it, so that "2 days ago" means something.</summary>

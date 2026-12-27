@@ -567,6 +567,7 @@
                                   <Button Classes="accent small fix" Command="{Binding FixCommand}" IsVisible="{Binding HasFix}" HorizontalAlignment="Left">
                                     <TextBlock Text="{Binding FixText}" />
                                   </Button>
+                                  <Button Classes="link fixpage" Content="Open the maker's download page" Command="{Binding PageCommand}" IsVisible="{Binding HasPage}" HorizontalAlignment="Left" />
                                 </StackPanel>
                               </DataTemplate>
                             </ItemsControl.ItemTemplate>

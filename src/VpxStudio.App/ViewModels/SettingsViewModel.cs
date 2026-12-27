@@ -157,6 +157,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         });
         _ = CheckDownloadsAsync(DownloadsFolder, save: false);
         Vpx = services.Vpx;
+        Vpmu = new VpmuViewModel(services);
+        _ = Vpmu.CheckAsync();
         Vpx.Installed += OnVpxInstalled;
         _ = Vpx.CheckAsync();
     }
@@ -312,6 +314,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>The installed and newest Visual Pinball, with the update button.</summary>
     public VpxUpdateViewModel Vpx { get; }
+
+    public VpmuViewModel Vpmu { get; }
 
     /// <summary>Stops following installs. The window calls it when it closes.</summary>
     public void Detach() => Vpx.Installed -= OnVpxInstalled;
