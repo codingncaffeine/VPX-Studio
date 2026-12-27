@@ -54,7 +54,17 @@ Playing also unlocks achievements. Every table has a few of its own, such as sco
 
 The Achievements tab on a table's page shows how far along you are with each of that table's achievements and when you unlocked the ones you have. It also lists the scores to beat on the machine's own high score list, along with up to 50 of your own best scores.
 
+The Achievements button at the top opens a page with the achievements of all your tables, so you can see which ones you're close to finishing.
+
+While you play a table from VPX Studio, the emulator also records which switches the ball hits and when. It can play such a recording back to the same score. The recording of your best game on each table is kept on your computer and isn't sent anywhere.
+
 A table you no longer want can be removed from the same place. VPX Studio tells you exactly what goes with it, asks first, and moves it to the trash, so it can still be brought back.
+
+### Your online profile
+
+You can sign in with Discord or GitHub to set up a profile for the online scoreboards that are planned for a later version. You choose three initials, a picture from a set that comes with the app and, if you like, a city, state or country from a list. Signing in is optional, and everything else works without it.
+
+The sign-in happens in your own browser, so VPX Studio never sees your password. The server keeps your initials, your picture, your place if you chose one, a friend code, and a scrambled version of your Discord or GitHub account number to recognize you by. It doesn't keep your name or your email address. Scores and achievements aren't sent yet. You can delete the online account, and everything the server has about you, from the same window.
 
 ### Wheel view
 
@@ -110,7 +120,7 @@ VPX Studio can download Visual Pinball X for you the first time it starts, or us
 
 ## Your logins
 
-Member names are kept in the app's settings file. On Linux, passwords are stored in your desktop keyring through libsecret's `secret-tool`. The Windows version will use the Credential Manager. Passwords are never saved in a file.
+Member names are kept in the app's settings file. On Linux, passwords are stored in your desktop keyring through libsecret's `secret-tool`. On Windows, they are stored in the Credential Manager. Passwords are never saved in a file.
 
 A ScreenScraper login is optional and is only used to get pictures and manuals.
 
