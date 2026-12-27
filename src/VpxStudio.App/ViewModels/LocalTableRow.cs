@@ -593,7 +593,7 @@ public sealed partial class LocalTableRow : ObservableObject
 
         try
         {
-            return LiveFeed.Open(program, _table, Path.Combine(_services.WorkFolder, "live"), rules, rom => MachineGoals.Of(rom).SelectMany(goal => goal.Goal!.Pictures));
+            return LiveFeed.Open(program, _table, Path.Combine(_services.WorkFolder, "live"), rules, rom => MachineGoals.Of(rom).SelectMany(goal => goal.Goal!.Pictures), records: GameRecording.Prepare(_table));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -690,10 +690,16 @@ public sealed partial class LocalTableRow : ObservableObject
                 // With an information file beside the table, Visual Pinball counts every play of it from now on.
                 TableInfoFile.EnsureExists(_table.TablePath, game);
                 using var feed = OpenFeed(program!, session.Rules);
+                var controls = _services.FindControlsFile();
+                var aids = FairPlay.AidsOf(_table.TablePath, controls);
                 var playing = _services.PlayTable(program!, _table.TablePath, feed?.RequestFile);
+
+                // The table's file is read while the table is played, so that nobody has to wait for it.
+                var reading = Task.Run(() => FairPlay.Read(_table.TablePath, controls));
                 await FollowAsync(playing, session, feed, game);
                 var code = await playing;
                 var played = DateTime.UtcNow - started;
+                var recording = GameRecording.Collect(_table);
                 if (code == 0 || played >= TimeSpan.FromSeconds(5))
                 {
                     TableInfoFile.RecordPlay(_table.TablePath, _services.Now() - played, played);
@@ -702,6 +708,11 @@ public sealed partial class LocalTableRow : ObservableObject
                 try
                 {
                     finished = session.End(_services.Plays, _services.UnlockLog, game, _services.Now());
+                    if (recording is not null && _table.InstalledFile?.Id is { } fileId && finished is { IsBest: true, Result.OwnScore: { } score } && await reading is { } fair)
+                    {
+                        fair = fair with { Aids = [.. fair.Aids.Union(aids).Union(FairPlay.AidsOf(_table.TablePath, controls)).Order()] };
+                        _services.Proofs.Keep(new ScoreProof(fileId, recording.Rom, score, _services.Now() - played, (int)played.TotalSeconds, (int)recording.Length.TotalSeconds, fair), recording);
+                    }
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {

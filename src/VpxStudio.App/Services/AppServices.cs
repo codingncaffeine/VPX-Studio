@@ -50,6 +50,7 @@ public sealed class AppServices
         Art = new ArtFetcher(http, cancel => LoadMedia(cancel), ScreenScraper, PictureTurner.HalfTurn);
         ArtLog = new ArtLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "pictures-asked.json"), () => Now());
         Plays = new PlayLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "plays.jsonl"));
+        Proofs = new ScoreProofs(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "best-games"));
         UnlockLog = new UnlockLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "achievements.jsonl"));
         Unlocks = new UnlockQueue(() => _ = Task.Run(() =>
         {
@@ -85,6 +86,9 @@ public sealed class AppServices
 
     /// <summary>Every game played from the app, with its score.</summary>
     public PlayLog Plays { get; }
+
+    /// <summary>The recordings of the best games.</summary>
+    public ScoreProofs Proofs { get; }
 
     /// <summary>The player's own scores on a table, the best one first. It touches the disk: call it from a worker.</summary>
     public IReadOnlyList<HighScore> ScoresOf(LocalTable table)

@@ -16,6 +16,10 @@
 // its dots from the top left, one byte for each. On a display made of letters it is the sum of one line of them, two bytes
 // for each letter with a bit for every segment that is lit, the low byte first. A third line of the output says how often each of them has come up.
 //
+// A request can have the lines "record NAME" and "library PATH" as well. The emulator then keeps every switch of the game with
+// its time, in files of that name in its own "inp" folder. PATH is the emulator's library, which is only used when Visual
+// Pinball has it loaded already. One that can't record is left alone.
+//
 // It is plain C, so that the built file runs on systems older than the one it was built on.
 
 #ifndef _WIN32
@@ -32,6 +36,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #else
+#include <dlfcn.h>
 #include <pthread.h>
 #include <time.h>
 #endif
@@ -66,6 +71,8 @@ static FILE* output;
 static char line[(2 * MAX_BYTES) + (2 * MAX_NAME) + 8], last[sizeof(line)];
 static char wanted[MAX_NAME + 1];
 static int stopping, looks;
+static char recording[MAX_NAME + 1], library[2048];
+static unsigned int gameStartsId;
 
 // The switches belong to the emulator, which says when they are about to change. The watcher looks at them only while it
 // has the lock, and so does whoever changes what is written here.
@@ -335,6 +342,43 @@ static FILE* OpenRequest(void)
 #endif
 }
 
+// The emulator's own function, or NULL when it is not there.
+static void* FindInEmulator(const char* name)
+{
+#ifdef _WIN32
+   wchar_t wide[2048];
+   if (library[0] == 0 || MultiByteToWideChar(CP_UTF8, 0, library, -1, wide, 2048) == 0)
+      return NULL;
+   const HMODULE emulator = GetModuleHandleW(wide);
+   return emulator != NULL ? (void*)(uintptr_t)GetProcAddress(emulator, name) : NULL;
+#else
+   void* const emulator = library[0] != 0 ? dlopen(library, RTLD_NOW | RTLD_NOLOAD) : NULL;
+   void* const found = emulator != NULL ? dlsym(emulator, name) : NULL;
+   if (emulator != NULL)
+      dlclose(emulator);
+   return found;
+#endif
+}
+
+static void Record(const char* name)
+{
+   // It goes by a machine that is not running yet, and says so when one is. There is nothing to do about that here.
+   int (*setRecord)(const char*) = NULL;
+   void* const found = recording[0] != 0 ? FindInEmulator("PinmameSetRecord") : NULL;
+   memcpy(&setRecord, &found, sizeof(setRecord));
+   if (setRecord != NULL)
+      setRecord(name);
+}
+
+// This comes before the table's script starts the machine.
+static void MSGPIAPI OnGameStarts(const unsigned int id, void* context, void* data)
+{
+   (void)id;
+   (void)context;
+   (void)data;
+   Record(recording);
+}
+
 static const char* ReadHex(const char* text, uint32_t* value)
 {
    *value = 0;
@@ -395,6 +439,15 @@ static int ReadRequest(void)
             shown[pictureCount] = 0;
             pictures[pictureCount++] = ReadSum(text + 8);
          }
+         continue;
+      }
+
+      if (strncmp(text, "record ", 7) == 0 || strncmp(text, "library ", 8) == 0)
+      {
+         const int isName = text[0] == 'r';
+         const char* const value = text + (isName ? 7 : 8);
+         text[strcspn(text, "\r\n")] = 0;
+         snprintf(isName ? recording : library, isName ? sizeof(recording) : sizeof(library), "%s", value);
          continue;
       }
 
@@ -477,6 +530,7 @@ static void MSGPIAPI Look(void* unused)
 EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const MsgPluginAPI* msgApi)
 {
    looks = 0;
+   recording[0] = library[0] = 0;
    if (!ReadRequest())
       return;
 
@@ -498,6 +552,8 @@ EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const Msg
    stateSourcesId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_STATE_GET_SRC_MSG);
    sourcesChangedId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_STATE_ON_SRC_CHG_MSG);
    api->SubscribeMsg(endpoint, sourcesChangedId, OnSourcesChanged, NULL);
+   gameStartsId = api->GetMsgID("VPX", "OnGameStart:1");
+   api->SubscribeMsg(endpoint, gameStartsId, OnGameStarts, NULL);
    machineStateId = api->GetMsgID(PMPI_NAMESPACE, PMPI_GET_MACHINE_STATE);
    readMemoryId = api->GetMsgID(PMPI_NAMESPACE, PMPI_READ_MEMORY);
    displaySourcesId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_DISPLAY_GET_SRC_MSG);
@@ -514,6 +570,8 @@ EXPORT void MSGPIAPI VpxStudioLivePluginUnload(void)
    stopping = 1;
    api->FlushPendingCallbacks(endpoint);
    api->UnsubscribeMsg(sourcesChangedId, OnSourcesChanged, NULL);
+   api->UnsubscribeMsg(gameStartsId, OnGameStarts, NULL);
+   Record(NULL);
    Lock();
    watcherStops = 1;
    Unlock();
@@ -533,6 +591,7 @@ EXPORT void MSGPIAPI VpxStudioLivePluginUnload(void)
    api->ReleaseMsgID(letterSourcesId);
    api->ReleaseMsgID(stateSourcesId);
    api->ReleaseMsgID(sourcesChangedId);
+   api->ReleaseMsgID(gameStartsId);
    api->ReleaseMsgID(machineStateId);
    api->ReleaseMsgID(readMemoryId);
    api = NULL;

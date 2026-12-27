@@ -22,6 +22,7 @@ public sealed class LiveFeed : IDisposable
     private readonly string _program;
     private readonly LocalTable _table;
     private readonly Func<string, IEnumerable<ulong>>? _picturesOf;
+    private readonly string? _emulator;
     private readonly HashSet<string> _unknown = new(StringComparer.OrdinalIgnoreCase);
     private string _rom = "";
     private MemoryMap? _map;
@@ -29,8 +30,9 @@ public sealed class LiveFeed : IDisposable
     private IReadOnlyList<WatchedRule> _rules = [];
     private string? _last;
 
-    private LiveFeed(string folder, string program, LocalTable table, Func<string, IEnumerable<ulong>>? picturesOf)
+    private LiveFeed(string folder, string program, LocalTable table, Func<string, IEnumerable<ulong>>? picturesOf, string? emulator)
     {
+        _emulator = emulator;
         _picturesOf = picturesOf;
         _folder = folder;
         _program = program;
@@ -52,7 +54,8 @@ public sealed class LiveFeed : IDisposable
     /// </summary>
     /// <param name="rules">What to keep an eye on besides the game.</param>
     /// <param name="picturesOf">Gives the pictures to look for on the display of a ROM's machine, each as the sum the plugin makes of it.</param>
-    public static LiveFeed? Open(string program, LocalTable table, string folder, MachineRules? rules = null, Func<string, IEnumerable<ulong>>? picturesOf = null)
+    /// <param name="records">Whether the emulator is to record the game, for which <see cref="GameRecording.Prepare"/> has made room.</param>
+    public static LiveFeed? Open(string program, LocalTable table, string folder, MachineRules? rules = null, Func<string, IEnumerable<ulong>>? picturesOf = null, bool records = false)
     {
         if (table.RequiredRom is null && table.Emulator is null)
         {
@@ -65,7 +68,7 @@ public sealed class LiveFeed : IDisposable
         }
 
         Directory.CreateDirectory(folder);
-        var feed = new LiveFeed(folder, program, table, picturesOf);
+        var feed = new LiveFeed(folder, program, table, picturesOf, records ? MachineProcess.LibraryFor(program) : null);
         if (table.RequiredRom is not { } rom || !feed.Ask(rom, rules))
         {
             // The answer names the machine that is running, and then it is asked about.
@@ -108,7 +111,8 @@ public sealed class LiveFeed : IDisposable
         // The plugin may be reading it right now.
         var part = RequestFile + ".part";
         File.WriteAllLines(part, ranges.Select(range => string.Create(CultureInfo.InvariantCulture, $"{range.Start:x} {range.Length:x}"))
-            .Concat((_picturesOf?.Invoke(rom) ?? []).Select(picture => $"picture {picture:x16}")).Prepend(rom).Prepend(AnswerFile));
+            .Concat((_picturesOf?.Invoke(rom) ?? []).Select(picture => $"picture {picture:x16}"))
+            .Concat(_emulator is null ? [] : [$"library {_emulator}", $"record {GameRecording.Name}"]).Prepend(rom).Prepend(AnswerFile));
         File.Move(part, RequestFile, overwrite: true);
     }
 

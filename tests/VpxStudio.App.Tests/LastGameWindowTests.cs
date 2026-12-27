@@ -430,6 +430,56 @@ public sealed class LastGameWindowTests
     });
 
     [Fact]
+    public Task TheRecordingOfTheBestGameIsKeptWithWhatItWasPlayedWith() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = rig.OpenMain();
+        AddMachine(rig);
+        var table = Directory.EnumerateFiles(rig.Tables, TableName + ".vpx", SearchOption.AllDirectories).Single();
+        File.WriteAllText(Path.ChangeExtension(table, ".info"), $$"""{ "VPXStudio": { "{{TableName}}.vpx": { "Id": "file-3", "Version": "1.0" } } }""");
+        var settings = Path.Combine(rig.Tables, "..", "VPinballX.ini");
+        File.WriteAllText(settings, "[Editor]\nThrowBallsAlwaysOn = 1\n");
+        rig.Services.FindControlsFile = () => settings;
+        rig.Settings.Update(current => current.ShowLive = true);
+        var pinmame = Path.Combine(Path.GetDirectoryName(table)!, "pinmame");
+        var games = new Queue<int>([123456, 100000, 200000]);
+        var count = 0;
+        rig.Services.PlayTable = (_, _, live) =>
+        {
+            // The app has made the folder that the emulator records into.
+            Assert.NotNull(live);
+            File.WriteAllText(Path.Combine(pinmame, "inp", "vpxstudio.sw"), $"game {StandInMachine.Rom}\n2500 22 1\n{++count}00000 22 0\n");
+            File.WriteAllBytes(Path.Combine(pinmame, "inp", "vpxstudio.inp"), new byte[100]);
+            File.WriteAllBytes(Path.Combine(pinmame, "inp", "vpxstudio.nv"), new byte[100]);
+            File.WriteAllBytes(Path.Combine(pinmame, "nvram", StandInMachine.Rom + ".nv"), StandInMachine.MemoryAfter(games.Dequeue(), (byte)count));
+            return Task.FromResult(0);
+        };
+        Ui.Wait(((MainViewModel)window.DataContext!).RefreshLibraryAsync());
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ToggleButton>("MineToggle")!.Content as string == "My tables (1)"));
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
+
+        VpxStudio.Core.Play.ScoreProof Play()
+        {
+            Ui.Click(window, detail.Shown<Button>("launch").Single());
+            Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Single().IsEffectivelyEnabled));
+            Ui.Pump(0.1);
+            Assert.False(Directory.Exists(Path.Combine(pinmame, "inp")));
+            return rig.Services.Proofs.Find("file-3")!.Value.Proof;
+        }
+
+        var proof = Play();
+        Assert.Equal((1234560, StandInMachine.Rom, 100), (proof.Score, proof.Rom, proof.MachineSeconds));
+        Assert.Equal([VpxStudio.Core.Play.PlayAid.ThrownBalls], proof.Fair.Aids);
+        Assert.Equal(VpxStudio.Core.Play.FairPlay.Read(table, null)!.Table, proof.Fair.Table);
+
+        // A lower score changes nothing, and a higher one takes its place.
+        Assert.Equal(1234560, Play().Score);
+        Assert.Equal((2000000, 300), (Play().Score, rig.Services.Proofs.Find("file-3")!.Value.Proof.MachineSeconds));
+    });
+
+    [Fact]
     public Task TheBadgeIsShownInTheCornerThatIsChosenInTheSettings() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
