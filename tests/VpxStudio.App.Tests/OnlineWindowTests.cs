@@ -19,6 +19,7 @@ public sealed class OnlineWindowTests
         public string Page { get; set; } = "https://pinball.emutastic.com/signin?t=ticket";
         public int Seconds { get; set; } = 900;
         public bool HasSignedIn { get; set; }
+        public int PlaceSearches { get; private set; }
         public bool IsKnown { get; set; } = true;
         public bool IsDown { get; set; }
         public List<string> Asked { get; } = [];
@@ -50,6 +51,7 @@ public sealed class OnlineWindowTests
                 case "POST /v1/signin/collect":
                     return HasSignedIn ? Said(new JsonObject { ["done"] = true, ["token"] = Token }) : Said(new JsonObject { ["done"] = false }, HttpStatusCode.Accepted);
                 case "GET /v1/places":
+                    PlaceSearches++;
                     return Said(new JsonObject
                     {
                         ["places"] = request.RequestUri.Query.Contains("spring", StringComparison.OrdinalIgnoreCase)
@@ -195,6 +197,14 @@ public sealed class OnlineWindowTests
         Type(window, Named<TextBox>(window, "PlaceBox"), "Springfield");
         Assert.True(Ui.PumpUntil(() => model.Places is { Count: 2 }));
         MachineSettingsWindowTests.Picture(window, "online-places");
+
+        // Typing on without a different answer leaves the list alone, even for somebody who is just clicking it.
+        var listed = model.Places;
+        var asked = server.PlaceSearches;
+        model.PlaceQuery = "Springfield ill";
+        Assert.True(Ui.PumpUntil(() => server.PlaceSearches > asked));
+        Ui.Pump(0.3);
+        Assert.Same(listed, model.Places);
         Ui.Click(window, Named<ItemsControl>(window, "PlaceChoices").Shown<Button>("place")[1]);
         Assert.Equal("Springfield, Illinois, United States", Named<TextBlock>(window, "PlaceName").Text);
         Assert.Null(model.Places);

@@ -306,7 +306,8 @@ public sealed partial class OnlineViewModel : ObservableObject
         try
         {
             var found = await Task.Run(() => _account.Server.PlacesAsync(query));
-            if (version == _search)
+            // The same answer leaves the list as it is, so that nothing moves away under a click.
+            if (version == _search && !(Places?.Select(choice => choice.Place).SequenceEqual(found) ?? false))
             {
                 Places = found.Select(place => new PlaceChoice(place, new RelayCommand(() => Choose(place)))).ToList();
             }
