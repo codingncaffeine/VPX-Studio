@@ -174,6 +174,46 @@ public sealed class MachineSettingsTests : IDisposable
             File.ReadAllText(OptionsPath));
     }
 
+    [Fact]
+    public void ATablesOwnVolumeIsReadWrittenAndTakenOutAgain()
+    {
+        var table = Table(null, withMaps: false).TablePath;
+        Assert.Equal(new TableSound(null, null), TableSound.Read(table, "VPinMAME"));
+
+        // Nothing to say makes no file.
+        TableSound.Save(table, "VPinMAME", new TableSound(null, null));
+        Assert.False(File.Exists(OptionsPath));
+
+        File.WriteAllText(OptionsPath, "[TableOption]\nA = 1\n\n[Player]\n; kept\nBallTrailStrength = 0.5\n");
+        TableSound.Save(table, "VPinMAME", new TableSound(150, 40));
+        Assert.Equal("[TableOption]\nA = 1\n\n[Player]\n; kept\nBallTrailStrength = 0.5\nSoundVolume = 40\nAudioSource.PinMAME.Gain = 1.5\n", File.ReadAllText(OptionsPath));
+        Assert.Equal(new TableSound(150, 40), TableSound.Read(table, "VPinMAME"));
+
+        // The other emulator's sound has a name of its own, and a table that runs none has only its playfield.
+        Assert.Equal(new TableSound(null, 40), TableSound.Read(table, "VPMU"));
+        Assert.Equal(new TableSound(null, 40), TableSound.Read(table, null));
+        TableSound.Save(table, "VPMU.Controller".Replace(".Controller", "", StringComparison.Ordinal), new TableSound(80, 40));
+        Assert.Contains("AudioSource.VPMU.Gain = 0.8", File.ReadAllText(OptionsPath));
+
+        TableSound.Save(table, "VPinMAME", new TableSound(null, null));
+        Assert.Equal("[TableOption]\nA = 1\n\n[Player]\n; kept\nBallTrailStrength = 0.5\nAudioSource.VPMU.Gain = 0.8\n", File.ReadAllText(OptionsPath));
+
+        // What counts for every table comes from Visual Pinball's own settings, where an empty line means its own default.
+        var all = Path.Combine(_root, "VPinballX.ini");
+        File.WriteAllText(all, "[Player]\nSoundVolume = 60\nAudioSource.PinMAME.Gain = \n");
+        Assert.Equal((100, 60), TableSound.Usual(all, "VPinMAME"));
+        Assert.Equal((100, 100), TableSound.Usual(null, "VPinMAME"));
+    }
+
+    [Fact]
+    public void ATableWithAnOldCameraFileAndNoSettingsFileKeepsItsCamera()
+    {
+        var table = Table(null, withMaps: false).TablePath;
+        File.WriteAllText(Path.ChangeExtension(table, ".pov"), "camera");
+        Assert.Throws<InvalidOperationException>(() => TableSound.Save(table, "VPinMAME", new TableSound(150, null)));
+        Assert.False(File.Exists(OptionsPath));
+    }
+
     [Theory]
     [InlineData("bally.vbs", true, true)]
     [InlineData("stern.vbs", true, true)]

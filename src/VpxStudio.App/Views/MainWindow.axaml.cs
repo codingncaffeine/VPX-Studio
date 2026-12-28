@@ -117,7 +117,8 @@ public partial class MainWindow : Window
 
     /// <summary>True where the arrow keys move the text cursor, which they must go on doing.</summary>
     private static bool TakesArrows(object? source) =>
-        source is Visual visual && (visual.FindAncestorOfType<TextBox>(includeSelf: true) is not null || visual.FindAncestorOfType<SelectableTextBlock>(includeSelf: true) is not null);
+        source is Visual visual && (visual.FindAncestorOfType<TextBox>(includeSelf: true) is not null || visual.FindAncestorOfType<SelectableTextBlock>(includeSelf: true) is not null
+            || visual.FindAncestorOfType<Slider>(includeSelf: true) is not null || visual.FindAncestorOfType<NumericUpDown>(includeSelf: true) is not null);
 
     private void OnClipMoved() => ClipImage.InvalidateVisual();
 

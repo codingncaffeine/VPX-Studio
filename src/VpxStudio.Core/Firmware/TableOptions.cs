@@ -25,21 +25,33 @@ public static class TableOptions
         File.Exists(PathFor(tablePath)) || !File.Exists(Path.ChangeExtension(tablePath, ".pov"));
 
     /// <summary>The file's text with some options set.</summary>
-    public static string With(string text, IReadOnlyDictionary<string, int> options)
+    public static string With(string text, IReadOnlyDictionary<string, int> options) =>
+        With(text, Section, options.ToDictionary(option => option.Key, option => (string?)option.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>The file's text with some settings of one section set, or taken out again: a setting given as null goes.</summary>
+    /// <param name="text">The file's text.</param>
+    /// <param name="section">The section's heading, in its brackets.</param>
+    /// <param name="settings">What each setting is to be.</param>
+    public static string With(string text, string section, IReadOnlyDictionary<string, string?> settings)
     {
         var newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         var lines = text.Length == 0 ? [] : text.ReplaceLineEndings("\n").TrimEnd('\n').Split('\n').ToList();
-        var left = new Dictionary<string, int>(options, StringComparer.OrdinalIgnoreCase);
-        var begins = lines.FindIndex(line => line.Trim().Equals(Section, StringComparison.OrdinalIgnoreCase));
+        var left = new Dictionary<string, string?>(settings, StringComparer.OrdinalIgnoreCase);
+        var begins = lines.FindIndex(line => line.Trim().Equals(section, StringComparison.OrdinalIgnoreCase));
         if (begins < 0)
         {
+            if (left.Values.All(value => value is null))
+            {
+                return text;
+            }
+
             if (lines.Count > 0)
             {
                 lines.Add("");
             }
 
             begins = lines.Count;
-            lines.Add(Section);
+            lines.Add(section);
         }
 
         var ends = lines.FindIndex(begins + 1, line => line.TrimStart().StartsWith('['));
@@ -47,7 +59,17 @@ public static class TableOptions
         for (var index = begins + 1; index < ends; index++)
         {
             var equals = lines[index].IndexOf('=');
-            if (equals > 0 && !lines[index].TrimStart().StartsWith(';') && left.Remove(lines[index][..equals].Trim(), out var value))
+            if (equals <= 0 || lines[index].TrimStart().StartsWith(';') || !left.Remove(lines[index][..equals].Trim(), out var value))
+            {
+                continue;
+            }
+
+            if (value is null)
+            {
+                lines.RemoveAt(index--);
+                ends--;
+            }
+            else
             {
                 lines[index] = $"{lines[index][..equals].TrimEnd()} = {value}";
             }
@@ -58,7 +80,7 @@ public static class TableOptions
             ends--;
         }
 
-        lines.InsertRange(ends, left.Select(option => $"{option.Key} = {option.Value}"));
+        lines.InsertRange(ends, left.Where(setting => setting.Value is not null).Select(setting => $"{setting.Key} = {setting.Value}"));
         return string.Join(newline, lines) + newline;
     }
 }
