@@ -220,7 +220,8 @@ if (args.Length == 3 && args[0] == "setup")
         return 1;
     }
 
-    if (!VpxStudio.Core.Firmware.FirstSetup.IsNeeded(args[1], table))
+    var vpmu = VpxStudio.Core.Vpx.Vpmu.LibraryFor(args[1], VpxStudio.Core.Settings.VpxInstall.SettingsFile());
+    if (!VpxStudio.Core.Firmware.FirstSetup.IsNeeded(args[1], table, vpmu))
     {
         Console.WriteLine($"{table.Name}: needs no setup");
         return 0;
@@ -229,7 +230,7 @@ if (args.Length == 3 && args[0] == "setup")
     var work = Path.Combine(Path.GetTempPath(), "vpxstudio-cli-" + Environment.ProcessId);
     try
     {
-        await VpxStudio.Core.Firmware.FirstSetup.RunAsync(args[1], table, work, DateTimeOffset.Now, VpxStudio.Core.Firmware.MachineProcess.RunAsync, CancellationToken.None);
+        await VpxStudio.Core.Firmware.FirstSetup.RunAsync(args[1], table, work, DateTimeOffset.Now, VpxStudio.Core.Firmware.MachineProcess.RunAsync, CancellationToken.None, vpmu);
         Console.WriteLine($"{table.Name}: set up");
         return 0;
     }

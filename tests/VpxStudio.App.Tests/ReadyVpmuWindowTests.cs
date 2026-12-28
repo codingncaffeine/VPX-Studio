@@ -171,6 +171,49 @@ public sealed class ReadyVpmuWindowTests
     });
 
     [Fact]
+    public Task ANewMachineHasItsOwnSetupSavedFromTheTablesRow() => Ui.Run(() =>
+    {
+        using var rig = Start();
+        var script = Script.Replace("smpl_116", StandInOwnSetup.Rom, StringComparison.Ordinal);
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", script);
+        StandInOwnSetup.WriteGameFile(Path.Combine(rig.Tables, "third", "pinmame", "roms", StandInOwnSetup.Rom + ".zip"));
+        Put(rig.ControlsFile!, new Version(1, 4, 3));
+        var library = Path.Combine(Path.GetDirectoryName(rig.ControlsFile!)!, "plugins", "vpmu", "libvpmu.so");
+        File.WriteAllBytes(library, []);
+        rig.Services.FindVpmuLibrary = () => library;
+        var ran = new List<string>();
+        rig.Services.RunMachine = (with, rom, folder, steps, _) =>
+        {
+            lock (ran)
+            {
+                ran.Add(with);
+            }
+
+            // The machine saves its setup, as it does when the buttons behind its coin door are pressed.
+            File.WriteAllBytes(Path.Combine(folder, "nvram", rom + ".nv"), StandInOwnSetup.Memory(StandInOwnSetup.Copy(0, 0), StandInOwnSetup.Copy(0, 12), StandInOwnSetup.Copy(0), StandInOwnSetup.Copy(2)));
+            return Task.FromResult<IReadOnlyList<int>?>([]);
+        };
+        var main = rig.OpenMain();
+        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(main).Count > 2));
+        Ui.Click(main, BrowseWindowTests.Card(main, 2));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("setup").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains("A new machine of this kind opens its own first-time setup and won't start a game until that has been saved.", detail.ShownTexts());
+
+        // Which model's software the table is made for is said at all times.
+        Assert.Contains("Runs the software of the Pro model, version 1.16.0, as the game file dpool_116.zip.", detail.ShownTexts());
+        MachineSettingsWindowTests.Picture(main, "vpmu-own-setup");
+
+        Ui.Click(main, detail.Shown<Button>("setup").Single());
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("This table is set up. The machine starts games now.")), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal([library], ran);
+        Assert.Empty(detail.Shown<Button>("setup"));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<TextBlock>("ready").SingleOrDefault()?.Text == "Ready to play"), string.Join(" | ", detail.ShownTexts()));
+        Assert.True(File.Exists(Path.Combine(rig.Tables, "third", "Sample Table 0003 (Eastwick 1973).nix")));
+        Assert.True(Ui.PumpUntil(rig.Services.TryBeginPlaying));
+    });
+
+    [Fact]
     public Task TheSettingsInstallAndUpdateIt() => Ui.Run(() =>
     {
         using var rig = Start();

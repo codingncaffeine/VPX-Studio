@@ -464,8 +464,26 @@ public sealed partial class Arrivals : ObservableObject
             }
 
             await _services.RefreshLibrary();
+            _services.EndPlaying();
+            bool saved;
+            try
+            {
+                var starting = new Progress<bool>(_ => arrival.Text = $"Saving the first-time setup of {arrival.Game.Name}'s machine. This takes about a minute…");
+                saved = await Task.Run(() => _services.SetUpAfterRomAsync(rom, Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(made)))!, starting));
+                if (saved)
+                {
+                    await _services.RefreshLibrary();
+                }
+            }
+            finally
+            {
+                // The table is let go of once more below, and has to be found held.
+                _services.TryBeginPlaying();
+            }
+
             arrival.State = ArrivalState.Done;
             arrival.Text = $"Made {rom}.zip for {arrival.Game.Name} from \"{name}\"; it is in \"{Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(made))))}\"."
+                + (saved ? AppServices.OwnSetupToo : "")
                 + (removed ?? " The download is still in your Downloads folder.");
             arrival.SecondaryText = "OK";
             arrival.Secondary = () =>

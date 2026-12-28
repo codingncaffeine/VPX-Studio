@@ -130,6 +130,26 @@ public static partial class Vpmu
         }
     }
 
+    /// <summary>
+    /// The library that runs the machines, in the VPMU that Visual Pinball has. Null when there is none. A machine can
+    /// be run with it without Visual Pinball, the same way as with the built-in emulator's.
+    /// </summary>
+    public static string? LibraryFor(string? program, string? settingsFile)
+    {
+        var name = OperatingSystem.IsWindows() ? "vpmu64.dll" : OperatingSystem.IsMacOS() ? "libvpmu.dylib" : "libvpmu.so";
+        try
+        {
+            return Environment.Is64BitProcess
+                ? new[] { program, settingsFile }.Where(file => !string.IsNullOrWhiteSpace(file))
+                    .Select(file => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file!))!, "plugins", "vpmu", name)).FirstOrDefault(File.Exists)
+                : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Downloads a version and has its own installer put it in place. Visual Pinball must not be running.</summary>
     public static async Task InstallAsync(HttpClient http, VpmuRelease release, string program, string settingsFile, string workFolder, IProgress<VpxInstallStage>? progress = null, CancellationToken cancel = default)
     {
@@ -242,6 +262,73 @@ public static partial class Vpmu
         }
     }
 
+    [GeneratedRegex(@"^[a-z0-9]+_(\d+)(\d\d)(h|e)?$", RegexOptions.IgnoreCase)]
+    private static partial Regex SetName();
+
+    [GeneratedRegex(@"_(pro|le|premium|home)-(\d+)_(\d+)_\d+", RegexOptions.IgnoreCase)]
+    private static partial Regex ImageModel();
+
+    /// <summary>A model of a machine and a version of its software, which together are one game file.</summary>
+    /// <param name="Model">"" for the Pro, "h" for the Premium and the Limited Edition, which share their software, "e" for the Home Edition.</param>
+    public sealed record GameSoftware(string Model, int Major, int Minor)
+    {
+        public string ModelName => Model switch { "h" => "Premium/LE", "e" => "Home Edition", _ => "Pro" };
+
+        /// <summary>The words for it in a sentence: "the Pro model, version 1.17.0".</summary>
+        public override string ToString() => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the {ModelName} model, version {Major}.{Minor:00}.0");
+    }
+
+    /// <summary>
+    /// The model and version a game file's name stands for, for the machines whose names say so: the ones that have a card
+    /// image for each model. Null for any other name.
+    /// </summary>
+    public static GameSoftware? SoftwareOf(string rom) =>
+        Firmware.FirstSetup.GuidedButtons(rom) is not null && SetName().Match(rom) is { Success: true } name
+            ? new GameSoftware(name.Groups[3].Value.ToLowerInvariant(), int.Parse(name.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), int.Parse(name.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture))
+            : null;
+
+    /// <summary>The model and version a card image is for, going by the name its maker gave it. Null when the name does not say.</summary>
+    public static GameSoftware? SoftwareIn(string image)
+    {
+        var names = new List<string> { Path.GetFileName(image) };
+        try
+        {
+            if (Path.GetExtension(image).Equals(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(image))
+            {
+                using var zip = ZipFile.OpenRead(image);
+                names.AddRange(zip.Entries.Take(MostFilesBesideACard + 1).Select(entry => entry.Name));
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            // The file's own name may still say.
+        }
+
+        return names.Select(name => ImageModel().Match(name)).FirstOrDefault(match => match.Success) is { } found
+            ? new GameSoftware(found.Groups[1].Value.ToLowerInvariant() switch { "pro" => "", "home" => "e", _ => "h" },
+                int.Parse(found.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture), int.Parse(found.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture))
+            : null;
+    }
+
+    /// <summary>
+    /// Gives a table's machine a place to show its screen when the table came without one: the layout file that Visual
+    /// Pinball reads beside a table. A layout that is there already is left alone. True when one was written.
+    /// </summary>
+    public static bool GiveScreenLayout(string tablePath)
+    {
+        var layout = Path.ChangeExtension(tablePath, ".nix");
+        if (File.Exists(layout))
+        {
+            return false;
+        }
+
+        File.WriteAllText(layout, ScreenLayout);
+        return true;
+    }
+
+    /// <summary>The machine's LCD, which VPMU hands over as its first display, filling the place Visual Pinball gives the score display.</summary>
+    private const string ScreenLayout = "# The machine's LCD, which VPMU hands over as its display 0.\n\n- ScoreView\n\tWidth: 1360\n\tHeight: 768\n\tFit: Contain\n\n\tVisuals:\n\t\t- Screen:\n\t\t\tRect: [0,0,1360,768]\n\t\t\tStyle: LCD\n\t\t\tSize: [1360, 768]\n\t\t\tSrc: ctrl://VPMU/display?id=0\n";
+
     /// <summary>True for the name of a machine's whole SD card, as its maker publishes it.</summary>
     public static bool IsCardImageName(string name) => ImageName().IsMatch(name);
 
@@ -288,6 +375,12 @@ public static partial class Vpmu
             throw new VpxInstallException("That file is the update for a USB stick. The table needs the full SD card image, and its name usually ends in .sdcard.raw.zip.");
         }
 
+        // The maker's name for an image says which model and version it is, which saves making the wrong game file.
+        if (SoftwareOf(rom) is { } wanted && SoftwareIn(software) is { } given && given != wanted)
+        {
+            throw new VpxInstallException($"That image is for {given}. This table needs the image of {wanted}.");
+        }
+
         var tool = OperatingSystem.IsWindows() ? WindowsFolder() is { } folder ? Path.Combine(folder, "VPMU.exe") : null
             : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsFile))!, "vpmu-setup", "vpmu");
         if (tool is null || !File.Exists(tool))
@@ -306,7 +399,9 @@ public static partial class Vpmu
             if (!File.Exists(made))
             {
                 throw new VpxInstallException(Directory.GetFiles(making, "*.zip") is [var other, ..]
-                    ? $"That software is for {Path.GetFileNameWithoutExtension(other)}, but this table needs {rom}. Choose the image for the same model and version."
+                    ? SoftwareOf(rom) is { } needed && SoftwareOf(Path.GetFileNameWithoutExtension(other)) is { } built
+                        ? $"That image is for {built}. This table needs the image of {needed}."
+                        : $"That software is for {Path.GetFileNameWithoutExtension(other)}, but this table needs {rom}. Choose the image for the same model and version."
                     : $"No game file could be made from that. {LastLine(said)}".TrimEnd());
             }
 

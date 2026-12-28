@@ -40,6 +40,18 @@ public sealed record FirmwareTip(string Title, string Text, IReadOnlyList<string
 /// </summary>
 public static class FirmwareTips
 {
+    private static readonly FirmwareTip OwnFirstSetup = new(
+        "The first start",
+        "The machines of the last few years open a screen called Guided Setup the first time they run, and start no game until it has been saved. \"Set up this table\" does that for you. To do it by hand, follow these steps.",
+        [
+            "Start the table and wait until Guided Setup is on the machine's screen. That takes about half a minute.",
+            "Press End to open the coin door.",
+            "Press 8. \"Save & Exit\" at the bottom is marked now.",
+            "Press 0 to save.",
+            "Press End to close the coin door.",
+        ],
+        BeforePlaying: true);
+
     private static readonly FirmwareTip OwnVolumeKeys = new(
         "Volume",
         "These machines had a volume knob, so there's no volume setting inside them. Use Visual Pinball's own volume keys: minus (-) and equals (=).",
@@ -174,7 +186,7 @@ public static class FirmwareTips
                 []),
             FourButtonMenu,
         ]),
-        [MachineHardware.SternModern] = ("newer Stern", [QuietAtFirst, FourButtonMenu]),
+        [MachineHardware.SternModern] = ("newer Stern", [OwnFirstSetup, QuietAtFirst, FourButtonMenu]),
         [MachineHardware.Capcom] = ("Capcom",
         [
             new FirmwareTip(

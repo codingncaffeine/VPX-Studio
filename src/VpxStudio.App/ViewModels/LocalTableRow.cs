@@ -309,8 +309,8 @@ public sealed partial class LocalTableRow : ObservableObject
 
         if (Vpmu.Is(table.Emulator))
         {
-            // The check before playing says what VPMU needs.
-            (RomMissing, RomText) = (false, null);
+            // The check before playing says what VPMU needs. Which model's software the table is made for is worth knowing at any time.
+            (RomMissing, RomText) = (false, Vpmu.SoftwareOf(rom) is { } software ? $"Runs the software of {software}, as the game file {rom}.zip." : null);
             return;
         }
 
@@ -415,6 +415,7 @@ public sealed partial class LocalTableRow : ObservableObject
                             ? $"{wanted}.zip is the maker's update for a USB stick, and VPMU can't run a game from that. "
                             : $"VPMU needs a game file called {wanted}.zip. ")
                         + "VPX Studio can make it from the machine's full SD card image, which you can get from the maker's website. Its name usually ends in .sdcard.raw.zip. "
+                        + (Vpmu.SoftwareOf(wanted) is { } model ? $"This table needs the image of {model}. Another model's image, or another version's, makes a different game file. " : "")
                         + "Once it is in your Downloads folder, VPX Studio offers to make the game file from it at the bottom of the window.",
                         "Choose the card image…", new AsyncRelayCommand(() => MakeGameAsync(wanted, null)))
                     {
@@ -457,12 +458,27 @@ public sealed partial class LocalTableRow : ObservableObject
             return;
         }
 
-        var making = $"Making {rom}.zip from the card image. This can take a few minutes…";
+        var (making, made, folder) = ($"Making {rom}.zip from the card image. This can take a few minutes…", $"{rom}.zip is made and is in the table's folder.", _table.Folder);
         await InstallAsync(making, async (progress, say) =>
         {
-            await _services.MakeGameFileAsync(software, rom, _table.Folder, progress, () => say.Report(making));
-            return $"{rom}.zip is made and is in the table's folder.";
+            await _services.MakeGameFileAsync(software, rom, folder, progress, () => say.Report(making));
+            return made;
         });
+
+        // A new machine opens its own setup and starts no game until that is saved, so that is done along with it.
+        if (!IsError)
+        {
+            var starting = new Progress<bool>(_ => Status = "Saving the machine's first-time setup. This takes about a minute…");
+            if (await Task.Run(() => _services.SetUpAfterRomAsync(rom, folder, starting)))
+            {
+                Status = made + AppServices.OwnSetupToo;
+                await _services.RefreshLibrary();
+            }
+            else if (Status != made)
+            {
+                Status = made;
+            }
+        }
     }
 
     /// <summary>Opens the maker's page of card images, and waits for the one the user downloads there.</summary>

@@ -5,13 +5,16 @@ using System.Text;
 
 namespace VpxStudio.Core.Firmware;
 
-/// <summary>Something done to a machine while it runs: a wait, a button or coin switch pressed, or a byte of its memory read.</summary>
+/// <summary>Something done to a machine while it runs: a wait, a button or coin switch pressed, a switch set, or a byte of its memory read.</summary>
 public sealed record MachineStep(string What, int First, int Second = 0)
 {
     public static MachineStep Wait(int milliseconds) => new("wait", milliseconds);
 
     /// <summary>A switch closed for a moment, and the time the machine gets to answer before the next step.</summary>
     public static MachineStep Press(int number, int then) => new("press", number, then);
+
+    /// <summary>A switch closed (1) or opened (0), and left that way.</summary>
+    public static MachineStep Set(int number, int state) => new("set", number, state);
     public static MachineStep Read(uint address) => new("read", (int)address);
 
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{What}:{First}:{Second}");
@@ -19,7 +22,7 @@ public sealed record MachineStep(string What, int First, int Second = 0)
     public static MachineStep? Parse(string text)
     {
         var parts = text.Split(':');
-        return parts is ["wait" or "press" or "read", var first, var second]
+        return parts is ["wait" or "press" or "set" or "read", var first, var second]
             && int.TryParse(first, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var one)
             && int.TryParse(second, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var two) ? new MachineStep(parts[0], one, two) : null;
     }
@@ -71,6 +74,13 @@ public static class MachineProcess
         foreach (var argument in new[] { Word, library, rom, folder }.Concat(steps.Select(step => step.ToString())))
         {
             start.ArgumentList.Add(argument);
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            // An emulator written in C++ brings the C++ library along, and that library wants room which this program has
+            // long given away by the time the emulator is loaded. Loaded from the start, it has that room.
+            start.Environment["LD_PRELOAD"] = string.Join(' ', new[] { "libstdc++.so.6", Environment.GetEnvironmentVariable("LD_PRELOAD") }.Where(part => !string.IsNullOrWhiteSpace(part)));
         }
 
         using var process = Process.Start(start);
@@ -264,6 +274,9 @@ public static class MachineProcess
                     Thread.Sleep(PressTime);
                     setSwitch(step.First, 0);
                     Thread.Sleep(step.Second);
+                    break;
+                case "set":
+                    setSwitch(step.First, step.Second);
                     break;
                 default:
                     if (Volatile.Read(ref state) == 0 || readByte((uint)step.First, out var value) == 0)

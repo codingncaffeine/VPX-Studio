@@ -41,6 +41,7 @@ public sealed class AppServices
         LatestVpmu = cancel => Vpmu.LatestAsync(http, VpxReleases.ThisPlatform, cancel: cancel);
         InstallVpmu = (release, program, settingsFile, progress) => Vpmu.InstallAsync(http, release, program, settingsFile, Path.Combine(workFolder, "vpmu"), progress);
         InstallScriptFix = (table, fix) => ScriptFixes.InstallAsync(http, table, fix);
+        FindVpmuLibrary = () => InstalledVpmu() is null ? null : Vpmu.LibraryFor(settings.Read(current => current.VisualPinballPath), FindControlsFile());
         MakeVpmuGame = (settingsFile, software, rom, folder) => Vpmu.MakeGameAsync(settingsFile, software, rom, folder, path => MoveToTrash(path));
         WorkFolder = workFolder;
         _http = http;
@@ -301,6 +302,12 @@ public sealed class AppServices
     /// <summary>Asks the user for the maker's software for a machine. The main window sets it.</summary>
     public Func<Task<string?>> PickGameSoftware { get; set; } = () => Task.FromResult<string?>(null);
 
+    /// <summary>
+    /// The library of the VPMU that Visual Pinball has, which runs its machines without a window too, or null. It touches
+    /// the disk: call it from a worker. Tests put a stand-in here.
+    /// </summary>
+    public Func<string?> FindVpmuLibrary { get; set; }
+
     /// <summary>The VPMU that Visual Pinball has, or null. It touches the disk: call it from a worker.</summary>
     public Version? InstalledVpmu() => Vpmu.Installed(Settings.Read(settings => settings.VisualPinballPath), FindControlsFile());
 
@@ -406,8 +413,9 @@ public sealed class AppServices
     public async Task<bool> SetUpAfterRomAsync(string rom, string tableFolder, IProgress<bool>? starting = null)
     {
         var program = Settings.Read(settings => settings.VisualPinballPath);
+        var vpmu = FindVpmuLibrary();
         var table = Library.Tables.FirstOrDefault(candidate => candidate.Folder.Equals(tableFolder, StringComparison.Ordinal)
-            && rom.Equals(candidate.RequiredRom, StringComparison.OrdinalIgnoreCase) && FirstSetup.IsNeeded(program, candidate));
+            && rom.Equals(candidate.RequiredRom, StringComparison.OrdinalIgnoreCase) && FirstSetup.IsNeeded(program, candidate, vpmu));
         if (table is null || !TryBeginPlaying())
         {
             return false;
@@ -421,7 +429,7 @@ public sealed class AppServices
             }
 
             starting?.Report(true);
-            await FirstSetup.RunAsync(program, table, WorkFolder, Now(), RunMachine, CancellationToken.None).ConfigureAwait(false);
+            await FirstSetup.RunAsync(program, table, WorkFolder, Now(), RunMachine, CancellationToken.None, vpmu).ConfigureAwait(false);
             return true;
         }
         catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
@@ -436,6 +444,9 @@ public sealed class AppServices
 
     /// <summary>What is said of a ROM whose machine was set up along with it.</summary>
     internal const string SetUpToo = " This machine takes no coins until it has been set up, so VPX Studio did that too.";
+
+    /// <summary>What is said of a game file whose machine had its own first setup saved along with it.</summary>
+    internal const string OwnSetupToo = " A new machine opens its own setup and starts no game until that is saved, so VPX Studio saved it too.";
 
     /// <summary>Corrects the chips of a ROM in a table's folder. True when there were any to correct.</summary>
     public bool CorrectRom(string rom, string tableFolder) => RomRepair.Repair(tableFolder, [rom, .. Roms.ParentsOf(rom)]);

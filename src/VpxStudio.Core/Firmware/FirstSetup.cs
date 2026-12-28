@@ -2,12 +2,28 @@ using VpxStudio.Core.Library;
 
 namespace VpxStudio.Core.Firmware;
 
+public enum SetupKind
+{
+    /// <summary>The machine needs no setup, or none that can be done from here.</summary>
+    None,
+
+    /// <summary>The maker's settings are loaded through the machine's own menu.</summary>
+    Menu,
+
+    /// <summary>The prices of the coin slots are written into the machine's memory.</summary>
+    Prices,
+
+    /// <summary>The machine opens a setup of its own and starts no game until that is saved.</summary>
+    OwnSetup,
+}
+
 /// <summary>
 /// The first-time setup of a Gottlieb System 3 machine. A new one's memory is empty, and the machine takes that
 /// for its settings: no coin buys a credit. Someone has to open its menu and load the maker's settings, once.
 /// Here the machine does it on a copy, with nobody at the buttons. The result only goes to the table after
 /// a second start has shown that coins buy credits. Machines that have no such menu get the prices of their
-/// coin slots written into their memory, which is in the other part of this class.
+/// coin slots written into their memory, and machines on VPMU get their own setup saved. Those are in the
+/// other parts of this class.
 /// </summary>
 public static partial class FirstSetup
 {
@@ -42,20 +58,43 @@ public static partial class FirstSetup
     /// <summary>About how long the setup takes, for the player to know.</summary>
     public static readonly TimeSpan Duration = TimeSpan.FromMilliseconds((2 * StartTime) + Menus.Max(menu => menu.Sum(step => step.Second)) + 5_000);
 
+    /// <summary>About how long a kind of setup takes.</summary>
+    public static TimeSpan DurationOf(SetupKind kind) => kind == SetupKind.OwnSetup ? TimeSpan.FromMilliseconds(GuidedStartTime + 20_000) : Duration;
+
     /// <summary>True for the maps of machines that need this.</summary>
     internal static bool IsFor(MemoryMap map) => map.Platform.StartsWith("gottlieb-system3", StringComparison.Ordinal) && map is { BallsAt: not null, CreditsAt: not null, Regions: [{ Address: 0 }] };
 
     /// <summary>True when a table's machine has never been set up: it has saved nothing yet, or a game has no balls.</summary>
-    public static bool IsNeeded(string? program, LocalTable table)
+    /// <param name="program">The Visual Pinball program, whose emulator runs the machine.</param>
+    /// <param name="table">The table.</param>
+    /// <param name="vpmu">VPMU's library, for the tables that run on it. Null when Visual Pinball has no VPMU.</param>
+    public static bool IsNeeded(string? program, LocalTable table, string? vpmu = null) => KindOf(program, table, vpmu) != SetupKind.None;
+
+    /// <summary>The setup a table's machine still needs.</summary>
+    public static SetupKind KindOf(string? program, LocalTable table, string? vpmu = null)
     {
         try
         {
-            return table.RequiredRom is { } rom && table.HasRequiredRom && (table.Emulator is null || table.Emulator.Equals("VPinMAME", StringComparison.OrdinalIgnoreCase))
-                && MachineProcess.LibraryFor(program) is not null && (NeedsPrices(table, rom) || IsNeeded(MemoryMap.Load(program, rom), table));
+            if (table.RequiredRom is not { } rom || !table.HasRequiredRom)
+            {
+                return SetupKind.None;
+            }
+
+            if (Vpx.Vpmu.Is(table.Emulator))
+            {
+                return vpmu is not null && File.Exists(vpmu) && NeedsGuidedSetup(table, rom) ? SetupKind.OwnSetup : SetupKind.None;
+            }
+
+            if ((table.Emulator is not null && !table.Emulator.Equals("VPinMAME", StringComparison.OrdinalIgnoreCase)) || MachineProcess.LibraryFor(program) is null)
+            {
+                return SetupKind.None;
+            }
+
+            return NeedsPrices(table, rom) ? SetupKind.Prices : IsNeeded(MemoryMap.Load(program, rom), table) ? SetupKind.Menu : SetupKind.None;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return false;
+            return SetupKind.None;
         }
     }
 
@@ -86,8 +125,20 @@ public static partial class FirstSetup
     /// <param name="now">The time, for the name of the copy of the old memory.</param>
     /// <param name="run">Runs the machine; <see cref="MachineProcess.RunAsync"/> unless a test stands in for it.</param>
     /// <param name="cancel">Stops the setup and leaves the table as it was.</param>
-    public static async Task RunAsync(string? program, LocalTable table, string workFolder, DateTimeOffset now, MachineRunner run, CancellationToken cancel)
+    /// <param name="vpmu">VPMU's library, for the tables that run on it.</param>
+    public static async Task RunAsync(string? program, LocalTable table, string workFolder, DateTimeOffset now, MachineRunner run, CancellationToken cancel, string? vpmu = null)
     {
+        if (table.RequiredRom is { } own && Vpx.Vpmu.Is(table.Emulator))
+        {
+            if (vpmu is null || !File.Exists(vpmu))
+            {
+                throw new InvalidOperationException("This table's machine can't be set up from here.");
+            }
+
+            await SaveGuidedSetupAsync(vpmu, table, own, workFolder, now, run, cancel).ConfigureAwait(false);
+            return;
+        }
+
         if (table.RequiredRom is { } priced && MachineProcess.LibraryFor(program) is { } emulator && PricesAt.TryGetValue(priced, out var at))
         {
             await SetPricesAsync(emulator, table, priced, at, workFolder, now, run, cancel).ConfigureAwait(false);

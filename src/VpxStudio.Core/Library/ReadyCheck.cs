@@ -87,7 +87,7 @@ public static class ReadyCheck
         return asked.Zip(states ?? []).Where(pair => pair.Second != RomState.Complete).ToDictionary(pair => pair.First.TablePath, pair => pair.Second, StringComparer.Ordinal);
     }
 
-    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms, ScriptFixes? fixes = null, IReadOnlyDictionary<string, RomState>? incomplete = null, RomRepair? repair = null, Version? vpmu = null)
+    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms, ScriptFixes? fixes = null, IReadOnlyDictionary<string, RomState>? incomplete = null, RomRepair? repair = null, Version? vpmu = null, string? vpmuLibrary = null)
     {
         var fix = fixes?.For(table);
         var issues = new List<ReadyIssue>();
@@ -147,7 +147,7 @@ public static class ReadyCheck
         {
         }
 
-        if (FirstSetup.IsNeeded(program, table))
+        if (FirstSetup.IsNeeded(program, table, vpmu is null ? null : vpmuLibrary))
         {
             issues.Add(ReadyIssue.NotSetUp);
         }

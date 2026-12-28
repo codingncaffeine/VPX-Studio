@@ -35,6 +35,21 @@ public sealed partial class MachineSetup : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsOffered), nameof(IsShown))]
     public partial bool IsNeeded { get; set; }
 
+    /// <summary>The setup the machine needs, which says what to tell the player about it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NeededText), nameof(Explains))]
+    public partial SetupKind Kind { get; set; }
+
+    /// <summary>What is wrong with the table as it is.</summary>
+    public string NeededText => Kind == SetupKind.OwnSetup
+        ? "A new machine of this kind opens its own first-time setup and won't start a game until that has been saved."
+        : "This table won't take coins until it has been set up.";
+
+    /// <summary>What the button does, for whoever rests the pointer on it.</summary>
+    public string Explains => Kind == SetupKind.OwnSetup
+        ? "Starts the machine without a window, saves its first-time setup as it comes, and closes it again. You only have to do this once. It takes about a minute."
+        : "Loads the maker's settings into the machine's memory, which you only have to do once. It takes about 40 seconds.";
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOffered), nameof(IsShown))]
     public partial bool IsRunning { get; set; }
@@ -64,7 +79,13 @@ public sealed partial class MachineSetup : ObservableObject
         if (!IsRunning)
         {
             var program = _services.Settings.Read(settings => settings.VisualPinballPath);
-            IsNeeded = await Task.Run(() => FirstSetup.IsNeeded(program, table));
+            var kind = await Task.Run(() => FirstSetup.KindOf(program, table, _services.FindVpmuLibrary()));
+            if (kind != SetupKind.None)
+            {
+                Kind = kind;
+            }
+
+            IsNeeded = kind != SetupKind.None;
         }
     }
 
@@ -97,16 +118,17 @@ public sealed partial class MachineSetup : ObservableObject
             IsRunning = true;
             var program = _services.Settings.Read(settings => settings.VisualPinballPath);
             var now = _services.Now();
-            var work = Task.Run(() => FirstSetup.RunAsync(program, table, _services.WorkFolder, now, _services.RunMachine, running.Token), CancellationToken.None);
+            var kind = Kind;
+            var work = Task.Run(() => FirstSetup.RunAsync(program, table, _services.WorkFolder, now, _services.RunMachine, running.Token, _services.FindVpmuLibrary()), CancellationToken.None);
             var started = DateTime.UtcNow;
             while (await Task.WhenAny(work, Task.Delay(200)) != work)
             {
-                Progress = Math.Min(0.98, (DateTime.UtcNow - started) / FirstSetup.Duration);
+                Progress = Math.Min(0.98, (DateTime.UtcNow - started) / FirstSetup.DurationOf(kind));
             }
 
             await work;
             IsNeeded = false;
-            Status = "This table is set up. Coins buy credits now.";
+            Status = kind == SetupKind.OwnSetup ? "This table is set up. The machine starts games now." : "This table is set up. Coins buy credits now.";
             await Done();
         }
         catch (OperationCanceledException)

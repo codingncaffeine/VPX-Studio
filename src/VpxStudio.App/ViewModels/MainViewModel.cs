@@ -740,7 +740,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var incomplete = await ReadyCheck.IncompleteRomsAsync(program, library.Tables, roms, _services.AuditRoms).ConfigureAwait(false);
             var vpmu = _services.InstalledVpmu();
-            return library.Tables.ToDictionary(table => table.TablePath, table => ReadyCheck.Look(program, table, roms, fixes, incomplete, _services.RomRepair, vpmu), StringComparer.Ordinal);
+            var runs = vpmu is null ? null : _services.FindVpmuLibrary();
+            return library.Tables.ToDictionary(table => table.TablePath, table => ReadyCheck.Look(program, table, roms, fixes, incomplete, _services.RomRepair, vpmu, runs), StringComparer.Ordinal);
         });
         if (version != _readyVersion)
         {
