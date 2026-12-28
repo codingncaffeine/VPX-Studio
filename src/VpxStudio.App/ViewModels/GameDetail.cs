@@ -468,7 +468,10 @@ public sealed partial class GameDetail : ObservableObject
             var pages = services.RomPages.PlacesFor(rom, services.Listed?.PagesForRom(rom) ?? []);
             var row = pages.Count > 0
                 ? new FileRow(services, Game, rom + ".zip", null, pages[0], InstallKind.Rom, rom, pages.Skip(1))
-                : new FileRow(services, Game, rom + ".zip", null, null, InstallKind.Rom, rom) { LinkText = "The table list has no download for this ROM." };
+                : new FileRow(services, Game, rom + ".zip", null, null, InstallKind.Rom, rom)
+                {
+                    LinkText = VpxStudio.Core.Vpx.Vpmu.SoftwareOf(rom) is null ? "The table list has no download for this ROM." : "VPX Studio makes this file from the maker's SD card image.",
+                };
             _emulatorRoms[rom] = row;
             _roms.Files.Add(row);
         }
@@ -522,7 +525,7 @@ public sealed partial class GameDetail : ObservableObject
         // it is already there; the ones asked for come first.
         foreach (var file in _roms.Files.Where(file => file.RomName is not null))
         {
-            file.Describe(emulator.Find(file.RomName!)?.Description);
+            file.Describe(emulator.Find(file.RomName!)?.Description ?? VpxStudio.Core.Vpx.Vpmu.SoftwareOf(file.RomName!)?.Summary);
             file.IsWanted = wanted.Contains(file.RomName!);
             file.IsPresent = present.Contains(file.RomName!);
             file.Note = (file.IsWanted, file.IsPresent) switch

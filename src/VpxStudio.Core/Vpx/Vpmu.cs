@@ -274,6 +274,13 @@ public static partial class Vpmu
     {
         public string ModelName => Model switch { "h" => "Premium/LE", "e" => "Home Edition", _ => "Pro" };
 
+        /// <summary>What the maker puts in the name of this model's card image, or null when that is not known.</summary>
+        public string? NameHint => Model switch { "" => "_pro-", "h" => "_le-", _ => null };
+
+        /// <summary>What to get, in a few words, for a list: "Pro game code, version 1.17.0. …".</summary>
+        public string Summary => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{ModelName} game code, version {Major}.{Minor:00}.0. Made from the {ModelName} SD card image")
+            + (NameHint is { } hint ? $" (\"{hint}\" is in its file name)" : "") + ", not from the update for a USB stick.";
+
         /// <summary>The words for it in a sentence: "the Pro model, version 1.17.0".</summary>
         public override string ToString() => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the {ModelName} model, version {Major}.{Minor:00}.0");
     }

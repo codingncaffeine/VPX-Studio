@@ -91,7 +91,15 @@ public sealed partial class FileRow : ObservableObject
             }
         }
 
-        if (kind == InstallKind.Rom && romName is not null)
+        // A game file for VPMU is made from the maker's card image. The member sites have no such file, and the maker's
+        // page of game code has the update for a USB stick, which no game file can be made from.
+        var cardImages = kind == InstallKind.Rom && romName is not null && VpxStudio.Core.Vpx.Vpmu.SoftwareOf(romName) is not null
+            ? VpxStudio.Core.Vpx.Vpmu.CardImagesOf(game.Manufacturer) : null;
+        if (cardImages is not null)
+        {
+            places.Add(new OtherPlace("Open the maker's page of SD card images", new AsyncRelayCommand(() => OpenAndWaitAsync(cardImages))));
+        }
+        else if (kind == InstallKind.Rom && romName is not null)
         {
             foreach (var site in KnownSites.All.Where(site => !sites.Contains(site.Id)))
             {
@@ -104,7 +112,7 @@ public sealed partial class FileRow : ObservableObject
 
         // The maker publishes the game code of its newer machines itself. A ROM row that has no link there gets
         // one, after the community's sites: most people go to those first.
-        if (kind == InstallKind.Rom && KnownSites.MakerCodePage(game.Manufacturer, game.Year, game.Name) is { } maker
+        if (cardImages is null && kind == InstallKind.Rom && KnownSites.MakerCodePage(game.Manufacturer, game.Year, game.Name) is { } maker
             && !(Link is not null && Link.Host.Equals(maker.Page.Host, StringComparison.OrdinalIgnoreCase))
             && !(otherUrls ?? []).Any(other => Uri.TryCreate(other, UriKind.Absolute, out var there) && there.Host.Equals(maker.Page.Host, StringComparison.OrdinalIgnoreCase)))
         {

@@ -201,7 +201,11 @@ public sealed class ReadyVpmuWindowTests
         Assert.Contains("A new machine of this kind opens its own first-time setup and won't start a game until that has been saved.", detail.ShownTexts());
 
         // Which model's software the table is made for is said at all times.
-        Assert.Contains("Runs the software of the Pro model, version 1.16.0, as the game file dpool_116.zip.", detail.ShownTexts());
+        Assert.Contains("Needs the Pro game code, version 1.16.0 (the game file dpool_116.zip).", detail.ShownTexts());
+
+        // So does the list of ROMs, where a file name alone would say nothing about what to get.
+        Assert.Contains(detail.ShownTexts(), text => text?.Contains("Pro game code, version 1.16.0. Made from the Pro SD card image (\"_pro-\" is in its file name), not from the update for a USB stick.", StringComparison.Ordinal) == true);
+        Assert.Contains("VPX Studio makes this file from the maker's SD card image.", detail.ShownTexts());
         MachineSettingsWindowTests.Picture(main, "vpmu-own-setup");
 
         Ui.Click(main, detail.Shown<Button>("setup").Single());

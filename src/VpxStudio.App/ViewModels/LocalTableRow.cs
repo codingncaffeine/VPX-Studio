@@ -310,7 +310,7 @@ public sealed partial class LocalTableRow : ObservableObject
         if (Vpmu.Is(table.Emulator))
         {
             // The check before playing says what VPMU needs. Which model's software the table is made for is worth knowing at any time.
-            (RomMissing, RomText) = (false, Vpmu.SoftwareOf(rom) is { } software ? $"Runs the software of {software}, as the game file {rom}.zip." : null);
+            (RomMissing, RomText) = (false, Vpmu.SoftwareOf(rom) is { } software ? $"Needs the {software.ModelName} game code, version {software.Major}.{software.Minor:00}.0 (the game file {rom}.zip)." : null);
             return;
         }
 
@@ -411,11 +411,14 @@ public sealed partial class LocalTableRow : ObservableObject
                     break;
                 case ReadyIssue.GameFile:
                     var wanted = _table.RequiredRom!;
-                    items.Add(new ReadyItem((report!.IsUpdatePackage
+                    var model = Vpmu.SoftwareOf(wanted);
+                    items.Add(new ReadyItem((model is null ? "" : $"Get the SD card image of {model}"
+                                + (model.NameHint is { } hint ? $". Its file name has \"{hint}\" in it. " : ". ")
+                                + "Another model's image, or another version's, makes a different game file. ")
+                        + (report!.IsUpdatePackage
                             ? $"{wanted}.zip is the maker's update for a USB stick, and VPMU can't run a game from that. "
                             : $"VPMU needs a game file called {wanted}.zip. ")
                         + "VPX Studio can make it from the machine's full SD card image, which you can get from the maker's website. Its name usually ends in .sdcard.raw.zip. "
-                        + (Vpmu.SoftwareOf(wanted) is { } model ? $"This table needs the image of {model}. Another model's image, or another version's, makes a different game file. " : "")
                         + "Once it is in your Downloads folder, VPX Studio offers to make the game file from it at the bottom of the window.",
                         "Choose the card image…", new AsyncRelayCommand(() => MakeGameAsync(wanted, null)))
                     {
