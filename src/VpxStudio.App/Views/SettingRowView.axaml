@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VpxStudio.App.ViewModels"
+             xmlns:core="using:VpxStudio.Core.Firmware"
+             x:Class="VpxStudio.App.Views.SettingRowView"
+             x:DataType="vm:SettingRow">
+  <!-- One setting of a machine: what it is in words, and the control that changes it. -->
+  <Border Classes="setting" Classes.changed="{Binding IsChanged}">
+    <Grid ColumnDefinitions="*,24,240">
+      <!-- The words are always there to read; resting the pointer on them adds the limits and the maker's name for it. -->
+      <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Background="Transparent" ToolTip.Tip="{Binding Details}" ToolTip.ShowDelay="350">
+        <TextBlock Classes="name" Text="{Binding Name}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock Classes="what" Text="{Binding Explanation}" FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+      </StackPanel>
+      <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center">
+        <ComboBox Classes="value" ItemsSource="{Binding Options}" SelectedItem="{Binding Choice}" IsVisible="{Binding IsChoice}"
+                  HorizontalAlignment="Stretch" MaxDropDownHeight="360" ToolTip.Tip="{Binding Choice.Text}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="core:SettingOption">
+              <TextBlock Text="{Binding Text}" FontSize="13" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <StackPanel IsVisible="{Binding IsSlider}">
+          <Slider Classes="value" Minimum="{Binding SliderMinimum}" Maximum="{Binding SliderMaximum}" Value="{Binding SliderValue}"
+                  TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="5" />
+          <TextBlock Text="{Binding SliderText}" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </StackPanel>
+        <NumericUpDown Classes="value" IsVisible="{Binding IsNumber}" Value="{Binding Number}" Minimum="{Binding NumberMinimum}" Maximum="{Binding NumberMaximum}"
+                       Increment="{Binding NumberStep}" FormatString="N0" ClipValueToMinMax="True" FontSize="13" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Grid.Column="0" Classes="was" Text="{Binding WasText}" IsVisible="{Binding IsChanged}" FontSize="11" TextTrimming="CharacterEllipsis"
+                     VerticalAlignment="Center" Foreground="{DynamicResource WarningBrush}" />
+          <Button Grid.Column="1" Classes="text undo" Content="Undo" Command="{Binding UndoCommand}" IsVisible="{Binding IsChanged}" ToolTip.Tip="Put this one back to what it was" />
+        </Grid>
+        <Button Classes="text factory" Content="{Binding FactoryText}" Command="{Binding ToFactoryCommand}" IsVisible="{Binding IsNotFactory}"
+                HorizontalAlignment="Left" ToolTip.Tip="Use the setting the machine left the factory with" />
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

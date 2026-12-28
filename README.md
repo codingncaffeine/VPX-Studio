@@ -114,6 +114,8 @@ When you install a ROM for a machine that needs any of this, VPX Studio does the
 
 A machine keeps its own settings in its memory: how loud it is, how many balls a game has, what a credit costs, whether it's on free play. On a real one you change them through the coin door, and a table works the same way. Right-click a table you have and choose Preferences, and they open in a window instead, with every setting spelled out in plain words, an explanation beside it, and the maker's own setting one press away. Tabs group the settings by what they're about, and the search finds them by what they do.
 
+Older machines, mostly from the 1970s and 1980s, have no menu at all. Their options are small switches on a circuit board, and on a table the usual way to change them is to edit the table's script. For a table like that, the table's page has a Settings tab between Table and Achievements, with the same settings in the same plain words, so you can change the number of balls or how the game plays without opening anything.
+
 Saving changes the memory file that sits beside the table, in the way the machine itself would, so the machine accepts it. The file as it was is copied first. Close Visual Pinball before you save, because a machine writes its settings when it's turned off.
 
 Where a machine keeps each setting comes from the [Pinball Memory Maps](https://github.com/tomlogic/pinball-memory-maps) that Visual Pinball ships with, from the table's own script for machines that use switches on the circuit board, and from the ROM beside the table for machines whose ROMs hold their own menu. Not every machine has been mapped yet. For one that hasn't, the window says so, and its settings can still be changed from the machine's own menu while you play.

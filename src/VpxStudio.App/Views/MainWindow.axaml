@@ -404,8 +404,59 @@
 
             <StackPanel x:Name="PageTabs" Orientation="Horizontal" Spacing="22" Margin="0,14,0,0" IsVisible="{Binding HasInstalled}">
               <Button x:Name="TableTab" Classes="tab" Classes.current="{Binding IsOnTable}" Content="Table" Command="{Binding ShowTableCommand}" />
+              <Button x:Name="SettingsTab" Classes="tab" Classes.current="{Binding IsOnSettings}" Content="Settings" Command="{Binding ShowSettingsCommand}" IsVisible="{Binding HasSettingsTab}"
+                      ToolTip.Tip="The options this machine has on the switches of its circuit board" />
               <Button x:Name="AchievementsTab" Classes="tab" Classes.current="{Binding IsOnAchievements}" Content="{Binding AchievementsTitle}" Command="{Binding ShowAchievementsCommand}" />
             </StackPanel>
+
+            <!-- The options of a machine that has no menu for them: the switches on its circuit board. -->
+            <ContentControl x:Name="SettingsPage" Content="{Binding MachineSettings}" IsVisible="{Binding IsOnSettings}" HorizontalContentAlignment="Stretch" Margin="0,16,0,0">
+              <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="vm:MachineSettingsViewModel">
+                  <StackPanel Spacing="14" MaxWidth="860" HorizontalAlignment="Left">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="This machine's options are small switches on a circuit board inside it. On a real machine, someone opens it up and flips them by hand. Choose what you want here, and VPX Studio sets them for this table. A change counts from the next time you start the table."
+                                 FontSize="13" LineHeight="19" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock x:Name="SettingsTable" Text="{Binding TableName, StringFormat='For {0}'}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                    <TextBlock Text="Reading the machine's memory…" IsVisible="{Binding IsLoading}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock x:Name="SettingsReason" Text="{Binding Reason}" IsVisible="{Binding HasReason}" FontSize="14" LineHeight="21" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <ItemsControl x:Name="SettingsPages" ItemsSource="{Binding Pages}" IsVisible="{Binding IsReady}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingPage">
+                          <StackPanel Spacing="4" Margin="0,0,0,18">
+                            <TextBlock Classes="settingspage" Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <ItemsControl ItemsSource="{Binding Rows}" Margin="0,6,0,0">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SettingRow">
+                                  <v:SettingRowView />
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Classes="panel" Padding="16,12" IsVisible="{Binding IsReady}">
+                      <Grid ColumnDefinitions="Auto,16,*,16,Auto">
+                        <Button Grid.Column="0" Classes="link settingsfactory" Content="Maker's settings for everything" Command="{Binding AllToFactoryCommand}" IsVisible="{Binding HasFactorySettings}"
+                                ToolTip.Tip="Sets every setting to what the machine left the factory with. Nothing is saved until you press Save." VerticalAlignment="Center" />
+                        <Panel Grid.Column="2" VerticalAlignment="Center">
+                          <TextBlock x:Name="SettingsChanges" Text="{Binding ChangeText}" IsVisible="{Binding HasChanges}" FontSize="13" HorizontalAlignment="Right"
+                                     Foreground="{DynamicResource TextPrimaryBrush}" Classes.hidden="{Binding HasStatus}" />
+                          <TextBlock x:Name="SettingsStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+                        </Panel>
+                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                          <Button x:Name="SettingsUndoAll" Classes="link" Content="Undo all" Command="{Binding UndoAllCommand}" IsVisible="{Binding HasChanges}" ToolTip.Tip="Put everything back to what it was" VerticalAlignment="Center" />
+                          <Button x:Name="SettingsSave" Classes="accent small" Content="Save" Command="{Binding SaveCommand}" ToolTip.Tip="Set the switches for this table. A copy of the old settings is kept." VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </StackPanel>
+                </DataTemplate>
+              </ContentControl.ContentTemplate>
+            </ContentControl>
 
             <!-- What the player has reached on this table, and the scores to beat. -->
             <ContentControl x:Name="AchievementsPage" Content="{Binding Achievements}" IsVisible="{Binding IsOnAchievements}" HorizontalContentAlignment="Stretch" Margin="0,16,0,0">

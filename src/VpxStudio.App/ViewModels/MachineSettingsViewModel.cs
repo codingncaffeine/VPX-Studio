@@ -26,7 +26,9 @@ public sealed partial class SettingRow : ObservableObject
     public string Name => Setting.Name;
 
     /// <summary>What the setting does. One nobody has explained says so, and gives the maker's own words.</summary>
-    public string Explanation => Setting.Explanation ?? $"A setting of this game's own. The machine's menu calls it \"{Setting.MakersLabel}\", and doesn't say more about it.";
+    public string Explanation => Setting.Explanation ?? (Setting.Id.StartsWith("switches:", StringComparison.Ordinal)
+        ? $"One of this game's own switches, which its manual calls \"{Setting.MakersLabel}\". The choices say what it does."
+        : $"A setting of this game's own. The machine's menu calls it \"{Setting.MakersLabel}\", and doesn't say more about it.");
 
     /// <summary>Everything there is to say about the setting, for the pointer resting on it.</summary>
     public string Details => string.Join("\n\n", new[]
@@ -174,6 +176,9 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
     }
 
     public string TableName => _table.Name;
+
+    /// <summary>The table these settings are for.</summary>
+    public string TablePath => _table.TablePath;
 
     /// <summary>The offer to set the machine up first, for one that needs it.</summary>
     public MachineSetup Setup { get; }
