@@ -106,6 +106,10 @@ The tips go by the machine's electronics. For a table you have, VPX Studio reads
 
 Some machines from the 1990s don't take coins until someone has opened their menu and loaded the factory settings. A table that still needs this says so, and one button does it for you in about 40 seconds. VPX Studio works on a copy of the machine's memory, using the emulator that comes with your Visual Pinball, and only puts the result beside the table once it has checked that coins buy credits.
 
+A few machines from the late 1980s have no such menu and keep their coin settings in memory that was filled in at the factory. For those, the same button writes one coin per credit into the table's memory, after the machine has run with it on a copy.
+
+When you install a ROM for a machine that needs any of this, VPX Studio does the setup right away.
+
 ### Table preferences
 
 A machine keeps its own settings in its memory: how loud it is, how many balls a game has, what a credit costs, whether it's on free play. On a real one you change them through the coin door, and a table works the same way. Right-click a table you have and choose Preferences, and they open in a window instead, with every setting spelled out in plain words, an explanation beside it, and the maker's own setting one press away. Tabs group the settings by what they're about, and the search finds them by what they do.
@@ -122,7 +126,11 @@ VPX Studio can download Visual Pinball X for you the first time it starts, or us
 
 Some tables of machines from about 2016 on need VPMU, a free emulator that Visual Pinball doesn't come with. When a table needs it, its page has a button that downloads VPMU and adds it to Visual Pinball, next to the built-in emulator. Settings shows which version you have, updates it and can remove it again.
 
-These tables also need a game file. You choose the machine's SD card image, which you download from the maker, and VPX Studio has VPMU make the game file from it and puts it in the table's folder. If you have the maker's update for a USB stick instead, VPX Studio tells you, because a game file can't be made from that.
+These tables also need a game file, which VPMU makes from the machine's SD card image. You download the image from the maker, and VPX Studio does the rest: it offers to make the game file when the image lands in your Downloads folder, or you choose the image yourself. An image that is already in the table's folder under the game file's name is recognized too. If you have the maker's update for a USB stick instead, VPX Studio tells you, because a game file can't be made from that.
+
+Each table is made for one model and one version of the game code, such as Pro or Premium/LE. The table's page says which one to get, and an image for another model is turned down with both named.
+
+A new machine of this kind opens its own setup screen the first time it runs and starts no game until that has been saved. VPX Studio saves it for you when it makes the game file, and "Set up this table" does the same for a table that still needs it. It takes about a minute.
 
 VPMU's Linux version needs version 2.38 or later of the GNU C library, which Debian 13 and Ubuntu 24.04 have.
 
