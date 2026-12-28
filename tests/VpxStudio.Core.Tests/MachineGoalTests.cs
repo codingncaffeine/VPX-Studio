@@ -231,7 +231,7 @@ public sealed class MachineGoalTests : IDisposable
         using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllText(index!));
         var folder = Path.Combine(Path.GetDirectoryName(program)!, "Tables");
         var tables = (Directory.Exists(folder) ? Directory.EnumerateDirectories(folder) : []).Select(one => Path.Combine(one, "pinmame", "roms")).Where(Directory.Exists)
-            .SelectMany(roms => Directory.EnumerateFiles(roms, "*.zip")).DistinctBy(Path.GetFileNameWithoutExtension)
+            .SelectMany(roms => Directory.EnumerateFiles(roms, "*.zip")).DistinctBy(Path.GetFileNameWithoutExtension, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(file => Path.GetFileNameWithoutExtension(file)!, file => new LocalTable(Path.Combine(Path.GetDirectoryName(file)!, "..", "..", "Sample.vpx"), [], false, false), StringComparer.OrdinalIgnoreCase);
         var checkedSets = new HashSet<string>();
         var unknown = new Dictionary<string, HashSet<string>>();
