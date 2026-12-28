@@ -367,6 +367,17 @@ public sealed partial class FileRow : ObservableObject
             }
 
             await _services.RefreshLibrary();
+            var setUp = false;
+            if (state == RomState.Complete && kind == InstallKind.Rom && _romName is { } placed)
+            {
+                var starting = new Progress<bool>(_ => Status = "Setting the machine up…");
+                setUp = await Task.Run(() => _services.SetUpAfterRomAsync(placed, report.Folder, starting));
+                if (setUp)
+                {
+                    await _services.RefreshLibrary();
+                }
+            }
+
             if (state != RomState.Complete)
             {
                 return new DownloadException(DownloadProblem.Incomplete, $"The copy from {KnownSites.ForUrl(page)?.Name ?? page.Host} {(state == RomState.Silent ? "is missing sound files, so the game will be silent." : "has missing files or wrong versions of them, so the machine won't start.")}");
@@ -385,6 +396,7 @@ public sealed partial class FileRow : ObservableObject
                 + (report.Remark is { } said ? " " + said : "")
                 + (main is null ? "" : $" The rest of its files are in {main}, which VPX Studio put beside it.")
                 + (corrected ? Corrected : "")
+                + (setUp ? AppServices.SetUpToo : "")
                 + remark;
             return null;
         }

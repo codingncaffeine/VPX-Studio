@@ -148,6 +148,44 @@ public sealed class VpmuTests : IDisposable
     }
 
     [Fact]
+    public void ACardImageIsKnownWhateverItIsCalled()
+    {
+        Assert.True(Vpmu.IsCardImage(Zip(Path.Combine(_root, "smpl_116.zip"), "sample-1_16_0.Release.8G.sdcard.raw")));
+        Assert.True(Vpmu.IsCardImage(Zip(Path.Combine(_root, "with a note.zip"), "readme.txt", "sample.img")));
+        File.WriteAllText(Path.Combine(_root, "sample-1_16_0.Release.8G.sdcard.raw"), "a card");
+        Assert.True(Vpmu.IsCardImage(Path.Combine(_root, "sample-1_16_0.Release.8G.sdcard.raw")));
+
+        // A game file has the machine's own files in it, and one of those may well end the same way.
+        Assert.False(Vpmu.IsCardImage(Zip(Path.Combine(_root, "game.zip"), "game", "conagent", "root/lib/a.so", "root/lib/b.so", "root/boot.raw")));
+        Assert.False(Vpmu.IsCardImage(Zip(Path.Combine(_root, "update.zip"), "sample-1_16_0.spk.002.000")));
+        Assert.False(Vpmu.IsCardImage(Path.Combine(_root, "missing.zip")));
+        File.WriteAllText(Path.Combine(_root, "broken.zip"), "no archive");
+        Assert.False(Vpmu.IsCardImage(Path.Combine(_root, "broken.zip")));
+    }
+
+    [Fact]
+    public async Task ACardImageUnderTheGameFilesNameIsReplacedByTheGameFileMadeFromIt()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The builder in this test is a shell script.");
+        var aside = new List<string>();
+        Zip(GameFile, "sample-1_16_0.Release.8G.sdcard.raw");
+        Builder("smpl_116");
+
+        await Vpmu.MakeGameAsync(SettingsFile, GameFile, "smpl_116", Table, file =>
+        {
+            // The game file is made before the image goes.
+            aside.Add(file);
+            Assert.True(Vpmu.IsCardImage(file));
+            File.Delete(file);
+            return Task.FromResult(true);
+        }, Cancel);
+
+        Assert.Equal([GameFile], aside);
+        Assert.Equal("made from " + GameFile, File.ReadAllText(GameFile).Trim());
+        Assert.Equal([Path.GetDirectoryName(GameFile)!], Directory.GetFileSystemEntries(Path.Combine(Table, "pinmame")));
+    }
+
+    [Fact]
     public async Task AGameFileIsMadeFromTheCardImageAndPutInTheTablesFolder()
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(), "The builder in this test is a shell script.");
@@ -196,9 +234,16 @@ public sealed class VpmuTests : IDisposable
         Assert.Equal([ReadyIssue.GameFile], Look(new Version(1, 4, 3)).Issues);
         Assert.True(Look(null).IsUpdatePackage);
 
+        // The card image itself under the game file's name is no game file either, but one can be made from it.
+        File.Delete(GameFile);
+        Zip(GameFile, "sample-1_16_0.Release.8G.sdcard.raw");
+        Assert.Equal([ReadyIssue.GameFile], Look(new Version(1, 4, 3)).Issues);
+        Assert.Equal((true, false), (Look(null).IsCardImage, Look(null).IsUpdatePackage));
+
         File.Delete(GameFile);
         Zip(GameFile, "game", "conagent");
         Assert.Empty(Look(new Version(1, 4, 3)).Issues);
+        Assert.False(Look(null).IsCardImage);
     }
 
     private void Builder(string? makes)

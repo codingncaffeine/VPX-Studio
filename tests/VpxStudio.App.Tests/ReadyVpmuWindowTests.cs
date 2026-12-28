@@ -89,6 +89,87 @@ public sealed class ReadyVpmuWindowTests
         Assert.Empty(Fixes());
     });
 
+    private const string Script = "Const cGameName = \"smpl_116\"\r\nSet Controller = CreateObject(\"VPMU.Controller\")\r\n";
+
+    private static byte[] Card => StandInSite.Zip(("sample_pro-1_16_0.Release.8G.sdcard.raw", StandInSite.Bytes("a whole card")));
+
+    /// <summary>Stands in for VPMU's builder: it leaves a game file where the table looks for one, and remembers what it was made from.</summary>
+    private static List<string> MakesGameFiles(Rig rig)
+    {
+        var from = new List<string>();
+        rig.Services.MakeVpmuGame = (file, software, rom, folder) =>
+        {
+            Assert.Equal(rig.ControlsFile, file);
+            Assert.True(Vpmu.IsCardImage(software));
+            lock (from)
+            {
+                from.Add(software);
+            }
+
+            Directory.CreateDirectory(Path.Combine(folder, "pinmame", "roms"));
+            File.WriteAllBytes(Path.Combine(folder, "pinmame", "roms", rom + ".zip"), StandInSite.Zip(("game", StandInSite.Bytes("x")), ("conagent", StandInSite.Bytes("y"))));
+            return Task.CompletedTask;
+        };
+        return from;
+    }
+
+    [Fact]
+    public Task ACardImageUnderTheGameFilesNameBecomesTheGameFileWithOnePress() => Ui.Run(() =>
+    {
+        using var rig = Start();
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", Script);
+        var named = Path.Combine(rig.Tables, "third", "pinmame", "roms", "smpl_116.zip");
+        Directory.CreateDirectory(Path.GetDirectoryName(named)!);
+        File.WriteAllBytes(named, Card);
+        var from = MakesGameFiles(rig);
+        var main = rig.OpenMain();
+        var model = (MainViewModel)main.DataContext!;
+        Assert.True(Ui.PumpUntil(() => model.Rows.SelectMany(row => row.Cards).ElementAtOrDefault(2) is { NeedsLook: true }));
+        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
+        List<string?> Fixes() => detail.Shown<Button>("fix").Select(button => ((TextBlock)button.Content!).Text).ToList();
+        Ui.Click(main, BrowseWindowTests.Card(main, 2));
+        Assert.True(Ui.PumpUntil(() => Fixes() is ["Install VPMU", "Make the game file"]), string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains(detail.ShownTexts(), text => text?.StartsWith("smpl_116.zip is the machine's SD card image under the game file's name.", StringComparison.Ordinal) == true);
+        MachineSettingsWindowTests.Picture(main, "vpmu-card-image");
+
+        // One press does both: the emulator the game file is made with, then the game file.
+        Ui.Click(main, detail.Shown<Button>("fix").Last());
+        Assert.True(Ui.PumpUntil(() => detail.Shown<TextBlock>("ready").SingleOrDefault()?.Text == "Ready to play"), string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains("smpl_116.zip is made and is in the table's folder.", detail.ShownTexts());
+        Assert.Equal([named], from);
+        Assert.False(Vpmu.IsCardImage(named));
+        Assert.Empty(Fixes());
+    });
+
+    [Fact]
+    public Task ACardImageInDownloadsIsMadeIntoTheGameFileOfTheTableThatLacksIt() => Ui.Run(() =>
+    {
+        using var rig = Start();
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", Script);
+        Put(rig.ControlsFile!, new Version(1, 4, 3));
+        var from = MakesGameFiles(rig);
+        var main = rig.OpenMain();
+        var bar = main.FindControl<Border>("ArrivalsBar")!;
+        List<string?> Lines() => bar.IsEffectivelyVisible ? bar.Shown<TextBlock>("arrival").Select(text => text.Text).ToList() : [];
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(main).Count > 2));
+        Assert.Empty(Lines());
+
+        const string name = "sample_pro-1_16_0.Release.8G.sdcard.raw.zip";
+        var card = Path.Combine(rig.Downloads, name);
+        File.WriteAllBytes(card, Card);
+        Assert.True(Ui.PumpUntil(() => Lines().SequenceEqual([$"\"{name}\" is in your Downloads folder. Make smpl_116.zip for Sample Table 0003 from it?"])), string.Join(" | ", Lines()));
+        MachineSettingsWindowTests.Picture(main, "vpmu-card-arrived");
+
+        Ui.Click(main, bar.Shown<Button>().First(button => button.Content as string == "Make it"));
+        Assert.True(Ui.PumpUntil(() => Lines().SequenceEqual([$"Made smpl_116.zip for Sample Table 0003 from \"{name}\"; it is in \"third\". The download was moved to the trash."])), string.Join(" | ", Lines()));
+
+        // It was made straight from the download, and that is what the table has now.
+        Assert.Equal([card], from);
+        Assert.Equal(["third/Sample Table 0003 (Eastwick 1973).vpx", "third/pinmame/roms/smpl_116.zip"], rig.Installed());
+        Assert.False(File.Exists(card));
+        Assert.True(Ui.PumpUntil(rig.Services.TryBeginPlaying));
+    });
+
     [Fact]
     public Task TheSettingsInstallAndUpdateIt() => Ui.Run(() =>
     {

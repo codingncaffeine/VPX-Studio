@@ -34,6 +34,9 @@ public static partial class Vpmu
     [GeneratedRegex(@"\.spk(\.|$)", RegexOptions.IgnoreCase)]
     private static partial Regex UpdateName();
 
+    [GeneratedRegex(@"\.sdcard(\.|$)|\.(raw|img)$", RegexOptions.IgnoreCase)]
+    private static partial Regex ImageName();
+
     /// <summary>True when a table's script asks for this emulator.</summary>
     public static bool Is(string? emulator) => Name.Equals(emulator, StringComparison.OrdinalIgnoreCase);
 
@@ -239,8 +242,43 @@ public static partial class Vpmu
         }
     }
 
+    /// <summary>True for the name of a machine's whole SD card, as its maker publishes it.</summary>
+    public static bool IsCardImageName(string name) => ImageName().IsMatch(name);
+
+    /// <summary>
+    /// True when a file is a machine's whole SD card, on its own or packed in an archive. A game file is made from
+    /// that. It is not one itself, whatever its name is.
+    /// </summary>
+    public static bool IsCardImage(string file)
+    {
+        try
+        {
+            if (!File.Exists(file))
+            {
+                return false;
+            }
+
+            if (!Path.GetExtension(file).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                return IsCardImageName(Path.GetFileName(file));
+            }
+
+            // A game file is an archive of hundreds of small files. A card comes alone, or with a note beside it.
+            using var zip = ZipFile.OpenRead(file);
+            return zip.Entries.Count <= MostFilesBesideACard && zip.Entries.Any(entry => IsCardImageName(entry.Name));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>An archive with more files than this is not taken for a packed card.</summary>
+    public const int MostFilesBesideACard = 4;
+
     /// <summary>
     /// Makes the game file a table asks for from the maker's software, and puts it in the table's folder.
+    /// The software may be the file that has the game file's name now: it is made first and replaced after.
     /// </summary>
     /// <param name="setAside">Takes away a file of that name that is there already. Gives false when it could not.</param>
     public static async Task MakeGameAsync(string settingsFile, string software, string rom, string tableFolder, Func<string, Task<bool>> setAside, CancellationToken cancel = default)

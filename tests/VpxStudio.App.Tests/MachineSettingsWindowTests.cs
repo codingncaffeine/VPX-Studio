@@ -409,6 +409,38 @@ public sealed class MachineSettingsWindowTests
     }
 
     [Fact]
+    public Task AMachineThatTakesNoCoinsIsSetUpAlongWithItsRom() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.AddTable(Folder, "Sample Table 0003 (Eastwick 1973).vpx", StandInMenu.Script());
+        StandInMenu.WriteMaps(rig.Program);
+        rig.Settings.Update(settings => settings.VisualPinballPath = Rig.WriteProgram(rig.Program, 7328));
+        var machine = new SetupMachine();
+        machine.Go.SetResult();
+        rig.Services.RunMachine = machine.RunAsync;
+        var main = rig.OpenMain();
+        var bar = main.FindControl<Border>("ArrivalsBar")!;
+        List<string?> Lines() => bar.IsEffectivelyVisible ? bar.Shown<TextBlock>("arrival").Select(text => text.Text).ToList() : [];
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(main).Count > 2));
+
+        // The ROM the table asks for lands in the Downloads folder, and installing it is all the user does.
+        var name = StandInMenu.Rom + ".zip";
+        StandInMenu.WriteArchive(Path.Combine(rig.Downloads, name));
+        Assert.True(Ui.PumpUntil(() => Lines().Count == 1), string.Join(" | ", Lines()));
+        Ui.Click(main, bar.Shown<Button>().First(button => button.Content as string == "Install it"));
+        Assert.True(Ui.PumpUntil(() => Lines().SingleOrDefault()?.StartsWith("Installed", StringComparison.Ordinal) == true), string.Join(" | ", Lines()));
+        Assert.Contains("This machine takes no coins until it has been set up, so VPX Studio did that too.", Lines().Single());
+        Assert.Equal(StandInMenu.Memory(), File.ReadAllBytes(Path.Combine(rig.Tables, Folder, "pinmame", "nvram", StandInMenu.Rom + ".nv")));
+
+        // The table's own row has nothing left to offer.
+        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
+        Ui.Click(main, BrowseWindowTests.Card(main, 2));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<TextBlock>("ready").SingleOrDefault()?.Text == "Ready to play"), string.Join(" | ", detail.ShownTexts()));
+        Assert.Empty(detail.Shown<Button>("setup"));
+        Assert.True(Ui.PumpUntil(rig.Services.TryBeginPlaying));
+    });
+
+    [Fact]
     public Task AMachineThatTakesNoCoinsIsSetUpFromTheTablesRow() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));

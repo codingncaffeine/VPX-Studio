@@ -3,6 +3,7 @@ using SharpCompress.Readers;
 using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Install;
 using VpxStudio.Core.Library;
+using VpxStudio.Core.Vpx;
 
 namespace VpxStudio.Core.Downloads;
 
@@ -86,7 +87,13 @@ public static class Inbox
                     : new InboxItem(file, InstallKind.Backglass, game, null, backglasses.All(entry => HasSameSize(library, game, "*.directb2s", entry.Size)));
             }
 
-            return extension.Equals(".zip", StringComparison.OrdinalIgnoreCase) ? Rom(info, catalog, library) : null;
+            if (!extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            return Rom(info, catalog, library)
+                ?? (inside.Count <= Vpmu.MostFilesBesideACard && inside.Any(entry => Vpmu.IsCardImageName(entry.Name)) ? CardImage(info, library) : null);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -122,6 +129,27 @@ public static class Inbox
             new FileInfo(Path.Combine(table.Folder, "pinmame", "roms", name + ".zip")) is { Exists: true } there && there.Length == info.Length);
         return new InboxItem(info.FullName, InstallKind.Rom, game, name, installed);
     }
+
+    /// <summary>
+    /// A machine's SD card image carries the maker's name for the machine, not the name a table asks for. It is for the
+    /// table of the user's that runs on VPMU and still lacks its game file: the one whose game is named in the file's
+    /// name when there are several, and nobody's when that does not settle it.
+    /// </summary>
+    private static InboxItem? CardImage(FileInfo info, LocalLibrary library)
+    {
+        var lacking = library.Tables
+            .Where(table => Vpmu.Is(table.Emulator) && table.RequiredRom is { } rom
+                && (!table.HasRequiredRom || Path.Combine(table.Folder, "pinmame", "roms", rom + ".zip") is var named && (Vpmu.IsUpdatePackage(named) || Vpmu.IsCardImage(named))))
+            .Select(table => (Table: table, Game: library.GameOf(table.TablePath)))
+            .Where(found => found.Game is not null)
+            .DistinctBy(found => (found.Game!.Id, found.Table.RequiredRom))
+            .ToList();
+        var name = Letters(info.Name);
+        var named = lacking.Where(found => NameNormalizer.Words(found.Game!.Name).Any(word => word.Length > 3 && name.Contains(Letters(word), StringComparison.Ordinal))).ToList();
+        return (named.Count == 1 ? named : lacking) is [var only] ? new InboxItem(info.FullName, InstallKind.Rom, only.Game!, only.Table.RequiredRom, false) : null;
+    }
+
+    private static string Letters(string text) => new(text.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
     private static CatalogGame? GameNamed(TableMatcher matcher, string fileName)
     {

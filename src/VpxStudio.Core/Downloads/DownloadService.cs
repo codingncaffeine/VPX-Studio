@@ -151,12 +151,24 @@ public sealed class DownloadService(SiteAccounts accounts, SettingsStore setting
         return all;
     }
 
+    /// <summary>The folder of the game's table that a ROM belongs to: the one that asks for it, when the game has several.</summary>
+    public string FolderFor(CatalogGame game, string? rom)
+    {
+        var tables = settings.Read(current => current.TablesFolder);
+        if (string.IsNullOrWhiteSpace(tables) || !Directory.Exists(tables))
+        {
+            throw new DownloadException(DownloadProblem.NoTablesFolder, "Choose your Tables folder first, so VPX Studio knows where to install.");
+        }
+
+        return FolderFor(tables, game, rom);
+    }
+
+    private string FolderFor(string tables, CatalogGame game, string? rom) =>
+        matcher() is { } known ? TableFolders.Resolve(tables, game, known, rom) : Path.Combine(tables, TableFolders.StandardName(game));
+
     private InstallTarget TargetFor(DownloadRequest request, string tables)
     {
-        var folder = request.Folder is { } given ? given
-            : matcher() is { } known
-            ? TableFolders.Resolve(tables, request.Game, known, request.Kind == InstallKind.Rom ? request.RomName : null)
-            : Path.Combine(tables, TableFolders.StandardName(request.Game));
+        var folder = request.Folder ?? FolderFor(tables, request.Game, request.Kind == InstallKind.Rom ? request.RomName : null);
         var rom = request.RomName;
         if (request.Kind is InstallKind.Colors or InstallKind.Sounds or InstallKind.Videos)
         {

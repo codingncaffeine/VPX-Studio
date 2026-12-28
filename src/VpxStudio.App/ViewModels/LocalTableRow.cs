@@ -398,21 +398,27 @@ public sealed partial class LocalTableRow : ObservableObject
                     break;
                 case ReadyIssue.Emulator when Vpmu.Is(_table.Emulator):
                     items.Add(new ReadyItem("This table runs on VPMU, a free emulator for newer machines that Visual Pinball doesn't come with. VPX Studio can download it and add it to Visual Pinball.",
-                        "Install VPMU", new AsyncRelayCommand(() => InstallAsync("Starting the download…", async progress =>
+                        "Install VPMU", new AsyncRelayCommand(() => InstallAsync("Starting the download…", async (progress, _) =>
                         {
                             var version = await _services.InstallNewestVpmuAsync(progress);
                             return $"VPMU {version} is installed.";
                         }))));
+                    break;
+                case ReadyIssue.GameFile when report!.IsCardImage:
+                    var named = _table.RequiredRom!;
+                    items.Add(new ReadyItem($"{named}.zip is the machine's SD card image under the game file's name. VPMU can't run a game from the image itself, but VPX Studio can make the game file from it.",
+                        "Make the game file", new AsyncRelayCommand(() => MakeGameAsync(named, Path.Combine(_table.Folder, "pinmame", "roms", named + ".zip")))));
                     break;
                 case ReadyIssue.GameFile:
                     var wanted = _table.RequiredRom!;
                     items.Add(new ReadyItem((report!.IsUpdatePackage
                             ? $"{wanted}.zip is the maker's update for a USB stick, and VPMU can't run a game from that. "
                             : $"VPMU needs a game file called {wanted}.zip. ")
-                        + "VPX Studio can make it from the machine's full SD card image, which you can get from the maker's website. Its name usually ends in .sdcard.raw.zip.",
-                        "Choose the card image…", new AsyncRelayCommand(() => MakeGameAsync(wanted)))
+                        + "VPX Studio can make it from the machine's full SD card image, which you can get from the maker's website. Its name usually ends in .sdcard.raw.zip. "
+                        + "Once it is in your Downloads folder, VPX Studio offers to make the game file from it at the bottom of the window.",
+                        "Choose the card image…", new AsyncRelayCommand(() => MakeGameAsync(wanted, null)))
                     {
-                        PageCommand = Vpmu.CardImagesOf(Maker) is { } page ? new AsyncRelayCommand(() => _services.OpenLink(page)) : null,
+                        PageCommand = Vpmu.CardImagesOf(Maker) is { } page ? new AsyncRelayCommand(() => OpenCardImagesAsync(page, wanted)) : null,
                     });
                     break;
                 case ReadyIssue.Emulator:
@@ -443,23 +449,37 @@ public sealed partial class LocalTableRow : ObservableObject
         ReadyItems = items;
     }
 
-    private async Task MakeGameAsync(string rom)
+    /// <summary>Makes the table's game file from a card image: the one given, or one the user chooses.</summary>
+    private async Task MakeGameAsync(string rom, string? image)
     {
-        if (await _services.PickGameSoftware() is not { Length: > 0 } software)
+        if ((image ?? await _services.PickGameSoftware()) is not { Length: > 0 } software)
         {
             return;
         }
 
-        await InstallAsync($"Making {rom}.zip from the card image. This can take a few minutes…", async _ =>
+        var making = $"Making {rom}.zip from the card image. This can take a few minutes…";
+        await InstallAsync(making, async (progress, say) =>
         {
-            var file = _services.FindControlsFile() ?? throw new VpxInstallException("Start Visual Pinball once, so that it has a settings file, and try again.");
-            await _services.MakeVpmuGame(file, software, rom, _table.Folder);
+            await _services.MakeGameFileAsync(software, rom, _table.Folder, progress, () => say.Report(making));
             return $"{rom}.zip is made and is in the table's folder.";
         });
     }
 
+    /// <summary>Opens the maker's page of card images, and waits for the one the user downloads there.</summary>
+    private async Task OpenCardImagesAsync(Uri page, string rom)
+    {
+        if (_services.Library.GameOf(_table.TablePath) is { } game)
+        {
+            await _services.Arrivals.WatchAsync(game, page, VpxStudio.Core.Install.InstallKind.Rom, rom);
+        }
+
+        await _services.OpenLink(page);
+    }
+
     /// <summary>Installs something the table needs, says how it goes, and looks the table over again.</summary>
-    private async Task InstallAsync(string starting, Func<IProgress<VpxInstallStage>, Task<string>> work)
+    /// <param name="starting">What is said until the work reports for itself.</param>
+    /// <param name="work">The work, given where to report an install's stages and where to say anything else. It gives what is said when it is done.</param>
+    private async Task InstallAsync(string starting, Func<IProgress<VpxInstallStage>, IProgress<string>, Task<string>> work)
     {
         NeedsProgram = false;
         IsError = false;
@@ -473,9 +493,10 @@ public sealed partial class LocalTableRow : ObservableObject
         Status = starting;
         var working = true;
         var progress = new Progress<VpxInstallStage>(stage => Status = working ? VpmuViewModel.Describe(stage) : Status);
+        var say = new Progress<string>(text => Status = working ? text : Status);
         try
         {
-            var done = await Task.Run(() => _services.IsVisualPinballRunning() ? throw new VpxInstallException("Visual Pinball is running. Close it first.") : work(progress));
+            var done = await Task.Run(() => _services.IsVisualPinballRunning() ? throw new VpxInstallException("Visual Pinball is running. Close it first.") : work(progress, say));
             working = false;
             Status = done;
         }

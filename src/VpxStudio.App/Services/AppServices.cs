@@ -329,6 +329,27 @@ public sealed class AppServices
 
     public Task RemoveVpmuAsync() => Vpmu.RemoveAsync(PlacesForVpmu().SettingsFile);
 
+    /// <summary>
+    /// Makes the game file a table asks for from a machine's SD card image and puts it in the table's folder. VPMU makes it,
+    /// so VPMU is installed first when Visual Pinball does not have it yet. Not while Visual Pinball runs.
+    /// </summary>
+    /// <param name="software">The card image.</param>
+    /// <param name="rom">The name the table asks for.</param>
+    /// <param name="tableFolder">The table's folder.</param>
+    /// <param name="progress">Told how the install of VPMU goes, when there is one.</param>
+    /// <param name="making">Called when the making itself begins, after any install.</param>
+    public async Task MakeGameFileAsync(string software, string rom, string tableFolder, IProgress<VpxInstallStage>? progress = null, Action? making = null)
+    {
+        var (_, file) = PlacesForVpmu();
+        if (InstalledVpmu() is null)
+        {
+            await InstallNewestVpmuAsync(progress).ConfigureAwait(false);
+            making?.Invoke();
+        }
+
+        await MakeVpmuGame(file, software, rom, tableFolder).ConfigureAwait(false);
+    }
+
     private (string Program, string SettingsFile) PlacesForVpmu()
     {
         if (IsVisualPinballRunning())
@@ -374,6 +395,47 @@ public sealed class AppServices
         var corrected = state == RomState.WontStart && CorrectRom(rom, tableFolder);
         return (corrected ? await StateOfRomAsync(rom, tableFolder).ConfigureAwait(false) : state, corrected);
     }
+
+    /// <summary>
+    /// Sets up the machine of a table whose ROM was just installed, when it is one that takes no coins before that.
+    /// True when it was set up. A machine that could not be set up keeps the offer on its table.
+    /// </summary>
+    /// <param name="rom">The ROM that was installed.</param>
+    /// <param name="tableFolder">The folder it went to.</param>
+    /// <param name="starting">Told when a setup begins, which takes a while.</param>
+    public async Task<bool> SetUpAfterRomAsync(string rom, string tableFolder, IProgress<bool>? starting = null)
+    {
+        var program = Settings.Read(settings => settings.VisualPinballPath);
+        var table = Library.Tables.FirstOrDefault(candidate => candidate.Folder.Equals(tableFolder, StringComparison.Ordinal)
+            && rom.Equals(candidate.RequiredRom, StringComparison.OrdinalIgnoreCase) && FirstSetup.IsNeeded(program, candidate));
+        if (table is null || !TryBeginPlaying())
+        {
+            return false;
+        }
+
+        try
+        {
+            if (IsVisualPinballRunning())
+            {
+                return false;
+            }
+
+            starting?.Report(true);
+            await FirstSetup.RunAsync(program, table, WorkFolder, Now(), RunMachine, CancellationToken.None).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        finally
+        {
+            EndPlaying();
+        }
+    }
+
+    /// <summary>What is said of a ROM whose machine was set up along with it.</summary>
+    internal const string SetUpToo = " This machine takes no coins until it has been set up, so VPX Studio did that too.";
 
     /// <summary>Corrects the chips of a ROM in a table's folder. True when there were any to correct.</summary>
     public bool CorrectRom(string rom, string tableFolder) => RomRepair.Repair(tableFolder, [rom, .. Roms.ParentsOf(rom)]);

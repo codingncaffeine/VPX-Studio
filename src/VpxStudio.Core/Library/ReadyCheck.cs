@@ -59,6 +59,9 @@ public sealed record ReadyReport(IReadOnlyList<ReadyIssue> Issues)
     /// <summary>True when the file with the game's name is the maker's update for a USB stick, which can't be played.</summary>
     public bool IsUpdatePackage { get; init; }
 
+    /// <summary>True when the file with the game's name is the machine's whole SD card, which a game file can be made from.</summary>
+    public bool IsCardImage { get; init; }
+
     /// <summary>True when the volume is at nothing at all.</summary>
     public bool Silent { get; init; }
 }
@@ -91,7 +94,7 @@ public static class ReadyCheck
         string? other = null;
         var (coins, silent) = (0, false);
         var builtIn = table.Emulator is null || table.Emulator.Equals(BuiltIn, StringComparison.OrdinalIgnoreCase);
-        var update = false;
+        var (update, image) = (false, false);
         if (Vpmu.Is(table.Emulator))
         {
             if (vpmu is null)
@@ -99,8 +102,10 @@ public static class ReadyCheck
                 issues.Add(ReadyIssue.Emulator);
             }
 
-            update = table.HasRequiredRom && Vpmu.IsUpdatePackage(Path.Combine(table.Folder, "pinmame", "roms", table.RequiredRom + ".zip"));
-            if (table.RequiredRom is not null && (update || !table.HasRequiredRom))
+            var named = Path.Combine(table.Folder, "pinmame", "roms", table.RequiredRom + ".zip");
+            update = table.HasRequiredRom && Vpmu.IsUpdatePackage(named);
+            image = table.HasRequiredRom && !update && Vpmu.IsCardImage(named);
+            if (table.RequiredRom is not null && (update || image || !table.HasRequiredRom))
             {
                 issues.Add(ReadyIssue.GameFile);
             }
@@ -161,7 +166,7 @@ public static class ReadyCheck
             }
         }
 
-        return new ReadyReport(issues) { IsUpdatePackage = update, OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent, Hardware = FirmwareTips.FromRom(program, table) };
+        return new ReadyReport(issues) { IsUpdatePackage = update, IsCardImage = image, OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent, Hardware = FirmwareTips.FromRom(program, table) };
     }
 
     /// <summary>

@@ -7,6 +7,7 @@ using VpxStudio.Core.Downloads;
 using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Install;
 using VpxStudio.Core.Library;
+using VpxStudio.Core.Vpx;
 
 namespace VpxStudio.App.ViewModels;
 
@@ -203,9 +204,15 @@ public sealed partial class Arrivals : ObservableObject
 
                 // A file that fits what is waited for is that file. One that fits nothing known is taken for
                 // the only thing waited for; anything else is judged by what it is.
+                var awaited = item is null ? null : candidates.FirstOrDefault(wait => wait.Kind == item.Kind && wait.Game.Id == item.Game.Id
+                    && string.Equals(wait.RomName, item.RomName, StringComparison.OrdinalIgnoreCase));
                 if (best is not null && (BrowserHandoff.Fit(file, best.Kind, best.Game.Name, best.RomName) >= 0.5 || (candidates.Count == 1 && item is null)))
                 {
                     fresh.Add((file, best, null));
+                }
+                else if (awaited is not null)
+                {
+                    fresh.Add((file, awaited, null));
                 }
                 else if (item is not null && IsRecent(file))
                 {
@@ -295,8 +302,13 @@ public sealed partial class Arrivals : ObservableObject
     private Arrival Offered(Arrival arrival)
     {
         arrival.State = ArrivalState.Offered;
-        arrival.Text = $"\"{Path.GetFileName(arrival.File)}\" is in your Downloads folder. Install it as {A(arrival)} for {arrival.Game.Name}?";
-        arrival.PrimaryText = "Install it";
+
+        // A machine's SD card image is not installed as it is: the game file is made from it.
+        var card = arrival is { Kind: InstallKind.Rom, RomName: not null } && Vpmu.IsCardImageName(Path.GetFileNameWithoutExtension(arrival.File!));
+        arrival.Text = card
+            ? $"\"{Path.GetFileName(arrival.File)}\" is in your Downloads folder. Make {arrival.RomName}.zip for {arrival.Game.Name} from it?"
+            : $"\"{Path.GetFileName(arrival.File)}\" is in your Downloads folder. Install it as {A(arrival)} for {arrival.Game.Name}?";
+        arrival.PrimaryText = card ? "Make it" : "Install it";
         arrival.Primary = () => InstallAsync(arrival);
         arrival.SecondaryText = arrival.Wait is null ? "Not now" : "Not this one";
         arrival.Secondary = () => arrival.Wait is null ? DismissAsync(arrival) : RejectAsync(arrival);
@@ -335,9 +347,15 @@ public sealed partial class Arrivals : ObservableObject
 
         var name = Path.GetFileName(file);
         arrival.State = ArrivalState.Working;
-        arrival.Text = $"Installing \"{name}\"…";
         arrival.PrimaryText = null;
         arrival.SecondaryText = null;
+        if (arrival is { Kind: InstallKind.Rom, RomName: { } wanted } && await Task.Run(() => Vpmu.IsCardImage(file) && AsksForVpmu(arrival.Game, wanted)))
+        {
+            await MakeGameFileAsync(arrival, file, wanted);
+            return;
+        }
+
+        arrival.Text = $"Installing \"{name}\"…";
         try
         {
             var report = await Task.Run(() => _services.Downloads.InstallFileAsync(arrival.Game, arrival.Kind, arrival.RomName, file, page: arrival.Wait is { } from ? new Uri(from.Page) : null));
@@ -354,10 +372,22 @@ public sealed partial class Arrivals : ObservableObject
 
             var (state, corrected) = arrival is { Kind: InstallKind.Rom, RomName: { } rom } ? await Task.Run(() => _services.FinishRomAsync(rom, report.Folder)) : (RomState.Complete, false);
             await _services.RefreshLibrary();
+            var setUp = false;
+            if (state == RomState.Complete && arrival is { Kind: InstallKind.Rom, RomName: { } placed })
+            {
+                var starting = new Progress<bool>(_ => arrival.Text = $"Setting up the machine of {arrival.Game.Name}…");
+                setUp = await Task.Run(() => _services.SetUpAfterRomAsync(placed, report.Folder, starting));
+                if (setUp)
+                {
+                    await _services.RefreshLibrary();
+                }
+            }
+
             arrival.State = ArrivalState.Done;
             arrival.Text = $"{(report.HasNoTable ? "Saved" : "Installed")} \"{name}\" for {arrival.Game.Name} in \"{Path.GetFileName(report.Folder)}\"."
                 + (report.Remark is { } remark ? " " + remark : "")
                 + (corrected ? FileRow.Corrected : "")
+                + (setUp ? AppServices.SetUpToo : "")
                 + state switch
                 {
                     RomState.Silent => " This copy is missing sound files, so the game will be silent. Another site may have a complete one.",
@@ -380,6 +410,77 @@ public sealed partial class Arrivals : ObservableObject
             arrival.Primary = () => InstallAsync(arrival);
             arrival.SecondaryText = arrival.Wait is null ? "Not now" : "Not this one";
             arrival.Secondary = () => arrival.Wait is null ? DismissAsync(arrival) : RejectAsync(arrival);
+        }
+    }
+
+    /// <summary>True when the table of a game that a ROM is for runs on VPMU, which takes game files made from a card image.</summary>
+    private bool AsksForVpmu(CatalogGame game, string rom) =>
+        _services.Library.For(game.Id).Any(table => Vpmu.Is(table.Emulator) && rom.Equals(table.RequiredRom, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// A machine's SD card image is not installed as it is: the game file the table asks for is made from it, straight
+    /// from the Downloads folder.
+    /// </summary>
+    private async Task MakeGameFileAsync(Arrival arrival, string file, string rom)
+    {
+        var name = Path.GetFileName(file);
+        var making = $"Making {rom}.zip for {arrival.Game.Name} from \"{name}\". This can take a few minutes…";
+        arrival.Text = making;
+        void Failed(string why)
+        {
+            arrival.State = ArrivalState.Failed;
+            arrival.Text = $"No game file was made from \"{name}\": {why}";
+            arrival.PrimaryText = "Try again";
+            arrival.Primary = () => InstallAsync(arrival);
+            arrival.SecondaryText = arrival.Wait is null ? "Not now" : "Not this one";
+            arrival.Secondary = () => arrival.Wait is null ? DismissAsync(arrival) : RejectAsync(arrival);
+        }
+
+        if (!_services.TryBeginPlaying())
+        {
+            Failed("A table is running. Close it first.");
+            return;
+        }
+
+        try
+        {
+            var progress = new Progress<VpxInstallStage>(stage => arrival.Text = arrival.State == ArrivalState.Working ? VpmuViewModel.Describe(stage) : arrival.Text);
+            var say = new Progress<string>(text => arrival.Text = arrival.State == ArrivalState.Working ? text : arrival.Text);
+            var made = await Task.Run(async () =>
+            {
+                var folder = _services.Library.For(arrival.Game.Id).FirstOrDefault(table => Vpmu.Is(table.Emulator) && rom.Equals(table.RequiredRom, StringComparison.OrdinalIgnoreCase))?.Folder
+                    ?? _services.Downloads.FolderFor(arrival.Game, rom);
+                await _services.MakeGameFileAsync(file, rom, folder, progress, () => ((IProgress<string>)say).Report(making));
+                return Path.Combine(folder, "pinmame", "roms", rom + ".zip");
+            });
+
+            // The download is only cleared away once the game file is seen to be in place.
+            var removed = await Task.Run(() => File.Exists(made)) && !_services.Settings.Read(settings => settings.KeepDownloads) ? await RemoveDownloadAsync(file) : null;
+            if (arrival.Wait is { } wait)
+            {
+                _state.Waits.Remove(wait);
+                arrival.Wait = null;
+                await SaveAsync();
+            }
+
+            await _services.RefreshLibrary();
+            arrival.State = ArrivalState.Done;
+            arrival.Text = $"Made {rom}.zip for {arrival.Game.Name} from \"{name}\"; it is in \"{Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(made))))}\"."
+                + (removed ?? " The download is still in your Downloads folder.");
+            arrival.SecondaryText = "OK";
+            arrival.Secondary = () =>
+            {
+                Items.Remove(arrival);
+                return Task.CompletedTask;
+            };
+        }
+        catch (Exception error) when (error is VpxInstallException or DownloadException)
+        {
+            Failed(error.Message);
+        }
+        finally
+        {
+            _services.EndPlaying();
         }
     }
 

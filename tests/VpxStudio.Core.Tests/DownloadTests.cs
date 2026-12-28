@@ -368,6 +368,42 @@ public sealed class DownloadTests : IDisposable
     }
 
     [Fact]
+    public async Task ACardImageInDownloadsIsForTheTableThatLacksItsGameFile()
+    {
+        var catalog = await Sample.CatalogAsync();
+        var matcher = new TableMatcher(catalog);
+        var downloads = Directory.CreateDirectory(Path.Combine(_root, "Downloads")).FullName;
+        string Put(string name, params (string Name, byte[] Bytes)[] files)
+        {
+            File.WriteAllBytes(Path.Combine(downloads, name), StandInSite.Zip(files));
+            return Path.Combine(downloads, name);
+        }
+
+        var card = Put("harbor_pro-3_20_0.Release.8G.sdcard.raw.zip", ("harbor_pro-3_20_0.Release.8G.sdcard.raw", StandInSite.Bytes("a card")));
+        const string script = "Set Controller = CreateObject(\"VPMU.Controller\")\r\nConst cGameName = \"NAME\"\r\n";
+        var harbor = Path.Combine(Tables, "harbor", "The Adventures of Harbor & Lighthouse (Eastwick Games 1993).vpx");
+
+        // Nobody's while no table of the user's runs on that emulator.
+        Assert.Null(Inbox.Recognize(card, catalog, matcher, LocalLibrary.Scan(Tables, matcher)));
+
+        TableFile.Write(harbor, script.Replace("NAME", "harbor_320", StringComparison.Ordinal));
+        var found = Inbox.Recognize(card, catalog, matcher, LocalLibrary.Scan(Tables, matcher))!;
+        Assert.Equal(("g-harbor", InstallKind.Rom, "harbor_320", false), (found.Game.Id, found.Kind, found.RomName, found.AlreadyInstalled));
+
+        // With two such tables the file's name has to say which one it is for.
+        TableFile.Write(Path.Combine(Tables, "comet", "Comet Chasers (Northwind 1987).vpx"), script.Replace("NAME", "comet_l4", StringComparison.Ordinal));
+        var library = LocalLibrary.Scan(Tables, matcher);
+        Assert.Equal("g-harbor", Inbox.Recognize(card, catalog, matcher, library)!.Game.Id);
+        Assert.Null(Inbox.Recognize(Put("machine-1_00_0.sdcard.raw.zip", ("machine-1_00_0.sdcard.raw", StandInSite.Bytes("a card"))), catalog, matcher, library));
+
+        // A table that has its game file wants no card, and neither does an archive that only has such a file among many.
+        var roms = Directory.CreateDirectory(Path.Combine(Tables, "harbor", "pinmame", "roms")).FullName;
+        File.WriteAllBytes(Path.Combine(roms, "harbor_320.zip"), StandInSite.Zip(("game", StandInSite.Bytes("x")), ("conagent", StandInSite.Bytes("y"))));
+        File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(Tables, "comet", "pinmame", "roms")).FullName, "comet_l4.zip"), StandInSite.Zip(("game", StandInSite.Bytes("x"))));
+        Assert.Null(Inbox.Recognize(card, catalog, matcher, LocalLibrary.Scan(Tables, matcher)));
+    }
+
+    [Fact]
     public void TheDownloadsFolderIsTheOneTheDesktopHasSet()
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(), "The desktop's folder settings are read this way on Linux.");
