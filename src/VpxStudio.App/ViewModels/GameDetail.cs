@@ -432,7 +432,6 @@ public sealed partial class GameDetail : ObservableObject
         }
 
         _ = ReadAchievementsAsync(services, tables);
-        _ = ReadSettingsAsync(services, tables);
         ShowVersions(services, tables);
         ShowLook(tables);
         var wanted = tables.Select(table => table.RequiredRom).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);

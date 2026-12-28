@@ -136,12 +136,28 @@ public sealed partial class SettingRow : ObservableObject
 }
 
 /// <summary>A heading at the side, with the settings about one thing.</summary>
-public sealed partial class SettingPage(SettingTopic topic, IReadOnlyList<SettingRow> rows) : ObservableObject
+public sealed partial class SettingPage : ObservableObject
 {
-    public SettingTopic Topic { get; } = topic;
-    public string Title { get; } = SettingWords.TitleOf(topic);
-    public string? Note { get; } = SettingWords.NoteOf(topic);
-    public IReadOnlyList<SettingRow> Rows { get; } = rows;
+    public SettingPage(SettingTopic topic, IReadOnlyList<SettingRow> rows)
+    {
+        (Topic, Title, Note, Rows) = (topic, SettingWords.TitleOf(topic), SettingWords.NoteOf(topic), rows);
+    }
+
+    /// <summary>The page for how loud the table is, which is no setting of the machine's and is there for every table.</summary>
+    private SettingPage()
+    {
+        (Title, Rows, IsVolume) = ("Volume", [], true);
+    }
+
+    public static SettingPage ForVolume() => new();
+
+    public SettingTopic Topic { get; }
+    public string Title { get; }
+    public string? Note { get; }
+    public IReadOnlyList<SettingRow> Rows { get; }
+
+    /// <summary>True for the page with the table's volume.</summary>
+    public bool IsVolume { get; }
 
     /// <summary>How many of the page's settings have been changed and not saved.</summary>
     [ObservableProperty]
@@ -164,6 +180,7 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
         _services = services;
         _table = table;
         Setup = new MachineSetup(services) { Done = SetUpAsync };
+        Sound = new TableSoundViewModel(services, table);
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => ChangeCount > 0);
         AllToFactoryCommand = new RelayCommand(AllToFactory);
         UndoAllCommand = new RelayCommand(() => _rows.ForEach(row => row.UndoCommand.Execute(null)));
@@ -182,6 +199,18 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
 
     /// <summary>The offer to set the machine up first, for one that needs it.</summary>
     public MachineSetup Setup { get; }
+
+    /// <summary>How loud the table is: the first page, and there for every table.</summary>
+    public TableSoundViewModel Sound { get; }
+
+    /// <summary>True while the page with the table's volume is the one shown.</summary>
+    public bool IsOnVolume => Page is { IsVolume: true } && Query.Trim().Length == 0;
+
+    /// <summary>True while settings of the machine are shown: a page of them, or what a search found.</summary>
+    public bool IsOnSettings => !IsOnVolume;
+
+    /// <summary>True when the volume page also has to say why the machine's own settings are not there.</summary>
+    public bool ShowsReason => IsOnVolume && HasReason;
 
     private async Task SetUpAsync()
     {
@@ -206,6 +235,7 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
 
     /// <summary>Why there is nothing to change, when there isn't.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsReason))]
     [NotifyPropertyChangedFor(nameof(HasReason))]
     public partial string? Reason { get; set; }
 
@@ -216,15 +246,20 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
 
     /// <summary>Said above the settings when only some of the machine's are known.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPartNote))]
+    [NotifyPropertyChangedFor(nameof(HasPartNote), nameof(ShowsPartNote))]
     public partial string? PartNote { get; set; }
 
     public bool HasPartNote => PartNote is not null;
 
+    /// <summary>The note about the switches belongs to the machine's settings, not to the table's volume.</summary>
+    public bool ShowsPartNote => HasPartNote && IsOnSettings;
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOnVolume), nameof(IsOnSettings), nameof(ShowsReason), nameof(ShowsPartNote))]
     public partial SettingPage? Page { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOnVolume), nameof(IsOnSettings), nameof(ShowsReason), nameof(ShowsPartNote))]
     public partial string Query { get; set; } = "";
 
     /// <summary>The settings on show: the chosen heading's, or everything that fits the search.</summary>
@@ -288,7 +323,9 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
 
         Shown = Page?.Rows ?? [];
         ShownTitle = Page?.Title ?? "";
-        ShownNote = Page?.Note;
+        ShownNote = Page is { IsVolume: true }
+            ? "How loud this table is, apart from your other tables. Many older machines had a volume knob inside and no setting for it, so this is the place to turn one up or down."
+            : Page?.Note;
     }
 
     public async Task LoadAsync()
@@ -298,9 +335,13 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
         var (state, machine) = await Task.Run(() => MachineSettings.Load(program, _table));
         await Setup.CheckAsync(_table);
         _machine = machine;
-        var topic = Page?.Topic;
+        await Sound.LoadAsync();
+
+        // A machine that has just been set up from here has its settings now, and those are what the player was after.
+        var (topic, onVolume) = (Page?.Topic, Page is null or { IsVolume: true } && !(Pages.Count == 1 && state == SettingsState.Ready));
         _rows = machine?.Settings.Select(setting => new SettingRow(setting, Count)).ToList() ?? [];
         Pages.Clear();
+        Pages.Add(SettingPage.ForVolume());
         foreach (var group in _rows.GroupBy(row => row.Setting.Topic).OrderBy(group => group.Key))
         {
             Pages.Add(new SettingPage(group.Key, group.ToList()));
@@ -320,7 +361,7 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
             ? "These are the switches on the machine's circuit board. If the machine has a settings menu too, it hasn't been worked out yet. The table's firmware tips say which keys open it."
             : null;
         HasFactorySettings = _rows.Any(row => row.HasFactory);
-        Page = Pages.FirstOrDefault(page => page.Topic == topic) ?? Pages.FirstOrDefault();
+        Page = (onVolume ? null : Pages.FirstOrDefault(page => !page.IsVolume && page.Topic == topic)) ?? Pages[0];
         ShowRows();
         Count();
         IsLoading = false;

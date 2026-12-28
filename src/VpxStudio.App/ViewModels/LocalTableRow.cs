@@ -88,7 +88,6 @@ public sealed partial class LocalTableRow : ObservableObject
     {
         _table = table;
         _ = Setup.CheckAsync(table);
-        OnPropertyChanged(nameof(HasMachine));
         IsFavorite = table.IsFavorite;
         VersionText = _services.Library.VersionOf(table.TablePath) is { IsNewer: true } version
             ? $"A newer version is out: {version.File.Version}" + (version.File.Authors is [var author, ..] ? $" by {author}" : "") + $". You have {version.Installed}."
@@ -593,9 +592,6 @@ public sealed partial class LocalTableRow : ObservableObject
     public IAsyncRelayCommand FixCommand { get; }
     public IAsyncRelayCommand ShowFolderCommand { get; }
     public IAsyncRelayCommand PreferencesCommand { get; }
-
-    /// <summary>True for a table that runs a real machine's software, which has settings of its own.</summary>
-    public bool HasMachine => _table.RequiredRom is not null && (_table.Emulator is null || _table.Emulator.Equals("VPinMAME", StringComparison.OrdinalIgnoreCase));
 
     public IAsyncRelayCommand AskRemoveCommand { get; }
     public IAsyncRelayCommand ConfirmRemoveCommand { get; }

@@ -5,7 +5,7 @@ using VpxStudio.Core.Library;
 
 namespace VpxStudio.App.ViewModels;
 
-/// <summary>The tabs of a game's page: the table itself, and what the player has reached on it. The settings tab is in a part of its own.</summary>
+/// <summary>The two tabs of a game's page: the table itself, and what the player has reached on it.</summary>
 public sealed partial class GameDetail
 {
     private int _achievementsAsked;
@@ -25,14 +25,14 @@ public sealed partial class GameDetail
     /// <summary>Only a game with a table on this computer has the tab.</summary>
     public bool IsOnAchievements => WantsAchievements && HasInstalled;
 
-    public bool IsOnTable => !IsOnAchievements && !IsOnSettings;
+    public bool IsOnTable => !IsOnAchievements;
     public bool ShowsInstalled => IsOnTable && HasInstalled;
 
     [RelayCommand]
-    private void ShowTable() => (WantsAchievements, WantsSettings) = (false, false);
+    private void ShowTable() => WantsAchievements = false;
 
     [RelayCommand]
-    private void ShowAchievements() => (WantsSettings, WantsAchievements) = (false, true);
+    private void ShowAchievements() => WantsAchievements = true;
 
     private async Task ReadAchievementsAsync(AppServices services, IReadOnlyList<LocalTable> tables)
     {

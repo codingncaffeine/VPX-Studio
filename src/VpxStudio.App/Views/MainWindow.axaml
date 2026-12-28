@@ -404,113 +404,7 @@
 
             <StackPanel x:Name="PageTabs" Orientation="Horizontal" Spacing="22" Margin="0,14,0,0" IsVisible="{Binding HasInstalled}">
               <Button x:Name="TableTab" Classes="tab" Classes.current="{Binding IsOnTable}" Content="Table" Command="{Binding ShowTableCommand}" />
-              <Button x:Name="SettingsTab" Classes="tab" Classes.current="{Binding IsOnSettings}" Content="Settings" Command="{Binding ShowSettingsCommand}" IsVisible="{Binding HasSettingsTab}"
-                      ToolTip.Tip="How loud this table is, and the options of a machine that has no menu for them" />
               <Button x:Name="AchievementsTab" Classes="tab" Classes.current="{Binding IsOnAchievements}" Content="{Binding AchievementsTitle}" Command="{Binding ShowAchievementsCommand}" />
-            </StackPanel>
-
-            <!-- What a player would otherwise change in a table's script or in Visual Pinball's menu: how loud the table is,
-                 and the switches of a machine that has no menu for its options. -->
-            <StackPanel x:Name="SettingsPage" IsVisible="{Binding IsOnSettings}" Spacing="22" MaxWidth="860" HorizontalAlignment="Left" Margin="0,16,0,0">
-              <ContentControl x:Name="SoundPart" Content="{Binding Sound}" HorizontalContentAlignment="Stretch">
-                <ContentControl.ContentTemplate>
-                  <DataTemplate x:DataType="vm:TableSoundViewModel">
-                    <StackPanel Spacing="4">
-                      <TextBlock Classes="settingspage" Text="Volume" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      <TextBlock Text="How loud this table is, apart from your other tables. Many older machines had a volume knob inside and no setting for it, so this is the place to turn one up or down."
-                                 FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-                      <Border Classes="setting sound" Classes.changed="{Binding IsMachineOwn}" IsVisible="{Binding HasMachine}" Margin="0,6,0,0">
-                        <Grid ColumnDefinitions="*,24,240">
-                          <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Classes="name" Text="The machine's sound" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-                            <TextBlock Classes="what" Text="The machine's own sounds, speech and music. At 100% they play as the emulator makes them, and 200% is twice as loud."
-                                       FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-                          </StackPanel>
-                          <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center">
-                            <Slider x:Name="MachineVolume" Classes="value" Minimum="0" Maximum="{Binding MostMachine}" Value="{Binding Machine}" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="20" />
-                            <TextBlock x:Name="MachineVolumeText" Text="{Binding MachineText}" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <Button x:Name="MachineVolumeReset" Classes="text factory" Content="{Binding MachineUsualText}" Command="{Binding ResetMachineCommand}" IsVisible="{Binding IsMachineOwn}"
-                                    HorizontalAlignment="Left" ToolTip.Tip="Let this table go by the volume that Visual Pinball has for every table" />
-                          </StackPanel>
-                        </Grid>
-                      </Border>
-                      <Border Classes="setting sound" Classes.changed="{Binding IsPlayfieldOwn}">
-                        <Grid ColumnDefinitions="*,24,240">
-                          <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Classes="name" Text="The playfield's sounds" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-                            <TextBlock Classes="what" Text="The flippers, the bumpers, the rolling ball and everything else the table itself makes a sound for."
-                                       FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-                          </StackPanel>
-                          <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center">
-                            <Slider x:Name="PlayfieldVolume" Classes="value" Minimum="0" Maximum="{Binding MostPlayfield}" Value="{Binding Playfield}" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="20" />
-                            <TextBlock x:Name="PlayfieldVolumeText" Text="{Binding PlayfieldText}" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <Button x:Name="PlayfieldVolumeReset" Classes="text factory" Content="{Binding PlayfieldUsualText}" Command="{Binding ResetPlayfieldCommand}" IsVisible="{Binding IsPlayfieldOwn}"
-                                    HorizontalAlignment="Left" ToolTip.Tip="Let this table go by the volume that Visual Pinball has for every table" />
-                          </StackPanel>
-                        </Grid>
-                      </Border>
-                      <TextBlock x:Name="SoundStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                    </StackPanel>
-                  </DataTemplate>
-                </ContentControl.ContentTemplate>
-              </ContentControl>
-
-              <!-- The options of a machine that has no menu for them: the switches on its circuit board. -->
-              <ContentControl x:Name="SwitchesPart" Content="{Binding MachineSettings}" IsVisible="{Binding HasSwitches}" HorizontalContentAlignment="Stretch">
-                <ContentControl.ContentTemplate>
-                <DataTemplate x:DataType="vm:MachineSettingsViewModel">
-                    <StackPanel Spacing="14">
-                      <StackPanel Spacing="4">
-                        <TextBlock Classes="settingspage" Text="The machine's switches" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <TextBlock Text="This machine's options are small switches on a circuit board inside it. On a real machine, someone opens it up and flips them by hand. Choose what you want here, and VPX Studio sets them for this table. A change counts from the next time you start the table."
-                                   FontSize="13" LineHeight="19" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock x:Name="SettingsTable" Text="{Binding TableName, StringFormat='For {0}'}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextMutedBrush}" />
-                      </StackPanel>
-                      <TextBlock Text="Reading the machine's memory…" IsVisible="{Binding IsLoading}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
-                      <TextBlock x:Name="SettingsReason" Text="{Binding Reason}" IsVisible="{Binding HasReason}" FontSize="14" LineHeight="21" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      <ItemsControl x:Name="SettingsPages" ItemsSource="{Binding Pages}" IsVisible="{Binding IsReady}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="vm:SettingPage">
-                            <StackPanel Spacing="4" Margin="0,0,0,18">
-                              <TextBlock Classes="settingstopic" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                              <TextBlock Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-                              <ItemsControl ItemsSource="{Binding Rows}" Margin="0,6,0,0">
-                                <ItemsControl.ItemTemplate>
-                                  <DataTemplate x:DataType="vm:SettingRow">
-                                    <v:SettingRowView />
-                                  </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                              </ItemsControl>
-                            </StackPanel>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                      <Border Classes="panel" Padding="16,12" IsVisible="{Binding IsReady}">
-                        <Grid ColumnDefinitions="Auto,16,*,16,Auto">
-                          <Button Grid.Column="0" Classes="link settingsfactory" Content="Maker's settings for everything" Command="{Binding AllToFactoryCommand}" IsVisible="{Binding HasFactorySettings}"
-                                  ToolTip.Tip="Sets every setting to what the machine left the factory with. Nothing is saved until you press Save." VerticalAlignment="Center" />
-                          <Panel Grid.Column="2" VerticalAlignment="Center">
-                            <TextBlock x:Name="SettingsChanges" Text="{Binding ChangeText}" IsVisible="{Binding HasChanges}" FontSize="13" HorizontalAlignment="Right"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" Classes.hidden="{Binding HasStatus}" />
-                            <TextBlock x:Name="SettingsStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
-                          </Panel>
-                          <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <Button x:Name="SettingsUndoAll" Classes="link" Content="Undo all" Command="{Binding UndoAllCommand}" IsVisible="{Binding HasChanges}" ToolTip.Tip="Put everything back to what it was" VerticalAlignment="Center" />
-                            <Button x:Name="SettingsSave" Classes="accent small" Content="Save" Command="{Binding SaveCommand}" ToolTip.Tip="Set the switches for this table. A copy of the old settings is kept." VerticalAlignment="Center" />
-                          </StackPanel>
-                        </Grid>
-                      </Border>
-                    </StackPanel>
-                  </DataTemplate>
-                </ContentControl.ContentTemplate>
-              </ContentControl>
-
-              <StackPanel x:Name="MenuPart" IsVisible="{Binding OffersPreferences}" Spacing="8">
-                <TextBlock Classes="settingspage" Text="The machine's own settings" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock Text="This machine has a settings menu of its own, for the number of balls, free play and the rest. VPX Studio shows those settings in a window, in plain words."
-                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-                <Button x:Name="SettingsPreferences" Classes="small" Content="Open Preferences" Command="{Binding OpenPreferencesCommand}" HorizontalAlignment="Left" />
-              </StackPanel>
             </StackPanel>
 
             <!-- What the player has reached on this table, and the scores to beat. -->
@@ -705,8 +599,8 @@
                             <Border Classes="have rom" IsVisible="{Binding RomInstalled}" ToolTip.Tip="{Binding RomFile.Title}">
                               <TextBlock Text="✓ ROM installed" />
                             </Border>
-                            <Button Classes="link machine" Content="Preferences" Command="{Binding PreferencesCommand}" IsVisible="{Binding HasMachine}"
-                                    ToolTip.Tip="Volume, balls per game, free play, prices and everything else the machine lets you set" />
+                            <Button Classes="link machine" Content="Preferences" Command="{Binding PreferencesCommand}"
+                                    ToolTip.Tip="This table's volume, and balls per game, free play, prices and everything else the machine lets you set" />
                             <Button Classes="link favorite" Content="{Binding FavoriteText}" Command="{Binding FavoriteCommand}" />
                             <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}" />
                             <Button Classes="link match" Content="Not this game?" Command="{Binding MatchCommand}" ToolTip.Tip="Choose which game this table is" />

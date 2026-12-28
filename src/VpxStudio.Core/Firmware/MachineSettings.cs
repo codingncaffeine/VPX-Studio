@@ -153,36 +153,6 @@ public sealed class MachineSettings
     /// <summary>The file a ROM's memory is saved in for a table.</summary>
     public static string MemoryPathFor(LocalTable table, string rom) => Path.Combine(table.Folder, "pinmame", "nvram", rom + ".nv");
 
-    /// <summary>
-    /// True for a table whose machine has its options on switches on a circuit board and no menu to change them in while
-    /// it plays, with choices that are known. Those are worth offering where the player will find them. A machine with a
-    /// menu of its own often has a switch or two as well, for the country it was sold in, and that is not what this is for.
-    /// </summary>
-    public static bool HasSwitches(string? program, LocalTable table)
-    {
-        try
-        {
-            if (table.RequiredRom is null || (table.Emulator is not null && !table.Emulator.Equals("VPinMAME", StringComparison.OrdinalIgnoreCase)))
-            {
-                return false;
-            }
-
-            // The kinds of electronics that are known say which they are. For any other kind, a table that describes the
-            // switches itself is taken at its word.
-            var known = FirmwareTips.FromScript(table.HardwareScript) switch
-            {
-                MachineHardware.GottliebSystem1 or MachineHardware.GottliebSystem80 or MachineHardware.BallyEarly => FormOf(program, table),
-                null => SwitchForm.Read(TableScript.InUse(table.TablePath)),
-                _ => [],
-            };
-            return known.Any(option => !SettingWords.IsBlank(option.Label));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            return false;
-        }
-    }
-
     /// <summary>Reads a table's machine settings. Nothing is changed.</summary>
     /// <param name="program">The Visual Pinball program, whose install has the maps and the hardware scripts.</param>
     /// <param name="table">The table.</param>

@@ -84,7 +84,7 @@ if (args.Length >= 3 && args[0] == "machine")
     }
 
     var (state, machine) = VpxStudio.Core.Firmware.MachineSettings.Load(args[1], table);
-    Console.WriteLine($"{table.Name}: {state}" + (VpxStudio.Core.Firmware.MachineSettings.HasSwitches(args[1], table) ? ", has switches: gets the settings tab" : ""));
+    Console.WriteLine($"{table.Name}: {state}");
     if (machine is null)
     {
         return 0;

@@ -112,11 +112,9 @@ When you install a ROM for a machine that needs any of this, VPX Studio does the
 
 ### Table preferences
 
-A machine keeps its own settings in its memory: how loud it is, how many balls a game has, what a credit costs, whether it's on free play. On a real one you change them through the coin door, and a table works the same way. Right-click a table you have and choose Preferences, and they open in a window instead, with every setting spelled out in plain words, an explanation beside it, and the maker's own setting one press away. Tabs group the settings by what they're about, and the search finds them by what they do.
+A machine keeps its own settings in its memory: how loud it is, how many balls a game has, what a credit costs, whether it's on free play. On a real one you change them through the coin door, and a table works the same way. Press Preferences on a table you have, or right-click it and choose Preferences, and they open in a window instead, with every setting spelled out in plain words, an explanation beside it, and the maker's own setting one press away. Tabs group the settings by what they're about, and the search finds them by what they do.
 
-The page of a table you have also has a Settings tab, between Table and Achievements. It has the table's volume: one slider for the machine's own sound, which goes up to twice as loud as the emulator plays it, and one for the playfield's sounds. Each table can have its own, which matters most for older machines, because they had a volume knob inside and no setting for it.
-
-Older machines, mostly from the 1970s and 1980s, also have no menu at all. Their options are small switches on a circuit board, and on a table the usual way to change them is to edit the table's script. For a table like that, the Settings tab has the same settings in the same plain words, so you can change the number of balls or how the game plays without opening anything.
+The first page of that window is the table's volume: one slider for the machine's own sound, which goes up to twice as loud as the emulator plays it, and one for the playfield's sounds. Each table can have its own, which matters most for older machines, because they had a volume knob inside and no setting for it. Every table has this page, even one that doesn't run a machine. The volume is saved by itself, in the settings file Visual Pinball keeps beside the table.
 
 Saving changes the memory file that sits beside the table, in the way the machine itself would, so the machine accepts it. The file as it was is copied first. Close Visual Pinball before you save, because a machine writes its settings when it's turned off.
 

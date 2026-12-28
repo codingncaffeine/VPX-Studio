@@ -19,7 +19,7 @@
           <TextBlock x:Name="TableName" Text="{Binding TableName}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                      Foreground="{DynamicResource TextPrimaryBrush}" />
           <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
-                     Text="The settings the machine keeps in its own memory. On a real one you would open the coin door to change them." />
+                     Text="How loud this table is, and the settings the machine keeps in its own memory. On a real one you would open the coin door to change them." />
         </StackPanel>
         <TextBox Grid.Column="2" x:Name="FindBox" Classes="field" Text="{Binding Query}" PlaceholderText="Find a setting"
                  IsVisible="{Binding IsReady}" VerticalAlignment="Center" />
@@ -28,25 +28,10 @@
 
     <TextBlock Grid.Row="1" Text="Reading the machine's memory…" IsVisible="{Binding IsLoading}" FontSize="14"
                HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
-    <StackPanel Grid.Row="1" IsVisible="{Binding HasReason}" MaxWidth="480" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
-      <TextBlock x:Name="Reason" Text="{Binding Reason}" FontSize="14" LineHeight="21" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
-      <StackPanel Classes="setup" DataContext="{Binding Setup}" x:DataType="vm:MachineSetup" Spacing="10" IsVisible="{Binding IsShown}">
-        <Button Classes="accent small setup" Content="Set up this table" Command="{Binding StartCommand}" IsVisible="{Binding IsOffered}" HorizontalAlignment="Center"
-                ToolTip.Tip="{Binding Explains}" />
-        <StackPanel IsVisible="{Binding IsRunning}" Spacing="6">
-          <ProgressBar Value="{Binding Progress}" Maximum="1" Height="4" MinHeight="4" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Classes="status" Text="Setting it up…" VerticalAlignment="Center" />
-            <Button Classes="link cancelsetup" Content="Stop" Command="{Binding CancelCommand}" />
-          </StackPanel>
-        </StackPanel>
-        <TextBlock Classes="status setupstatus" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
-      </StackPanel>
-    </StackPanel>
 
-    <Grid Grid.Row="1" ColumnDefinitions="230,*" IsVisible="{Binding IsReady}">
+    <Grid Grid.Row="1" ColumnDefinitions="230,*" IsVisible="{Binding !IsLoading}">
 
-      <!-- What the settings are about. -->
+      <!-- What the settings are about. The table's volume comes first, and every table has it. -->
       <Border Grid.Column="0" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,0,1,0">
         <ListBox x:Name="PageList" Classes="pages" ItemsSource="{Binding Pages}" SelectedItem="{Binding Page}" Margin="8,12">
           <ListBox.ItemTemplate>
@@ -66,8 +51,68 @@
         <StackPanel Margin="24,20,24,24" Spacing="4">
           <TextBlock x:Name="ShownTitle" Text="{Binding ShownTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
           <TextBlock Text="{Binding ShownNote}" IsVisible="{Binding HasShownNote}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-          <TextBlock x:Name="PartNote" Text="{Binding PartNote}" IsVisible="{Binding HasPartNote}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-          <ItemsControl x:Name="RowList" ItemsSource="{Binding Shown}" Margin="0,10,0,0">
+
+          <!-- How loud the table is: saved by itself, in the settings file beside the table. -->
+          <ContentControl x:Name="SoundPart" Content="{Binding Sound}" IsVisible="{Binding IsOnVolume}" HorizontalContentAlignment="Stretch" Margin="0,10,0,0">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:TableSoundViewModel">
+                <StackPanel>
+            <Border Classes="setting sound" Classes.changed="{Binding IsMachineOwn}" IsVisible="{Binding HasMachine}">
+              <Grid ColumnDefinitions="*,24,240">
+                <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                  <TextBlock Classes="name" Text="The machine's sound" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Classes="what" Text="The machine's own sounds, speech and music. At 100% they play as the emulator makes them, and 200% is twice as loud."
+                             FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center">
+                  <Slider x:Name="MachineVolume" Classes="value" Minimum="0" Maximum="{Binding MostMachine}" Value="{Binding Machine}" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="20" />
+                  <TextBlock x:Name="MachineVolumeText" Text="{Binding MachineText}" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <Button x:Name="MachineVolumeReset" Classes="text factory" Content="{Binding MachineUsualText}" Command="{Binding ResetMachineCommand}" IsVisible="{Binding IsMachineOwn}"
+                          HorizontalAlignment="Left" ToolTip.Tip="Let this table go by the volume that Visual Pinball has for every table" />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <Border Classes="setting sound" Classes.changed="{Binding IsPlayfieldOwn}">
+              <Grid ColumnDefinitions="*,24,240">
+                <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                  <TextBlock Classes="name" Text="The playfield's sounds" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Classes="what" Text="The flippers, the bumpers, the rolling ball and everything else the table itself makes a sound for."
+                             FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center">
+                  <Slider x:Name="PlayfieldVolume" Classes="value" Minimum="0" Maximum="{Binding MostPlayfield}" Value="{Binding Playfield}" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="20" />
+                  <TextBlock x:Name="PlayfieldVolumeText" Text="{Binding PlayfieldText}" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <Button x:Name="PlayfieldVolumeReset" Classes="text factory" Content="{Binding PlayfieldUsualText}" Command="{Binding ResetPlayfieldCommand}" IsVisible="{Binding IsPlayfieldOwn}"
+                          HorizontalAlignment="Left" ToolTip.Tip="Let this table go by the volume that Visual Pinball has for every table" />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <TextBlock x:Name="SoundStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                </StackPanel>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+
+          <!-- Why the machine's own settings are not here, for a table that has none yet. -->
+          <StackPanel x:Name="ReasonPart" IsVisible="{Binding ShowsReason}" Spacing="12" Margin="0,26,0,0" MaxWidth="560" HorizontalAlignment="Left">
+            <TextBlock Text="The machine's own settings" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock x:Name="Reason" Text="{Binding Reason}" FontSize="13" LineHeight="20" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <StackPanel Classes="setup" DataContext="{Binding Setup}" x:DataType="vm:MachineSetup" Spacing="10" IsVisible="{Binding IsShown}">
+              <Button Classes="accent small setup" Content="Set up this table" Command="{Binding StartCommand}" IsVisible="{Binding IsOffered}" HorizontalAlignment="Left"
+                      ToolTip.Tip="{Binding Explains}" />
+              <StackPanel IsVisible="{Binding IsRunning}" Spacing="6">
+                <ProgressBar Value="{Binding Progress}" Maximum="1" Height="4" MinHeight="4" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="status" Text="Setting it up…" VerticalAlignment="Center" />
+                  <Button Classes="link cancelsetup" Content="Stop" Command="{Binding CancelCommand}" />
+                </StackPanel>
+              </StackPanel>
+              <TextBlock Classes="status setupstatus" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+            </StackPanel>
+          </StackPanel>
+
+          <TextBlock x:Name="PartNote" Text="{Binding PartNote}" IsVisible="{Binding ShowsPartNote}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+          <ItemsControl x:Name="RowList" ItemsSource="{Binding Shown}" IsVisible="{Binding IsOnSettings}" Margin="0,10,0,0">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:SettingRow">
                 <v:SettingRowView />

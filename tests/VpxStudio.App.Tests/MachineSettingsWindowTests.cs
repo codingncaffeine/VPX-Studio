@@ -40,6 +40,15 @@ public sealed class MachineSettingsWindowTests
         Ui.Click(main, detail.Shown<Button>("machine").Single());
         Assert.True(Ui.PumpUntil(() => opened?.DataContext is MachineSettingsViewModel { IsLoading: false }));
         Ui.Pump(0.2);
+
+        // The window opens on the table's volume. These tests are about the machine's settings, which begin on the page after it.
+        var pages = opened!.FindControl<ListBox>("PageList")!;
+        if (pages.ItemCount > 1)
+        {
+            pages.SelectedIndex = 1;
+            Ui.Pump(0.2);
+        }
+
         return opened!;
     }
 
@@ -121,12 +130,12 @@ public sealed class MachineSettingsWindowTests
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
         var window = Open(rig, StandInMachine.Memory());
         var pages = window.FindControl<ListBox>("PageList")!;
-        Assert.Equal(["The basics", "Free games and extra balls", "High scores", "How this game plays", "The real machine's hardware"], Model(window).Pages.Select(page => page.Title));
+        Assert.Equal(["Volume", "The basics", "Free games and extra balls", "High scores", "How this game plays", "The real machine's hardware"], Model(window).Pages.Select(page => page.Title));
 
-        Ui.Click(window, pages.Shown<ListBoxItem>()[3]);
+        Ui.Click(window, pages.Shown<ListBoxItem>()[4]);
         Assert.Equal(["Wozzle Kick Style"], Names(window));
         Assert.Contains("A setting of this game's own. The machine's menu calls it \"Wozzle Kick Style\", and doesn't say more about it.", window.ShownTexts());
-        Ui.Click(window, pages.Shown<ListBoxItem>()[4]);
+        Ui.Click(window, pages.Shown<ListBoxItem>()[5]);
         Assert.Contains("These were made for the real machine's parts. Most make no difference in Visual Pinball.", window.ShownTexts());
 
         // Words from the explanation find it, and so does the maker's own short label.
@@ -141,7 +150,7 @@ public sealed class MachineSettingsWindowTests
         Assert.True(Ui.PumpUntil(() => window.FindControl<TextBlock>("ShownTitle")!.Text == "Nothing here is about \"zebra\""));
 
         // A heading ends the search.
-        Ui.Click(window, pages.Shown<ListBoxItem>()[2]);
+        Ui.Click(window, pages.Shown<ListBoxItem>()[3]);
         Assert.Equal(["Best score after a reset"], Names(window));
         Assert.Equal("", window.FindControl<TextBox>("FindBox")!.Text);
     });
@@ -233,7 +242,7 @@ public sealed class MachineSettingsWindowTests
         }
 
         // What the lists show is what the machine has.
-        Ui.Click(window, pages.Shown<ListBoxItem>()[0]);
+        Ui.Click(window, pages.Shown<ListBoxItem>()[1]);
         Assert.Equal("Yes", ((VpxStudio.Core.Firmware.SettingOption)Row(window, "Free play").Shown<ComboBox>().Single().SelectedItem!).Text);
 
         // One change is one change, wherever the player looks next.
@@ -252,7 +261,7 @@ public sealed class MachineSettingsWindowTests
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
         var window = Open(rig, StandInMachine.Memory());
-        Ui.Click(window, window.FindControl<ListBox>("PageList")!.Shown<ListBoxItem>()[2]);
+        Ui.Click(window, window.FindControl<ListBox>("PageList")!.Shown<ListBoxItem>()[3]);
         var number = window.Shown<NumericUpDown>().Single();
         Assert.Equal(75_000_000, number.Value);
         number.Value = 82_400_000;
@@ -311,15 +320,79 @@ public sealed class MachineSettingsWindowTests
     });
 
     [Fact]
-    public Task ATableWithoutAMachineHasNoSuchButton() => Ui.Run(() =>
+    public Task ATableWithoutAMachineStillHasItsVolumeThere() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
-        rig.AddTable(Folder, "Sample Table 0003 (Eastwick 1973).vpx", "Sub Table_Init\r\nEnd Sub\r\n");
-        var main = rig.OpenMain();
-        Ui.Click(main, BrowseWindowTests.Card(main, 2));
-        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
-        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
-        Assert.Empty(detail.Shown<Button>("machine"));
+        var window = Open(rig, memory: null, script: "Sub Table_Init\r\nEnd Sub\r\n");
+
+        // Only the playfield makes a sound that Visual Pinball can turn up or down for it, and the window says why the rest is not there.
+        Assert.Equal(["Volume"], window.FindControl<ListBox>("PageList")!.Items.OfType<SettingPage>().Select(page => page.Title));
+        Assert.Equal(["The playfield's sounds"], window.Shown<TextBlock>("name").Select(text => text.Text));
+        Assert.StartsWith("This table doesn't run a real machine's software", window.FindControl<TextBlock>("Reason")!.Text);
+        Assert.False(window.FindControl<Button>("Save")!.IsEffectivelyVisible);
+    });
+
+    [Fact]
+    public Task ATablesVolumeIsTheFirstPageAndIsItsOwnOnceASliderIsMoved() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.ControlsFile = Path.Combine(Path.GetDirectoryName(rig.Program)!, "user", "VPinballX.ini");
+        Directory.CreateDirectory(Path.GetDirectoryName(rig.ControlsFile)!);
+        File.WriteAllText(rig.ControlsFile, "[Player]\nSoundVolume = 80\nAudioSource.PinMAME.Gain = \n");
+        var options = Path.Combine(rig.Tables, Folder, "Sample Table 0003 (Eastwick 1973).ini");
+        Directory.CreateDirectory(Path.GetDirectoryName(options)!);
+        File.WriteAllText(options, "[Player]\nBallTrailStrength = 0.5\n\n[TableOption]\nDIP___Match_feature = 1\n");
+        var window = Open(rig, StandInMachine.Memory());
+        var pages = window.FindControl<ListBox>("PageList")!;
+        Assert.Equal("Volume", pages.Items.OfType<SettingPage>().First().Title);
+        pages.SelectedIndex = 0;
+        Ui.Pump(0.2);
+        Slider Named(string name) => window.Shown<Slider>().Single(slider => slider.Name == name);
+        string? Text(string name) => window.Shown<TextBlock>().SingleOrDefault(text => text.Name == name)?.Text;
+
+        // Until a slider is moved the table goes by what counts for every table, and there is nothing to take back or to save.
+        Assert.Equal("Volume", window.FindControl<TextBlock>("ShownTitle")!.Text);
+        Assert.Equal(["The machine's sound", "The playfield's sounds"], window.Shown<TextBlock>("name").Select(text => text.Text));
+        Assert.Equal(("100%", "80%"), (Text("MachineVolumeText"), Text("PlayfieldVolumeText")));
+        Assert.DoesNotContain(window.Shown<Button>(), button => button.Name is "MachineVolumeReset" or "PlayfieldVolumeReset");
+        Assert.False(window.FindControl<Button>("Save")!.IsEffectivelyEnabled);
+        Picture(window, "preferences-volume");
+
+        // The machine is turned up past what the emulator plays. That is saved by itself, beside what the file had.
+        Named("MachineVolume").Focus();
+        for (var press = 0; press < 6; press++)
+        {
+            window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+            Ui.Pump(0.03);
+        }
+
+        Assert.Equal("130%", Text("MachineVolumeText"));
+        Assert.True(Ui.PumpUntil(() => Text("SoundStatus") == "Saved. It counts from the next time you start the table."), Text("SoundStatus"));
+        Assert.Equal("[Player]\nBallTrailStrength = 0.5\nAudioSource.PinMAME.Gain = 1.3\n\n[TableOption]\nDIP___Match_feature = 1\n", File.ReadAllText(options));
+        Assert.Equal("Same as all tables (100%)", window.Shown<Button>().Single(button => button.Name == "MachineVolumeReset").Content);
+
+        // The playfield is turned down, and then the machine is given back to the volume for all tables.
+        Named("PlayfieldVolume").Focus();
+        window.KeyPressQwerty(PhysicalKey.ArrowLeft, RawInputModifiers.None);
+        Ui.Pump(0.05);
+        Assert.True(Ui.PumpUntil(() => File.ReadAllText(options).Contains("SoundVolume = 75", StringComparison.Ordinal)), File.ReadAllText(options));
+        Ui.Click(window, window.Shown<Button>().Single(button => button.Name == "MachineVolumeReset"));
+        Assert.True(Ui.PumpUntil(() => !File.ReadAllText(options).Contains("Gain", StringComparison.Ordinal)), File.ReadAllText(options));
+        Assert.Equal("[Player]\nBallTrailStrength = 0.5\nSoundVolume = 75\n\n[TableOption]\nDIP___Match_feature = 1\n", File.ReadAllText(options));
+        Assert.Equal("100%", Text("MachineVolumeText"));
+
+        // While Visual Pinball runs nothing is written: it would put back what it had when the table closes.
+        rig.VisualPinballRunning = true;
+        Named("PlayfieldVolume").Focus();
+        window.KeyPressQwerty(PhysicalKey.ArrowLeft, RawInputModifiers.None);
+        Assert.True(Ui.PumpUntil(() => Text("SoundStatus")?.StartsWith("Visual Pinball is running.", StringComparison.Ordinal) == true), Text("SoundStatus"));
+        Assert.Contains("SoundVolume = 75", File.ReadAllText(options));
+
+        // The machine's own settings are on the pages after it.
+        pages.SelectedIndex = 1;
+        Ui.Pump(0.2);
+        Assert.Equal(["Volume", "Balls per game", "Free play"], Names(window));
+        Assert.DoesNotContain(window.Shown<Slider>(), slider => slider.Name is "MachineVolume" or "PlayfieldVolume");
     });
 
     /// <summary>

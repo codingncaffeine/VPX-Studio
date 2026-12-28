@@ -214,30 +214,6 @@ public sealed class MachineSettingsTests : IDisposable
         Assert.False(File.Exists(OptionsPath));
     }
 
-    [Theory]
-    [InlineData("bally.vbs", true, true)]
-    [InlineData("stern.vbs", true, true)]
-    [InlineData("sys80.vbs", true, true)]
-    [InlineData("gts1.vbs", true, true)]
-    [InlineData("zac.vbs", true, true)]
-    [InlineData("wpc.vbs", true, false)]
-    [InlineData("sam.vbs", true, false)]
-    [InlineData("de.vbs", true, false)]
-    [InlineData("bally.vbs", false, false)]
-    public void OnlyAMachineWithoutAMenuCountsAsOneWithSwitches(string hardware, bool withForm, bool expected)
-    {
-        // A machine with a menu of its own may have a switch or two as well, and a kind that is not known is one with
-        // switches when its table describes them.
-        var table = Table(null, withMaps: false, script: StandInMachine.Script(withForm, hardware));
-        Assert.Equal(expected, MachineSettings.HasSwitches(Program, table));
-    }
-
-    [Fact]
-    public void ATableThatRunsNoMachineHasNoSwitches()
-    {
-        Assert.False(MachineSettings.HasSwitches(Program, Table(null, withMaps: false, script: "Sub Table_Init\r\nEnd Sub\r\n" + StandInMachine.Form)));
-    }
-
     [Fact]
     public void ATableWithNoMapStillShowsItsOwnSwitches()
     {
