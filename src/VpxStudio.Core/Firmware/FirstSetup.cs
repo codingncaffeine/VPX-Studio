@@ -6,9 +6,10 @@ namespace VpxStudio.Core.Firmware;
 /// The first-time setup of a Gottlieb System 3 machine. A new one's memory is empty, and the machine takes that
 /// for its settings: no coin buys a credit. Someone has to open its menu and load the maker's settings, once.
 /// Here the machine does it on a copy, with nobody at the buttons. The result only goes to the table after
-/// a second start has shown that coins buy credits.
+/// a second start has shown that coins buy credits. Machines that have no such menu get the prices of their
+/// coin slots written into their memory, which is in the other part of this class.
 /// </summary>
-public static class FirstSetup
+public static partial class FirstSetup
 {
     private const int TestButton = -8, LeftFlipper = 143, RightFlipper = 141, StartButton = 4, CoinSlot = 0, Coins = 4;
     private const int StartTime = 9_000;
@@ -50,7 +51,7 @@ public static class FirstSetup
         try
         {
             return table.RequiredRom is { } rom && table.HasRequiredRom && (table.Emulator is null || table.Emulator.Equals("VPinMAME", StringComparison.OrdinalIgnoreCase))
-                && MachineProcess.LibraryFor(program) is not null && IsNeeded(MemoryMap.Load(program, rom), table);
+                && MachineProcess.LibraryFor(program) is not null && (NeedsPrices(table, rom) || IsNeeded(MemoryMap.Load(program, rom), table));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -87,6 +88,12 @@ public static class FirstSetup
     /// <param name="cancel">Stops the setup and leaves the table as it was.</param>
     public static async Task RunAsync(string? program, LocalTable table, string workFolder, DateTimeOffset now, MachineRunner run, CancellationToken cancel)
     {
+        if (table.RequiredRom is { } priced && MachineProcess.LibraryFor(program) is { } emulator && PricesAt.TryGetValue(priced, out var at))
+        {
+            await SetPricesAsync(emulator, table, priced, at, workFolder, now, run, cancel).ConfigureAwait(false);
+            return;
+        }
+
         if (table.RequiredRom is not { } rom || MachineProcess.LibraryFor(program) is not { } library || MemoryMap.Load(program, rom) is not { } map || !IsFor(map))
         {
             throw new InvalidOperationException("This table's machine can't be set up from here.");
