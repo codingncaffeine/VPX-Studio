@@ -4,7 +4,7 @@ namespace VpxStudio.Core.Online;
 
 /// <summary>
 /// The player's online account. Its key is kept in the system's password store; the settings only note that there is one,
-/// with the initials, so that nothing has to be asked for when the app starts.
+/// with the initials and the picture, so that nothing has to be asked for when the app starts.
 /// </summary>
 public sealed class OnlineAccount(OnlineServer server, SettingsStore settings, ISecretStore secrets)
 {
@@ -17,6 +17,9 @@ public sealed class OnlineAccount(OnlineServer server, SettingsStore settings, I
 
     /// <summary>The initials as last heard from the server.</summary>
     public string? Initials => settings.Read(current => current.OnlineInitials);
+
+    /// <summary>The number of the picture as last heard from the server.</summary>
+    public int? Avatar => settings.Read(current => current.OnlineAvatar);
 
     public ISecretStore Secrets => secrets;
 
@@ -92,9 +95,13 @@ public sealed class OnlineAccount(OnlineServer server, SettingsStore settings, I
     private async Task<OnlinePlayer> NotedAsync(Func<string, Task<OnlinePlayer>> ask)
     {
         var player = await WithKeyAsync(ask).ConfigureAwait(false);
-        if (player.Initials != Initials)
+        if (player.Initials != Initials || player.Avatar != Avatar)
         {
-            settings.Update(current => current.OnlineInitials = player.Initials);
+            settings.Update(current =>
+            {
+                current.OnlineInitials = player.Initials;
+                current.OnlineAvatar = player.Avatar;
+            });
         }
 
         return player;
@@ -127,6 +134,7 @@ public sealed class OnlineAccount(OnlineServer server, SettingsStore settings, I
         {
             current.OnlineSignedIn = false;
             current.OnlineInitials = null;
+            current.OnlineAvatar = null;
         });
     }
 }

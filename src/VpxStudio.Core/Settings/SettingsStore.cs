@@ -53,6 +53,9 @@ public sealed class AppSettings
     /// <summary>The player's initials, to show them without asking the server.</summary>
     public string? OnlineInitials { get; set; }
 
+    /// <summary>The number of the player's picture, for the same reason.</summary>
+    public int? OnlineAvatar { get; set; }
+
     /// <summary>How the grid was narrowed and ordered when the app was last used.</summary>
     public int GridShow { get; set; }
     public int GridSort { get; set; }

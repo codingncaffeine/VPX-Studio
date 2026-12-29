@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using VpxStudio.App.ViewModels;
@@ -190,9 +191,26 @@ public sealed class OnlineWindowTests
         Type(window, initials, "a1-bäcd");
         Assert.Equal("ABC", initials.Text);
 
-        Ui.Click(window, Named<ItemsControl>(window, "DrawingChoices").Shown<Button>("avatar")[3]);
-        Ui.Click(window, Named<ItemsControl>(window, "ColorChoices").Shown<Button>("avatar")[5]);
-        Assert.Equal(AvatarView.Number(3, 5), Named<AvatarView>(window, "Picture").Avatar);
+        // The pictures come in groups. The first one is open, and another one starts at its top.
+        var groups = Named<ItemsControl>(window, "PictureGroups").Shown<Button>("tab");
+        Assert.Equal(AvatarPictures.Groups.Select(group => group.Name), groups.Select(group => (string?)group.Content));
+        Assert.Contains("current", groups[0].Classes);
+        Assert.Equal(AvatarPictures.Groups[0].Numbers, model.Pictures.Select(choice => choice.Avatar!.Value));
+        Ui.Click(window, groups[1]);
+        Assert.Contains("current", groups[1].Classes);
+        Assert.DoesNotContain("current", groups[0].Classes);
+        var wanted = AvatarPictures.Groups[1].Numbers[3];
+        Ui.Pump(0.05);
+        var choice = Named<ItemsControl>(window, "PictureChoices").Shown<Button>("avatar")[3];
+        Ui.Click(window, choice);
+        Assert.Contains("picked", choice.Classes);
+        var picture = Named<AvatarView>(window, "Picture");
+        Assert.Equal(wanted, picture.Avatar);
+
+        // It is really drawn: a ring that stayed empty would be one color from side to side.
+        Assert.True(Ui.PumpUntil(() => AvatarPictures.Ready(wanted) is not null));
+        Ui.Pump(0.05);
+        Assert.True(ColorsAcross(window, picture) > 12, "The picture was not drawn.");
 
         Type(window, Named<TextBox>(window, "PlaceBox"), "Springfield");
         Assert.True(Ui.PumpUntil(() => model.Places is { Count: 2 }));
@@ -211,17 +229,22 @@ public sealed class OnlineWindowTests
 
         Ui.Click(window, Named<Button>(window, "SaveButton"));
         Assert.True(Ui.PumpUntil(() => Status(window) == "Saved."), Status(window));
-        Assert.Equal("""{"initials":"ABC","avatar":53,"place":1}""", server.Changed!.ToJsonString());
+        Assert.Equal($$"""{"initials":"ABC","avatar":{{wanted}},"place":1}""", server.Changed!.ToJsonString());
         Assert.False(Named<Button>(window, "SaveButton").IsEffectivelyEnabled);
         Assert.False(Named<TextBlock>(window, "Welcome").IsVisible);
         Assert.Equal("ABC", online.Content);
+        var small = main.FindControl<Button>("OnlinePicture")!;
+        Assert.True(small.IsEffectivelyVisible);
+        Assert.Equal(wanted, ((AvatarView)small.Content!).Avatar);
         MachineSettingsWindowTests.Picture(window, "online-profile");
         MachineSettingsWindowTests.Picture(main, "online-main");
 
         // All of it is there when the window is opened again, and a place can be taken off.
         window.Close();
         var (again, second) = OpenWindow(rig);
-        Assert.Equal(("ABC", 53, "Springfield, Illinois, United States"), (second.Initials, second.Avatar, second.PlaceName));
+        Assert.Equal(("ABC", wanted, "Springfield, Illinois, United States"), (second.Initials, second.Avatar, second.PlaceName));
+        Assert.Contains("current", Named<ItemsControl>(again, "PictureGroups").Shown<Button>("tab")[1].Classes);
+        Assert.Equal(wanted, second.Pictures.Single(one => one.IsPicked).Avatar);
         Ui.Click(again, Named<Button>(again, "RemovePlaceButton"));
         Ui.Click(again, Named<Button>(again, "SaveButton"));
         Assert.True(Ui.PumpUntil(() => Status(again) == "Saved."), Status(again));
@@ -337,8 +360,52 @@ public sealed class OnlineWindowTests
         Assert.False(rig.Services.Online.IsSignedIn);
     });
 
+    /// <summary>How many colors there are on the line through the middle of a control.</summary>
+    private static int ColorsAcross(Window window, Control part)
+    {
+        var from = part.TranslatePoint(new Point(0, part.Bounds.Height / 2), window)!.Value;
+        using var shown = window.CaptureRenderedFrame()!;
+        using var pixels = shown.Lock();
+        var line = new int[(int)part.Bounds.Width];
+        System.Runtime.InteropServices.Marshal.Copy(pixels.Address + ((int)from.Y * pixels.RowBytes) + ((int)from.X * 4), line, 0, line.Length);
+        return line.Distinct().Count();
+    }
+
     [Fact]
-    public void EveryPictureHasANumberOfItsOwnAndAnUnknownOneIsLeftOut()
+    public Task EveryPictureOfTheListCanBeReadAndHasANumberOfItsOwn() => Ui.Run(() =>
+    {
+        var all = AvatarPictures.Groups.SelectMany(group => group.Numbers).ToList();
+        Assert.True(all.Count >= 400, $"Only {all.Count} pictures are in the app.");
+        Assert.Equal(all.Count, all.Distinct().Count());
+        Assert.All(all, number => Assert.InRange(number, AvatarPictures.First, AvatarPictures.First + 4095));
+        Assert.All(AvatarPictures.Groups, group => Assert.NotEmpty(group.Numbers));
+        foreach (var number in all)
+        {
+            var picture = Ui.Wait(AvatarPictures.LoadAsync(number));
+            Assert.True(picture is { PixelSize.Width: >= 64 } && picture.PixelSize.Width == picture.PixelSize.Height, $"Picture {number} can't be read.");
+        }
+
+        // A number this version has no picture for is drawn as the plain ball, never as an error.
+        Assert.False(AvatarPictures.Has(AvatarPictures.First + 4095));
+        Assert.False(AvatarPictures.Has(53));
+        Assert.False(AvatarPictures.Has(null));
+    });
+
+    [Fact]
+    public Task APictureOfAnEarlierVersionIsStillShownAndNoneIsMarked() => Ui.Run(() =>
+    {
+        var (rig, server, window, model, _) = Open(server => (server.Player["initials"], server.Player["avatar"]) = ("OLD", 53));
+        using var __ = rig;
+        SignIn(server, window, model);
+        Assert.Equal(53, Named<AvatarView>(window, "Picture").Avatar);
+        Assert.Equal((3, 5), AvatarView.Parts(53));
+        Assert.DoesNotContain(model.Groups.SelectMany(group => group.Pictures), choice => choice.IsPicked);
+        Assert.Contains("current", Named<ItemsControl>(window, "PictureGroups").Shown<Button>("tab")[0].Classes);
+        Assert.True(ColorsAcross(window, Named<AvatarView>(window, "Picture")) > 2);
+    });
+
+    [Fact]
+    public void EveryDrawingHasANumberOfItsOwnAndAnUnknownOneIsLeftOut()
     {
         var all = Enumerable.Range(0, AvatarView.DrawingNames.Count).SelectMany(drawing => Enumerable.Range(0, AvatarView.Colors.Count).Select(color => AvatarView.Number(drawing, color))).ToList();
         Assert.Equal(all.Count, all.Distinct().Count());

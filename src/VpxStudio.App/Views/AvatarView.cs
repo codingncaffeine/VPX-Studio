@@ -2,12 +2,15 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 
 namespace VpxStudio.App.Views;
 
 /// <summary>
-/// The picture of a player: one of a fixed set of drawings in one of a fixed set of colors. All of it is drawn here, so a
-/// picture is only a number. The numbers are stored with the players: both lists may grow at their ends and never change.
+/// The picture of a player, which is only a number: one of the pictures in <see cref="AvatarPictures"/>, or from earlier
+/// versions one of a fixed set of drawings in one of a fixed set of colors, which are drawn here. The numbers are stored
+/// with the players: the lists may grow at their ends and never change.
 /// </summary>
 public sealed class AvatarView : Control
 {
@@ -52,7 +55,11 @@ public sealed class AvatarView : Control
 
     private static readonly Dictionary<int, IReadOnlyList<(Geometry Shape, Tone Tone)>> Shapes = [];
 
+    private int? _awaited;
+
     static AvatarView() => AffectsRender<AvatarView>(AvatarProperty);
+
+    public AvatarView() => RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
 
     /// <summary>The number the player picked, or null for the plain ball of somebody who has not.</summary>
     public int? Avatar
@@ -80,6 +87,23 @@ public sealed class AvatarView : Control
             return;
         }
 
+        if (Avatar is { } number && AvatarPictures.Has(number))
+        {
+            var frame = new Rect((Bounds.Width - size) / 2, (Bounds.Height - size) / 2, size, size);
+            if (AvatarPictures.Ready(number) is { } picture)
+            {
+                context.DrawImage(picture, new Rect(picture.Size), frame);
+            }
+            else
+            {
+                // Until it has been read there is an empty ring, so that nothing jumps when the picture comes.
+                context.DrawEllipse(new SolidColorBrush(Color.Parse("#1C1C22")), null, frame.Center, (size / 2) - 1, (size / 2) - 1);
+                Await(number);
+            }
+
+            return;
+        }
+
         var parts = Parts(Avatar);
         var main = parts is { } known ? Palette[known.Color].Color : Color.Parse("#9A9AA2");
         using (context.PushTransform(Matrix.CreateScale(size / 100, size / 100) * Matrix.CreateTranslation((Bounds.Width - size) / 2, (Bounds.Height - size) / 2)))
@@ -96,6 +120,18 @@ public sealed class AvatarView : Control
                 }), null, shape);
             }
         }
+    }
+
+    /// <summary>Draws again once the picture has been read. The reading is done on a worker.</summary>
+    private void Await(int number)
+    {
+        if (_awaited == number)
+        {
+            return;
+        }
+
+        _awaited = number;
+        _ = AvatarPictures.LoadAsync(number).ContinueWith(_ => Dispatcher.UIThread.Post(InvalidateVisual), TaskScheduler.Default);
     }
 
     private static IReadOnlyList<(Geometry Shape, Tone Tone)> ShapesOf(int drawing)

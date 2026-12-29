@@ -46,7 +46,12 @@ public sealed partial class MainViewModel : ObservableObject
         FixAllCommand = new AsyncRelayCommand(() => _services.OpenFixAll());
         ControlsCommand = new AsyncRelayCommand(() => _services.OpenControls());
         OnlineCommand = new AsyncRelayCommand(() => _services.OpenOnline());
-        _services.OnlineChanged = () => OnPropertyChanged(nameof(OnlineText));
+        _services.OnlineChanged = () =>
+        {
+            OnPropertyChanged(nameof(OnlineText));
+            OnPropertyChanged(nameof(OnlineAvatar));
+            OnPropertyChanged(nameof(HasOnlineAvatar));
+        };
         WheelCommand = new RelayCommand(() => _services.OpenWheel(Selected?.Installed.FirstOrDefault()?.TablePath));
         OpenPictureCommand = new RelayCommand(() => IsPictureOpen = Selected is { HasNoPicture: false });
         BackCommand = new RelayCommand(Back);
@@ -112,6 +117,11 @@ public sealed partial class MainViewModel : ObservableObject
         { Initials: { } initials } => initials,
         _ => "Profile",
     };
+
+    /// <summary>The player's picture, shown beside the initials once one was picked.</summary>
+    public int? OnlineAvatar => _services.Online is { IsSignedIn: true, Avatar: { } avatar } ? avatar : null;
+
+    public bool HasOnlineAvatar => OnlineAvatar is not null;
 
     /// <summary>Opens the wheel view, on the table that is chosen when it is one of the user's.</summary>
     public IRelayCommand WheelCommand { get; }

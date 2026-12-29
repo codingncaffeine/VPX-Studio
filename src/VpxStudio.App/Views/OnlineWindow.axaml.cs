@@ -22,6 +22,22 @@ public partial class OnlineWindow : Window
         };
     }
 
+    /// <summary>Another group of pictures starts at its top.</summary>
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (DataContext is OnlineViewModel model)
+        {
+            model.PropertyChanged += (_, changed) =>
+            {
+                if (changed.PropertyName == nameof(OnlineViewModel.Pictures))
+                {
+                    PictureScroller.Offset = default;
+                }
+            };
+        }
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);

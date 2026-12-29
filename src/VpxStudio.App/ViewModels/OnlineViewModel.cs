@@ -1,4 +1,3 @@
-using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
@@ -7,25 +6,22 @@ using VpxStudio.Core.Online;
 
 namespace VpxStudio.App.ViewModels;
 
-/// <summary>A picture to pick, in the color that is chosen.</summary>
-public sealed partial class AvatarChoice(int drawing, string name, IRelayCommand command) : ObservableObject
+/// <summary>A picture to pick.</summary>
+public sealed partial class AvatarChoice(int avatar, string name, IRelayCommand command) : ObservableObject
 {
-    public int Drawing => drawing;
+    public int? Avatar => avatar;
     public string Name => name;
     public IRelayCommand Command => command;
-
-    [ObservableProperty]
-    public partial int? Avatar { get; set; }
 
     [ObservableProperty]
     public partial bool IsPicked { get; set; }
 }
 
-/// <summary>A color to pick.</summary>
-public sealed partial class AvatarColor(string name, Color color, IRelayCommand command) : ObservableObject
+/// <summary>A group of pictures, such as the characters. One group is shown at a time.</summary>
+public sealed partial class AvatarGroup(string name, IReadOnlyList<AvatarChoice> pictures, IRelayCommand command) : ObservableObject
 {
     public string Name => name;
-    public IBrush Brush { get; } = new SolidColorBrush(color);
+    public IReadOnlyList<AvatarChoice> Pictures => pictures;
     public IRelayCommand Command => command;
 
     [ObservableProperty]
@@ -48,20 +44,31 @@ public sealed partial class OnlineViewModel : ObservableObject
     private OnlinePlayer? _saved;
     private OnlinePlace? _place;
     private int _search;
-    private int _drawing = -1;
-    private int _color;
 
     public OnlineViewModel(AppServices services)
     {
         _services = services;
         _account = services.Online;
-        Drawings = AvatarView.DrawingNames.Select((name, i) => new AvatarChoice(i, name, new RelayCommand(() => Pick(i, _color)))).ToList();
-        Colors = AvatarView.Colors.Select((one, i) => new AvatarColor(one.Name, one.Color, new RelayCommand(() => Pick(Math.Max(_drawing, 0), i)))).ToList();
+        var groups = new List<AvatarGroup>();
+        foreach (var (name, numbers) in AvatarPictures.Groups)
+        {
+            var at = groups.Count;
+            var pictures = numbers.Select((number, i) => new AvatarChoice(number, $"{name} {i + 1}", new RelayCommand(() => Pick(number)))).ToList();
+            groups.Add(new AvatarGroup(name, pictures, new RelayCommand(() => ShowGroup(groups[at]))));
+        }
+
+        Groups = groups;
         ShowPicture();
     }
 
-    public IReadOnlyList<AvatarChoice> Drawings { get; }
-    public IReadOnlyList<AvatarColor> Colors { get; }
+    /// <summary>The pictures to pick from, in groups.</summary>
+    public IReadOnlyList<AvatarGroup> Groups { get; }
+
+    public bool HasPictures => Groups.Count > 0;
+
+    /// <summary>The pictures of the group that is open.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<AvatarChoice> Pictures { get; set; } = [];
 
     /// <summary>How long the search waits for the next letter.</summary>
     public TimeSpan TypingPause { get; set; } = TimeSpan.FromMilliseconds(300);
@@ -246,34 +253,51 @@ public sealed partial class OnlineViewModel : ObservableObject
         IsNew = player.Initials is null;
         FriendCode = player.Code.Length == 8 ? $"{player.Code[..4]}-{player.Code[4..]}" : player.Code;
         Avatar = player.Avatar;
-        (_drawing, _color) = AvatarView.Parts(player.Avatar) ?? (-1, 0);
         ShowPicture();
         Choose(player.Place);
         IsAskingToDelete = false;
         Step = OnlineStep.Profile;
     }
 
-    private void Pick(int drawing, int color)
+    private void Pick(int number)
     {
-        (_drawing, _color) = (drawing, color);
-        Avatar = AvatarView.Number(drawing, color);
-        ShowPicture();
+        Avatar = number;
+        foreach (var choice in Groups.SelectMany(group => group.Pictures))
+        {
+            choice.IsPicked = choice.Avatar == number;
+        }
+
         ClearDone();
         SaveCommand.NotifyCanExecuteChanged();
     }
 
+    /// <summary>Marks the player's picture and opens the group it is in, or the first one.</summary>
     private void ShowPicture()
     {
-        foreach (var choice in Drawings)
+        AvatarGroup? own = null;
+        foreach (var group in Groups)
         {
-            choice.Avatar = AvatarView.Number(choice.Drawing, _color);
-            choice.IsPicked = choice.Drawing == _drawing;
+            foreach (var choice in group.Pictures)
+            {
+                choice.IsPicked = choice.Avatar == Avatar;
+                own = choice.IsPicked ? group : own;
+            }
         }
 
-        for (var i = 0; i < Colors.Count; i++)
+        if ((own ?? Groups.FirstOrDefault()) is { } shown)
         {
-            Colors[i].IsPicked = i == _color && _drawing >= 0;
+            ShowGroup(shown);
         }
+    }
+
+    private void ShowGroup(AvatarGroup shown)
+    {
+        foreach (var group in Groups)
+        {
+            group.IsPicked = group == shown;
+        }
+
+        Pictures = shown.Pictures;
     }
 
     private void Choose(OnlinePlace? place)

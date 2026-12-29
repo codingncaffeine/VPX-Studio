@@ -78,6 +78,9 @@
           <Button x:Name="ControlsButton" Classes="link" Content="Controls" Command="{Binding ControlsCommand}" ToolTip.Tip="Set up a controller for Visual Pinball" />
           <Button x:Name="SettingsButton" Classes="link" Content="Settings" Command="{Binding SettingsCommand}" />
           <Button x:Name="OnlineButton" Classes="link" Content="{Binding OnlineText}" Command="{Binding OnlineCommand}" ToolTip.Tip="Your online profile" />
+          <Button x:Name="OnlinePicture" Classes="link" Padding="0" Margin="-6,0,0,0" Command="{Binding OnlineCommand}" IsVisible="{Binding HasOnlineAvatar}" ToolTip.Tip="Your online profile" AutomationProperties.Name="Your online profile">
+            <v:AvatarView Avatar="{Binding OnlineAvatar}" Width="28" Height="28" />
+          </Button>
         </StackPanel>
       </Grid>
     </Border>
