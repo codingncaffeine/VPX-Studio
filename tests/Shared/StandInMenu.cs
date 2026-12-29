@@ -53,12 +53,39 @@ public static class StandInMenu
         [(0x32, 6)] = "CUSTOM", [(0x32, 7)] = "",
     };
 
+    /// <summary>
+    /// The machine's bookkeeping list, numbered from 1: the usual counts, then the machine's own. The two times share
+    /// a place that is two counts long, and the first is worked out and kept nowhere.
+    /// </summary>
+    public static IReadOnlyList<string> Book { get; } =
+    [
+        "TOTAL EARNINGS", "TOTAL PLAYS", "BALL TIME", "GAME TIME", "TOTAL EXTRA BALLS", "TOTAL REPLAYS", "TOTAL TILTS", "SERVICE CREDITS", "TOTAL PLAYS PAID",
+        "CHUTE 1 COINS (L)", "CHUTE 2 COINS (R)", "NOT USED", "0.0- 24.9M SCORES", "25.0M+ SCORES", "% L OUTLANE DRAINS", "% R OUTLANE DRAINS",
+        "WOZZLE ROUNDS", "WOZZLES WON", "MULTIBALLS PLAYED", "JACKPOTS COLLECTED", "SUPER JACKPOTS", "1 WOZZLE", "2 WOZZLES", "3 WOZZLES",
+    ];
+
+    /// <summary>Where the counts begin in the machine's memory, and how long they are with the byte that checks them.</summary>
+    public const int BookAt = 0x900;
+    public static int BookLength => (3 * (Book.Count - 1)) + 1;
+
+    /// <summary>Where the count with a name is kept.</summary>
+    public static int BookPlace(string name) => BookAt - 3 + BookTable()[Book.ToList().IndexOf(name)];
+
+    private static byte[] BookTable() => [.. Enumerable.Range(0, Book.Count).Select(index => (byte)(3 * (index == 3 ? 2 : index)))];
+
     /// <summary>Writes the ROM's archive.</summary>
-    public static void WriteArchive(string path, bool withMenu = true)
+    /// <param name="withBook">Whether the ROM has a bookkeeping list and says where its counts are.</param>
+    public static void WriteArchive(string path, bool withMenu = true, bool withBook = false)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var zip = new ZipArchive(File.Create(path), ZipArchiveMode.Create);
-        foreach (var (name, data) in new[] { ("program.bin", withMenu ? Program() : new byte[0x10000]), ("display.bin", Display()) })
+        var program = withMenu ? Program() : new byte[0x10000];
+        if (withBook)
+        {
+            BookTable().CopyTo(program, 0xF000);
+        }
+
+        foreach (var (name, data) in new[] { ("program.bin", program), ("display.bin", Display(withBook)) })
         {
             using var stream = zip.CreateEntry(name).Open();
             stream.Write(data);
@@ -68,7 +95,7 @@ public static class StandInMenu
     /// <summary>Writes the machine's map into a stand-in Visual Pinball install, and an empty file where the emulator's library would be.</summary>
     /// <param name="program">The stand-in program.</param>
     /// <param name="balls">Where the map says the balls for each game are.</param>
-    public static void WriteMaps(string program, string balls = "0x0D0A")
+    public static void WriteMaps(string program, string balls = "0x0D0A", bool withBook = false)
     {
         var plugin = Path.Combine(Path.GetDirectoryName(program)!, "plugins", "pinmame");
         var folder = Path.Combine(plugin, "memmaps");
@@ -77,9 +104,11 @@ public static class StandInMenu
         File.WriteAllText(Path.Combine(folder, "index.json"), JsonSerializer.Serialize(new Dictionary<string, string> { [Rom] = "maps/menu.map.json" }));
         File.WriteAllText(Path.Combine(folder, "platforms", "gottlieb-system3.json"), """{ "endian": "big", "memory_layout": [ { "address": 0, "size": 8192, "type": "nvram" } ] }""");
         File.WriteAllText(Path.Combine(folder, "maps", "menu.map.json"), """
-            { "_fileformat": 0.9, "_metadata": { "platform": "gottlieb-system3" },
+            { "_fileformat": 0.9, "_metadata": { "platform": "gottlieb-system3"BOOK },
               "game_state": { "ball_count": { "label": "Balls", "encoding": "int", "start": "BALLS" }, "credits": { "label": "Credits", "encoding": "bcd", "start": 22 } } }
-            """.Replace("BALLS", balls, StringComparison.Ordinal));
+            """.Replace("BALLS", balls, StringComparison.Ordinal).Replace("BOOK", withBook
+                ? $$""", "validation": { "mirror": [ { "label": "Working Memory", "length": "0x{{BookLength:X}}", "offsets": [ "0x900", "0xA00", "0xB00" ] } ] }"""
+                : "", StringComparison.Ordinal));
         foreach (var library in new[] { "libpinmame.so", "pinmame64.dll", "libpinmame.dylib" })
         {
             File.WriteAllBytes(Path.Combine(plugin, library), []);
@@ -210,12 +239,13 @@ public static class StandInMenu
     private static int[] Numbers() => Settings.Select((_, index) => index switch { 0 => 1, 1 => 9, _ => 16 + index }).ToArray();
 
     /// <summary>The display ROM: a list of eight bytes for each text, and the texts in three languages.</summary>
-    private static byte[] Display()
+    private static byte[] Display(bool withBook = false)
     {
         var rom = new byte[0x20000];
         var (entry, text) = (0x100, 0x8100);
         var numbers = Numbers();
-        foreach (var ((group, number), words) in Texts.Concat(Settings.Select((setting, index) => KeyValuePair.Create(((byte)0x34, (byte)numbers[index]), setting.Name))))
+        var book = withBook ? Book.Select((name, index) => KeyValuePair.Create(((byte)0x35, (byte)(index + 1)), name)) : [];
+        foreach (var ((group, number), words) in Texts.Concat(Settings.Select((setting, index) => KeyValuePair.Create(((byte)0x34, (byte)numbers[index]), setting.Name))).Concat(book))
         {
             byte[] record = [3, 0, 0, .. Encoding.Latin1.GetBytes(words), 0, .. "XX"u8, 0, .. "YY"u8, 0];
             record.CopyTo(rom, text);

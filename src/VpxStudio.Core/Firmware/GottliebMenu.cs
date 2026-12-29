@@ -28,7 +28,7 @@ internal sealed record MenuSetting(int Number, int Address, string Label, int Va
 /// </summary>
 internal sealed class GottliebMenu
 {
-    private const int RomSize = 0x10000;
+    internal const int RomSize = 0x10000;
     private const int MostEntries = 0x2000;
     private const int MostSteps = 128;
     private const long MostBytes = 16 * 1024 * 1024;
@@ -425,7 +425,7 @@ internal sealed class GottliebMenu
         return (outside.Count > 0 ? outside : fitting) is [{ Data: var data }] ? data : null;
     }
 
-    private static List<(string Name, byte[] Data)> Files(string archive)
+    internal static List<(string Name, byte[] Data)> Files(string archive)
     {
         var files = new List<(string, byte[])>();
         using var zip = ZipFile.OpenRead(archive);
@@ -454,7 +454,7 @@ internal sealed class GottliebMenu
     /// The texts in a display ROM. A list has eight bytes for each: its number and the group it belongs to, its
     /// place within a 16 KB page, the page, and its length. A text is kept in up to three languages, English first.
     /// </summary>
-    private sealed class Words
+    internal sealed class Words
     {
         private readonly Dictionary<(int Group, int Number), string> _texts;
         private readonly int _names, _choices, _prices;
@@ -529,6 +529,13 @@ internal sealed class GottliebMenu
         }
 
         public string? Name(int number) => _texts.GetValueOrDefault((_names, number));
+
+        /// <summary>The words that are numbered together with a given one, in the order of their numbers. Null when no word is that one.</summary>
+        public IReadOnlyList<(int Number, string Text)>? GroupWith(string text)
+        {
+            var groups = _texts.Where(pair => pair.Value == text).Select(pair => pair.Key.Group).Distinct().ToList();
+            return groups is [var group] ? _texts.Where(pair => pair.Key.Group == group).OrderBy(pair => pair.Key.Number).Select(pair => (pair.Key.Number, pair.Value)).ToList() : null;
+        }
 
         /// <summary>What an instruction to the display puts there for a setting: a number, a word, or a country's prices. Null for a score and anything else.</summary>
         public string? Text(byte[] sent, int stored)

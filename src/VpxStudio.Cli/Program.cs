@@ -46,6 +46,30 @@ if (args.Length == 4 && args[0] == "roms")
     return 0;
 }
 
+// vpxstudio-cli keeps <Visual Pinball program> <folder> <ROM name> ...
+// Lists what each ROM's machine keeps count of, by the names it has for them. The folder is a table's folder: a ROM
+// whose names are inside its own files is read from "pinmame/roms" in it, and one that is not there says so.
+if (args.Length >= 4 && args[0] == "keeps")
+{
+    foreach (var rom in args[3..])
+    {
+        var table = new LocalTable(Path.Combine(Path.GetFullPath(args[2]), "table.vpx"), [rom], false, false) { RequiredRom = rom };
+        var here = File.Exists(Path.Combine(table.Folder, "pinmame", "roms", rom + ".zip"));
+        var map = VpxStudio.Core.Firmware.MemoryMap.For(args[1], table, rom);
+        Console.WriteLine($"{rom}\t{(here ? "rom" : "no rom")}\t{(map is null ? "no map" : map.Play.Counters.Count + " counters")}\t{string.Join(" | ", map?.Play.Counters.Select(counter => counter.Label) ?? [])}");
+    }
+
+    return 0;
+}
+
+// vpxstudio-cli script <table file>
+// Prints a table's script.
+if (args.Length == 2 && args[0] == "script")
+{
+    Console.Out.Write(VpxFile.ReadScript(Path.GetFullPath(args[1])));
+    return 0;
+}
+
 // vpxstudio-cli leftovers <Visual Pinball program> <tables folder> <table list file>
 // Lists what the Maintenance window would call a leftover, and the tables without a backglass, and changes nothing.
 if (args.Length == 4 && args[0] == "leftovers")

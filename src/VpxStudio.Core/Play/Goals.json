@@ -16101,6 +16101,125 @@
     "target": 10
    },
    {
+    "id": "defeat-1",
+    "name": "New Challenger",
+    "text": "Defeat an opponent.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "1 DEFEAT",
+     "2 DEFEATS",
+     "3 DEFEATS",
+     "4 DEFEATS",
+     "5 DEFEATS",
+     "6 DEFEATS",
+     "7 DEFEATS",
+     "8 DEFEATS",
+     "9 DEFEATS",
+     "10 DEFEATS",
+     "11 DEFEATS",
+     "12 DEFEATS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "defeat-3",
+    "name": "Three Down",
+    "text": "Defeat 3 opponents in one game.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "3 DEFEATS",
+     "4 DEFEATS",
+     "5 DEFEATS",
+     "6 DEFEATS",
+     "7 DEFEATS",
+     "8 DEFEATS",
+     "9 DEFEATS",
+     "10 DEFEATS",
+     "11 DEFEATS",
+     "12 DEFEATS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "car-crunch",
+    "name": "Bonus Stage",
+    "text": "Start the Car Crunch.",
+    "tier": "regular",
+    "symbol": "CAR",
+    "counters": [
+     "TIMES IN CAR CRUNCH"
+    ],
+    "target": 1
+   },
+   {
+    "id": "car-won",
+    "name": "Nothing but Scrap",
+    "text": "Wreck the car in the Car Crunch.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "CAR CRUNCH WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Everybody Fights",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALLS PLAYED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Knockout Purse",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "torpedo",
+    "name": "Torpedo in the Water",
+    "text": "Spell TORPEDO.",
+    "tier": "regular",
+    "symbol": "ABC",
+    "counters": [
+     "TORPEDO COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ninjas",
+    "name": "Shadows on the Move",
+    "text": "Start Roaming Ninjas.",
+    "tier": "regular",
+    "symbol": "N",
+    "counters": [
+     "ROAMING NINJA ENTERED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "one-two",
+    "name": "Left, Then Right",
+    "text": "Start the 1-2 Punch round.",
+    "tier": "regular",
+    "symbol": "1-2",
+    "counters": [
+     "1-2 PUNCH ENTERED"
+    ],
+    "target": 1
+   },
+   {
     "id": "car-25",
     "name": "Totaled in Twenty Seconds",
     "text": "Hit the car 25 times in one game.",
@@ -16111,6 +16230,101 @@
      81
     ],
     "target": 25
+   },
+   {
+    "id": "defeat-6",
+    "name": "Halfway up the Ladder",
+    "text": "Defeat 6 opponents in one game.",
+    "tier": "expert",
+    "symbol": "6",
+    "counters": [
+     "6 DEFEATS",
+     "7 DEFEATS",
+     "8 DEFEATS",
+     "9 DEFEATS",
+     "10 DEFEATS",
+     "11 DEFEATS",
+     "12 DEFEATS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "defeat-12",
+    "name": "World Warrior",
+    "text": "Defeat all 12 opponents in one game.",
+    "tier": "expert",
+    "symbol": "12",
+    "counters": [
+     "12 DEFEATS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "guile",
+    "name": "Sonic Spelling",
+    "text": "Spell GUILE.",
+    "tier": "expert",
+    "symbol": "ABC",
+    "counters": [
+     "GUILE COMPLETE E.B.",
+     "GUILE COMPLETE 50 MIL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "The Big Purse",
+    "text": "Collect the super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpots-4",
+    "name": "Four-Hit Combo",
+    "text": "Collect 4 jackpots in one game.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "JACKPOTS COLLECTED"
+    ],
+    "target": 4
+   },
+   {
+    "id": "ninja-hit",
+    "name": "Caught in the Open",
+    "text": "Hit a lit shot during Roaming Ninjas.",
+    "tier": "expert",
+    "symbol": "N",
+    "counters": [
+     "ROAMING NINJA COLLECT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double",
+    "name": "Twice the Fighter",
+    "text": "Double your score in the Double Score round.",
+    "tier": "expert",
+    "symbol": "2X",
+    "counters": [
+     "DOUBLE ROUND COLLECT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "car-won-2",
+    "name": "Second Car, Same Fate",
+    "text": "Win the Car Crunch twice in one game.",
+    "tier": "expert",
+    "symbol": "2",
+    "counters": [
+     "CAR CRUNCH WON"
+    ],
+    "target": 2
    }
   ]
  },
@@ -16145,6 +16359,79 @@
     "target": 1
    },
    {
+    "id": "nightmare-1",
+    "name": "First Bad Dream",
+    "text": "Start the first nightmare.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "NIGHTMARE 1 ENTERED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "nightmare-won",
+    "name": "Woke Up in Time",
+    "text": "Win a nightmare.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "NIGHTMARE 1 COLLECT",
+     "NIGHTMARE 2 COLLECT",
+     "NIGHTMARE 3 COLLECT",
+     "NIGHTMARE 4 COLLECT",
+     "NIGHTMARE 5 COLLECT",
+     "NIGHTMARE 6 COLLECT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "soul",
+    "name": "One Got Away",
+    "text": "Save a soul.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SOULS SAVED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Paid in Bad Dreams",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "COMBO JACKPOTS",
+     "FREDDY JACKPOTS",
+     "MULTIBALL JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "boiler",
+    "name": "Down to the Boiler Room",
+    "text": "Start the Boiler mode.",
+    "tier": "regular",
+    "symbol": "B",
+    "counters": [
+     "BOILER MODE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "grab",
+    "name": "Got Him by the Sweater",
+    "text": "Grab Freddy.",
+    "tier": "regular",
+    "symbol": "G",
+    "counters": [
+     "GRAB FREDDY"
+    ],
+    "target": 1
+   },
+   {
     "id": "head-3",
     "name": "Inside His Head",
     "text": "Get a ball into Freddy's head 3 times in one game.",
@@ -16154,6 +16441,94 @@
      80
     ],
     "target": 3
+   },
+   {
+    "id": "nightmare-3",
+    "name": "Three Nights, No Sleep",
+    "text": "Start the third nightmare.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "NIGHTMARE 3 ENTERED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "nightmare-6",
+    "name": "Six Bad Dreams Deep",
+    "text": "Start the sixth nightmare.",
+    "tier": "expert",
+    "symbol": "6",
+    "counters": [
+     "NIGHTMARE 6 ENTERED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "souls-5",
+    "name": "Five Souls Lighter",
+    "text": "Save 5 souls in one game.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "SOULS SAVED"
+    ],
+    "target": 5
+   },
+   {
+    "id": "final",
+    "name": "One Last Sleep",
+    "text": "Start the final nightmare.",
+    "tier": "expert",
+    "symbol": "F",
+    "counters": [
+     "FINAL NIGHTMARE BEGUN"
+    ],
+    "target": 1
+   },
+   {
+    "id": "final-won",
+    "name": "Morning at Last",
+    "text": "Win the final nightmare.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "FINAL NIGHTMARE WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "awake",
+    "name": "Not Even Blinking",
+    "text": "Become fully awake.",
+    "tier": "expert",
+    "symbol": "!",
+    "counters": [
+     "FULLY AWAKE ACHIEVED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "warrior",
+    "name": "Lucid Dreamer",
+    "text": "Start the Dream Warrior mode.",
+    "tier": "expert",
+    "symbol": "DW",
+    "counters": [
+     "DREAM WARRIOR MODE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hidden",
+    "name": "Under the Bed",
+    "text": "Find the hidden mode.",
+    "tier": "expert",
+    "symbol": "?",
+    "counters": [
+     "HIDDEN MODE"
+    ],
+    "target": 1
    }
   ]
  },
@@ -16207,6 +16582,97 @@
     "target": 1
    },
    {
+    "id": "battle",
+    "name": "Guards at the Gate",
+    "text": "Start a Battle round.",
+    "tier": "regular",
+    "symbol": "B",
+    "counters": [
+     "BATTLE ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "glider",
+    "name": "Glider on Your Six",
+    "text": "Start a Glidercraft round.",
+    "tier": "regular",
+    "symbol": "G",
+    "counters": [
+     "GLIDERCRAFT ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "glider-hit",
+    "name": "Shot It Down",
+    "text": "Hit the glidercraft during its round.",
+    "tier": "regular",
+    "symbol": "star",
+    "counters": [
+     "GLIDERCRAFT HITS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "rebellion",
+    "name": "Up in Arms",
+    "text": "Start a Rebellion round.",
+    "tier": "regular",
+    "symbol": "R",
+    "counters": [
+     "REBELLION ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "sari",
+    "name": "Back for Sari",
+    "text": "Start the Save Sari round.",
+    "tier": "regular",
+    "symbol": "SOS",
+    "counters": [
+     "SAVE SARI ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Chevrons Locked",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL",
+     "STARGATE MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Seventh Symbol",
+    "text": "Collect a jackpot in a multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "MULTIBALL JACKPOTS",
+     "STARGATE JACKPOTS",
+     "SANDSTORM JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "skill",
+    "name": "Straight to the Tomb",
+    "text": "Make the sarcophagus skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SARCOPHAGUS SKILLSHOT"
+    ],
+    "target": 1
+   },
+   {
     "id": "pyramid-5",
     "name": "One More Trip to Abydos",
     "text": "Get a ball into the pyramid 5 times in one game.",
@@ -16216,6 +16682,72 @@
      91
     ],
     "target": 5
+   },
+   {
+    "id": "temple",
+    "name": "Uninvited Guest",
+    "text": "Start a Ra's Temple round.",
+    "tier": "expert",
+    "symbol": "T",
+    "counters": [
+     "RA'S TEMPLE ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "sandstorm",
+    "name": "Sand in Every Chevron",
+    "text": "Start Sandstorm.",
+    "tier": "expert",
+    "symbol": "SS",
+    "counters": [
+     "SANDSTORM"
+    ],
+    "target": 1
+   },
+   {
+    "id": "gate-mb",
+    "name": "Through the Gate",
+    "text": "Start Stargate Multiball.",
+    "tier": "expert",
+    "symbol": "MB",
+    "counters": [
+     "STARGATE MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "eye-1",
+    "name": "It Blinked First",
+    "text": "Reach the first stage of the Eye of Ra.",
+    "tier": "expert",
+    "symbol": "1",
+    "counters": [
+     "EYE OF RA - STAGE 1"
+    ],
+    "target": 1
+   },
+   {
+    "id": "eye-3",
+    "name": "Staring Down a God",
+    "text": "Reach the third stage of the Eye of Ra.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "EYE OF RA - STAGE 3"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "A Pharaoh's Ransom",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS WON"
+    ],
+    "target": 1
    }
   ]
  },
@@ -16762,6 +17294,83 @@
     "target": 1
    },
    {
+    "id": "ace",
+    "name": "Straight in the Cup",
+    "text": "Make a hole-in-one.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "TOTAL HOLES-IN-ONE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "gopher",
+    "name": "Got the Gopher",
+    "text": "Catch the gopher.",
+    "tier": "regular",
+    "symbol": "G",
+    "counters": [
+     "GOPHERS CAUGHT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Shotgun Start",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "REGULAR MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Clubhouse Purse",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "teed-off",
+    "name": "Good and Mad",
+    "text": "Start a Tee'd Off round.",
+    "tier": "regular",
+    "symbol": "T",
+    "counters": [
+     "TEE'D OFF ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "pitch",
+    "name": "The Short Game",
+    "text": "Start a Pitch'n Putt round.",
+    "tier": "regular",
+    "symbol": "P",
+    "counters": [
+     "PITCH'N PUTT ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "skins",
+    "name": "Playing for Skins",
+    "text": "Start a Skins game.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKINS GAMES"
+    ],
+    "target": 1
+   },
+   {
     "id": "drops-30",
     "name": "Gopher the Green",
     "text": "Knock down 30 drop targets in one game.",
@@ -16785,6 +17394,72 @@
      23
     ],
     "target": 5
+   },
+   {
+    "id": "cats-dogs",
+    "name": "Rain Delay",
+    "text": "Start Raining Cats & Dogs.",
+    "tier": "expert",
+    "symbol": "CD",
+    "counters": [
+     "RAINING CATS & DOGS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "The Winner's Check",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "aces-3",
+    "name": "Three Aces in the Bag",
+    "text": "Make 3 holes-in-one in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "TOTAL HOLES-IN-ONE"
+    ],
+    "target": 3
+   },
+   {
+    "id": "gophers-3",
+    "name": "Groundskeeper's Revenge",
+    "text": "Catch 3 gophers in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "GOPHERS CAUGHT"
+    ],
+    "target": 3
+   },
+   {
+    "id": "par-tee",
+    "name": "Fore the Fun of It",
+    "text": "Start the Go Fore Par-Tee round.",
+    "tier": "expert",
+    "symbol": "P",
+    "counters": [
+     "GO FORE PAR-TEE RNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "anything",
+    "name": "No Rules on the Back Nine",
+    "text": "Start an Anything Goes round.",
+    "tier": "expert",
+    "symbol": "A",
+    "counters": [
+     "ANYTHING GOES ROUNDS"
+    ],
+    "target": 1
    }
   ]
  },

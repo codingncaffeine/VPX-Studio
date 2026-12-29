@@ -126,7 +126,7 @@ public sealed class MemoryMap
             return map.With(known);
         }
 
-        if (map is not null && (map.Play.Counters.Count > 0 || !(RomSettings.CanRead(map.Platform) || RomRecords.CanRead(map.Platform))))
+        if (map is not null && (map.Play.Counters.Count > 0 || !(RomSettings.CanRead(map.Platform) || RomRecords.CanRead(map.Platform) || GottliebBook.CanRead(map.Platform))))
         {
             return map;
         }
@@ -139,7 +139,8 @@ public sealed class MemoryMap
                 return File.Exists(archive) && ProgramRecords.Read(archive) is { } names ? OfRecords(names) : null;
             }
 
-            return File.Exists(archive) ? map.With(RomRecords.CanRead(map.Platform) ? RomRecords.ReadCounters(archive, map) : RomSettings.ReadCounters(archive, map)) : map;
+            return !File.Exists(archive) ? map
+                : map.With(RomRecords.CanRead(map.Platform) ? RomRecords.ReadCounters(archive, map) : GottliebBook.CanRead(map.Platform) ? GottliebBook.ReadCounters(archive, map) : RomSettings.ReadCounters(archive, map));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
