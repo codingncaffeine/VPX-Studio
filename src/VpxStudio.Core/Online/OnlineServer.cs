@@ -52,7 +52,8 @@ public sealed record OnlineComparison(long Player, IReadOnlyList<OnlineFriend> F
 
 /// <summary>Where the player's best score stands on a table's board.</summary>
 /// <param name="State">"checking" or "taken-down" for one that is not shown to others.</param>
-public sealed record BoardPlace(long Score, int? Place, bool About, string? State);
+/// <param name="Why">Why it was taken down.</param>
+public sealed record BoardPlace(long Score, int? Place, bool About, string? State, long At = 0, string? Why = null);
 
 /// <summary>What became of a score. The message says why it did not count.</summary>
 public sealed record ScoreAnswer(bool Counted, string? Code, string? Message, IReadOnlyDictionary<string, BoardPlace?>? Places);
@@ -107,6 +108,20 @@ public sealed class OnlineServer(HttpClient http, Uri? address = null)
 
     /// <summary>Everyone's best scores among the player and the friends they follow.</summary>
     public Task<OnlineComparison> ComparisonAsync(string token, CancellationToken cancel = default) => SendAsync<OnlineComparison>(HttpMethod.Get, "v1/friends/scores", token, null, cancel);
+
+    /// <summary>The best scores on a table: everyone's, or those of one country or state.</summary>
+    /// <param name="period">"all", "month" or "week".</param>
+    public async Task<IReadOnlyList<BoardScore>> BoardAsync(string table, string period, string? country = null, string? state = null, CancellationToken cancel = default) =>
+        (await SendAsync<Board>(HttpMethod.Get, $"v1/tables/{Uri.EscapeDataString(table)}?period={period}" + (country is null ? "" : "&country=" + Uri.EscapeDataString(country)) + (state is null ? "" : "&state=" + Uri.EscapeDataString(state)),
+            null, null, cancel).ConfigureAwait(false)).Scores ?? [];
+
+    /// <summary>The scores of the player and their friends on a table.</summary>
+    public async Task<IReadOnlyList<BoardScore>> BoardOfFriendsAsync(string token, string table, string period, CancellationToken cancel = default) =>
+        (await SendAsync<Board>(HttpMethod.Get, $"v1/tables/{Uri.EscapeDataString(table)}/friends?period={period}", token, null, cancel).ConfigureAwait(false)).Scores ?? [];
+
+    /// <summary>Where the player stands on a table, by period.</summary>
+    public async Task<IReadOnlyDictionary<string, BoardPlace?>> PlacesOnAsync(string token, string table, CancellationToken cancel = default) =>
+        (await SendAsync<Standing>(HttpMethod.Get, $"v1/tables/{Uri.EscapeDataString(table)}/me", token, null, cancel).ConfigureAwait(false)).Places ?? new Dictionary<string, BoardPlace?>();
 
     public Task FollowAsync(string token, string code, CancellationToken cancel = default) => SendAsync<JsonElement>(HttpMethod.Post, "v1/friends", token, new { code }, cancel);
 
@@ -196,6 +211,10 @@ public sealed class OnlineServer(HttpClient http, Uri? address = null)
     private static OnlineException Unreadable(Exception? inner = null) => new("The server's answer could not be read. There may be a newer version of VPX Studio.", "unreadable", inner);
 
     private sealed record Collected(bool Done, string? Token);
+
+    private sealed record Board(IReadOnlyList<BoardScore>? Scores);
+
+    private sealed record Standing(IReadOnlyDictionary<string, BoardPlace?>? Places);
 
     private sealed record Begun(string? Ticket);
 

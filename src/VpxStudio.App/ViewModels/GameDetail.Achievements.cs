@@ -23,16 +23,47 @@ public sealed partial class GameDetail
     public partial bool WantsAchievements { get; set; }
 
     /// <summary>Only a game with a table on this computer has the tab.</summary>
-    public bool IsOnAchievements => WantsAchievements && HasInstalled;
+    public bool IsOnAchievements => WantsAchievements && !WantsBoard && HasInstalled;
 
-    public bool IsOnTable => !IsOnAchievements;
+    /// <summary>True when the user chose the leaderboard tab.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOnAchievements), nameof(IsOnBoard), nameof(IsOnTable), nameof(ShowsInstalled))]
+    public partial bool WantsBoard { get; set; }
+
+    public bool IsOnBoard => WantsBoard && HasInstalled;
+
+    /// <summary>The leaderboard tab. It only asks the server while it is open.</summary>
+    [ObservableProperty]
+    public partial LeaderboardViewModel? Board { get; set; }
+
+    partial void OnWantsBoardChanged(bool value) => LoadBoard();
+
+    private void ShowBoard(AppServices services, IReadOnlyList<LocalTable> tables)
+    {
+        Board ??= new LeaderboardViewModel(services);
+        Board.Take(tables);
+        LoadBoard();
+    }
+
+    private void LoadBoard()
+    {
+        if (IsOnBoard)
+        {
+            _ = Board?.LoadAsync();
+        }
+    }
+
+    public bool IsOnTable => !IsOnAchievements && !IsOnBoard;
     public bool ShowsInstalled => IsOnTable && HasInstalled;
 
     [RelayCommand]
-    private void ShowTable() => WantsAchievements = false;
+    private void ShowTable() => (WantsAchievements, WantsBoard) = (false, false);
 
     [RelayCommand]
-    private void ShowAchievements() => WantsAchievements = true;
+    private void ShowAchievements() => (WantsAchievements, WantsBoard) = (true, false);
+
+    [RelayCommand]
+    private void ShowLeaderboard() => WantsBoard = true;
 
     private async Task ReadAchievementsAsync(AppServices services, IReadOnlyList<LocalTable> tables)
     {

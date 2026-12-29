@@ -363,7 +363,7 @@ public sealed partial class GameDetail : ObservableObject
 
     /// <summary>The user's own tables of this game, each with its play button.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasInstalled), nameof(IsOnAchievements), nameof(IsOnTable), nameof(ShowsInstalled))]
+    [NotifyPropertyChangedFor(nameof(HasInstalled), nameof(IsOnAchievements), nameof(IsOnBoard), nameof(IsOnTable), nameof(ShowsInstalled))]
     public partial IReadOnlyList<LocalTableRow> Installed { get; set; } = [];
 
     public bool HasInstalled => Installed.Count > 0;
@@ -432,6 +432,7 @@ public sealed partial class GameDetail : ObservableObject
         }
 
         _ = ReadAchievementsAsync(services, tables);
+        ShowBoard(services, tables);
         ShowVersions(services, tables);
         ShowLook(tables);
         var wanted = tables.Select(table => table.RequiredRom).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);

@@ -454,7 +454,7 @@ public sealed partial class MainViewModel : ObservableObject
         card.IsSelected = true;
         Selected?.AllowClip(false, ClipWidth);
         // Going from table to table keeps the tab.
-        Selected = new GameDetail(card.Game, _services, card.Thumbnail) { WantsAchievements = IsViewing && Selected is { IsOnAchievements: true } };
+        Selected = new GameDetail(card.Game, _services, card.Thumbnail) { WantsAchievements = IsViewing && Selected is { IsOnAchievements: true }, WantsBoard = IsViewing && Selected is { IsOnBoard: true } };
         ShowPlace();
         LetClipPlay();
     }

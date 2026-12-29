@@ -739,7 +739,7 @@ public sealed partial class LocalTableRow : ObservableObject
     }
 
     /// <summary>Shows what is unlocked while the table is played, until it is closed.</summary>
-    private async Task FollowAsync(Task playing, PlaySession session, LiveFeed? feed, CatalogGame? game)
+    private async Task FollowAsync(Task playing, PlaySession session, LiveFeed? feed, CatalogGame? game, string? release)
     {
         if (_services.Settings.Read(settings => settings.ShowLive) != true)
         {
@@ -749,11 +749,19 @@ public sealed partial class LocalTableRow : ObservableObject
         var tellsChase = !_services.Settings.Read(settings => settings.HideChase);
         var wheel = VpxStudio.Core.Media.TableArt.Find(_table, VpxStudio.Core.Media.TableArt.Wheel);
         ChaseNews? chase = null;
+
+        // Without scores of the player's own going online there is no place to take from anyone.
+        var rivals = tellsChase && release is not null && _services.Outbox.IsOn ? _services.Online.RivalsAsync(release) : null;
         var saidOff = false;
         while (!playing.IsCompleted)
         {
             try
             {
+                if (rivals is { IsCompletedSuccessfully: true })
+                {
+                    (session.Rivals, rivals) = (rivals.Result, null);
+                }
+
                 var reading = feed?.Read();
                 var unlocked = session.Look(reading, _services.Plays, _services.UnlockLog, game, _services.Now());
 
@@ -838,8 +846,7 @@ public sealed partial class LocalTableRow : ObservableObject
             FinishedPlay? finished = null;
             GameToSend? toSend = null;
 
-            // The boards are kept by release. For a table the app didn't install, the file's name has to say which one it is.
-            var release = _table.InstalledFile?.Id ?? (_services.Library.VersionOf(_table.TablePath) is { IsNewer: false } known ? known.File.Id : null);
+            var release = _services.ReleaseOf(_table);
             var exitCode = await Task.Run(async () =>
             {
                 var session = PlaySession.Begin(program!, _table, _services.Now());
@@ -853,7 +860,7 @@ public sealed partial class LocalTableRow : ObservableObject
 
                 // The table's file is read while the table is played, so that nobody has to wait for it.
                 var reading = Task.Run(() => FairPlay.Read(_table.TablePath, controls));
-                await FollowAsync(playing, session, feed, game);
+                await FollowAsync(playing, session, feed, game, release);
                 var code = await playing;
 
                 // How loud the machine was is kept for evening out the tables. The emulator's levels are the ones it ran with.

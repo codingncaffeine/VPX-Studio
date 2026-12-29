@@ -142,7 +142,11 @@ public sealed class PlaySession
         var own = now?.Players is null or 1 ? _lastLive?.OwnScore : null;
         if (now is not null)
         {
-            _chase ??= new ScoreChase(_list ?? [], PlayLog.BestOf(_history.Value.Plays, _table.TablePath, _table.InstalledFile?.Id), _goals);
+            if (_chase is null)
+            {
+                _chase = new ScoreChase(_list ?? [], PlayLog.BestOf(_history.Value.Plays, _table.TablePath, _table.InstalledFile?.Id), _goals);
+                _chase.Add(Rivals);
+            }
 
             // A score that will not count is nothing to cheer for.
             var news = _chase.See(own, now.GameOver);
@@ -157,6 +161,17 @@ public sealed class PlaySession
         _unlocked.AddRange(earned);
         return earned;
     }
+
+    /// <summary>Online scores to chase as well, once they are known. Set it from where <see cref="Look"/> is called.</summary>
+    public IReadOnlyList<ScoreToBeat> Rivals
+    {
+        get;
+        set
+        {
+            field = value;
+            _chase?.Add(value);
+        }
+    } = [];
 
     /// <summary>How the game stands against the scores to beat, as of the last look.</summary>
     public ChaseNews? Chase { get; private set; }

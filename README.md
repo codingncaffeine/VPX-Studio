@@ -70,6 +70,8 @@ Your scores and achievements stay on your computer until you turn on "Send my sc
 
 The Friends tab, next to your achievements, shows your friend code. Enter a friend's code there, and every table you both play appears with both of your scores and how far apart they are. To see your scores, your friend needs to add your code, too.
 
+The Leaderboard tab on a table's page shows the 50 best scores for that release of the table, for all time, this month or this week. You can narrow it to your friends, your country or your state. While you play, the banner that tells you when you're closing in on a score also covers your friends' scores and the top places on the leaderboard, as long as you're sending your own scores.
+
 ### Wheel view
 
 The Wheel view button, or F11, puts your tables on a wheel that fills the whole screen, with a video of the chosen table playing in the center of the screen and its backglass beside it. A table without a video shows a large picture instead. It is meant for a TV, a cabinet or a controller. Turn the wheel with the arrow keys, the Shift keys, a mouse wheel, or a controller's D-pad, stick or triggers, and press Enter or the A button to play. When you close Visual Pinball, you are back at the wheel. On a screen that stands upright, the backglass sits above the playfield.

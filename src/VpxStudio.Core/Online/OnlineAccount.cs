@@ -93,6 +93,25 @@ public sealed class OnlineAccount(OnlineServer server, SettingsStore settings, I
     /// <summary>Everyone's best scores among the player and their friends.</summary>
     public Task<OnlineComparison> ComparisonAsync() => WithKeyAsync(token => server.ComparisonAsync(token));
 
+    public Task<IReadOnlyList<BoardScore>> BoardOfFriendsAsync(string table, string period) => WithKeyAsync(token => server.BoardOfFriendsAsync(token, table, period));
+
+    public Task<IReadOnlyDictionary<string, BoardPlace?>> PlacesOnAsync(string table) => WithKeyAsync(token => server.PlacesOnAsync(token, table));
+
+    /// <summary>The online scores to chase in a game on a table. Empty when they can't be had: a game never waits for them.</summary>
+    public async Task<IReadOnlyList<Play.ScoreToBeat>> RivalsAsync(string table)
+    {
+        try
+        {
+            var (board, friends, own, me) = (server.BoardAsync(table, "all"), BoardOfFriendsAsync(table, "all"), PlacesOnAsync(table), LoadAsync());
+            await Task.WhenAll(board, friends, own, me).ConfigureAwait(false);
+            return OnlineRivals.From(await board.ConfigureAwait(false), await friends.ConfigureAwait(false), (await me.ConfigureAwait(false)).Player, (await own.ConfigureAwait(false)).GetValueOrDefault("all")?.Score);
+        }
+        catch (OnlineException)
+        {
+            return [];
+        }
+    }
+
     /// <summary>Follows the player with this friend code.</summary>
     public Task FollowAsync(string code) => WithKeyAsync(async token =>
     {

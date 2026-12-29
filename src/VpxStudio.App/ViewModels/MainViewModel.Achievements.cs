@@ -71,7 +71,7 @@ public sealed partial class MainViewModel
         if (_services.Listed?.Games.FirstOrDefault(game => game.Id == id) is { } game)
         {
             Select(CardOf(game));
-            Selected?.WantsAchievements = true;
+            Selected?.ShowAchievementsCommand.Execute(null);
             IsViewing = true;
         }
     }

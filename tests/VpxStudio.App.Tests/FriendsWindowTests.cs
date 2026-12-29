@@ -31,6 +31,13 @@ public sealed class FriendsWindowTests
         /// <summary>By game: the player's number and score.</summary>
         public Dictionary<string, (int Player, long Score)[]> Scores { get; } = [];
 
+        /// <summary>The board of the one table there is, by period. Null for a table without one.</summary>
+        public Dictionary<string, (int Player, string Initials, int Avatar, long Score)[]>? Board { get; set; } = [];
+
+        /// <summary>Where the player stands on it, as the server says it.</summary>
+        public JsonObject? Standing { get; set; }
+        public List<string> BoardsAsked { get; } = [];
+
         public async Task<HttpResponseMessage?> AnswerAsync(HttpRequestMessage request)
         {
             if (request.RequestUri!.Host != "pinball.emutastic.com")
@@ -48,6 +55,25 @@ public sealed class FriendsWindowTests
             {
                 Recordings.Add((await request.Content!.ReadAsByteArrayAsync()).Length);
                 return Said(new JsonObject { ["kept"] = true });
+            }
+
+            if (request.RequestUri.AbsolutePath.StartsWith("/v1/tables/file-3", StringComparison.Ordinal))
+            {
+                if (Board is null)
+                {
+                    return Said(new JsonObject { ["code"] = "unknown-table", ["message"] = "?" }, HttpStatusCode.NotFound);
+                }
+
+                var query = request.RequestUri.Query;
+                BoardsAsked.Add(request.RequestUri.AbsolutePath["/v1/tables/file-3".Length..] + Uri.UnescapeDataString(query));
+                if (request.RequestUri.AbsolutePath.EndsWith("/me", StringComparison.Ordinal))
+                {
+                    return Said(new JsonObject { ["places"] = Standing?.DeepClone() ?? new JsonObject { ["all"] = null } });
+                }
+
+                var rows = Board.GetValueOrDefault(query.Contains("period=week", StringComparison.Ordinal) ? "week" : "all") ?? [];
+                rows = request.RequestUri.AbsolutePath.EndsWith("/friends", StringComparison.Ordinal) ? [.. rows.Where(row => row.Player is 1 or 2)] : rows;
+                return Said(new JsonObject { ["scores"] = new JsonArray([.. rows.Select(row => new JsonObject { ["player"] = row.Player, ["initials"] = row.Initials, ["avatar"] = row.Avatar, ["score"] = row.Score, ["at"] = 1767225600, ["city"] = "Springfield", ["country"] = "US" })]) });
             }
 
             var body = request.Content is null ? null : JsonNode.Parse(await request.Content.ReadAsStringAsync());
@@ -316,6 +342,115 @@ public sealed class FriendsWindowTests
         Play(window);
         Assert.StartsWith("This score stays on this computer", Online(window));
         Assert.Empty(server.Results);
+    });
+
+    [Fact]
+    public Task TheLeaderboardTabShowsTheBoardOfTheRelease() => Ui.Run(() =>
+    {
+        var (rig, server, window, model) = Open();
+        using var _ = rig;
+        AddMachine(rig, model, true, StandInMachine.MemoryAfter(100000, 1));
+        server.Board = new() { ["all"] = [(3, "TRE", 1553, 9000000), (2, "TWO", 1030, 1600000), (1, "OWN", 1112, 5)], ["week"] = [] };
+        var page = window.FindControl<LeaderboardView>("BoardPage")!;
+        T Named<T>(string name) where T : Control => page.FindControl<T>(name)!;
+        List<string?> Texts(string style) => page.Shown<TextBlock>(style).Select(text => text.Text).ToList();
+        Button Choice(string group, string name) => Named<ItemsControl>(group).Shown<Button>("choice").Single(button => button.Content as string == name);
+
+        // Everyone can read it. Nothing is asked before the tab is open.
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        Assert.True(Ui.PumpUntil(() => window.FindControl<StackPanel>("PageTabs")!.IsEffectivelyVisible));
+        Assert.Empty(server.BoardsAsked);
+        Assert.False(page.IsVisible);
+        Ui.Click(window, window.FindControl<Button>("BoardTab")!);
+        Assert.True(Ui.PumpUntil(() => Texts("boardname").Count == 3));
+        Assert.Equal(["TRE", "TWO", "OWN"], Texts("boardname"));
+        Assert.Equal(["1", "2", "3"], Texts("boardplace"));
+        Assert.True(Named<Button>("BoardSignIn").IsEffectivelyVisible);
+        Assert.Single(Named<ItemsControl>("ScopeChoices").Shown<Button>("choice"));
+
+        // The player's own new score is there before the board has caught up.
+        SignIn(rig);
+        server.Standing = new JsonObject { ["all"] = new JsonObject { ["score"] = 2000000, ["at"] = 1767225600, ["place"] = 2 }, ["week"] = null };
+        Ui.Click(window, Choice("PeriodChoices", "This week"));
+        Assert.True(Ui.PumpUntil(() => Named<TextBlock>("BoardNote").Text == "Nobody has a score here in this period yet."));
+        Ui.Click(window, Choice("PeriodChoices", "All time"));
+        Assert.True(Ui.PumpUntil(() => Texts("boardname").SequenceEqual(["TRE", "You", "TWO"])), string.Join(",", Texts("boardname")));
+        Assert.Equal([$"{9000000:N0}", $"{2000000:N0}", $"{1600000:N0}"], Texts("boardscore"));
+        MachineSettingsWindowTests.Picture(window, "leaderboard");
+        Ui.Click(window, Choice("ScopeChoices", "Friends"));
+        Assert.True(Ui.PumpUntil(() => Texts("boardname").SequenceEqual(["You", "TWO"])));
+
+        // Far down there is a row below the others, and a score that is being checked is only said.
+        Ui.Click(window, Choice("ScopeChoices", "Everyone"));
+        server.Board["all"] = [.. Enumerable.Range(10, 50).Select(i => (i, "ABC", 1030, 9000000L - i))];
+        server.Standing["all"] = new JsonObject { ["score"] = 7, ["at"] = 1767225600, ["place"] = 2050, ["about"] = true };
+        Ui.Click(window, Choice("PeriodChoices", "All time"));
+        Assert.True(Ui.PumpUntil(() => Named<Border>("OwnRow").IsVisible));
+        Assert.Equal($"~{2050:N0}", Texts("boardplace")[^1]);
+        server.Standing["all"] = new JsonObject { ["score"] = 7, ["at"] = 1767225600, ["state"] = "checking" };
+        Ui.Click(window, Choice("PeriodChoices", "All time"));
+        Assert.True(Ui.PumpUntil(() => Named<TextBlock>("BoardNote").Text == "Your score of 7 is being checked. Others will see it after that."));
+
+        server.Board = null;
+        Ui.Click(window, Choice("PeriodChoices", "All time"));
+        Assert.True(Ui.PumpUntil(() => Named<TextBlock>("BoardNote").Text!.StartsWith("This table doesn't have an online leaderboard.", StringComparison.Ordinal)));
+        Assert.Empty(Texts("boardname"));
+
+        // The other tabs lead away from it and back.
+        Ui.Click(window, window.FindControl<Button>("AchievementsTab")!);
+        Assert.False(page.IsVisible);
+        Assert.True(window.FindControl<ContentControl>("AchievementsPage")!.IsVisible);
+        Ui.Click(window, window.FindControl<Button>("TableTab")!);
+        Assert.False(window.FindControl<ContentControl>("AchievementsPage")!.IsVisible);
+    });
+
+    [Fact]
+    public Task TheBannerNamesTheFriendOrThePlaceOnline() => Ui.Run(() =>
+    {
+        var banner = new ChaseBanner();
+        VpxStudio.Core.Play.ChaseNews News(long score, int? place, bool isFriend, long now) =>
+            new(new VpxStudio.Core.Play.ScoreToBeat(score, place, "TWO", false) { Online = new VpxStudio.Core.Play.OnlineRival(1030, isFriend) }, now, 0.8, 0);
+        var window = Ui.Show(new Window { Width = 640, Height = 200, Content = new ChasePopup { DataContext = banner } });
+        banner.Show(News(1600000, null, true, 1500000));
+        Assert.Equal(("TWO's score", 1030, false, $"{100000:N0} points to go"), (banner.Name, banner.Avatar, banner.HasNoPlace, banner.Text));
+        Assert.True(Ui.PumpUntil(() => AvatarPictures.Ready(1030) is not null));
+        Ui.Pump(0.5);
+        Assert.Single(window.Shown<AvatarView>());
+        MachineSettingsWindowTests.Picture(window, "chase-friend");
+        banner.Show(News(1600000, null, true, 1600001));
+        Assert.Equal(("SCORE BEATEN", "Finish the game to make it count."), (banner.Heading, banner.Text));
+        banner.Clear();
+        banner.Show(News(5000000, 10, false, 4500000));
+        Assert.Equal(("The online top 10", null, "#10"), (banner.Name, banner.Avatar, banner.Place));
+        Ui.Pump(0.5);
+        Assert.Empty(window.Shown<AvatarView>());
+        MachineSettingsWindowTests.Picture(window, "chase-place");
+        banner.Clear();
+        banner.Show(News(9000000, 1, false, 8500000));
+        Assert.Equal("First place online", banner.Name);
+        banner.Clear();
+    });
+
+    [Fact]
+    public Task OnlineScoresAreOnlyFetchedForAPlayerWhoSendsTheirs() => Ui.Run(() =>
+    {
+        var (rig, server, window, model) = Open();
+        using var _ = rig;
+        AddMachine(rig, model, true, StandInMachine.MemoryAfter(100000, 1), StandInMachine.MemoryAfter(200000, 2));
+        server.Board = new() { ["all"] = [(3, "TRE", 1553, 9000000), (2, "TWO", 1030, 1600000)] };
+        SignIn(rig);
+        rig.Settings.Update(settings => settings.ShowLive = true);
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        Play(window);
+        Assert.Empty(server.BoardsAsked);
+        rig.Settings.Update(settings => settings.SendScores = true);
+        Play(window);
+        Assert.True(Ui.PumpUntil(() => server.BoardsAsked.Count == 3));
+        Assert.Equal(["/friends?period=all", "/me", "?period=all"], server.BoardsAsked.Order(StringComparer.Ordinal));
+        var rivals = Ui.Wait(Task.Run(() => rig.Services.Online.RivalsAsync("file-3")));
+        Assert.Equal([(9000000, 1, false), (1600000L, (int?)null, true)], rivals.OrderByDescending(one => one.Score).Select(one => (one.Score, one.Place, one.Online!.IsFriend)));
+        server.IsDown = true;
+        Assert.Empty(Ui.Wait(Task.Run(() => rig.Services.Online.RivalsAsync("file-3"))));
     });
 
     [Fact]

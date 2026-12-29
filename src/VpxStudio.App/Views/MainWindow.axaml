@@ -418,7 +418,10 @@
             <StackPanel x:Name="PageTabs" Orientation="Horizontal" Spacing="22" Margin="0,14,0,0" IsVisible="{Binding HasInstalled}">
               <Button x:Name="TableTab" Classes="tab" Classes.current="{Binding IsOnTable}" Content="Table" Command="{Binding ShowTableCommand}" />
               <Button x:Name="AchievementsTab" Classes="tab" Classes.current="{Binding IsOnAchievements}" Content="{Binding AchievementsTitle}" Command="{Binding ShowAchievementsCommand}" />
+              <Button x:Name="BoardTab" Classes="tab" Classes.current="{Binding IsOnBoard}" Content="Leaderboard" Command="{Binding ShowLeaderboardCommand}" />
             </StackPanel>
+
+            <v:LeaderboardView x:Name="BoardPage" DataContext="{Binding Board}" IsVisible="{Binding $parent[StackPanel].((vm:GameDetail)DataContext).IsOnBoard, FallbackValue=False}" HorizontalAlignment="Stretch" Margin="0,16,0,0" />
 
             <!-- What the player has reached on this table, and the scores to beat. -->
             <ContentControl x:Name="AchievementsPage" Content="{Binding Achievements}" IsVisible="{Binding IsOnAchievements}" HorizontalContentAlignment="Stretch" Margin="0,16,0,0">

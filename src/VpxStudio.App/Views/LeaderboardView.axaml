@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VpxStudio.App.ViewModels"
+             xmlns:v="using:VpxStudio.App.Views"
+             x:Class="VpxStudio.App.Views.LeaderboardView"
+             x:DataType="vm:LeaderboardViewModel">
+  <UserControl.Resources>
+    <ItemsPanelTemplate x:Key="Choices">
+      <WrapPanel />
+    </ItemsPanelTemplate>
+    <DataTemplate x:Key="Choice" x:DataType="vm:BoardChoice">
+      <Button Classes="choice" Classes.picked="{Binding IsPicked}" Content="{Binding Name}" Command="{Binding Command}" />
+    </DataTemplate>
+    <DataTemplate x:Key="Row" x:DataType="vm:BoardRow">
+      <Border Classes="boardrow" Classes.you="{Binding IsYou}">
+        <Grid ColumnDefinitions="58,34,12,Auto,14,*,14,Auto">
+          <TextBlock Classes="boardplace" Text="{Binding Place}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <v:AvatarView Grid.Column="1" Avatar="{Binding Avatar}" Width="34" Height="34" />
+          <TextBlock Grid.Column="3" Classes="boardname" Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <TextBlock Grid.Column="5" Text="{Binding From}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondaryBrush}" />
+          <StackPanel Grid.Column="7" VerticalAlignment="Center">
+            <TextBlock Classes="boardscore" Text="{Binding Score}" FontSize="15" FontWeight="SemiBold" TextAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Text="{Binding When}" FontSize="11" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="Button.choice">
+      <Setter Property="Background" Value="{DynamicResource BgTertiaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderNormalBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Margin" Value="0,0,6,6" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.choice.picked">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.choice.picked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Border.boardrow">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12,6" />
+    </Style>
+    <Style Selector="Border.boardrow.you">
+      <Setter Property="Background" Value="#24FFFFFF" />
+    </Style>
+    <Style Selector="TextBlock.boardplace">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel MaxWidth="760" HorizontalAlignment="Stretch" Spacing="8">
+    <ItemsControl x:Name="ReleaseChoices" ItemsSource="{Binding Releases}" IsVisible="{Binding HasReleases}" ItemsPanel="{StaticResource Choices}" ItemTemplate="{StaticResource Choice}" />
+    <WrapPanel IsVisible="{Binding HasBoard}">
+      <ItemsControl x:Name="PeriodChoices" ItemsSource="{Binding Periods}" ItemsPanel="{StaticResource Choices}" ItemTemplate="{StaticResource Choice}" Margin="0,0,22,0" />
+      <ItemsControl x:Name="ScopeChoices" ItemsSource="{Binding Scopes}" ItemsPanel="{StaticResource Choices}" ItemTemplate="{StaticResource Choice}" />
+    </WrapPanel>
+    <ProgressBar IsIndeterminate="{Binding IsLoading}" IsVisible="{Binding IsLoading}" Height="3" MinHeight="3" />
+    <TextBlock x:Name="BoardNote" Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+    <Border Background="#CC1A1A1D" CornerRadius="10" Padding="6" IsVisible="{Binding HasRows}">
+      <ItemsControl x:Name="BoardRows" ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource Row}" />
+    </Border>
+    <Border x:Name="OwnRow" Background="#CC1A1A1D" CornerRadius="10" Padding="6" IsVisible="{Binding HasOwn}">
+      <ContentControl Content="{Binding Own}" ContentTemplate="{StaticResource Row}" HorizontalContentAlignment="Stretch" />
+    </Border>
+    <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsSignedOut}">
+      <TextBlock Text="Sign in to put your own scores on the leaderboard." FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+      <Button x:Name="BoardSignIn" Classes="link" Content="Sign in" Command="{Binding SignInCommand}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

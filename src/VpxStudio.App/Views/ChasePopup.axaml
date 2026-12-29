@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:VpxStudio.App.ViewModels"
+             xmlns:v="using:VpxStudio.App.Views"
              x:Class="VpxStudio.App.Views.ChasePopup"
              x:DataType="vm:ChaseBanner"
              IsVisible="{Binding IsShowing}">
@@ -19,7 +20,8 @@
         </Canvas>
       </Border>
       <Panel Width="172" Height="172" Margin="65,99,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
-        <TextBlock Text="{Binding Place}" FontSize="68" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFD98A" />
+        <v:AvatarView Avatar="{Binding Avatar}" IsVisible="{Binding HasAvatar}" Width="156" Height="156" />
+        <TextBlock Text="{Binding Place}" IsVisible="{Binding HasPlace}" FontSize="68" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFD98A" />
         <Path IsVisible="{Binding HasNoPlace}" Width="78" Height="78" Stretch="Uniform" Fill="#FFD98A" Data="M 50,0 L 95,48 L 68,48 L 68,100 L 32,100 L 32,48 L 5,48 Z" />
       </Panel>
       <StackPanel Width="610" Height="148" Margin="308,94,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">

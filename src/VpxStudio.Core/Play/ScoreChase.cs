@@ -4,7 +4,14 @@ namespace VpxStudio.Core.Play;
 /// <param name="Place">Its place on the machine's own list, or null when it is only the player's own best.</param>
 /// <param name="Initials">Who made it, or null when that is not known.</param>
 /// <param name="Goal">The name of the goal it stands for, or null when someone made it.</param>
-public sealed record ScoreToBeat(long Score, int? Place, string? Initials, bool IsOwnBest, string? Goal = null);
+public sealed record ScoreToBeat(long Score, int? Place, string? Initials, bool IsOwnBest, string? Goal = null)
+{
+    /// <summary>Whose online score it is. The place is one on the online board then. Null for a score on this computer.</summary>
+    public OnlineRival? Online { get; init; }
+}
+
+/// <summary>Another player online.</summary>
+public sealed record OnlineRival(int? Avatar, bool IsFriend);
 
 /// <summary>How a game stands against the score that comes next.</summary>
 /// <param name="Progress">The way from the score before it, from 0 to 1.</param>
@@ -33,6 +40,7 @@ public sealed class ScoreChase
     private readonly List<ListedScore> _list;
     private readonly IReadOnlyList<ScoreToBeat> _goals;
     private List<ScoreToBeat> _targets;
+    private IReadOnlyList<ScoreToBeat> _rivals = [];
     private long? _ownBest;
     private long _last;
     private int _beaten;
@@ -59,7 +67,30 @@ public sealed class ScoreChase
             targets.Add(new ScoreToBeat(best, null, null, true));
         }
 
-        return [.. targets.Concat(_goals.Where(goal => !(goal.Score < _ownBest))).DistinctBy(target => target.Score).OrderBy(target => target.Score)];
+        targets = [.. targets.Concat(_goals.Where(goal => !(goal.Score < _ownBest))).DistinctBy(target => target.Score)];
+
+        // An online score next to one on this computer would only say the same thing again. A friend is the better news,
+        // and any player is better than a factory score, but the player's own best and a goal stay.
+        foreach (var rival in _rivals.OrderByDescending(rival => rival.Online!.IsFriend))
+        {
+            var near = targets.Where(target => Math.Abs(target.Score - rival.Score) <= rival.Score / 100).ToList();
+            var stays = near.Where(target => target.IsOwnBest || target.Goal is not null || target.Online is not null).ToList();
+            if (rival.Online!.IsFriend ? stays.All(target => target.Score != rival.Score) : stays.Count == 0)
+            {
+                targets.RemoveAll(target => near.Contains(target) && !stays.Contains(target));
+                targets.Add(rival);
+            }
+        }
+
+        return [.. targets.OrderBy(target => target.Score)];
+    }
+
+    /// <summary>Adds online scores to beat. They can come in when a game is already on, and what is behind it then is not news.</summary>
+    public void Add(IReadOnlyList<ScoreToBeat> rivals)
+    {
+        _rivals = rivals;
+        _targets = Targets();
+        _beaten = _targets.Count(target => target.Score < _last);
     }
 
     /// <summary>Another game begins, and the score of the last one is one to beat now if that game was finished.</summary>
@@ -73,6 +104,7 @@ public sealed class ScoreChase
         if (_last > 0 && isFinished)
         {
             _ownBest = Math.Max(_ownBest ?? 0, _last);
+            _rivals = _rivals.Where(rival => rival.Score >= _last).ToList();
             if (PlayResult.PlaceOn(_list.Select(place => place.Score).ToList(), _last) is { } place)
             {
                 _list.Insert(place - 1, new ListedScore(_last, null));

@@ -98,6 +98,12 @@ public sealed class AppServices
     /// <summary>The recordings of the best games.</summary>
     public ScoreProofs Proofs { get; }
 
+    /// <summary>
+    /// Which entry of the table list a table is, or null when that can't be told. The boards are kept by it. For a table the
+    /// app didn't install, the file's name has to say it.
+    /// </summary>
+    public string? ReleaseOf(LocalTable table) => table.InstalledFile?.Id ?? (Library.VersionOf(table.TablePath) is { IsNewer: false } known ? known.File.Id : null);
+
     /// <summary>Sends games to the server, once the player has turned that on.</summary>
     public ScoreOutbox Outbox { get; }
 
