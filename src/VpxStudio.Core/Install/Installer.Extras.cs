@@ -62,6 +62,12 @@ public static partial class Installer
             written += Write(source, destination, MaxBytes - written, cancel);
             installed.Add(destination);
         });
+        if (kind == InstallKind.Sounds && rom is not null && Library.SoundSet.Find(target.TableFolder, rom) is { } set
+            && Directory.EnumerateFiles(target.TableFolder, "*.vpx").Any(table => set.IsMuffled(Library.VpxFile.HardwareScript(table))))
+        {
+            set.PlayAtFull();
+        }
+
         return remark;
     }
 

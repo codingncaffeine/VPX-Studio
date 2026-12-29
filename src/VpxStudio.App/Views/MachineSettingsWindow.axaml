@@ -57,11 +57,21 @@
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="vm:TableSoundViewModel">
                 <StackPanel>
+            <Border Classes="setting sound" IsVisible="{Binding HasSoundSet}">
+              <Grid ColumnDefinitions="*,24,240">
+                <StackPanel Spacing="3" VerticalAlignment="Center">
+                  <TextBlock Classes="name" Text="Sound set" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Classes="what" Text="You installed another set of music, speech and effects for this machine. Turn it off to hear the machine's own sound again. The set stays on your computer."
+                             FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+                <CheckBox Grid.Column="2" x:Name="SoundSetBox" IsChecked="{Binding UsesSoundSet, Mode=OneWay}" Command="{Binding SwitchSoundSetCommand}" Content="Use the sound set" FontSize="13" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
             <Border Classes="setting sound" Classes.changed="{Binding IsMachineOwn}" IsVisible="{Binding HasMachine}">
               <Grid ColumnDefinitions="*,24,240">
                 <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                  <TextBlock Classes="name" Text="The machine's sound" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-                  <TextBlock Classes="what" Text="The machine's own sounds, speech and music. At 100% they play as the emulator makes them, and 200% is twice as loud."
+                  <TextBlock Classes="name" Text="{Binding MachineTitle}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Classes="what" Text="{Binding MachineAbout}"
                              FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                   <TextBlock x:Name="MachineVolumeNote" Classes="what" Text="{Binding MachineNote}" IsVisible="{Binding HasMachineNote}"
                              FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />

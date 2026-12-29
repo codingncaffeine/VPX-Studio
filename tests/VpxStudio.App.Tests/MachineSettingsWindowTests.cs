@@ -442,6 +442,46 @@ public sealed class MachineSettingsWindowTests
     });
 
     [Fact]
+    public Task ASoundSetCanBeTurnedOffAndOnAndHasAVolumeOfItsOwn() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var place = Path.Combine(rig.Tables, Folder, "altsound");
+        Directory.CreateDirectory(Path.Combine(place, StandInMachine.Rom));
+        File.WriteAllText(Path.Combine(place, StandInMachine.Rom, "altsound.csv"), "x");
+        var ini = Path.Combine(rig.Tables, Folder, "Sample Table 0003 (Eastwick 1973).ini");
+        var window = Open(rig, StandInMachine.Memory());
+        window.FindControl<ListBox>("PageList")!.SelectedIndex = 0;
+        CheckBox Box() => window.Shown<CheckBox>().Single(one => one.Name == "SoundSetBox");
+        string? Text(string name) => window.Shown<TextBlock>().SingleOrDefault(text => text.Name == name)?.Text;
+        Assert.True(Ui.PumpUntil(() => window.Shown<CheckBox>().Any(one => one.Name == "SoundSetBox")));
+        Assert.True(Box().IsChecked);
+        Assert.Contains("The sound set's volume", Names(window));
+        Picture(window, "sound-set");
+
+        // The slider is for what plays.
+        window.Shown<Slider>().Single(one => one.Name == "MachineVolume").Focus();
+        window.KeyPressQwerty(PhysicalKey.End, RawInputModifiers.None);
+        Assert.True(Ui.PumpUntil(() => File.Exists(ini) && File.ReadAllText(ini).Contains("AudioSource.AltSound.Gain = 2", StringComparison.Ordinal)));
+
+        Ui.Click(window, Box());
+        Assert.True(Ui.PumpUntil(() => Text("SoundStatus") == "The sound set is off, and the machine's own sound is back."), Text("SoundStatus"));
+        Assert.False(Box().IsChecked);
+        Assert.Equal("100%", Text("MachineVolumeText"));
+        Assert.Contains("The machine's sound", Names(window));
+        Assert.True(File.Exists(Path.Combine(place, StandInMachine.Rom + " (off)", "altsound.csv")));
+
+        // While Visual Pinball runs it has the files open, so nothing is moved.
+        rig.Services.IsVisualPinballRunning = () => true;
+        Ui.Click(window, Box());
+        Assert.True(Ui.PumpUntil(() => Text("SoundStatus")!.StartsWith("Visual Pinball is running.", StringComparison.Ordinal)));
+        Assert.False(Box().IsChecked);
+        rig.Services.IsVisualPinballRunning = () => false;
+        Ui.Click(window, Box());
+        Assert.True(Ui.PumpUntil(() => Directory.Exists(Path.Combine(place, StandInMachine.Rom))));
+        Assert.True(Ui.PumpUntil(() => Text("MachineVolumeText") == "200%"));
+    });
+
+    [Fact]
     public Task AMachineTheEmulatorStartsSoftCanBeTurnedUpFurther() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));

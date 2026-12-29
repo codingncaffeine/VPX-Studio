@@ -216,6 +216,33 @@ public sealed class LastGameWindowTests
     });
 
     [Fact]
+    public Task TheTablesPageSwitchesItsSoundSet() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = rig.OpenMain();
+        AddMachine(rig);
+        var model = (MainViewModel)window.DataContext!;
+        Ui.Wait(model.RefreshLibraryAsync());
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
+        Ui.Pump(0.2);
+        Assert.Empty(detail.Shown<Button>("soundset"));
+
+        var set = Path.Combine(rig.Tables, "third", "altsound", StandInMachine.Rom);
+        Directory.CreateDirectory(set);
+        File.WriteAllText(Path.Combine(set, "altsound.csv"), "x");
+        Ui.Wait(model.RefreshLibraryAsync());
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("soundset").SingleOrDefault()?.Content as string == "Turn off sound set"));
+        Ui.Click(window, detail.Shown<Button>("soundset").Single());
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("soundset").Single().Content as string == "Turn on sound set"));
+        Assert.False(Directory.Exists(set));
+        MachineSettingsWindowTests.Picture(window, "sound-set-page");
+        Ui.Click(window, detail.Shown<Button>("soundset").Single());
+        Assert.True(Ui.PumpUntil(() => Directory.Exists(set)));
+    });
+
+    [Fact]
     public Task TheTopBarFitsTheSmallestWindow() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));

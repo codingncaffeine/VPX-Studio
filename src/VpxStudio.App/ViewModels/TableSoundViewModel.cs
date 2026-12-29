@@ -26,6 +26,35 @@ public sealed partial class TableSoundViewModel : ObservableObject
         ResetPlayfieldCommand = new RelayCommand(() => Set(() => (Playfield, IsPlayfieldOwn) = (_usual.Playfield, false)));
     }
 
+    /// <summary>The sound set of the table's machine, or null when it has none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSoundSet), nameof(UsesSoundSet), nameof(MachineTitle), nameof(MachineAbout))]
+    public partial SoundSet? SoundSet { get; private set; }
+
+    public bool HasSoundSet => SoundSet is not null;
+    public bool UsesSoundSet => SoundSet is { IsOn: true };
+    public string MachineTitle => UsesSoundSet ? "The sound set's volume" : "The machine's sound";
+    public string MachineAbout => UsesSoundSet ? "The music, speech and effects of the sound set. At 100% they play as the set has them, and 200% is twice as loud."
+        : "The machine's own sounds, speech and music. At 100% they play as the emulator makes them, and 200% is twice as loud.";
+
+    /// <summary>Turns the sound set on or off. Each of the two sounds has a volume of its own.</summary>
+    [RelayCommand]
+    private async Task SwitchSoundSetAsync()
+    {
+        try
+        {
+            SoundSet = await Task.Run(() => _services.SwitchSoundSet(_table));
+            await LoadAsync();
+            (IsError, Status) = (false, UsesSoundSet ? "The sound set is on. It plays from the next time you start the table." : "The sound set is off, and the machine's own sound is back.");
+            await _services.RefreshLibrary();
+        }
+        catch (InvalidOperationException error)
+        {
+            (IsError, Status) = (true, error.Message);
+            OnPropertyChanged(nameof(UsesSoundSet));
+        }
+    }
+
     public string TablePath => _table.TablePath;
 
     /// <summary>True for a table whose machine an emulator plays the sound of: only that can be made louder or softer by itself.</summary>
@@ -90,12 +119,13 @@ public sealed partial class TableSoundViewModel : ObservableObject
         var file = _services.FindControlsFile();
         // A table that was never played has no levels of the emulator's yet: they are found out first, which takes a moment.
         await Task.Run(() => _services.LevelsOfAsync(_table));
-        var (own, usual, most) = await Task.Run(() => (TableSound.Read(_table), TableSound.Usual(file, _table.Emulator), TableSound.MostMachine(_table)));
+        var (own, usual, most) = await Task.Run(() => (TableSound.Read(_table), TableSound.Usual(file, _table), TableSound.MostMachine(_table)));
         if (moves != _moves)
         {
             return;
         }
 
+        SoundSet = await Task.Run(() => VpxStudio.Core.Library.SoundSet.Find(_table));
         _usual = usual;
         _showing = true;
         MostMachine = most;

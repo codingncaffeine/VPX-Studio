@@ -36,6 +36,9 @@ public enum ReadyIssue
     /// <summary>The emulator plays the machine's sound far below what it could, and the machine has no volume setting of its own.</summary>
     SoftSound,
 
+    /// <summary>The table's sound set plays far too softly.</summary>
+    SoftSoundSet,
+
     /// <summary>A corrected script lies beside the table that was made for another version of it.</summary>
     OldScript,
 
@@ -204,6 +207,11 @@ public static class ReadyCheck
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
+        }
+
+        if (SoundSet.Find(table)?.IsMuffled(table.HardwareScript) == true)
+        {
+            issues.Add(ReadyIssue.SoftSoundSet);
         }
 
         return new ReadyReport(issues) { GameFileVerdict = verdict, FailedFirstRun = failed, SoundAt = soft, IsUpdatePackage = update, IsCardImage = image, OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent, Hardware = FirmwareTips.FromRom(program, table) };

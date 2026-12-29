@@ -26,11 +26,14 @@ public sealed record TableSound(int? Machine, int? Playfield)
     public static string? SourceOf(string? emulator) =>
         emulator is null ? null : Vpmu.Is(emulator) ? "VPMU" : emulator.Equals("VPinMAME", StringComparison.OrdinalIgnoreCase) ? "PinMAME" : null;
 
+    /// <summary>The same for a table, where a sound set plays in place of the machine.</summary>
+    public static string? SourceFor(LocalTable table) => SourceOf(table.Emulator) is "PinMAME" && SoundSet.Find(table) is { IsOn: true } ? "AltSound" : SourceOf(table.Emulator);
+
     private static string GainOf(string source) => $"AudioSource.{source}.Gain";
 
     /// <summary>The emulator's own levels for a table's machine. Only the built-in emulator has them, once the table has been played.</summary>
     private static (string Path, MachineMixer Mixer)? MixerOf(LocalTable table) =>
-        table.RequiredRom is { } rom && SourceOf(table.Emulator) == "PinMAME" && MachineMixer.PathFor(table.Folder, rom) is var path && MachineMixer.Read(path) is { } mixer ? (path, mixer) : null;
+        table.RequiredRom is { } rom && SourceFor(table) == "PinMAME" && MachineMixer.PathFor(table.Folder, rom) is var path && MachineMixer.Read(path) is { } mixer ? (path, mixer) : null;
 
     /// <summary>The most the machine's sound can be set to for a table, in percent: twice, or as far as the emulator's own levels go when that is further.</summary>
     public static int MostMachine(LocalTable table) => (int)Math.Round(Math.Max(MostGain, MixerOf(table)?.Mixer.Headroom ?? 0) * 100);
@@ -55,22 +58,27 @@ public sealed record TableSound(int? Machine, int? Playfield)
     public static TableSound Read(LocalTable table)
     {
         var file = TableOptions.PathFor(table.TablePath);
-        var set = File.Exists(file) ? In(file, table.Emulator) : (Gain: null, Playfield: null);
+        var set = File.Exists(file) ? In(file, SourceFor(table)) : (Gain: null, Playfield: null);
         var times = MixerOf(table)?.Mixer.Times ?? 1;
         var raised = Math.Abs(times - 1) > 0.004;
         return new TableSound(set.Gain is null && !raised ? null : (int)Math.Round((set.Gain ?? 1) * times * 100), set.Playfield);
     }
 
     /// <summary>What counts for every table that has no say of its own: Visual Pinball's settings, or what it starts with.</summary>
-    public static (int Machine, int Playfield) Usual(string? settingsFile, string? emulator)
+    public static (int Machine, int Playfield) Usual(string? settingsFile, string? emulator) => UsualOf(settingsFile, SourceOf(emulator));
+
+    /// <summary>The same for the sound that a table plays.</summary>
+    public static (int Machine, int Playfield) Usual(string? settingsFile, LocalTable table) => UsualOf(settingsFile, SourceFor(table));
+
+    private static (int Machine, int Playfield) UsualOf(string? settingsFile, string? source)
     {
-        var set = settingsFile is not null && File.Exists(settingsFile) ? In(settingsFile, emulator) : (Gain: null, Playfield: null);
+        var set = settingsFile is not null && File.Exists(settingsFile) ? In(settingsFile, source) : (Gain: null, Playfield: null);
         return ((int)Math.Round((set.Gain ?? 1) * 100), set.Playfield ?? 100);
     }
 
-    private static (double? Gain, int? Playfield) In(string file, string? emulator)
+    private static (double? Gain, int? Playfield) In(string file, string? source)
     {
-        var gain = SourceOf(emulator) is { } source && double.TryParse(VpxInstall.ReadSettingIn(file, Section, GainOf(source)), NumberStyles.Float, CultureInfo.InvariantCulture, out var times)
+        var gain = source is not null && double.TryParse(VpxInstall.ReadSettingIn(file, Section, GainOf(source)), NumberStyles.Float, CultureInfo.InvariantCulture, out var times)
             ? (double?)Math.Clamp(times, 0, MostGain) : null;
         var playfield = double.TryParse(VpxInstall.ReadSettingIn(file, Section, Playing), NumberStyles.Float, CultureInfo.InvariantCulture, out var percent)
             ? (int?)Math.Clamp((int)Math.Round(percent), 0, MostPlayfield) : null;
@@ -88,7 +96,7 @@ public sealed record TableSound(int? Machine, int? Playfield)
         {
             [Playing] = sound.Playfield is { } playfield ? Math.Clamp(playfield, 0, MostPlayfield).ToString(CultureInfo.InvariantCulture) : null,
         };
-        if (SourceOf(table.Emulator) is { } source)
+        if (SourceFor(table) is { } source)
         {
             // Louder goes to the emulator's own levels first, which add no noise, and Visual Pinball does the rest.
             var wanted = sound.Machine is { } machine ? Math.Clamp(machine, 0, MostMachine(table)) / 100.0 : (double?)null;

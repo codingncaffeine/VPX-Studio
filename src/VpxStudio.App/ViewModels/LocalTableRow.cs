@@ -89,6 +89,7 @@ public sealed partial class LocalTableRow : ObservableObject
     {
         _table = table;
         _ = Setup.CheckAsync(table);
+        _ = ShowSoundSetAsync();
         IsFavorite = table.IsFavorite;
         VersionText = _services.Library.VersionOf(table.TablePath) is { IsNewer: true } version
             ? $"A newer version is out: {version.File.Version}" + (version.File.Authors is [var author, ..] ? $" by {author}" : "") + $". You have {version.Installed}."
@@ -101,6 +102,40 @@ public sealed partial class LocalTableRow : ObservableObject
         BackglassHint = BackglassOff
             ? "The backglass will not show yet: Visual Pinball's backglass display is turned off. To turn it on, open the in-game menu while playing (F12), then Display Settings, then Backglass Display."
             : null;
+    }
+
+    /// <summary>The sound set of the table's machine, or null when it has none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSoundSet), nameof(SoundSetText))]
+    public partial SoundSet? SoundSet { get; private set; }
+
+    public bool HasSoundSet => SoundSet is not null;
+    public string SoundSetText => SoundSet is { IsOn: true } ? "Turn off sound set" : "Turn on sound set";
+
+    private async Task ShowSoundSetAsync()
+    {
+        var table = _table;
+        var found = await Task.Run(() => VpxStudio.Core.Library.SoundSet.Find(table));
+        if (table == _table)
+        {
+            SoundSet = found;
+        }
+    }
+
+    [RelayCommand]
+    private async Task SwitchSoundSetAsync()
+    {
+        try
+        {
+            SoundSet = await Task.Run(() => _services.SwitchSoundSet(_table));
+            (IsError, Status) = (false, SoundSet is { IsOn: true } ? "The sound set is on. It plays from the next time you start the table."
+                : "The sound set is off, and the machine's own sound is back. You can turn it on again at any time.");
+            await _services.RefreshLibrary();
+        }
+        catch (InvalidOperationException error)
+        {
+            (IsError, Status) = (true, error.Message);
+        }
     }
 
     /// <summary>Says that a newer version of the table is out, when there is one.</summary>
@@ -450,6 +485,10 @@ public sealed partial class LocalTableRow : ObservableObject
                 case ReadyIssue.SoftSound:
                     items.Add(Item($"The emulator plays this machine's sound at {report!.SoundAt}% of what it could, so it is much quieter than your other tables. Machines of its age had a volume knob inside and no setting for it.",
                         "Turn it up", "The machine's sound is turned up. You can change it under Preferences, on the Volume page.", _ => TableSound.TurnUp(_table)));
+                    break;
+                case ReadyIssue.SoftSoundSet:
+                    items.Add(Item("Visual Pinball plays this table's sound set at a quarter of its volume, because it misreads the volume that the machine sends.",
+                        "Play it at full volume", "The sound set plays at full volume now. You can change it under Preferences, on the Volume page.", _ => VpxStudio.Core.Library.SoundSet.Find(_table)?.PlayAtFull()));
                     break;
                 case ReadyIssue.ScriptFix when report!.Fix is { } fix:
                     items.Add(Item("This table's script is known to have trouble outside Windows, and a corrected one is published. VPX Studio can put it beside the table. The table's own file stays as it is.",
@@ -864,7 +903,7 @@ public sealed partial class LocalTableRow : ObservableObject
                 var code = await playing;
 
                 // How loud the machine was is kept for evening out the tables. The emulator's levels are the ones it ran with.
-                if (feed?.Sound() is var (ran, heard))
+                if (VpxStudio.Core.Library.SoundSet.Find(_table) is not { IsOn: true } && feed?.Sound() is var (ran, heard))
                 {
                     _services.Loudness.Add(ran, heard, EvenVolume.TimesOf(_table, ran));
                 }

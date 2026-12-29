@@ -618,6 +618,8 @@
                             </Border>
                             <Button Classes="link machine" Content="Preferences" Command="{Binding PreferencesCommand}"
                                     ToolTip.Tip="This table's volume, and balls per game, free play, prices and everything else the machine lets you set" />
+                            <Button Classes="link soundset" Content="{Binding SoundSetText}" Command="{Binding SwitchSoundSetCommand}" IsVisible="{Binding HasSoundSet}"
+                                    ToolTip.Tip="Change between the sound set you installed and the machine's own sound" />
                             <Button Classes="link favorite" Content="{Binding FavoriteText}" Command="{Binding FavoriteCommand}" />
                             <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}" />
                             <Button Classes="link match" Content="Not this game?" Command="{Binding MatchCommand}" ToolTip.Tip="Choose which game this table is" />

@@ -30,6 +30,7 @@ public static class TableFixes
             {
                 ReadyIssue.NotSetUp => "Set the machine up",
                 ReadyIssue.SoftSound => "Turn the machine's sound up",
+                ReadyIssue.SoftSoundSet => "Play its sound set at full volume",
                 ReadyIssue.SeveralCoins => "Make one coin buy a credit",
                 ReadyIssue.Quiet => "Turn the machine's volume up",
                 ReadyIssue.MisreadChip => "Correct the chip in its ROM",
@@ -59,6 +60,9 @@ public static class TableFixes
                     break;
                 case ReadyIssue.SoftSound:
                     TableSound.TurnUp(table);
+                    break;
+                case ReadyIssue.SoftSoundSet:
+                    SoundSet.Find(table)?.PlayAtFull();
                     break;
                 case ReadyIssue.SeveralCoins or ReadyIssue.Quiet:
                     var machine = MachineSettings.Load(program, table).Settings ?? throw new InvalidOperationException("The machine's settings could not be read.");

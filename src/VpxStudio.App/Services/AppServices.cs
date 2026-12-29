@@ -103,6 +103,24 @@ public sealed class AppServices
     /// <summary>The recordings of the best games.</summary>
     public ScoreProofs Proofs { get; }
 
+    /// <summary>Turns the sound set of a table on or off, and gives it as it is then. Call it from a worker.</summary>
+    public SoundSet? SwitchSoundSet(LocalTable table)
+    {
+        if (IsVisualPinballRunning())
+        {
+            throw new InvalidOperationException("Visual Pinball is running. Close it first, then try again.");
+        }
+
+        try
+        {
+            return SoundSet.Find(table) is { } set ? set.Turn(!set.IsOn) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidOperationException($"The sound set could not be switched: {error.Message}");
+        }
+    }
+
     /// <summary>
     /// Which entry of the table list a table is, or null when that can't be told. The boards are kept by it. For a table the
     /// app didn't install, the file's name has to say it.
