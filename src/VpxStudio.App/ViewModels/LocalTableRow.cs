@@ -90,6 +90,7 @@ public sealed partial class LocalTableRow : ObservableObject
         _table = table;
         _ = Setup.CheckAsync(table);
         _ = ShowSoundSetAsync();
+        _ = ShowDisplayColorsAsync();
         IsFavorite = table.IsFavorite;
         VersionText = _services.Library.VersionOf(table.TablePath) is { IsNewer: true } version
             ? $"A newer version is out: {version.File.Version}" + (version.File.Authors is [var author, ..] ? $" by {author}" : "") + $". You have {version.Installed}."
@@ -135,6 +136,43 @@ public sealed partial class LocalTableRow : ObservableObject
         catch (InvalidOperationException error)
         {
             (IsError, Status) = (true, error.Message);
+        }
+    }
+
+    /// <summary>The colors that were added for the machine's score display, or null when there are none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDisplayColors), nameof(DisplayColorsText), nameof(HasOldColors))]
+    public partial DisplayColors? DisplayColors { get; private set; }
+
+    public bool HasDisplayColors => DisplayColors is { CanLoad: true };
+    public string DisplayColorsText => DisplayColors is { IsOn: true } ? "Turn off display colors" : "Turn on display colors";
+
+    /// <summary>True when the only colors there are can't be loaded, so there is nothing to turn on or off.</summary>
+    public bool HasOldColors => DisplayColors is { CanLoad: false };
+
+    private async Task ShowDisplayColorsAsync()
+    {
+        var table = _table;
+        var found = await Task.Run(() => VpxStudio.Core.Library.DisplayColors.Find(table));
+        if (table == _table)
+        {
+            DisplayColors = found;
+        }
+    }
+
+    [RelayCommand]
+    private async Task SwitchDisplayColorsAsync()
+    {
+        try
+        {
+            DisplayColors = await Task.Run(() => _services.SwitchDisplayColors(_table));
+            (IsError, Status) = (false, DisplayColors is { IsOn: true } ? "The display colors are on. They show from the next time you start the table."
+                : "The display colors are off, and the score display looks the way the machine made it. You can turn them on again at any time.");
+        }
+        catch (InvalidOperationException error)
+        {
+            (IsError, Status) = (true, error.Message);
+            await ShowDisplayColorsAsync();
         }
     }
 

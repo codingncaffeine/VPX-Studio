@@ -10,7 +10,7 @@ namespace VpxStudio.Core.Library;
 /// <param name="Folder">Where it lies now.</param>
 public sealed partial record SoundSet(string Folder, bool IsOn)
 {
-    private const string Off = " (off)", Lists = "altsound.csv", Settings = "altsound.ini";
+    private const string Lists = "altsound.csv", Settings = "altsound.ini";
 
     private static readonly EnumerationOptions AnyCase = new() { MatchCasing = MatchCasing.CaseInsensitive, IgnoreInaccessible = true };
 
@@ -29,7 +29,7 @@ public sealed partial record SoundSet(string Folder, bool IsOn)
             var places = new[] { Path.Combine(tableFolder, "altsound"), Path.Combine(tableFolder, "pinmame", "altsound") }.Where(Directory.Exists).ToList();
             foreach (var isOn in new[] { true, false })
             {
-                if (places.SelectMany(place => Directory.EnumerateDirectories(place, isOn ? rom : rom + Off, AnyCase))
+                if (places.SelectMany(place => Directory.EnumerateDirectories(place, isOn ? rom : rom + FolderSwitch.Off, AnyCase))
                     .FirstOrDefault(folder => Directory.EnumerateFileSystemEntries(folder).Any()) is { } found)
                 {
                     return new SoundSet(found, isOn);
@@ -51,21 +51,7 @@ public sealed partial record SoundSet(string Folder, bool IsOn)
             return this;
         }
 
-        var target = on ? Folder[..^Off.Length] : Folder + Off;
-        if (Directory.Exists(target))
-        {
-            // Another set was put away, or an empty folder stands there. It stays, under a name of its own.
-            var number = 1;
-            while (Directory.Exists($"{target} (older {number})"))
-            {
-                number++;
-            }
-
-            Directory.Move(target, $"{target} (older {number})");
-        }
-
-        Directory.Move(Folder, target);
-        return new SoundSet(target, on);
+        return new SoundSet(FolderSwitch.Turn(Folder, on), on);
     }
 
     /// <summary>

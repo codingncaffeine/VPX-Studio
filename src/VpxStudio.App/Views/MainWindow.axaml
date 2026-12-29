@@ -591,6 +591,8 @@
                           </ItemsControl>
                           <TextBlock Classes="status backglasshint" Classes.error="{Binding BackglassOff}" Text="{Binding BackglassHint}"
                                      IsVisible="{Binding HasBackglassHint}" TextWrapping="Wrap" />
+                          <TextBlock Classes="status oldcolors" IsVisible="{Binding HasOldColors}" TextWrapping="Wrap"
+                                     Text="The colors you installed for the score display won't show. They are an older kind of file, and Visual Pinball 10.9 needs a .cROMc file." />
                           <StackPanel Classes="setup" DataContext="{Binding Setup}" x:DataType="vm:MachineSetup" Spacing="6" Margin="0,3,0,0" IsVisible="{Binding IsShown}">
                             <TextBlock Classes="status wanted" Text="{Binding NeededText}" IsVisible="{Binding IsNeeded}" TextWrapping="Wrap" />
                             <Button Classes="accent small setup" Content="Set up this table" Command="{Binding StartCommand}" IsVisible="{Binding IsOffered}" HorizontalAlignment="Left"
@@ -620,6 +622,8 @@
                                     ToolTip.Tip="This table's volume, and balls per game, free play, prices and everything else the machine lets you set" />
                             <Button Classes="link soundset" Content="{Binding SoundSetText}" Command="{Binding SwitchSoundSetCommand}" IsVisible="{Binding HasSoundSet}"
                                     ToolTip.Tip="Change between the sound set you installed and the machine's own sound" />
+                            <Button Classes="link displaycolors" Content="{Binding DisplayColorsText}" Command="{Binding SwitchDisplayColorsCommand}" IsVisible="{Binding HasDisplayColors}"
+                                    ToolTip.Tip="Change between the colors you installed for the score display and its original look" />
                             <Button Classes="link favorite" Content="{Binding FavoriteText}" Command="{Binding FavoriteCommand}" />
                             <Button Classes="link" Content="Show folder" Command="{Binding ShowFolderCommand}" />
                             <Button Classes="link match" Content="Not this game?" Command="{Binding MatchCommand}" ToolTip.Tip="Choose which game this table is" />

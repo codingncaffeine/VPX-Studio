@@ -240,6 +240,49 @@ public sealed class LastGameWindowTests
         MachineSettingsWindowTests.Picture(window, "sound-set-page");
         Ui.Click(window, detail.Shown<Button>("soundset").Single());
         Assert.True(Ui.PumpUntil(() => Directory.Exists(set)));
+
+        // One in the second place Visual Pinball looks in goes off with it.
+        var second = Path.Combine(rig.Tables, "third", "pinmame", "altsound", StandInMachine.Rom);
+        Directory.CreateDirectory(second);
+        File.WriteAllText(Path.Combine(second, "altsound.csv"), "x");
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("soundset").Single().Content as string == "Turn off sound set"));
+        Ui.Click(window, detail.Shown<Button>("soundset").Single());
+        Assert.True(Ui.PumpUntil(() => !Directory.Exists(set) && !Directory.Exists(second)));
+    });
+
+    [Fact]
+    public Task TheTablesPageSwitchesItsDisplayColors() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var window = rig.OpenMain();
+        AddMachine(rig);
+        var set = Path.Combine(rig.Tables, "third", "serum", StandInMachine.Rom);
+        Directory.CreateDirectory(set);
+        File.WriteAllText(Path.Combine(set, StandInMachine.Rom + ".cRZ"), "x");
+        var model = (MainViewModel)window.DataContext!;
+        Ui.Wait(model.RefreshLibraryAsync());
+        Ui.Click(window, BrowseWindowTests.Card(window, 2));
+        var detail = window.FindControl<ScrollViewer>("DetailScroll")!;
+
+        // Colors that can't be loaded are named, and there is nothing to switch.
+        Assert.True(Ui.PumpUntil(() => detail.Shown<TextBlock>("oldcolors").Count == 1));
+        Assert.Empty(detail.Shown<Button>("displaycolors"));
+
+        File.WriteAllText(Path.Combine(set, StandInMachine.Rom + ".cROMc"), "x");
+        Ui.Wait(model.RefreshLibraryAsync());
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("displaycolors").SingleOrDefault()?.Content as string == "Turn off display colors"));
+        Assert.Empty(detail.Shown<TextBlock>("oldcolors"));
+        rig.Services.IsVisualPinballRunning = () => true;
+        Ui.Click(window, detail.Shown<Button>("displaycolors").Single());
+        Ui.Pump(0.3);
+        Assert.True(Directory.Exists(set));
+        rig.Services.IsVisualPinballRunning = () => false;
+        Ui.Click(window, detail.Shown<Button>("displaycolors").Single());
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("displaycolors").Single().Content as string == "Turn on display colors"));
+        Assert.False(Directory.Exists(set));
+        MachineSettingsWindowTests.Picture(window, "display-colors-page");
+        Ui.Click(window, detail.Shown<Button>("displaycolors").Single());
+        Assert.True(Ui.PumpUntil(() => Directory.Exists(set)));
     });
 
     [Fact]

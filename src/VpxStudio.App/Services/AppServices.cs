@@ -113,11 +113,47 @@ public sealed class AppServices
 
         try
         {
-            return SoundSet.Find(table) is { } set ? set.Turn(!set.IsOn) : null;
+            if (SoundSet.Find(table) is not { } set)
+            {
+                return null;
+            }
+
+            var on = !set.IsOn;
+            set = set.Turn(on);
+            while (!on && SoundSet.Find(table) is { IsOn: true } other)
+            {
+                // Visual Pinball looks in a second place, and would play the one there instead.
+                set = other.Turn(false);
+            }
+
+            return set;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             throw new InvalidOperationException($"The sound set could not be switched: {error.Message}");
+        }
+    }
+
+    /// <summary>Turns the colors of a table's score display on or off, and gives them as they are then. Call it from a worker.</summary>
+    public DisplayColors? SwitchDisplayColors(LocalTable table)
+    {
+        if (IsVisualPinballRunning())
+        {
+            throw new InvalidOperationException("Visual Pinball is running. Close it first, then try again.");
+        }
+
+        try
+        {
+            if (DisplayColors.Find(table) is { } colors)
+            {
+                colors.Turn(!colors.IsOn);
+            }
+
+            return DisplayColors.Find(table);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidOperationException($"The display colors could not be switched: {error.Message}");
         }
     }
 

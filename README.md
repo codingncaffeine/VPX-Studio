@@ -36,7 +36,7 @@ VPX Studio also recognizes tables, ROMs and backglasses in your Downloads folder
 
 Backglasses download the same way. Visual Pinball 10.9 draws a backglass itself when its file sits beside the table under the table's name, so VPX Studio names it that way and keeps the one it replaces.
 
-Colors for the score display, replacement sound sets and video packs are listed on a table's page as well, and are installed into the folders where Visual Pinball expects them. They need the table to be installed first, because they go by the ROM your table uses.
+Colors for the score display, replacement sound sets and video packs are listed on a table's page as well, and are installed into the folders where Visual Pinball expects them. They need the table to be installed first, because they go by the ROM your table uses. If you don't like a sound set or the display colors, you can turn them off on the table's page and turn them on again later.
 
 Files are placed where Visual Pinball 10.9 looks for them, whatever folders the download's author used. A table gets a folder of its own under your Tables folder, its ROM goes into that folder's `pinmame/roms`, and music, backglasses and the rest go to their own places beside it. Settings and scores you already have in the folder are left alone, and old copies of the scripts that Visual Pinball ships itself are left out.
 
