@@ -163,14 +163,14 @@ public sealed class MemoryMap
     internal static MemoryMap OfRecords(IReadOnlyList<(string Name, bool IsPerGame)> names) =>
         new([new SavedRegion(0, ProgramRecords.LengthOf(names.Count), 0, Nibble.Both)], [], [], [], [], "", bigEndian: false)
         {
-            Records = names.Count, Play = MappedPlay.None with { Counters = ProgramRecords.Counters(names) },
+            Records = names.Count, IsFileOnly = true, Play = MappedPlay.None with { Counters = ProgramRecords.Counters(names) },
         };
 
     /// <summary>How many records have to be taken out of the emulator's file first. Zero when the file is the memory itself.</summary>
     internal int Records { get; private init; }
 
     /// <summary>True when only the saved file says anything, and nothing can be read while the machine runs.</summary>
-    public bool IsFileOnly => Records > 0;
+    public bool IsFileOnly { get; private init; }
 
     /// <summary>
     /// How far from its place in the map the memory is found while the machine runs. This platform's memory shows up at four

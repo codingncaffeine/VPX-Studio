@@ -27,7 +27,7 @@ public sealed partial class PlayCard : ObservableObject
         Comparison = scores.Count switch
         {
             0 when result.Finished == false => "This machine only saves a score once the game is over.",
-            0 when result.Games > 1 => "This machine only saves its scores added together, so VPX Studio can't tell them apart when you play several games in a row.",
+            0 when result.Games > 1 || result.Finished == true => "This machine only saves its scores added together, so VPX Studio can't tell them apart after several games in a row or a game with several players.",
             0 => "VPX Studio couldn't read a score for this game.",
             > 1 => null,
             _ when play.RuleChanges.Count > 0 => OtherRules,

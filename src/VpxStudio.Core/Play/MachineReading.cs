@@ -40,6 +40,11 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
         {
             if (map.IsFileOnly)
             {
+                if (map.Records == 0)
+                {
+                    return ProgramRecords.Total(file) is { } only ? new MachineReading(null, null, null, null, new Dictionary<string, long>()) { Total = only } : null;
+                }
+
                 if (ProgramRecords.Unpack(file, map.Records) is not { } records)
                 {
                     return null;

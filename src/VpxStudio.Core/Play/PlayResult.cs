@@ -58,17 +58,21 @@ public sealed record PlayResult(IReadOnlyList<long> Scores, int? Games, bool? Fi
             changed = false;
         }
 
-        if (games is not > 0 && !changed)
+        // A machine that saves all its scores as one total. When nothing else counts its games, the total does.
+        var total = after.Total;
+        var earlier = before?.Total ?? (total?.Count == 1 ? new ScoreTotal(0, 0) : null);
+        var hasEnded = total is not null && earlier is not null && total.Count > earlier.Count;
+        if (games is not > 0 && !changed && !(hasEnded && GamesKey(after) is null))
         {
             return null;
         }
 
         var scores = changed ? ForPlayers(after) : [];
         var finished = scores.Count > 0 ? after.GameOver : null;
-        if (scores.Count == 0 && games == 1 && after.Total is { } total && (before is null ? new ScoreTotal(0, 0) : before.Total) is { } earlier)
+        if (scores.Count == 0 && games is null or 1 && total is not null && earlier is not null)
         {
             // The total grows when a game is over. With one more score in it, the difference is that score.
-            finished = total.Count > earlier.Count ? true : total == earlier ? false : null;
+            finished = hasEnded ? true : total == earlier ? false : null;
             if (total.Count == earlier.Count + 1 && total.Scores > earlier.Scores)
             {
                 scores = [total.Scores - earlier.Scores];

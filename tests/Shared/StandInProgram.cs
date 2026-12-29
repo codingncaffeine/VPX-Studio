@@ -14,12 +14,13 @@ public static class StandInProgram
     public static readonly IReadOnlyList<(string Name, uint Kind)> Names =
         [("invalid", 0), ("total_regular_plays", 4), ("total_plays_ended", 4), ("total_one_player_games", 0), ("total_two_player_games", 0), ("wozzle_ramp", 1), ("wozzle_feast_started", 1)];
 
-    public static void Write(string tableFolder)
+    /// <param name="namesCounts">False for a program that says nothing about its counts, only that it has a total of its scores.</param>
+    public static void Write(string tableFolder, bool namesCounts = true)
     {
         var folder = Directory.CreateDirectory(Path.Combine(tableFolder, "pinmame", "roms")).FullName;
         using var zip = ZipFile.Open(Path.Combine(folder, Rom + ".zip"), ZipArchiveMode.Create);
         using var entry = zip.CreateEntry("game").Open();
-        entry.Write(Program());
+        entry.Write(namesCounts ? Program() : [0x7F, (byte)'E', (byte)'L', (byte)'F', 1, 1, .. new byte[100], .. "score_average"u8, .. new byte[100]]);
     }
 
     /// <summary>A saved file with one or more of the machine's own files, each with its number and what it says of every count: the total and the last game's.</summary>

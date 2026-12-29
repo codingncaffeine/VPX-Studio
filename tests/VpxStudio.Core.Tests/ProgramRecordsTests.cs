@@ -99,6 +99,22 @@ public sealed class ProgramRecordsTests : IDisposable
     }
 
     [Fact]
+    public void AProgramThatNamesNoCountsStillTellsItsScore()
+    {
+        StandInProgram.Write(Path.Combine(_root, "table"), namesCounts: false);
+        var map = MemoryMap.For(Program, Table, StandInProgram.Rom)!;
+        Assert.True(map.IsFileOnly);
+        Assert.Empty(map.Play.Counters);
+        byte[] Only(long scores, int count) => StandInProgram.WithTotal([.. "S1ST"u8], 1, scores, count);
+        var result = Between(Only(500, 2), Only(1_200, 3), map)!;
+        Assert.Equal((700L, true, null), (result.OwnScore, result.Finished, result.Games));
+        Assert.Equal((null, true), Between(Only(500, 2), Only(1_200, 4), map) is { } two ? (two.OwnScore, two.Finished) : default);
+        Assert.Equal(300, Between(null, Only(300, 1), map)!.OwnScore);
+        Assert.Null(Between(Only(500, 2), Only(500, 2), map));
+        Assert.Null(MachineReading.From(new byte[100], map));
+    }
+
+    [Fact]
     public void TheNewestTotalThatIsWholeCounts()
     {
         var file = StandInProgram.WithTotal(StandInProgram.WithTotal(Saved(1, 500, 5, 9), 11, 700, 7), 10, 600, 6);

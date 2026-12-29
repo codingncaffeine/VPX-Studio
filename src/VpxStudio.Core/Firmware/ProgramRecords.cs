@@ -22,7 +22,10 @@ public static class ProgramRecords
     private const uint PerGame = 1;
     private const string Table = "audit_table_data", Before = "au_", After = "_audit_block_ram";
 
-    /// <summary>The counts a ROM archive describes, one after another, or null when it has no such program.</summary>
+    /// <summary>
+    /// The counts a ROM archive describes, one after another, or null when it has no such program. Empty for a program that
+    /// doesn't name them, but saves the total of all scores.
+    /// </summary>
     internal static IReadOnlyList<(string Name, bool IsPerGame)>? Read(string archive)
     {
         using var zip = ZipFile.OpenRead(archive);
@@ -39,12 +42,17 @@ public static class ProgramRecords
 
         try
         {
-            return Names(program);
+            if (Names(program) is { } names)
+            {
+                return names;
+            }
         }
         catch (Exception error) when (error is ArgumentOutOfRangeException or IndexOutOfRangeException or OverflowException)
         {
-            return null;
+            // The names can't be read, which says nothing about the total.
         }
+
+        return program.AsSpan().IndexOf("score_average"u8) >= 0 ? [] : null;
     }
 
     private static List<(string Name, bool IsPerGame)>? Names(byte[] program)
