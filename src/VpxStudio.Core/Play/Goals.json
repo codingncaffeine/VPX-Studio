@@ -21942,5 +21942,446 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "hook",
+  "roms": [
+   "hook_*"
+  ],
+  "goals": [
+   {
+    "id": "skill",
+    "name": "Second Star to the Right",
+    "text": "Make the skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKILL SHOT MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bank",
+    "name": "Walked the Plank",
+    "text": "Complete a bank of targets.",
+    "tier": "regular",
+    "symbol": "B",
+    "counters": [
+     "BANK COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "All Hands on Deck",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "2 BALL MULTIBALL",
+     "3 BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Pirate Gold",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "RITE JACKPOT AWARD",
+     "LEFT JACKPOT AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "croc",
+    "name": "Tick Tock",
+    "text": "Start Croc Time.",
+    "tier": "regular",
+    "symbol": "C",
+    "counters": [
+     "CROC TIME"
+    ],
+    "target": 1
+   },
+   {
+    "id": "skull",
+    "name": "Skull Rock",
+    "text": "Collect the Skull award.",
+    "tier": "regular",
+    "symbol": "SK",
+    "counters": [
+     "SKULL AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "three-ball",
+    "name": "Three Lost Boys",
+    "text": "Start a 3-ball multiball.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "3 BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "all-banks",
+    "name": "Every Plank on the Ship",
+    "text": "Complete all the banks of targets.",
+    "tier": "expert",
+    "symbol": "B",
+    "counters": [
+     "ALL BANKS MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bangerang",
+    "name": "Bangerang",
+    "text": "Collect Bangerang at the scoop.",
+    "tier": "expert",
+    "symbol": "!",
+    "counters": [
+     "SCOOP BANGERANG"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bonus-10",
+    "name": "Happy Thought",
+    "text": "Bring the bonus multiplier to 10X.",
+    "tier": "expert",
+    "symbol": "10X",
+    "counters": [
+     "10X MADE",
+     "MORE THAN 10X MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "town",
+    "name": "Shore Leave",
+    "text": "Collect the Pirate Town special.",
+    "tier": "expert",
+    "symbol": "PT",
+    "counters": [
+     "PIRATE TOWN SPEC. AWD"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "wwfr",
+  "roms": [
+   "wwfr_*"
+  ],
+  "goals": [
+   {
+    "id": "skill",
+    "name": "Opening Bell",
+    "text": "Make the skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKILL SHOT MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "drops",
+    "name": "Cleared the Apron",
+    "text": "Complete the lower drop targets.",
+    "tier": "regular",
+    "symbol": "D",
+    "counters": [
+     "LOWER DROPS COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Tag Team",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "1ST MULTIBALL",
+     "2ND MULTIBALL",
+     "3RD+ MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Championship Belt",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "LEFT JACKPOT",
+     "CENTER JACKPOT",
+     "RIGHT JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "rumble",
+    "name": "Every Man for Himself",
+    "text": "Start the Royal Rumble.",
+    "tier": "regular",
+    "symbol": "RR",
+    "counters": [
+     "ROYAL RUMBLE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ring",
+    "name": "Between the Ropes",
+    "text": "Collect an In the Ring award.",
+    "tier": "regular",
+    "symbol": "R",
+    "counters": [
+     "IN THE RING AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "second-mb",
+    "name": "Rematch Clause",
+    "text": "Start a second multiball in one game.",
+    "tier": "expert",
+    "symbol": "2",
+    "counters": [
+     "2ND MULTIBALL",
+     "3RD+ MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Main Event Purse",
+    "text": "Collect the super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "pandemonium",
+    "name": "Chairs in the Ring",
+    "text": "Start Pandemonium Multiball.",
+    "tier": "expert",
+    "symbol": "P",
+    "counters": [
+     "PANDEMONIUM MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "restart",
+    "name": "Kicked Out at Two",
+    "text": "Restart the multiball.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "MULTIBALL RESTART"
+    ],
+    "target": 1
+   },
+   {
+    "id": "captive",
+    "name": "Off the Top Rope",
+    "text": "Earn the captive ball's extra ball.",
+    "tier": "expert",
+    "symbol": "EB",
+    "counters": [
+     "CAPTIVE EXTRA BALL"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "wipeout",
+  "roms": [
+   "wipeout*"
+  ],
+  "goals": [
+   {
+    "id": "skill",
+    "name": "First Chair Up",
+    "text": "Make the ski lift skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKI LIFT SKILL SHOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "gate",
+    "name": "Around the Flag",
+    "text": "Hit a slalom gate.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "SLALOM - 1 GATE HIT",
+     "SLALOM - 2 GATES HIT",
+     "SLALOM - 3 GATES HIT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "crud",
+    "name": "Fresh Powder",
+    "text": "Start a Rip the Crud round.",
+    "tier": "regular",
+    "symbol": "C",
+    "counters": [
+     "RIP THE CRUD ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hot-dog",
+    "name": "Show-Off",
+    "text": "Start a Hot Doggin' round.",
+    "tier": "regular",
+    "symbol": "H",
+    "counters": [
+     "HOT DOGGIN' ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "board",
+    "name": "One Plank, No Poles",
+    "text": "Start a Snow Boarding round.",
+    "tier": "regular",
+    "symbol": "B",
+    "counters": [
+     "SNOW BOARDING ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mogul",
+    "name": "Knees Like Springs",
+    "text": "Start a Mogul round.",
+    "tier": "regular",
+    "symbol": "M",
+    "counters": [
+     "MOGUL ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Avalanche",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Lift Ticket Paid For",
+    "text": "Collect a jackpot in a multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "MULTIBALL JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mystery",
+    "name": "Lost and Found Bin",
+    "text": "Collect a mystery award.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "MYSTERIES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "gates-3",
+    "name": "Clean Run",
+    "text": "Hit all 3 slalom gates in one run.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "SLALOM - 3 GATES HIT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mogul-done",
+    "name": "Bumps Flattened",
+    "text": "Complete a Mogul round.",
+    "tier": "expert",
+    "symbol": "M",
+    "counters": [
+     "MOGUL ROUNDS COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "panic",
+    "name": "Don't Look Down",
+    "text": "Start a Panic Button round.",
+    "tier": "expert",
+    "symbol": "P",
+    "counters": [
+     "PANIC BUTTON ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "run",
+    "name": "Top to Bottom",
+    "text": "Start a Skier's Run.",
+    "tier": "expert",
+    "symbol": "SR",
+    "counters": [
+     "SKIERS RUNS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "diamond",
+    "name": "Experts Only",
+    "text": "Start a Triple Diamond run.",
+    "tier": "expert",
+    "symbol": "TD",
+    "counters": [
+     "TRIPLE DIAMOND RUNS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "King of the Mountain",
+    "text": "Collect the super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOT COLLECT"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]

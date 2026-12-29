@@ -11,7 +11,7 @@ internal static class GottliebBook
     /// <summary>A name every one of these lists has, which tells its group of words from the others.</summary>
     private const string Usual = "TOTAL PLAYS";
 
-    /// <summary>Each count is three bytes, two decimal digits in each, and the table counts from the one before the first that is kept.</summary>
+    /// <summary>Each count is three bytes, two decimal digits in each.</summary>
     private const int Size = 3;
     private const int FewestEntries = 20, MostEntries = 86;
 
@@ -30,31 +30,34 @@ internal static class GottliebBook
         }
 
         var own = files.Where(file => file.Data.Length == GottliebMenu.RomSize && !file.Name.Contains('/') && !file.Name.Contains('\\')).ToList();
-        if (own.Count != 1 || Table(own[0].Data, names.Count) is not { } table)
+        if (own.Count != 1 || Table(own[0].Data, names.Count) is not var (table, tableAt))
         {
             return [];
         }
 
-        // The counts end one byte before the end of their block, and the block is the one the machine keeps copies of.
+        // The program says where the counts begin. A map that has a block of the right length will do as well.
         var length = table.Max() + 1;
-        if (map.Mirrors.FirstOrDefault(mirror => mirror.Length == length) is not { Starts.Count: > 0 } block)
+        var start = StartOf(own[0].Data, tableAt) ?? (map.Mirrors.FirstOrDefault(mirror => mirror.Length == length) is { Starts.Count: > 0 } block ? (int)block.Starts.Min() : (int?)null);
+        if (start is not { } first || first + length > map.FileLength)
         {
             return [];
         }
 
-        var start = block.Starts.Min();
         var counters = new List<MappedValue>();
         var taken = new HashSet<string>(StringComparer.Ordinal);
-        for (var index = 0; index < names.Count; index++)
+
+        // The list's first number is worked out and kept nowhere: the table begins with the second.
+        for (var index = 1; index < names.Count; index++)
         {
-            // What shares its place with a neighbor is a time put together from several, and what lies before the block is worked out, not kept.
-            var shared = (index > 0 && table[index - 1] == table[index]) || (index + 1 < table.Length && table[index + 1] == table[index]);
-            if (table[index] < Size || shared || names[index].Text.Length == 0 || names[index].Text.Contains("NOT USED", StringComparison.Ordinal) || !taken.Add(names[index].Text))
+            // What shares its place with a neighbor is a time put together from several counts.
+            var place = table[index - 1];
+            var shared = (index > 1 && table[index - 2] == place) || table[index] == place;
+            if (shared || place + Size >= length || names[index].Text.Length == 0 || names[index].Text.Contains("NOT USED", StringComparison.Ordinal) || !taken.Add(names[index].Text))
             {
                 continue;
             }
 
-            var at = start - Size + table[index];
+            var at = (uint)(first + place);
             counters.Add(new MappedValue("Audits", names[index].Text, ValueCoding.Decimal, [at, at + 1, at + 2]));
         }
 
@@ -62,12 +65,31 @@ internal static class GottliebBook
     }
 
     /// <summary>
+    /// Where the counts begin, from the program's own routine for clearing one: it looks the place up in the table and
+    /// writes to that place in each of the three copies the machine keeps, the first copy first.
+    /// </summary>
+    private static int? StartOf(byte[] rom, int tableAt)
+    {
+        ReadOnlySpan<byte> looksUp = [0xBD, (byte)tableAt, (byte)(tableAt >> 8), 0xAA, 0xA9, 0x00, 0x20];
+        var at = rom.AsSpan().IndexOf(looksUp);
+        if (at < 0 || at + looksUp.Length + 2 > rom.Length)
+        {
+            return null;
+        }
+
+        var routine = rom[at + looksUp.Length] | (rom[at + looksUp.Length + 1] << 8);
+        return routine + 10 <= rom.Length && rom[routine] == 0x9D && rom[routine + 3] == 0x9D && rom[routine + 6] == 0x9D && rom[routine + 9] == 0x60
+            ? rom[routine + 1] | (rom[routine + 2] << 8)
+            : null;
+    }
+
+    /// <summary>
     /// The table that says where each count is: one byte for each number of the list, three further on from one to the
     /// next but for a time that takes two places. Null unless exactly one place in the ROM looks like that.
     /// </summary>
-    private static byte[]? Table(byte[] rom, int count)
+    private static (byte[] Places, int At)? Table(byte[] rom, int count)
     {
-        byte[]? found = null;
+        (byte[], int)? found = null;
         for (var at = 0; at + count <= rom.Length; at++)
         {
             if (rom[at] != 0 || rom[at + 1] != Size || rom[at + 2] != 2 * Size)
@@ -90,7 +112,7 @@ internal static class GottliebBook
                     return null;
                 }
 
-                found = rom.AsSpan(at, count).ToArray();
+                found = (rom.AsSpan(at, count).ToArray(), at);
             }
         }
 

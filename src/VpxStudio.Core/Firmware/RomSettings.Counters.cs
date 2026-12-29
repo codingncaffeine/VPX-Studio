@@ -9,7 +9,7 @@ namespace VpxStudio.Core.Firmware;
 /// </summary>
 public static partial class RomSettings
 {
-    private const int CountKind = 0x03, FewestCounts = 12, MostCounts = 400, FewestAverages = 3, MostMisfits = 1;
+    private const int CountKind = 0x03, FewestCounts = 12, FewestUnordered = 40, MostCounts = 400, FewestAverages = 3, MostMisfits = 1;
 
     /// <summary>Before this the memory is not saved, and what the older ROMs count at the top can be left out of the table.</summary>
     private const int FirstCount = 0x1000, MostWithoutRow = 15, NamelessEnd = 12, RepeatedEnd = 20;
@@ -156,6 +156,38 @@ public static partial class RomSettings
 
                 bool IsCount(int row) => row + size <= rom.Length && rom[row + kind] == CountKind && AddressAt(row) is >= FirstCount and var address && address < memory;
                 int AddressAt(int row) => BinaryPrimitives.ReadUInt16BigEndian(rom.AsSpan(row + kind + 1));
+            }
+        }
+
+        // Some ROMs have their counts in no order at all. Their table is the longest stretch of rows that are counts
+        // or averages of saved memory, and nearly all of them counts.
+        if (best is null)
+        {
+            foreach (var rom in files.Where(file => file.Length <= 0x20000))
+            {
+                foreach (var (size, kind) in new[] { (5, 0), (6, 1) })
+                {
+                    for (var at = 0; at + size <= rom.Length; at++)
+                    {
+                        var (count, counts) = (0, 0);
+                        for (var row = at; IsSaved(row); row += size)
+                        {
+                            count++;
+                            counts += rom[row + kind] == CountKind ? 1 : 0;
+                        }
+
+                        if (count >= FewestUnordered && counts * 5 >= count * 4 && count > (best?.Count ?? 0))
+                        {
+                            best = (rom, at, size, kind, count);
+                        }
+
+                        at += Math.Max(0, count - 1) * size;
+                    }
+
+                    bool IsSaved(int row) => row + size <= rom.Length && rom[row + kind] is CountKind or 0x01 or 0x33
+                        && BinaryPrimitives.ReadUInt16BigEndian(rom.AsSpan(row + kind + 1)) is >= FirstCount and var address && address < memory
+                        && !rom.AsSpan(row + kind + 3, size - kind - 3).ContainsAnyExcept((byte)0);
+                }
             }
         }
 

@@ -54,8 +54,8 @@ public static class StandInMenu
     };
 
     /// <summary>
-    /// The machine's bookkeeping list, numbered from 1: the usual counts, then the machine's own. The two times share
-    /// a place that is two counts long, and the first is worked out and kept nowhere.
+    /// The machine's bookkeeping list, numbered from 1: the usual counts, then the machine's own. The first is worked
+    /// out and kept nowhere, and two of the others share a place that is two counts long.
     /// </summary>
     public static IReadOnlyList<string> Book { get; } =
     [
@@ -69,13 +69,14 @@ public static class StandInMenu
     public static int BookLength => (3 * (Book.Count - 1)) + 1;
 
     /// <summary>Where the count with a name is kept.</summary>
-    public static int BookPlace(string name) => BookAt - 3 + BookTable()[Book.ToList().IndexOf(name)];
+    public static int BookPlace(string name) => BookAt + BookTable()[Book.ToList().IndexOf(name) - 1];
 
     private static byte[] BookTable() => [.. Enumerable.Range(0, Book.Count).Select(index => (byte)(3 * (index == 3 ? 2 : index)))];
 
     /// <summary>Writes the ROM's archive.</summary>
-    /// <param name="withBook">Whether the ROM has a bookkeeping list and says where its counts are.</param>
-    public static void WriteArchive(string path, bool withMenu = true, bool withBook = false)
+    /// <param name="withBook">Whether the ROM has a bookkeeping list and a table of how far into the counts each entry is.</param>
+    /// <param name="withStart">Whether the program has the routine that shows where the counts begin.</param>
+    public static void WriteArchive(string path, bool withMenu = true, bool withBook = false, bool withStart = false)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var zip = new ZipArchive(File.Create(path), ZipArchiveMode.Create);
@@ -83,6 +84,13 @@ public static class StandInMenu
         if (withBook)
         {
             BookTable().CopyTo(program, 0xF000);
+        }
+
+        if (withStart)
+        {
+            // Looking a place up in the table and clearing it in each of the three copies.
+            new byte[] { 0xBD, 0x00, 0xF0, 0xAA, 0xA9, 0x00, 0x20, 0x00, 0xF2 }.CopyTo(program, 0xF100);
+            new byte[] { 0x9D, BookAt & 0xFF, BookAt >> 8, 0x9D, 0x00, 0x0A, 0x9D, 0x00, 0x0B, 0x60 }.CopyTo(program, 0xF200);
         }
 
         foreach (var (name, data) in new[] { ("program.bin", program), ("display.bin", Display(withBook)) })
