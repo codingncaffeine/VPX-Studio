@@ -6198,6 +6198,31 @@
     "target": 1
    },
    {
+    "id": "skill",
+    "name": "Opening Riff",
+    "text": "Make a skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKILL SHOT: BAND MBR.",
+     "SKILL SHOT: GUITAR",
+     "SKILL SHOT: SUP POPS",
+     "SKILL SHOT: MYSTERY"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mystery",
+    "name": "Backstage Pass",
+    "text": "Collect a mystery award at the scoop.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "MYSTERY - SCOOP"
+    ],
+    "target": 1
+   },
+   {
     "id": "multiball-2",
     "name": "Encore",
     "text": "Start a second multiball in the same game.",
@@ -6227,6 +6252,17 @@
     "symbol": "crown",
     "counters": [
      "PARADISE CITY"
+    ],
+    "target": 1
+   },
+   {
+    "id": "restart",
+    "name": "Back on Stage in Five",
+    "text": "Restart the multiball.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "MULTIBALL RESTART"
     ],
     "target": 1
    }
@@ -6283,6 +6319,72 @@
     "target": 1
    },
    {
+    "id": "jam",
+    "name": "Graveyard Shift Band",
+    "text": "Start Crypt Jam.",
+    "tier": "regular",
+    "symbol": "J",
+    "counters": [
+     "CRYPT JAM"
+    ],
+    "target": 1
+   },
+   {
+    "id": "frightmare",
+    "name": "Sweet Screams",
+    "text": "Start Frightmare.",
+    "tier": "regular",
+    "symbol": "F",
+    "counters": [
+     "FRIGHTMARE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "storm",
+    "name": "Dark and Stormy Night",
+    "text": "Start Thunder Storm.",
+    "tier": "regular",
+    "symbol": "T",
+    "counters": [
+     "THUNDER STORM"
+    ],
+    "target": 1
+   },
+   {
+    "id": "werewolf",
+    "name": "Full Moon Tonight",
+    "text": "Start Werewolf Runaway.",
+    "tier": "regular",
+    "symbol": "W",
+    "counters": [
+     "WEREWOLF RUNAWAY"
+    ],
+    "target": 1
+   },
+   {
+    "id": "robbing",
+    "name": "Borrowing from the Dead",
+    "text": "Start Robbing the Crypt.",
+    "tier": "regular",
+    "symbol": "R",
+    "counters": [
+     "ROBBING THE CRYPT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "skull",
+    "name": "Splitting Headache",
+    "text": "Start Skull Cracking.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKULL CRACKING"
+    ],
+    "target": 1
+   },
+   {
     "id": "six-ball",
     "name": "Six Feet Under",
     "text": "Start a 6-ball multiball.",
@@ -6312,6 +6414,50 @@
     "symbol": "crown",
     "counters": [
      "GOT DEEPEST DOORS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "guillotine",
+    "name": "A Cut Above",
+    "text": "Start Super Guillotine.",
+    "tier": "expert",
+    "symbol": "G",
+    "counters": [
+     "SUPER GUILLOTINE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "keeper",
+    "name": "Keeper of the Keys",
+    "text": "Complete KEEPER.",
+    "tier": "expert",
+    "symbol": "K",
+    "counters": [
+     "\"KEEPER\" COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double-jackpot",
+    "name": "Double Dead",
+    "text": "Collect a double jackpot.",
+    "tier": "expert",
+    "symbol": "2JP",
+    "counters": [
+     "DOUBLE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "restart",
+    "name": "Dug Up Again",
+    "text": "Restart the multiball.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "MULTIBALL RESTART"
     ],
     "target": 1
    }
@@ -6368,6 +6514,50 @@
     "target": 1
    },
    {
+    "id": "force",
+    "name": "A Certain Point of View",
+    "text": "Collect a Force award.",
+    "tier": "regular",
+    "symbol": "F",
+    "counters": [
+     "FORCE AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jabba",
+    "name": "Paid the Hutt",
+    "text": "Earn the Jabba award.",
+    "tier": "regular",
+    "symbol": "J",
+    "counters": [
+     "JABBA AWARDED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "sarlacc",
+    "name": "A Thousand Years of Lunch",
+    "text": "Earn the Sarlacc award.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SARLACC AWARDED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "runaway",
+    "name": "Come Back, Little Droid",
+    "text": "Earn the R2-D2 Runaway award.",
+    "tier": "regular",
+    "symbol": "R2",
+    "counters": [
+     "R2D2 RUNAWAY AWARD"
+    ],
+    "target": 1
+   },
+   {
     "id": "teacher",
     "name": "Small but Wise",
     "text": "Collect a Yoda award.",
@@ -6397,6 +6587,72 @@
     "symbol": "crown",
     "counters": [
      "VICTORY RAMPS AWARDED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "spelled",
+    "name": "Opening Crawl",
+    "text": "Spell STAR WARS.",
+    "tier": "expert",
+    "symbol": "ABC",
+    "counters": [
+     "STAR WARS COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "force-done",
+    "name": "Strong with This One",
+    "text": "Complete the Force.",
+    "tier": "expert",
+    "symbol": "F",
+    "counters": [
+     "FORCE COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "dark-side",
+    "name": "Quicker, Easier",
+    "text": "Enter the Dark Side.",
+    "tier": "expert",
+    "symbol": "D",
+    "counters": [
+     "DARK SIDE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bonus-8",
+    "name": "Eight Times the Reward",
+    "text": "Bring the bonus multiplier to 8X.",
+    "tier": "expert",
+    "symbol": "8X",
+    "counters": [
+     "# OF 8X MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double-jackpot",
+    "name": "Two Suns Setting",
+    "text": "Collect a double jackpot before its timer runs out.",
+    "tier": "expert",
+    "symbol": "2JP",
+    "counters": [
+     "TIMER DOUBLE JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "yoda-ball",
+    "name": "Size Matters Not",
+    "text": "Earn Yoda's extra ball.",
+    "tier": "expert",
+    "symbol": "EB",
+    "counters": [
+     "# YODA EXBALL"
     ],
     "target": 1
    }
@@ -7707,6 +7963,55 @@
     "target": 1
    },
    {
+    "id": "joker-lock",
+    "name": "Pick a Card",
+    "text": "Lock a ball for the Joker.",
+    "tier": "regular",
+    "symbol": "L",
+    "counters": [
+     "JOKER BALLS LOCKED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "joker-jackpot",
+    "name": "Why So Serious",
+    "text": "Collect a jackpot in a Joker multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JOKER M.B. #1 FIG. JP AWARDS",
+     "JOKER M.B. #1 FACE JP AWARDS",
+     "JOKER M.B. #2 FIG. JP AWARDS",
+     "JOKER M.B. #2 FACE JP AWARDS",
+     "JOKER M.B. #3 FIG. JP AWARDS",
+     "JOKER M.B. #3 FACE JP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "batpod-jackpot",
+    "name": "Two Wheels, One Purse",
+    "text": "Collect a jackpot in Batpod Multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "BATPOD M.B. JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mini-4",
+    "name": "Halfway Across the Roof",
+    "text": "Collect 4 of the 8 awards on the mini playfield.",
+    "tier": "regular",
+    "symbol": "4",
+    "counters": [
+     "MINI-PLAYFIELD 4 OF 8 AWARDS"
+    ],
+    "target": 1
+   },
+   {
     "id": "pod",
     "name": "Two Wheels Are Enough",
     "text": "Start Batpod Multiball.",
@@ -7741,6 +8046,74 @@
     "symbol": "crown",
     "counters": [
      "GOTHAM CITY STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "doubled",
+    "name": "Pedal to the Floor",
+    "text": "Double the Batmobile hurry-up.",
+    "tier": "expert",
+    "symbol": "2X",
+    "counters": [
+     "BATMOBILE HURRY-UP DOUBLED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "batpod-super",
+    "name": "Tight Corner, Full Speed",
+    "text": "Collect a super jackpot in Batpod Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "BATPOD M.B. SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "scarecrow-super",
+    "name": "Nothing to Fear",
+    "text": "Collect a super jackpot in a Scarecrow multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SCARECROW #1 M.B. SUPER JP",
+     "SCARECROW #2 M.B. SUPER JP",
+     "SCARECROW #3 M.B. SUPER JP"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mini-8",
+    "name": "Every Rooftop in Town",
+    "text": "Collect all 8 awards on the mini playfield.",
+    "tier": "expert",
+    "symbol": "8",
+    "counters": [
+     "MINI-PLAYFIELD 8 OF 8 AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "signal",
+    "name": "Light in the Clouds",
+    "text": "Start the Bat Signal Challenge.",
+    "tier": "expert",
+    "symbol": "S",
+    "counters": [
+     "BAT SIGNAL CHALLENGE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "city-super",
+    "name": "The City's Thanks",
+    "text": "Collect a super jackpot in Gotham City.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "GOTHAM CITY SUPER JACKPOTS"
     ],
     "target": 1
    }
@@ -17722,6 +18095,74 @@
     "target": 1
    },
    {
+    "id": "hero",
+    "name": "Class Dismissed",
+    "text": "Complete a hero's mode.",
+    "tier": "regular",
+    "symbol": "X",
+    "counters": [
+     "ICEMAN COMPLETED",
+     "WOLVERINE COMPLETED",
+     "XAVIER COMPLETED",
+     "STORM COMPLETED",
+     "PHOENIX COMPLETED",
+     "CYCLOPS COMPLETED",
+     "BEAST COMPLETED",
+     "ROGUE COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "villain",
+    "name": "One Less on the Board",
+    "text": "Defeat a villain.",
+    "tier": "regular",
+    "symbol": "V",
+    "counters": [
+     "SABRETOOTH COMPLETED",
+     "SHADOW KING COMPLETED",
+     "HELLFIRE CLUB COMPLETED",
+     "JUGGERNAUT COMPLETED",
+     "BROTHERHOOD COMPLETED",
+     "SENTINELS COMPLETED",
+     "OMEGA RED COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wolverine-mb",
+    "name": "Claws Out",
+    "text": "Start Wolverine Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "WOLVERINE MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "magneto-jackpot",
+    "name": "Bent Out of Shape",
+    "text": "Collect a jackpot in Magneto Multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "MAGNETO M.B. 1ST JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "combo",
+    "name": "Fastball Special",
+    "text": "Earn a combo award.",
+    "tier": "regular",
+    "symbol": "C",
+    "counters": [
+     "COMBO AWARDS"
+    ],
+    "target": 1
+   },
+   {
     "id": "nightcrawler-10",
     "name": "Smells like Brimstone",
     "text": "Hit the Nightcrawlers 10 times in one game.",
@@ -17743,6 +18184,113 @@
      38,
      39,
      40
+    ],
+    "target": 1
+   },
+   {
+    "id": "heroes-3",
+    "name": "Honor Roll",
+    "text": "Complete 3 hero modes in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "ICEMAN COMPLETED",
+     "WOLVERINE COMPLETED",
+     "XAVIER COMPLETED",
+     "STORM COMPLETED",
+     "PHOENIX COMPLETED",
+     "CYCLOPS COMPLETED",
+     "BEAST COMPLETED",
+     "ROGUE COMPLETED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "villains-3",
+    "name": "Rogues' Gallery, Closed",
+    "text": "Defeat 3 villains in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "SABRETOOTH COMPLETED",
+     "SHADOW KING COMPLETED",
+     "HELLFIRE CLUB COMPLETED",
+     "JUGGERNAUT COMPLETED",
+     "BROTHERHOOD COMPLETED",
+     "SENTINELS COMPLETED",
+     "OMEGA RED COMPLETED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "team",
+    "name": "Better Together",
+    "text": "Earn a team award for heroes that belong together.",
+    "tier": "expert",
+    "symbol": "T",
+    "counters": [
+     "METEOROLOGY",
+     "SAVAGE ANIMALS",
+     "BEAUTY AND THE BEAST",
+     "SHARP MINDS",
+     "HAILSTORM",
+     "ANGRY YETI",
+     "BRAIN FREEZE",
+     "X-MEN LEADERS",
+     "RIVALS",
+     "GOLD + BLUE LEADERS",
+     "TEACHER'S PET",
+     "UNREQUITED LOVE",
+     "LOVER'S TRIANGLE",
+     "ORIGINAL X-MEN",
+     "FIRE AND ICE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "magneto-super",
+    "name": "Master of Nothing",
+    "text": "Collect the super jackpot in Magneto Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "MAGNETO M.B. SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "deadpool",
+    "name": "Maximum Effort",
+    "text": "Complete the Deadpool mode.",
+    "tier": "expert",
+    "symbol": "D",
+    "counters": [
+     "DEADPOOL COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard",
+    "name": "Danger Room, Level Ten",
+    "text": "Start a wizard mode.",
+    "tier": "expert",
+    "symbol": "W",
+    "counters": [
+     "XMEN WIZARD STARTED",
+     "VILLAIN WIZARD STARTED",
+     "WIZARD MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard-won",
+    "name": "School's Finest",
+    "text": "Complete a wizard mode.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "XMEN WIZARD COMPLETED",
+     "VILLAIN WIZARD COMPLETED"
     ],
     "target": 1
    }
