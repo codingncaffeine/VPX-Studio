@@ -100,10 +100,21 @@ public sealed class AppUpdateWindowTests
         Assert.True(Ui.PumpUntil(() => rig.Settings.Read(all => all.SkipUpdateCheck)));
     });
 
+    [Fact]
+    public Task ADevelopmentBuildSaysByItselfThatThereIsANewVersion() => Ui.Run(() =>
+    {
+        var (rig, window) = Open(InstallKind.Development, "1.1.0", hasFile: false);
+        using var _ = rig;
+        Ui.Wait(rig.Services.Update.StartAsync());
+        Assert.True(Named<Border>(window, "NoticeBar").IsVisible);
+        Assert.Equal("VPX Studio 1.1.0 is out. This is a development build, so it doesn't update itself.", Named<TextBlock>(window, "NoticeText").Text);
+        Assert.Equal("See what's new", Named<Button>(window, "NoticeAction").Content);
+    });
+
     [Theory]
     [InlineData(InstallKind.Folder, "1.0.0", false)]
     [InlineData(InstallKind.Folder, "0.9.0", false)]
-    [InlineData(InstallKind.Development, "2.0.0", false)]
+    [InlineData(InstallKind.Development, "1.0.0", false)]
     [InlineData(InstallKind.Folder, "2.0.0", true)]
     public Task NothingIsSaidWithoutANewerVersionOrWhenThePlayerDoesNotWantTo(InstallKind kind, string newest, bool skips) => Ui.Run(() =>
     {

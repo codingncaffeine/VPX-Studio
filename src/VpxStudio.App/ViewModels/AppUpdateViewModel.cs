@@ -63,7 +63,7 @@ public sealed partial class AppUpdateViewModel : ObservableObject
     {
         _install = await Task.Run(_services.FindInstall);
         _ = Task.Run(() => AppUpdater.CleanUpAsync(_install));
-        if (ChecksForUpdates && _install.Kind != InstallKind.Development)
+        if (ChecksForUpdates)
         {
             await LookAsync(says: false);
         }
