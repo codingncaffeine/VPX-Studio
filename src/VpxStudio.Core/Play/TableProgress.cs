@@ -64,7 +64,8 @@ public static class TableProgress
     {
         if (RomOf(table, plays) is not { } rom || MemoryMap.Load(program, rom) is not { } map || map.Play.HighScores.Count == 0)
         {
-            return [];
+            // The table can have a list of its own.
+            return table.ScoreName is null ? [] : OwnScores.Read(table);
         }
 
         return PlaySession.ReadFiles(table).TryGetValue(rom, out var file) ? MachineReading.From(file, map)?.List ?? [] : null;

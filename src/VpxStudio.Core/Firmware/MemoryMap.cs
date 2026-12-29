@@ -120,7 +120,7 @@ public sealed class MemoryMap
     /// </summary>
     public static MemoryMap? For(string? program, LocalTable table, string rom)
     {
-        var map = Load(program, rom);
+        var map = Load(program, rom) ?? KnownMachines.Of(program, rom);
         if (map is { Play.Counters.Count: 0 } && KnownCounters.Of(rom) is { Count: > 0 } known)
         {
             return map.With(known);
@@ -152,6 +152,12 @@ public sealed class MemoryMap
     {
         BallsAt = BallsAt, CreditsAt = CreditsAt, Play = Play with { Counters = counters }, Halves = Halves,
     };
+
+    /// <summary>A map that was not read from a file.</summary>
+    internal static MemoryMap Of(IReadOnlyList<SavedRegion> regions, MappedPlay play) => new(regions, [], [], [], [], "", bigEndian: true) { Play = play };
+
+    /// <summary>The same memory with nothing known about it but what is said here.</summary>
+    internal MemoryMap Bare(MappedPlay play) => new(Regions, [], [], [], [], "", BigEndian) { Play = play, Halves = Halves };
 
     /// <summary>The map of a machine that has none, made from the counts its program names.</summary>
     internal static MemoryMap OfRecords(IReadOnlyList<(string Name, bool IsPerGame)> names) =>
@@ -343,7 +349,7 @@ public sealed class MemoryMap
             }
         }
 
-        return new MappedPlay(Several("scores"), Several("final_scores"), One("player_count"), One("game_over"), One("ball_count"), counters, best);
+        return new MappedPlay(Several("scores"), Several("final_scores"), One("player_count"), One("game_over"), One("ball_count"), counters, best) { HidesScores = Several("final_scores").Count == 0 ? One("ignore_scores") : null };
     }
 
     private static List<MappedValue> Letters(JsonElement entry)

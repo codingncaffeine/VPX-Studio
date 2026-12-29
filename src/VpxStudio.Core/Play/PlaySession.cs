@@ -37,6 +37,7 @@ public sealed class PlaySession
     private readonly DateTimeOffset _started;
     private readonly Dictionary<string, byte[]> _before;
     private readonly List<Achievement> _unlocked = [];
+    private readonly IReadOnlyList<ListedScore>? _ownBefore;
     private string? _rom;
     private bool _isSilent;
     private readonly Func<string?, IReadOnlyList<Achievement>> _goalsOf;
@@ -57,6 +58,7 @@ public sealed class PlaySession
         _table = table;
         _started = started;
         _before = before;
+        _ownBefore = OwnScores.Read(table);
         Follow(table.RequiredRom);
     }
 
@@ -214,14 +216,21 @@ public sealed class PlaySession
             return Keep(_lastLive, _rom ?? "", Scores(_list));
         }
 
+        // A table without a machine that says anything can keep a high score list itself. Only what came onto it during this play counts.
+        if (OwnScores.New(_ownBefore, OwnScores.Read(_table)) is { Count: > 0 } made)
+        {
+            var known = Scores(_ownBefore);
+            return Keep(new PlayResult([made[0]], null, true, null, new Dictionary<string, long>()), "", known, MachineGoals.OfOwn(_table), made.Skip(1));
+        }
+
         var tells = files.Any(file => MemoryMap.For(_program, _table, file.Key) is { } map && MachineReading.From(file.Value, map) is { } reading && PlayResult.CanTell(reading));
         return tells || now - _started < Played ? null : Keep(null, "", []);
 
-        FinishedPlay Keep(PlayResult? result, string rom, IReadOnlyList<long> list)
+        FinishedPlay Keep(PlayResult? result, string rom, IReadOnlyList<long> list, IReadOnlyList<Achievement>? own = null, IEnumerable<long>? others = null)
         {
             // They can have been changed during the play.
             Note(MachineRules.Read(_program, _table, rom.Length > 0 ? rom : null).Changes);
-            var earlier = _earlier.Scores.ToList();
+            var earlier = (others ?? _earlier.Scores).ToList();
             if (result is { Scores.Count: 0 } && earlier.Count > 0 && _earlier.HasLastEnded)
             {
                 // The machine cleared the score when its last game was over.
@@ -234,17 +243,17 @@ public sealed class PlaySession
                 earlier.RemoveAt(earlier.Count - 1);
             }
 
-            var own = RuleChanges.Count == 0 && result is { CanBeHighScore: true } ? result.OwnScore : null;
-            var place = PlayResult.PlaceOn(list, own);
+            var score = RuleChanges.Count == 0 && result is { CanBeHighScore: true } ? result.OwnScore : null;
+            var place = PlayResult.PlaceOn(list, score);
             var fileId = _table.InstalledFile?.Id;
             var plays = log.Read();
             var best = PlayLog.BestOf(plays, _table.TablePath, fileId);
             var play = Record(result, rom, place, game, now, earlier);
             log.Add(play);
             var known = unlocks.Read();
-            IReadOnlyList<Achievement> earned = [.. Achievements.Earned([.. plays, play], known), .. Achievements.New(GoalWatch.Told(rom.Equals(_rom, StringComparison.OrdinalIgnoreCase) ? _goals : _goalsOf(rom), result, earlier), play, known)];
+            IReadOnlyList<Achievement> earned = [.. Achievements.Earned([.. plays, play], known), .. Achievements.New(GoalWatch.Told(own ?? (rom.Equals(_rom, StringComparison.OrdinalIgnoreCase) ? _goals : _goalsOf(rom)), result, earlier), play, known)];
             unlocks.Add(earned.Select(one => new Unlock(one.Id, play.Table, play.GameId, now)));
-            var ranked = own is > 0 and var score ? HighScores.Of([.. plays, play], _table.TablePath, fileId).Count(one => one.Score > score) + 1 : (int?)null;
+            var ranked = score is > 0 ? HighScores.Of([.. plays, play], _table.TablePath, fileId).Count(one => one.Score > score) + 1 : (int?)null;
             return new FinishedPlay(result, rom, best, [.. _unlocked, .. earned]) { Earlier = earlier, Rank = ranked, RuleChanges = RuleChanges };
         }
     }

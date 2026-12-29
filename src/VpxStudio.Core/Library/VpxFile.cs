@@ -23,7 +23,7 @@ public static partial class VpxFile
     private const uint MaxRegular = 0xFFFFFFFA;
     private const int MaxScriptBytes = 32 * 1024 * 1024;
 
-    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Beside, long BesideLength, DateTime BesideWritten, string? Rom, string? Emulator, string? HardwareScript, bool HasScript, string? Checksum)> Known = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Beside, long BesideLength, DateTime BesideWritten, string? Rom, string? Emulator, string? HardwareScript, bool HasScript, string? Checksum, string? ScoreName)> Known = new(StringComparer.Ordinal);
 
     /// <summary>The script names its ROM in a line like: Const cGameName = "abc_123"</summary>
     [GeneratedRegex(@"\bcGameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
@@ -45,6 +45,9 @@ public static partial class VpxFile
     /// </summary>
     public static string? Emulator(string tablePath) => Describe(tablePath).Emulator;
 
+    /// <summary>The name the table's script saves its high scores under, or null when it saves none.</summary>
+    public static string? ScoreName(string tablePath) => Describe(tablePath).ScoreName;
+
     /// <summary>True when the table's script could be read, so that "it names no ROM" is a finding and not a blank.</summary>
     public static bool HasScript(string tablePath) => Describe(tablePath).HasScript;
 
@@ -57,14 +60,14 @@ public static partial class VpxFile
     /// <summary>The checksum of the script inside the table's own file, or null when it cannot be read or a script beside the table is used.</summary>
     public static string? ScriptChecksum(string tablePath) => Describe(tablePath).Checksum;
 
-    private static (string? Rom, string? Emulator, string? HardwareScript, bool HasScript, string? Checksum) Describe(string tablePath)
+    private static (string? Rom, string? Emulator, string? HardwareScript, bool HasScript, string? Checksum, string? ScoreName) Describe(string tablePath)
     {
         try
         {
             var info = new FileInfo(tablePath);
             if (!info.Exists)
             {
-                return (null, null, null, false, null);
+                return (null, null, null, false, null, null);
             }
 
             // A script beside the table is the one that runs, so it is the one that is read.
@@ -75,20 +78,21 @@ public static partial class VpxFile
             if (Known.TryGetValue(tablePath, out var known) && known.Length == info.Length && known.Written == info.LastWriteTimeUtc
                 && known.Beside == beside && known.BesideLength == besideLength && known.BesideWritten == besideWritten)
             {
-                return (known.Rom, known.Emulator, known.HardwareScript, known.HasScript, known.Checksum);
+                return (known.Rom, known.Emulator, known.HardwareScript, known.HasScript, known.Checksum, known.ScoreName);
             }
 
             var script = TableScript.InUse(tablePath);
             var rom = script is null ? null : RomIn(script);
             var emulator = script is null ? null : EmulatorIn(script);
             var hardware = script is null ? null : HardwareScriptIn(script);
+            var scores = script is null ? null : OwnScores.NameIn(script);
             var checksum = script is null || beside is not null ? null : TableScript.Checksum(Encoding.Latin1.GetBytes(script));
-            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, beside, besideLength, besideWritten, rom, emulator, hardware, script is not null, checksum);
-            return (rom, emulator, hardware, script is not null, checksum);
+            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, beside, besideLength, besideWritten, rom, emulator, hardware, script is not null, checksum, scores);
+            return (rom, emulator, hardware, script is not null, checksum, scores);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return (null, null, null, false, null);
+            return (null, null, null, false, null, null);
         }
     }
 

@@ -55,7 +55,10 @@ public static class MachineGoals
 
     /// <summary>The goals of a table that its own ROM can count. It may read the ROM archive: call it from a worker.</summary>
     public static IReadOnlyList<Achievement> For(string? program, LocalTable table, string? rom) =>
-        Of(rom) is { Count: > 0 } goals ? CountedBy(MemoryMap.For(program, table, rom!), goals) : [];
+        Of(rom) is { Count: > 0 } goals && CountedBy(MemoryMap.For(program, table, rom!), goals) is { Count: > 0 } counted ? counted : OfOwn(table);
+
+    /// <summary>The goals of a table that keeps its scores itself. They are listed under its name, after "own:".</summary>
+    public static IReadOnlyList<Achievement> OfOwn(LocalTable table) => table.ScoreName is { } name ? Of("own:" + name) : [];
 
     /// <summary>Leaves out goals that only counters tell of when this version of the machine has none of them.</summary>
     internal static IReadOnlyList<Achievement> CountedBy(MemoryMap? map, IReadOnlyList<Achievement> goals)

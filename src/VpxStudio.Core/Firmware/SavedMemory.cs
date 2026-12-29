@@ -98,7 +98,7 @@ public sealed class SavedMemory
 
             return value.Coding == ValueCoding.Flag
                 ? total + value.Offset != 0 != value.Inverted ? 1 : 0
-                : checked((total * value.Scale) + value.Offset);
+                : checked(((total - (total % value.Step)) * value.Scale) + value.Offset);
         }
         catch (OverflowException)
         {

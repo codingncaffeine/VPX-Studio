@@ -6,6 +6,9 @@ public sealed record LocalTable(string TablePath, IReadOnlyList<string> RomNames
     /// <summary>The ROM the table's own script asks for, in lower case. Null when it names none or was not read.</summary>
     public string? RequiredRom { get; init; }
 
+    /// <summary>The name the table's script saves a high score list of its own under. Null when it keeps none.</summary>
+    public string? ScoreName { get; init; }
+
     /// <summary>The emulator the table's script uses ("VPinMAME" for the one built into Visual Pinball). Null when it emulates nothing.</summary>
     public string? Emulator { get; init; }
 
@@ -90,7 +93,7 @@ public static class TableScanner
                 var roms = RomNames(folder);
                 foreach (var file in files)
                 {
-                    tables.Add(new LocalTable(file, roms, HasMedia(folder, file, "Wheel"), HasInfo(folder, file)) { RequiredRom = VpxFile.RequiredRom(file), Emulator = VpxFile.Emulator(file), HardwareScript = VpxFile.HardwareScript(file), ScriptRead = VpxFile.HasScript(file), Stats = TableInfoFile.ReadStats(file), GameId = TableInfoFile.ReadGameId(file), InstalledFile = TableInfoFile.ReadInstalled(file), IsFavorite = TableInfoFile.IsFavorite(file), PrimarySince = TableInfoFile.ReadPrimary(file), HasBackglass = HasBackglassFile(folder, file) });
+                    tables.Add(new LocalTable(file, roms, HasMedia(folder, file, "Wheel"), HasInfo(folder, file)) { RequiredRom = VpxFile.RequiredRom(file), ScoreName = VpxFile.ScoreName(file), Emulator = VpxFile.Emulator(file), HardwareScript = VpxFile.HardwareScript(file), ScriptRead = VpxFile.HasScript(file), Stats = TableInfoFile.ReadStats(file), GameId = TableInfoFile.ReadGameId(file), InstalledFile = TableInfoFile.ReadInstalled(file), IsFavorite = TableInfoFile.IsFavorite(file), PrimarySince = TableInfoFile.ReadPrimary(file), HasBackglass = HasBackglassFile(folder, file) });
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)

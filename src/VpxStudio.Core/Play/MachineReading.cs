@@ -71,7 +71,7 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
         }
 
         return new MachineReading(
-            current ?? All(play.Scores),
+            play.HidesScores is { } hidden && read(hidden) is > 0 ? null : current ?? All(play.Scores),
             play.Players is { } players && read(players) is > 0 and <= 6 and var known ? (int)known : null,
             over,
             play.Balls is { } balls && read(balls) is > 0 and <= 10 and var each ? (int)each : null,

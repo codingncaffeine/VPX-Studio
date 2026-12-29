@@ -10,6 +10,7 @@ public sealed class LiveGame(MachineReading? saved)
     private MachineReading? _start;
     private bool _begun;
     private bool _wasOver;
+    private PlayResult? _last;
 
     /// <summary>What has been played so far, given what the machine says now. Null before the first game.</summary>
     public PlayResult? See(MachineReading now)
@@ -31,6 +32,12 @@ public sealed class LiveGame(MachineReading? saved)
 
         _wasOver = now.GameOver == true;
 
-        return _begun ? PlayResult.Between(_start, now) : null;
+        if (now is { GameOver: true, Scores: null } && _begun && _last is { Scores.Count: > 0, Finished: false })
+        {
+            // The machine put its scores away before the end of the game was seen.
+            return _last = _last with { Finished = true };
+        }
+
+        return _begun && PlayResult.Between(_start, now) is { } result ? _last = result : null;
     }
 }

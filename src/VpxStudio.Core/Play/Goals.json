@@ -15321,7 +15321,8 @@
  {
   "key": "frpwr",
   "roms": [
-   "frpwr_l*"
+   "frpwr_l*",
+   "frpwr_b7"
   ],
   "goals": [
    {
@@ -22962,6 +22963,455 @@
      "WIZARD MODE MULTIBALL STARTED"
     ],
     "target": 1
+   }
+  ]
+ },
+ {
+  "key": "dungdrag",
+  "roms": [
+   "dungdrag"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "First Level Up",
+    "text": "Score 500,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "500K",
+    "score": 500000
+   },
+   {
+    "id": "score-2",
+    "name": "Into the Lair",
+    "text": "Score 1,500,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "1.5M",
+    "score": 1500000
+   },
+   {
+    "id": "score-3",
+    "name": "Dragon's Hoard",
+    "text": "Score 4,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "4M",
+    "score": 4000000
+   }
+  ]
+ },
+ {
+  "key": "rapidfir",
+  "roms": [
+   "rapidfir"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Holding the Line",
+    "text": "Score 250,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "250K",
+    "score": 250000
+   },
+   {
+    "id": "score-2",
+    "name": "Return Volley",
+    "text": "Score 750,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "750K",
+    "score": 750000
+   },
+   {
+    "id": "score-3",
+    "name": "Out of Ammunition",
+    "text": "Score 2,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "2M",
+    "score": 2000000
+   }
+  ]
+ },
+ {
+  "key": "aavenger",
+  "roms": [
+   "aaveng*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Clear for Takeoff",
+    "text": "Score 100,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "100K",
+    "score": 100000
+   },
+   {
+    "id": "score-2",
+    "name": "Wingman",
+    "text": "Score 250,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "250K",
+    "score": 250000
+   },
+   {
+    "id": "score-3",
+    "name": "Undisputed Skies",
+    "text": "Score 500,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "500K",
+    "score": 500000
+   }
+  ]
+ },
+ {
+  "key": "atarians",
+  "roms": [
+   "atarian*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "First Contact",
+    "text": "Score 75,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "75K",
+    "score": 75000
+   },
+   {
+    "id": "score-2",
+    "name": "Ambassador",
+    "text": "Score 150,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "150K",
+    "score": 150000
+   },
+   {
+    "id": "score-3",
+    "name": "Took Me to Their Leader",
+    "text": "Score 300,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "300K",
+    "score": 300000
+   }
+  ]
+ },
+ {
+  "key": "midearth",
+  "roms": [
+   "mideart*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Below Ground",
+    "text": "Score 100,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "100K",
+    "score": 100000
+   },
+   {
+    "id": "score-2",
+    "name": "Lost World",
+    "text": "Score 250,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "250K",
+    "score": 250000
+   },
+   {
+    "id": "score-3",
+    "name": "All the Way Down",
+    "text": "Score 500,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "500K",
+    "score": 500000
+   }
+  ]
+ },
+ {
+  "key": "spcrider",
+  "roms": [
+   "spcride*"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Kickstart",
+    "text": "Score 100,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "100K",
+    "score": 100000
+   },
+   {
+    "id": "score-2",
+    "name": "Escape Velocity",
+    "text": "Score 250,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "250K",
+    "score": 250000
+   },
+   {
+    "id": "score-3",
+    "name": "Ran Out of Road",
+    "text": "Score 500,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "500K",
+    "score": 500000
+   }
+  ]
+ },
+ {
+  "key": "time2000",
+  "roms": [
+   "time2000",
+   "tim2000f"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Set the Clock",
+    "text": "Score 100,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "100K",
+    "score": 100000
+   },
+   {
+    "id": "score-2",
+    "name": "Past Midnight",
+    "text": "Score 200,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "200K",
+    "score": 200000
+   },
+   {
+    "id": "score-3",
+    "name": "New Millennium",
+    "text": "Score 400,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "400K",
+    "score": 400000
+   }
+  ]
+ },
+ {
+  "key": "own-aerosmith",
+  "roms": [
+   "own:aerosmith"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Soundcheck",
+    "text": "Score 1,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "1M",
+    "score": 1000000
+   },
+   {
+    "id": "score-2",
+    "name": "Past the Bouncer",
+    "text": "Score 10,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "10M",
+    "score": 10000000
+   },
+   {
+    "id": "score-3",
+    "name": "Third Encore",
+    "text": "Score 50,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "50M",
+    "score": 50000000
+   }
+  ]
+ },
+ {
+  "key": "own-ghosts",
+  "roms": [
+   "own:the real ghostbusters"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "First Call of the Day",
+    "text": "Score 10,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "10M",
+    "score": 10000000
+   },
+   {
+    "id": "score-2",
+    "name": "Full Trap",
+    "text": "Score 50,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "50M",
+    "score": 50000000
+   },
+   {
+    "id": "score-3",
+    "name": "Saved the City",
+    "text": "Score 200,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "200M",
+    "score": 200000000
+   }
+  ]
+ },
+ {
+  "key": "own-b66",
+  "roms": [
+   "own:b66_orig"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Rookie Sidekick",
+    "text": "Score 300,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "300M",
+    "score": 300000000
+   },
+   {
+    "id": "score-2",
+    "name": "Caped and Ready",
+    "text": "Score 500,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "500M",
+    "score": 500000000
+   },
+   {
+    "id": "score-3",
+    "name": "Rogues Behind Bars",
+    "text": "Score 1,000,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "1B",
+    "score": 1000000000
+   }
+  ]
+ },
+ {
+  "key": "own-got",
+  "roms": [
+   "own:gameofthrones"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Sworn Bannerman",
+    "text": "Score 50,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "50M",
+    "score": 50000000
+   },
+   {
+    "id": "score-2",
+    "name": "Lord of the Keep",
+    "text": "Score 250,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "250M",
+    "score": 250000000
+   },
+   {
+    "id": "score-3",
+    "name": "Took the Throne",
+    "text": "Score 1,000,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "1B",
+    "score": 1000000000
+   }
+  ]
+ },
+ {
+  "key": "own-im",
+  "roms": [
+   "own:im_lotb"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Right at the Rail",
+    "text": "Score 100,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "100M",
+    "score": 100000000
+   },
+   {
+    "id": "score-2",
+    "name": "Up the Irons",
+    "text": "Score 250,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "250M",
+    "score": 250000000
+   },
+   {
+    "id": "score-3",
+    "name": "Headliner",
+    "text": "Score 750,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "750M",
+    "score": 750000000
+   }
+  ]
+ },
+ {
+  "key": "own-gz",
+  "roms": [
+   "own:godzilla_pro_bwmod"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "City on Alert",
+    "text": "Score 100,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "100M",
+    "score": 100000000
+   },
+   {
+    "id": "score-2",
+    "name": "Evacuate Downtown",
+    "text": "Score 250,000,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "250M",
+    "score": 250000000
+   },
+   {
+    "id": "score-3",
+    "name": "King of Them All",
+    "text": "Score 750,000,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "750M",
+    "score": 750000000
+   }
+  ]
+ },
+ {
+  "key": "own-nellie",
+  "roms": [
+   "own:nellie"
+  ],
+  "goals": [
+   {
+    "id": "score-1",
+    "name": "Ripe Enough",
+    "text": "Score 1,000 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "1K",
+    "score": 1000
+   },
+   {
+    "id": "score-2",
+    "name": "Pick of the Patch",
+    "text": "Score 2,500 in one game and play it to the end.",
+    "tier": "regular",
+    "symbol": "2K",
+    "score": 2500
+   },
+   {
+    "id": "score-3",
+    "name": "Prize Melon",
+    "text": "Score 5,000 in one game and play it to the end.",
+    "tier": "expert",
+    "symbol": "5K",
+    "score": 5000
    }
   ]
  }

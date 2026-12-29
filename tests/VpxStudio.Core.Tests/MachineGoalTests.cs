@@ -259,7 +259,7 @@ public sealed class MachineGoalTests : IDisposable
                 continue;
             }
 
-            var reading = MachineReading.From(_ => 1, map!.Play);
+            var reading = MachineReading.From(_ => 1, map!.Play with { HidesScores = null });
             var labels = reading.Counters.Keys.Select(key => key[(key.IndexOf('/', StringComparison.Ordinal) + 1)..]).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             // A version may lack a counter that others have, and then its goal is not offered. A name that none of them has is a mistake.
@@ -283,6 +283,7 @@ public sealed class MachineGoalTests : IDisposable
         }
 
         Assert.All(unknown, set => Assert.True(set.Value.Count == 0, $"{set.Key}: no version counts {string.Join(", ", set.Value)}"));
-        Assert.Equal(MachineGoals.All.Count, checkedSets.Count);
+        // What a table keeps itself is under its own name, which no machine has.
+        Assert.Equal(MachineGoals.All.Count(set => !set.Roms[0].StartsWith("own:", StringComparison.Ordinal)), checkedSets.Count);
     }
 }

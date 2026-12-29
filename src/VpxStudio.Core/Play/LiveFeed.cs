@@ -141,7 +141,7 @@ public sealed class LiveFeed : IDisposable
 
     private static List<(uint Start, int Length)>? RangesOf(MappedPlay play, IReadOnlyList<MappedValue> more, uint gap)
     {
-        MappedValue?[] single = [play.Players, play.GameOver, play.Balls];
+        MappedValue?[] single = [play.Players, play.GameOver, play.Balls, play.HidesScores];
         var addresses = play.Scores.Concat(play.FinalScores).Concat(play.Counters).Concat(single.OfType<MappedValue>())
             .Concat(more).Where(value => value.Coding != ValueCoding.Switches).SelectMany(value => value.Addresses).Distinct().Order().ToList();
         var ranges = new List<(uint Start, int Length)>();

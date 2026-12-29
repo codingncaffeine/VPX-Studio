@@ -27,6 +27,9 @@ public sealed record MappedValue(string Group, string Label, ValueCoding Coding,
     public long Scale { get; init; } = 1;
     public long Offset { get; init; }
 
+    /// <summary>What is left over beyond a multiple of this is no part of the value.</summary>
+    public long Step { get; init; } = 1;
+
     /// <summary>True for a flag that is set when the machine has a zero there.</summary>
     public bool Inverted { get; init; }
 
@@ -50,5 +53,8 @@ public sealed record MappedPlay(
     IReadOnlyList<MappedValue> Counters,
     IReadOnlyList<MappedPlace> HighScores)
 {
+    /// <summary>Set while the machine shows something else where the scores are, such as its high score between games.</summary>
+    public MappedValue? HidesScores { get; init; }
+
     public static MappedPlay None { get; } = new([], [], null, null, null, [], []);
 }
