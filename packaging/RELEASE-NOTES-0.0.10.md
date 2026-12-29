@@ -20,7 +20,3 @@ Everything is self-contained: .NET ships inside. If you have version 0.0.7 or ne
 
 - For all of this, "Show achievements while I play" has to be turned on, and you have to start the table from VPX Studio.
 - Some of the newest machines only work this way with certain versions of their game. With any other version, VPX Studio gets your score from the machine's saved file, as version 0.0.9 did. In that case, play one game at a time, by yourself, and finish it.
-- Reading the score while you play hasn't been tried on Windows with a real game yet.
-- In a table's preferences, setting the machine's sound to 200% makes it louder, but not twice as loud as the text there says. The suggestions on the Even volume page can be off for the same reason.
-- The updater was tried with the AppImage and the unpacked Linux version. On Windows, only its parts have been tested, and installing the .deb this way hasn't been tried yet.
-- The Windows build is built, tested and started by automated checks, but nobody has used it by hand yet.
