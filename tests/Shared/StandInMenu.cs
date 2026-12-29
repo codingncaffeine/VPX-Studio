@@ -59,7 +59,7 @@ public static class StandInMenu
     /// </summary>
     public static IReadOnlyList<string> Book { get; } =
     [
-        "TOTAL EARNINGS", "TOTAL PLAYS", "BALL TIME", "GAME TIME", "TOTAL EXTRA BALLS", "TOTAL REPLAYS", "TOTAL TILTS", "SERVICE CREDITS", "TOTAL PLAYS PAID",
+        "LEFT CHUTE COINS", "TOTAL PLAYS", "BALL TIME", "GAME TIME", "TOTAL EXTRA BALLS", "TOTAL REPLAYS", "TOTAL TILTS", "SERVICE CREDITS", "TOTAL PLAYS PAID",
         "CHUTE 1 COINS (L)", "CHUTE 2 COINS (R)", "NOT USED", "0.0- 24.9M SCORES", "25.0M+ SCORES", "% L OUTLANE DRAINS", "% R OUTLANE DRAINS",
         "WOZZLE ROUNDS", "WOZZLES WON", "MULTIBALLS PLAYED", "JACKPOTS COLLECTED", "SUPER JACKPOTS", "1 WOZZLE", "2 WOZZLES", "3 WOZZLES",
     ];
@@ -74,26 +74,30 @@ public static class StandInMenu
     private static byte[] BookTable() => [.. Enumerable.Range(0, Book.Count).Select(index => (byte)(3 * (index == 3 ? 2 : index)))];
 
     /// <summary>Writes the ROM's archive.</summary>
-    /// <param name="withBook">Whether the ROM has a bookkeeping list and a table of how far into the counts each entry is.</param>
-    /// <param name="withStart">Whether the program has the routine that shows where the counts begin.</param>
-    public static void WriteArchive(string path, bool withMenu = true, bool withBook = false, bool withStart = false)
+    /// <param name="withBook">Whether the ROM has a bookkeeping list, a table of how far into the counts each entry is, and the routine that uses it.</param>
+    /// <param name="withLetters">Whether the list's names are in the program, as on a machine with letters, and not with the display's words.</param>
+    public static void WriteArchive(string path, bool withMenu = true, bool withBook = false, bool withLetters = false)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var zip = new ZipArchive(File.Create(path), ZipArchiveMode.Create);
         var program = withMenu ? Program() : new byte[0x10000];
         if (withBook)
         {
-            BookTable().CopyTo(program, 0xF000);
-        }
-
-        if (withStart)
-        {
-            // Looking a place up in the table and clearing it in each of the three copies.
+            // The table, then looking a place up in it and clearing it in each of the three copies.
+            var (second, third) = (BookAt + (2 * BookLength) - 1, BookAt + (3 * BookLength) - 1);
+            BookTable().AsSpan(0, Book.Count - 1).CopyTo(program.AsSpan(0xF000));
             new byte[] { 0xBD, 0x00, 0xF0, 0xAA, 0xA9, 0x00, 0x20, 0x00, 0xF2 }.CopyTo(program, 0xF100);
-            new byte[] { 0x9D, BookAt & 0xFF, BookAt >> 8, 0x9D, 0x00, 0x0A, 0x9D, 0x00, 0x0B, 0x60 }.CopyTo(program, 0xF200);
+            new byte[] { 0x9D, BookAt & 0xFF, BookAt >> 8, 0x9D, (byte)second, (byte)(second >> 8), 0x9D, (byte)third, (byte)(third >> 8), 0x60 }.CopyTo(program, 0xF200);
         }
 
-        foreach (var (name, data) in new[] { ("program.bin", program), ("display.bin", Display(withBook)) })
+        if (withBook && withLetters)
+        {
+            // The names one after another, each ended by FF, and the same list in German after them.
+            byte[] names = [0x12, 0x34, .. Book.SelectMany(name => Encoding.Latin1.GetBytes(name).Append((byte)0xFF)), .. Encoding.Latin1.GetBytes("MUENZEINWURF LINKS"), 0xFF];
+            names.CopyTo(program, 0xE000);
+        }
+
+        foreach (var (name, data) in new[] { ("program.bin", program), ("display.bin", Display(withBook && !withLetters)) })
         {
             using var stream = zip.CreateEntry(name).Open();
             stream.Write(data);

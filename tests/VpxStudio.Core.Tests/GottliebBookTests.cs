@@ -15,24 +15,26 @@ public sealed class GottliebBookTests : IDisposable
     private string Program => Path.Combine(_root, "install", "VPinballX_BGFX");
     private LocalTable Table => new(Path.Combine(_root, "table", "Sample.vpx"), [StandInMenu.Rom], false, false) { RequiredRom = StandInMenu.Rom };
 
-    private MemoryMap Map(bool romHasBook = true, bool mapHasBlock = true, bool romHasStart = false)
+    private MemoryMap Map(bool romHasBook = true, bool withLetters = false)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Program)!);
-        StandInMenu.WriteMaps(Program, withBook: mapHasBlock);
-        StandInMenu.WriteArchive(Path.Combine(_root, "table", "pinmame", "roms", StandInMenu.Rom + ".zip"), withBook: romHasBook, withStart: romHasStart);
+        StandInMenu.WriteMaps(Program);
+        StandInMenu.WriteArchive(Path.Combine(_root, "table", "pinmame", "roms", StandInMenu.Rom + ".zip"), withBook: romHasBook, withLetters: withLetters);
         return MemoryMap.For(Program, Table, StandInMenu.Rom)!;
     }
 
-    [Fact]
-    public void TheMachinesOwnCountsAreReadByTheNamesItsRomHasForThem()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheMachinesOwnCountsAreReadByTheNamesItsRomHasForThem(bool withLetters)
     {
-        var map = Map();
+        var map = Map(withLetters: withLetters);
         var labels = map.Play.Counters.Select(counter => counter.Label).ToList();
 
         // Everything that is kept, in the list's order. The first is worked out, two share a place, and one is not used.
-        Assert.Equal(StandInMenu.Book.Except(["TOTAL EARNINGS", "GAME TIME", "TOTAL EXTRA BALLS", "NOT USED"]), labels);
+        Assert.Equal(StandInMenu.Book.Except(["LEFT CHUTE COINS", "GAME TIME", "TOTAL EXTRA BALLS", "NOT USED"]), labels);
 
-        // Each count is three bytes at the place the ROM's table says, two digits in a byte.
+        // Each count is three bytes at the place the ROM's table says, counted from where the program keeps the first copy.
         var memory = new byte[map.FileLength];
         void Put(string name, byte high, byte middle, byte low) => new[] { high, middle, low }.CopyTo(memory, StandInMenu.BookPlace(name));
         Put("TOTAL PLAYS", 0x00, 0x00, 0x07);
@@ -46,18 +48,10 @@ public sealed class GottliebBookTests : IDisposable
     }
 
     [Fact]
-    public void NothingIsGuessedWhenTheRomOrTheMapSaysTooLittle()
+    public void NothingIsGuessedWhenTheRomSaysTooLittle()
     {
-        // No list in the ROM.
+        // No list, no table and no routine in the ROM.
         Assert.Empty(Map(romHasBook: false).Play.Counters);
-
-        // A list, but neither the program nor the map says where its counts begin.
-        Assert.Empty(Map(mapHasBlock: false).Play.Counters);
-
-        // The program's own routine is enough, whatever the map leaves out.
-        var read = Map(mapHasBlock: false, romHasStart: true).Play.Counters;
-        Assert.Equal(StandInMenu.Book.Count - 4, read.Count);
-        Assert.Equal((uint)StandInMenu.BookPlace("WOZZLES WON"), read.Single(counter => counter.Label == "WOZZLES WON").Addresses[0]);
 
         // No ROM beside the table.
         File.Delete(Path.Combine(_root, "table", "pinmame", "roms", StandInMenu.Rom + ".zip"));
@@ -74,10 +68,10 @@ public sealed class GottliebBookTests : IDisposable
         var program = Environment.GetEnvironmentVariable("VPXSTUDIO_PROGRAM");
         var roms = Environment.GetEnvironmentVariable("VPXSTUDIO_ROMS") is { Length: > 0 } folder ? Path.Combine(folder, "pinmame", "roms") : null;
         string? Archive(string rom) => roms is not null && File.Exists(Path.Combine(roms, rom + ".zip")) ? Path.Combine(roms, rom + ".zip") : null;
-        Assert.SkipWhen(program is null || new[] { "smb3", "smbmush", "sfight2", "stargat4", "wipeout" }.Any(rom => Archive(rom) is null), "The real ROMs are not here.");
+        Assert.SkipWhen(program is null || new[] { "smb3", "smbmush", "clas1812", "sfight2", "stargat4", "wipeout", "cactjack" }.Any(rom => Archive(rom) is null), "The real ROMs are not here.");
 
         Dictionary<string, uint> Read(string rom) => GottliebBook.ReadCounters(Archive(rom)!, MemoryMap.Load(program!, rom)!).ToDictionary(counter => counter.Label, counter => counter.Addresses[0]);
-        foreach (var rom in new[] { "smb3", "smbmush" })
+        foreach (var rom in new[] { "smb3", "smbmush", "clas1812" })
         {
             var read = Read(rom);
             var places = read.Values.ToHashSet();
@@ -88,7 +82,8 @@ public sealed class GottliebBookTests : IDisposable
         Assert.Equal((0x927u, 0x9DBu), (Read("sfight2")["SERVICE CREDITS"], Read("sfight2")["12 DEFEATS"]));
         Assert.Equal((0x82Au, 0x82Du, 0x8F3u), (Read("stargat4")["TOTAL PLAYS PAID"], Read("stargat4")["CHUTE 1 COINS (L)"], Read("stargat4")["GLIDERCRAFT ABORT"]));
 
-        // A machine whose map gives another block than the program uses is read by the program's word.
-        Assert.True(Read("wipeout").Count > 60);
+        // A machine with room for more counts than its list has, and one whose table has an entry out of line.
+        Assert.Equal((70, 0x8D5u), (Read("wipeout").Count, Read("wipeout")["DOG BONUS COLLECTS"]));
+        Assert.Equal((46, 0x48Du), (Read("cactjack").Count, Read("cactjack")["GAME POWERED UP"]));
     }
 }

@@ -22383,5 +22383,391 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "cactjack",
+  "roms": [
+   "cactjack"
+  ],
+  "goals": [
+   {
+    "id": "banjo",
+    "name": "Pickin' and Grinnin'",
+    "text": "Start a Banjo Bonus round.",
+    "tier": "regular",
+    "symbol": "B",
+    "counters": [
+     "BANJO BONUS ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "banjo-won",
+    "name": "Five Strings Paid",
+    "text": "Collect the Banjo Bonus.",
+    "tier": "regular",
+    "symbol": "B",
+    "counters": [
+     "BANJO BONUS COLLECT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "quick",
+    "name": "Fastest Draw in the Saloon",
+    "text": "Earn a Quick Shot award.",
+    "tier": "regular",
+    "symbol": "Q",
+    "counters": [
+     "QUICK SHOT AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "pot-round",
+    "name": "Ante on the Bar",
+    "text": "Start a Jackpot round.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOT ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Hoedown",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "TOTAL MULTIBALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "pot",
+    "name": "Jack's Pot",
+    "text": "Collect Jack's pot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "JACK'S POTS COLLECT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "instant",
+    "name": "No Time to Tune Up",
+    "text": "Start an instant multiball.",
+    "tier": "expert",
+    "symbol": "MB",
+    "counters": [
+     "INSTANT MULTIBALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "surprise",
+    "name": "Mind the Needles",
+    "text": "Get a Thorny Surprise.",
+    "tier": "expert",
+    "symbol": "?",
+    "counters": [
+     "THORNY SURPRISES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "million",
+    "name": "Biggest Tip of the Night",
+    "text": "Be awarded 1,000,000.",
+    "tier": "expert",
+    "symbol": "1M",
+    "counters": [
+     "1,000,000 AWARDED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "banjo-special",
+    "name": "Encore at Closing Time",
+    "text": "Collect the Banjo special.",
+    "tier": "expert",
+    "symbol": "S",
+    "counters": [
+     "BANJO SPECL COLLECT"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "opthund",
+  "roms": [
+   "opthund"
+  ],
+  "goals": [
+   {
+    "id": "mission-2",
+    "name": "Boots on the Ground",
+    "text": "Complete missions 1 and 2.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "MISSION 1+2 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mission-3",
+    "name": "Third Sortie",
+    "text": "Complete mission 3.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "MISSION 3 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mission-4",
+    "name": "Deeper Behind the Lines",
+    "text": "Complete mission 4.",
+    "tier": "regular",
+    "symbol": "4",
+    "counters": [
+     "MISSION 4 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mystery",
+    "name": "Unmarked Crate",
+    "text": "Earn the mystery extra ball.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "MYSTERY EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mission-5",
+    "name": "No Radio Contact",
+    "text": "Complete mission 5.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "MISSION 5 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mission-6",
+    "name": "Halfway Home",
+    "text": "Complete mission 6.",
+    "tier": "expert",
+    "symbol": "6",
+    "counters": [
+     "MISSION 6 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mission-8",
+    "name": "Two for the Debrief",
+    "text": "Complete missions 7 and 8.",
+    "tier": "expert",
+    "symbol": "8",
+    "counters": [
+     "MISSION 7+8 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mission-10",
+    "name": "Double Digits",
+    "text": "Complete missions 9 and 10.",
+    "tier": "expert",
+    "symbol": "10",
+    "counters": [
+     "MISSON 9+10 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mission-11",
+    "name": "One Left on the Board",
+    "text": "Complete mission 11.",
+    "tier": "expert",
+    "symbol": "11",
+    "counters": [
+     "MISSION 11 COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mission-12",
+    "name": "Operation Complete",
+    "text": "Complete mission 12.",
+    "tier": "expert",
+    "symbol": "12",
+    "counters": [
+     "MISSION 12 COMPLETE"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "surfnsaf",
+  "roms": [
+   "surfnsaf"
+  ],
+  "goals": [
+   {
+    "id": "grid",
+    "name": "Wave Pool Bingo",
+    "text": "Complete a grid.",
+    "tier": "regular",
+    "symbol": "G",
+    "counters": [
+     "COMPLETED GRIDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double",
+    "name": "Two Rides, One Ticket",
+    "text": "Complete a double.",
+    "tier": "regular",
+    "symbol": "2X",
+    "counters": [
+     "COMPLETED DOUBLES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "souvenir",
+    "name": "Exit Through the Gift Shop",
+    "text": "Earn the souvenir extra ball.",
+    "tier": "regular",
+    "symbol": "EB",
+    "counters": [
+     "SOUVENIR EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "plunge",
+    "name": "Straight down the Slide",
+    "text": "Earn an extra ball on the plunge.",
+    "tier": "expert",
+    "symbol": "EB",
+    "counters": [
+     "PLUNGE EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "safari",
+    "name": "Feeding Time",
+    "text": "Earn the Safari special.",
+    "tier": "expert",
+    "symbol": "S",
+    "counters": [
+     "SAFARI SPECIALS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "record",
+    "name": "Park Record",
+    "text": "Earn the Go-4-Record special.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "GO-4-RECORD SPECIALS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "hoops",
+  "roms": [
+   "hoops"
+  ],
+  "goals": [
+   {
+    "id": "alley-oop",
+    "name": "Lob and Finish",
+    "text": "Make an alley-oop shot.",
+    "tier": "regular",
+    "symbol": "AO",
+    "counters": [
+     "ALLEY-OOP SHOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Two-Ball Drill",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "2-BALL MULTIBALL",
+     "3-BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hangtime",
+    "name": "Still in the Air",
+    "text": "Collect Hangtime.",
+    "tier": "regular",
+    "symbol": "H",
+    "counters": [
+     "HANGTIME COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "three-ball",
+    "name": "Three-Man Weave",
+    "text": "Start a 3-ball multiball.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "3-BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "slam",
+    "name": "Backboard Shaker",
+    "text": "Make a Super Slam.",
+    "tier": "expert",
+    "symbol": "SS",
+    "counters": [
+     "2-BALL SUPER SLAM",
+     "3-BALL SUPER SLAM"
+    ],
+    "target": 1
+   },
+   {
+    "id": "slam-3",
+    "name": "Posterized Three Ways",
+    "text": "Make a Super Slam in a 3-ball multiball.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "3-BALL SUPER SLAM"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]
