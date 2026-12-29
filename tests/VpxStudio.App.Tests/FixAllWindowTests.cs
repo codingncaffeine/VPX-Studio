@@ -38,12 +38,12 @@ public sealed class FixAllWindowTests
         return (Path.Combine(rig.Tables, "third", "pinmame", "nvram", StandInMenu.Rom + ".nv"), levels);
     }
 
-    private static FixAllWindow Open(Rig rig, MainWindow main, string expected)
+    private static MaintenanceWindow Open(Rig rig, MainWindow main, string expected)
     {
-        FixAllWindow? opened = null;
+        MaintenanceWindow? opened = null;
         rig.Services.OpenFixAll = () =>
         {
-            opened = Ui.Show(new FixAllWindow { DataContext = new FixAllViewModel(rig.Services) });
+            opened = Ui.Show(new MaintenanceWindow { DataContext = new MaintenanceViewModel(rig.Services) });
             return Task.CompletedTask;
         };
         var button = main.FindControl<Button>("FixAllButton")!;
@@ -78,7 +78,7 @@ public sealed class FixAllWindowTests
         Assert.False(window.FindControl<Button>("FixStart")!.IsEffectivelyEnabled);
 
         // With nothing left, the main window stops offering it.
-        Assert.True(Ui.PumpUntil(() => !main.FindControl<Button>("FixAllButton")!.IsEffectivelyVisible));
+        Assert.True(Ui.PumpUntil(() => main.FindControl<Button>("FixAllButton")!.Content as string == "Maintenance"));
         Assert.True(Ui.PumpUntil(rig.Services.TryBeginPlaying));
     });
 
@@ -108,7 +108,7 @@ public sealed class FixAllWindowTests
         Assert.Equal(20, File.ReadAllBytes(levels)[^25]);
 
         rig.VisualPinballRunning = false;
-        Assert.True(Ui.PumpUntil(() => !((FixAllViewModel)window.DataContext!).StartCommand.IsRunning && window.FindControl<Button>("FixStart")!.IsEffectivelyEnabled));
+        Assert.True(Ui.PumpUntil(() => !((MaintenanceViewModel)window.DataContext!).FixAll.StartCommand.IsRunning && window.FindControl<Button>("FixStart")!.IsEffectivelyEnabled));
         Ui.Pump(0.1);
         Ui.Click(window, window.FindControl<Button>("FixStart")!);
         Assert.True(Ui.PumpUntil(() => summary.Text == "1 thing was put right, and 1 could not be. Its line says why."), summary.Text);

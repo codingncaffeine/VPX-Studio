@@ -82,7 +82,9 @@ Some table scripts only run on Windows. The community keeps a list of corrected 
 
 A table you have never played gets a first run of its machine in the background, without a window or sound. That leaves the machine's memory beside the table, so its settings and its volume can be shown right away, and a machine that doesn't start is pointed out before you try to play it. For tables on VPMU, VPX Studio also asks VPMU itself whether it can run the game file.
 
-When several tables need something that takes one press each, such as a machine to set up or a sound to turn up, a button at the top of the window offers to fix them all. It lists what it will do on which table first, and then does it.
+The Maintenance button looks after all your tables at once. When several tables need something that takes one press each, such as a machine to set up or a sound to turn up, it says how many, lists what it will do on which table, and then does it all.
+
+Its Backglasses page lists the tables that have no backglass file and fetches them from the member sites, one after another. The site that has most of them hands out only a few files a day, so you choose how many backglasses are fetched in a day, and the queue goes on by itself on the following days.
 
 ### Controllers
 

@@ -54,6 +54,7 @@ public sealed class AppServices
         Online = new OnlineAccount(new OnlineServer(http), settings, accounts.Secrets);
         Art = new ArtFetcher(http, cancel => LoadMedia(cancel), ScreenScraper, PictureTurner.HalfTurn);
         ArtLog = new ArtLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "pictures-asked.json"), () => Now());
+        Backglasses = new BackglassQueue(this, Path.Combine(Path.GetDirectoryName(_pendingFile)!, "backglass-queue.json"));
         Plays = new PlayLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "plays.jsonl"));
         Proofs = new ScoreProofs(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "best-games"));
         UnlockLog = new UnlockLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "achievements.jsonl"));
@@ -549,6 +550,9 @@ public sealed class AppServices
     private async Task<RomState> StateOfRomAsync(string rom, string tableFolder) =>
         MachineProcess.LibraryFor(Settings.Read(settings => settings.VisualPinballPath)) is { } library
         && await AuditRoms(library, [new RomPlace(rom, Path.Combine(tableFolder, "pinmame"), rom)], CancellationToken.None).ConfigureAwait(false) is [var state] ? state : RomState.Complete;
+
+    /// <summary>Fetches the backglasses the player's tables lack, a few a day.</summary>
+    public BackglassQueue Backglasses { get; }
 
     /// <summary>Opens the window that puts right on all tables what takes one press on each. The main window sets it.</summary>
     public Func<Task> OpenFixAll { get; set; } = () => Task.CompletedTask;

@@ -414,7 +414,7 @@ public partial class MainWindow : Window
                 _wheel.Show();
             };
             services.OpenMatch = tables => tables.Count == 0 ? Task.CompletedTask : new MatchWindow { DataContext = new MatchViewModel(services, tables) }.ShowDialog(this);
-            services.OpenFixAll = () => new FixAllWindow { DataContext = new FixAllViewModel(services) }.ShowDialog(this);
+            services.OpenFixAll = () => new MaintenanceWindow { DataContext = new MaintenanceViewModel(services) }.ShowDialog(this);
             services.OpenPreferences = async table =>
             {
                 var machine = new MachineSettingsViewModel(services, table);

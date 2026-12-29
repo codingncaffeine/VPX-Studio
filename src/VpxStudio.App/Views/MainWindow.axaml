@@ -73,8 +73,6 @@
           <TextBlock x:Name="ResultCount" Text="{Binding ResultText}" VerticalAlignment="Center"
                      FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
           <ToggleButton x:Name="MineToggle" Classes="filter" Content="{Binding MineText}" IsChecked="{Binding OnlyMine}" />
-          <Button x:Name="FixAllButton" Classes="link" Content="{Binding FixAllText}" Command="{Binding FixAllCommand}" IsVisible="{Binding HasFixes}"
-                  ToolTip.Tip="Puts right on all your tables what takes one press on each: machines to set up, sound to turn up and the like" />
           <Button x:Name="CollectionButton" Classes="link" Content="Achievements" Command="{Binding OpenCollectionCommand}" ToolTip.Tip="What you have unlocked on all your tables" />
           <Button x:Name="WheelButton" Classes="link" Content="Wheel view" Command="{Binding WheelCommand}" ToolTip.Tip="Choose from your tables on the whole screen (F11)" />
           <Button x:Name="ControlsButton" Classes="link" Content="Controls" Command="{Binding ControlsCommand}" ToolTip.Tip="Set up a controller for Visual Pinball" />
@@ -119,6 +117,9 @@
           <TextBlock Classes="choice" Text="Sort by" />
           <ComboBox x:Name="SortBox" Classes="choice" ItemsSource="{Binding SortChoices}" SelectedIndex="{Binding Sort}" MinWidth="148" />
         </StackPanel>
+        <!-- Looking after all tables at once sits with the other tools for the collection, where it wraps to the next line in a narrow window. -->
+        <Button x:Name="FixAllButton" Classes="link" Content="{Binding FixAllText}" Command="{Binding FixAllCommand}" Margin="0,2,18,2" VerticalAlignment="Center"
+                ToolTip.Tip="Looks after all your tables at once: puts right what takes one press on each, and fetches the backglasses that are missing" />
         <Button x:Name="ClearChoices" Classes="link" Content="Show everything" Command="{Binding ClearChoicesCommand}"
                 IsVisible="{Binding IsNarrowed}" VerticalAlignment="Center" Margin="0,0,10,0" />
         <Button x:Name="Unmatched" Classes="link" Content="{Binding UnmatchedText}" Command="{Binding MatchCommand}"

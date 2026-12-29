@@ -101,7 +101,7 @@ public sealed partial class MainViewModel : ObservableObject
     public partial int FixCount { get; set; }
 
     public bool HasFixes => FixCount > 0;
-    public string FixAllText => FixCount == 1 ? "Fix 1 thing" : $"Fix {FixCount} things";
+    public string FixAllText => FixCount == 0 ? "Maintenance" : FixCount == 1 ? "Fix 1 thing" : $"Fix {FixCount} things";
     public IAsyncRelayCommand ControlsCommand { get; }
     public IAsyncRelayCommand OnlineCommand { get; }
 
@@ -736,6 +736,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     private int _readyVersion;
+    private bool _resumedBackglasses;
 
     /// <summary>Looks every table over, on a worker, for what would spoil a game, and shows it on the cards and the open page.</summary>
     private async Task CheckReadyAsync(LocalLibrary library, string? program)
@@ -766,6 +767,13 @@ public sealed partial class MainViewModel : ObservableObject
 
         _services.Ready = found;
         FixCount = TableFixes.Plan(library, found).Count;
+
+        // A queue of backglasses the player started earlier goes on once the tables are known.
+        if (!_resumedBackglasses)
+        {
+            _resumedBackglasses = true;
+            _ = _services.Backglasses.ResumeAsync();
+        }
         foreach (var card in _cards.Values)
         {
             card.NeedsLook = NeedsLook(library, found, card.Game.Id);
