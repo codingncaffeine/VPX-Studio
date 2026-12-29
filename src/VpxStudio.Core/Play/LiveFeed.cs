@@ -16,6 +16,8 @@ public sealed class LiveFeed : IDisposable
 
     /// <summary>Gaps up to this many bytes are read too, which takes less than another range does.</summary>
     private const uint Gap = 8;
+    /// <summary>A game that is just starting can have no players for a look or two.</summary>
+    private const int MostEmpty = 5;
     private const int LongestRange = 1024, MostBytes = 4096, MostRanges = 256;
 
     private readonly string _folder;
@@ -29,6 +31,10 @@ public sealed class LiveFeed : IDisposable
     private List<(uint Start, int Length)> _ranges = [];
     private IReadOnlyList<WatchedRule> _rules = [];
     private string? _last;
+
+    /// <summary>Whether a machine that runs a program has been seen to wait for a player since it started, and how often it has had no players since.</summary>
+    private bool _hasWaited;
+    private int _empty;
 
     private LiveFeed(string folder, string program, LocalTable table, Func<string, IEnumerable<ulong>>? picturesOf, string? emulator)
     {
@@ -102,7 +108,7 @@ public sealed class LiveFeed : IDisposable
     /// <summary>Asks about a ROM's machine from now on. False when nothing is known about it, and then nothing changes.</summary>
     private bool Ask(string rom, MachineRules? rules = null)
     {
-        if (MemoryMap.For(_program, _table, rom) is not { IsFileOnly: false } map)
+        if (MemoryMap.For(_program, _table, rom)?.Live is not { } map)
         {
             return false;
         }
@@ -122,16 +128,17 @@ public sealed class LiveFeed : IDisposable
             return false;
         }
 
-        Write(rom, ranges.ConvertAll(range => (range.Start + map.LiveOffset, range.Length)));
-        (_rom, _map, _ranges, _rules) = (rom, map, ranges, watched);
+        Write(rom, ranges.ConvertAll(range => (range.Start + map.LiveOffset, range.Length)), map.Program?.Marks);
+        (_rom, _map, _ranges, _rules, _hasWaited, _empty) = (rom, map, ranges, watched, false, 0);
         return true;
     }
 
-    private void Write(string rom, List<(uint Start, int Length)> ranges)
+    private void Write(string rom, List<(uint Start, int Length)> ranges, IReadOnlyList<ProgramMark>? marks = null)
     {
         // The plugin may be reading it right now.
         var part = RequestFile + ".part";
         File.WriteAllLines(part, ranges.Select(range => string.Create(CultureInfo.InvariantCulture, $"{range.Start:x} {range.Length:x}"))
+            .Concat((marks ?? []).Select(mark => string.Create(CultureInfo.InvariantCulture, $"{(mark.IsLoaded ? "program" : "file")} {mark.Address:x} {Convert.ToHexStringLower(mark.Bytes)}")))
             .Concat((_picturesOf?.Invoke(rom) ?? []).Select(picture => $"picture {picture:x16}"))
             .Concat(_emulator is null ? [] : [$"library {_emulator}", $"record {GameRecording.Name}"]).Prepend(rom).Prepend(AnswerFile));
         File.Move(part, RequestFile, overwrite: true);
@@ -274,7 +281,19 @@ public sealed class LiveFeed : IDisposable
         }
 
         var changes = _rules.Select(rule => SavedMemory.ReadLive(rule.Place, _map, bytes) is { } value && value != rule.Setting.Factory ? MachineRules.ChangeOf(rule.Setting, value) : null);
-        return MachineReading.From(value => SavedMemory.ReadLive(value, _map, bytes), _map.Play) with { Rom = _rom, RuleChanges = [.. changes.OfType<RuleChange>()], Switches = Switches, Pictures = Pictures };
+        var reading = MachineReading.From(value => SavedMemory.ReadLive(value, _map, bytes), _map.Play) with { Rom = _rom, RuleChanges = [.. changes.OfType<RuleChange>()], Switches = Switches, Pictures = Pictures };
+        return _map.Program is null || HasStarted(reading) ? reading : null;
+    }
+
+    /// <summary>
+    /// While a program starts, its memory is empty at first and then has the last game's scores, which looks like a new game.
+    /// So it says nothing until it has waited for a player. The same goes for one that starts again by itself.
+    /// </summary>
+    private bool HasStarted(MachineReading reading)
+    {
+        _empty = reading is { GameOver: false, Players: null } ? _empty + 1 : 0;
+        _hasWaited = reading.GameOver == true || (_hasWaited && reading.GameOver is not null && _empty < MostEmpty);
+        return _hasWaited;
     }
 
     public void Dispose()

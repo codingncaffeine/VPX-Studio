@@ -68,7 +68,7 @@ public sealed class PlaySession
     {
         var map = rom is null ? null : MemoryMap.For(_program, _table, rom);
         _rom = rom;
-        _isSilent = map is not { IsFileOnly: false };
+        _isSilent = map?.Live is null;
         Rules = MachineRules.Read(_program, _table, rom);
 
         // Another ROM's settings say nothing about this one.

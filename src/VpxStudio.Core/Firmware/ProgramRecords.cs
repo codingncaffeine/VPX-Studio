@@ -7,7 +7,7 @@ namespace VpxStudio.Core.Firmware;
 /// <summary>
 /// What a machine counts that runs its game as an ordinary program. No map has such a machine. The program still has the
 /// names of its own variables, and its list of counts points to one for each. The emulator's file holds the machine's own
-/// files, and the newest of them has a record for each count, in the same order. Its memory can't be read while it runs.
+/// files, and the newest of them has a record for each count, in the same order. See <see cref="ProgramMemory"/> for while it runs.
 /// </summary>
 public static class ProgramRecords
 {
@@ -22,11 +22,8 @@ public static class ProgramRecords
     private const uint PerGame = 1;
     private const string Table = "audit_table_data", Before = "au_", After = "_audit_block_ram";
 
-    /// <summary>
-    /// The counts a ROM archive describes, one after another, or null when it has no such program. Empty for a program that
-    /// doesn't name them, but saves the total of all scores.
-    /// </summary>
-    internal static IReadOnlyList<(string Name, bool IsPerGame)>? Read(string archive)
+    /// <summary>The program in a ROM archive, or null when it has none.</summary>
+    internal static byte[]? Program(string archive)
     {
         using var zip = ZipFile.OpenRead(archive);
         if (zip.GetEntry("game") is not { Length: > 52 and <= MostProgram } entry)
@@ -40,6 +37,15 @@ public static class ProgramRecords
             stream.ReadExactly(program);
         }
 
+        return program;
+    }
+
+    /// <summary>
+    /// The counts a program describes, one after another, or null when it is no such program. Empty for one that doesn't name
+    /// them, but saves the total of all scores.
+    /// </summary>
+    internal static IReadOnlyList<(string Name, bool IsPerGame)>? Read(byte[] program)
+    {
         try
         {
             if (Names(program) is { } names)
@@ -55,32 +61,40 @@ public static class ProgramRecords
         return program.AsSpan().IndexOf("score_average"u8) >= 0 ? [] : null;
     }
 
-    private static List<(string Name, bool IsPerGame)>? Names(byte[] program)
-    {
-        if (!program.AsSpan().StartsWith((ReadOnlySpan<byte>)[0x7F, (byte)'E', (byte)'L', (byte)'F', 1, 1]))
-        {
-            return null;
-        }
+    private static List<(int Kind, uint Address, int Offset, int Size, int Link)> Sections(byte[] program) =>
+        !program.AsSpan().StartsWith((ReadOnlySpan<byte>)[0x7F, (byte)'E', (byte)'L', (byte)'F', 1, 1]) ? []
+            : Enumerable.Range(0, BinaryPrimitives.ReadUInt16LittleEndian(program.AsSpan(48))).Select(index => Number(program, 32) + (index * SectionLength))
+                .Select(at => (Number(program, at + 4), BinaryPrimitives.ReadUInt32LittleEndian(program.AsSpan(at + 12)), Number(program, at + 16), Number(program, at + 20), Number(program, at + 24))).ToList();
 
-        int Number(int at) => checked((int)BinaryPrimitives.ReadUInt32LittleEndian(program.AsSpan(at)));
-        var sections = Enumerable.Range(0, BinaryPrimitives.ReadUInt16LittleEndian(program.AsSpan(48))).Select(index => Number(32) + (index * SectionLength))
-            .Select(at => (Kind: Number(at + 4), Address: BinaryPrimitives.ReadUInt32LittleEndian(program.AsSpan(at + 12)), Offset: Number(at + 16), Size: Number(at + 20), Link: Number(at + 24))).ToList();
+    private static int Number(byte[] program, int at) => checked((int)BinaryPrimitives.ReadUInt32LittleEndian(program.AsSpan(at)));
+
+    /// <summary>What a program names, with its address and size. Nothing for one whose names were taken out.</summary>
+    internal static IEnumerable<(string Name, uint Address, int Size)> Symbols(byte[] program)
+    {
+        var sections = Sections(program);
         if (sections.FirstOrDefault(section => section.Kind == SymbolTable) is not { Size: > 0 } symbols)
         {
-            return null;
+            yield break;
         }
 
         var text = sections[symbols.Link].Offset;
-        var names = new Dictionary<uint, string>();
-        (uint Address, int Size)? table = null;
         for (var at = symbols.Offset; at < symbols.Offset + symbols.Size; at += SymbolLength)
         {
-            var rest = program.AsSpan(text + Number(at));
-            var name = Encoding.ASCII.GetString(rest[..rest.IndexOf((byte)0)]);
-            var address = BinaryPrimitives.ReadUInt32LittleEndian(program.AsSpan(at + 4));
+            var start = text + Number(program, at);
+            yield return (Encoding.ASCII.GetString(program, start, program.AsSpan(start).IndexOf((byte)0)),
+                BinaryPrimitives.ReadUInt32LittleEndian(program.AsSpan(at + 4)), Number(program, at + 8));
+        }
+    }
+
+    private static List<(string Name, bool IsPerGame)>? Names(byte[] program)
+    {
+        var names = new Dictionary<uint, string>();
+        (uint Address, int Size)? table = null;
+        foreach (var (name, address, size) in Symbols(program))
+        {
             if (name == Table)
             {
-                table = (address, Number(at + 8));
+                table = (address, size);
             }
             else if (name.EndsWith(After, StringComparison.Ordinal) && name.IndexOf(Before, StringComparison.Ordinal) is >= 0 and var start)
             {
@@ -89,7 +103,7 @@ public static class ProgramRecords
         }
 
         if (table is not { Size: > 0 and <= MostRows * RowLength } rows || rows.Size % RowLength != 0
-            || sections.FirstOrDefault(section => section.Kind == HasData && rows.Address >= section.Address && rows.Address + rows.Size <= section.Address + section.Size) is not { Size: > 0 } data)
+            || Sections(program).FirstOrDefault(section => section.Kind == HasData && rows.Address >= section.Address && rows.Address + rows.Size <= section.Address + section.Size) is not { Size: > 0 } data)
         {
             return null;
         }

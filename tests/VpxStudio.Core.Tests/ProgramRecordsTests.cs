@@ -134,6 +134,94 @@ public sealed class ProgramRecordsTests : IDisposable
         Assert.Equal("", Assert.Single(File.ReadAllLines(feed.RequestFile).Skip(1)));
     }
 
+    /// <summary>Answers a request as the plugin does, from a program that runs.</summary>
+    private static void Answer(LiveFeed feed, int players, bool over, params long[] scores)
+    {
+        var memory = new byte[0x100];
+        memory[StandInProgram.PlayersAt & 0xFF] = (byte)players;
+        memory[StandInProgram.StateAt & 0xFF] = (byte)(over ? 0x98 : 0x81);
+        for (var player = 0; player < scores.Length; player++)
+        {
+            BitConverter.GetBytes(scores[player]).CopyTo(memory, (StandInProgram.ScoresAt & 0xFF) + (8 * player));
+        }
+
+        var request = File.ReadAllLines(feed.RequestFile);
+        var bytes = request.Skip(2).Where(line => char.IsAsciiHexDigit(line[0]) && !line.StartsWith("file", StringComparison.Ordinal)).Select(line => line.Split(' '))
+            .SelectMany(range => memory.Skip(Convert.ToInt32(range[0], 16) - 0x30000).Take(Convert.ToInt32(range[1], 16)));
+        File.WriteAllText(request[0], $"{StandInProgram.Rom} {StandInProgram.Rom} {Convert.ToHexStringLower([.. bytes])}.\n");
+    }
+
+    private static MachineReading? Settled(LiveFeed feed)
+    {
+        feed.Read();
+        return feed.Read();
+    }
+
+    [Fact]
+    public void AProgramThatNamesItsScoresIsLookedForAndReadWhileItRuns()
+    {
+        StandInProgram.Write(Path.Combine(_root, "table"), namesScores: true);
+        var map = MemoryMap.For(Program, Table, StandInProgram.Rom)!;
+        Assert.False(map.IsFileOnly);
+        Assert.Equal(6, map.Play.Counters.Count);
+        using var feed = LiveFeed.Open(Program, Table, Path.Combine(_root, "live"))!;
+        var request = File.ReadAllLines(feed.RequestFile);
+        Assert.Equal(["program 9000 " + Convert.ToHexStringLower([.. Enumerable.Range(1, 64).Select(one => (byte)one)]), "file 30100 " + Convert.ToHexStringLower([.. Enumerable.Range(101, 64).Select(one => (byte)one)])],
+            request.Where(line => line.StartsWith("program 9", StringComparison.Ordinal) || line.StartsWith("file", StringComparison.Ordinal)));
+        Assert.StartsWith("7f454c46", request.Single(line => line.StartsWith("program 8000 ", StringComparison.Ordinal))["program 8000 ".Length..], StringComparison.Ordinal);
+
+        Answer(feed, 2, true, 9_000_000_123, 5);
+        var reading = Settled(feed)!;
+        Assert.Equal([9_000_000_123, 5, 0, 0], reading.Scores!);
+        Assert.Equal((2, true), (reading.Players, reading.GameOver));
+    }
+
+    [Fact]
+    public void AMachineTheEmulatorGivesOutIsAskedForWithoutMarks()
+    {
+        StandInProgram.Write(Path.Combine(_root, "table"), namesCounts: false, rom: "swars_131h");
+        using var feed = LiveFeed.Open(Program, Table with { RequiredRom = "swars_131h" }, Path.Combine(_root, "live"))!;
+        var request = File.ReadAllLines(feed.RequestFile).Skip(2).ToList();
+        Assert.Contains("6bf1b0 20", request);
+        Assert.DoesNotContain(request, line => line.Contains("program", StringComparison.Ordinal) || line.Contains("file", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AProgramThatIsStillStartingIsNotInAGame()
+    {
+        StandInProgram.Write(Path.Combine(_root, "table"), namesScores: true);
+        using var feed = LiveFeed.Open(Program, Table, Path.Combine(_root, "live"))!;
+        var session = PlaySession.Begin(Program, Table, DateTimeOffset.UnixEpoch);
+        var (log, unlocks) = (new PlayLog(Path.Combine(_root, "plays.jsonl")), new UnlockLog(Path.Combine(_root, "unlocks.jsonl")));
+        MachineReading? Look(int players, bool over, params long[] scores)
+        {
+            Answer(feed, players, over, scores);
+            var reading = Settled(feed);
+            session.Look(reading, log, unlocks, null, DateTimeOffset.UnixEpoch.AddSeconds(30));
+            return reading;
+        }
+
+        // Its memory is empty at first, and then has the last game's score.
+        Assert.Null(Look(0, false, 0));
+        Assert.Null(Look(1, false, 190_340));
+        Assert.NotNull(Look(1, true, 190_340));
+
+        // A game that begins has no players for a moment.
+        Assert.NotNull(Look(0, false, 0));
+        Assert.NotNull(Look(2, false, 0, 0));
+        Look(2, false, 7_330, 0);
+        Look(2, true, 21_990, 9_100);
+
+        // The program starts again by itself.
+        for (var look = 0; look < 6; look++)
+        {
+            Look(0, false, 0);
+        }
+
+        Assert.Null(Look(2, false, 21_990, 9_100));
+        Assert.Equal([21_990, 9_100], session.End(log, unlocks, null, DateTimeOffset.UnixEpoch.AddSeconds(90))!.Result!.Scores);
+    }
+
     [Fact]
     public void AnArchiveWithoutTheProgramOrWithABrokenOneSaysNothing()
     {

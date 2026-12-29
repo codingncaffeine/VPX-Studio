@@ -9,18 +9,20 @@ public static class StandInProgram
 {
     public const string Rom = "wprog_100";
     private const uint Loaded = 0x8000;
+    public const int PlayersAt = 0x30010, StateAt = 0x30020, ScoresAt = 0x30040;
 
     /// <summary>The counts in the order of their records. The first one belongs to nothing.</summary>
     public static readonly IReadOnlyList<(string Name, uint Kind)> Names =
         [("invalid", 0), ("total_regular_plays", 4), ("total_plays_ended", 4), ("total_one_player_games", 0), ("total_two_player_games", 0), ("wozzle_ramp", 1), ("wozzle_feast_started", 1)];
 
     /// <param name="namesCounts">False for a program that says nothing about its counts, only that it has a total of its scores.</param>
-    public static void Write(string tableFolder, bool namesCounts = true)
+    /// <param name="namesScores">True for one that also names where its scores are while it runs.</param>
+    public static void Write(string tableFolder, bool namesCounts = true, bool namesScores = false, string rom = Rom)
     {
         var folder = Directory.CreateDirectory(Path.Combine(tableFolder, "pinmame", "roms")).FullName;
-        using var zip = ZipFile.Open(Path.Combine(folder, Rom + ".zip"), ZipArchiveMode.Create);
+        using var zip = ZipFile.Open(Path.Combine(folder, rom + ".zip"), ZipArchiveMode.Create);
         using var entry = zip.CreateEntry("game").Open();
-        entry.Write(namesCounts ? Program() : [0x7F, (byte)'E', (byte)'L', (byte)'F', 1, 1, .. new byte[100], .. "score_average"u8, .. new byte[100]]);
+        entry.Write(namesCounts ? Program(namesScores) : [0x7F, (byte)'E', (byte)'L', (byte)'F', 1, 1, .. new byte[100], .. "score_average"u8, .. new byte[100]]);
     }
 
     /// <summary>A saved file with one or more of the machine's own files, each with its number and what it says of every count: the total and the last game's.</summary>
@@ -76,10 +78,10 @@ public static class StandInProgram
     private static void Put(byte[] data, int at, int value) => BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(at), value);
 
     /// <summary>A small program file: a header, the variables' names, a list of variables and the table that points to them.</summary>
-    private static byte[] Program()
+    private static byte[] Program(bool namesScores)
     {
         const int Text = 0x100, Symbols = 0x400, Table = 0x800, Sections = 0xC00, Variables = 0x20000;
-        var file = new byte[0x1000];
+        var file = new byte[namesScores ? 0x3180 : 0x1000];
         ((ReadOnlySpan<byte>)[0x7F, (byte)'E', (byte)'L', (byte)'F', 1, 1]).CopyTo(file);
         Put(file, 32, Sections);
         file[48] = 4;
@@ -100,6 +102,25 @@ public static class StandInProgram
             Add($"_ZL{index}au_{Names[index].Name}_audit_block_ram", address, 16);
             Put(file, Table + (12 * index), address);
             Put(file, Table + (12 * index) + 8, (int)Names[index].Kind);
+        }
+
+        if (namesScores)
+        {
+            // Two parts are loaded: the code, with something to know it by on its second page, and the variables. More of the file follows them.
+            Add("_ZL13total_players", PlayersAt, 1);
+            Add("sys_gs_flags", StateAt, 2);
+            Add("_ZL20player_scores_buffer", ScoresAt, 40);
+            Put(file, 28, 0x40);
+            file[44] = 2;
+            foreach (var (at, value) in new[] { (0, 1), (8, (int)Loaded), (16, 0x3000), (24, 5), (32, 1), (36, 0x3000), (40, 0x30000), (48, 0x100), (56, 6) })
+            {
+                Put(file, 0x40 + at, value);
+            }
+
+            for (var index = 0; index < 64; index++)
+            {
+                (file[0x1000 + index], file[0x3100 + index]) = ((byte)(index + 1), (byte)(index + 101));
+            }
         }
 
         Add("audit_table_data", (int)Loaded + Table, 12 * Names.Count);

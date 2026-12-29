@@ -38,7 +38,7 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
         ScoreTotal? total = null;
         try
         {
-            if (map.IsFileOnly)
+            if (map.IsProgram)
             {
                 if (map.Records == 0)
                 {

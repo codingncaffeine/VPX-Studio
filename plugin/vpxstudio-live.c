@@ -20,6 +20,11 @@
 // its time, in files of that name in its own "inp" folder. PATH is the emulator's library, which is only used when Visual
 // Pinball has it loaded already. One that can't record is left alone.
 //
+// Some machines run their game as an ordinary program, and the emulator doesn't give out its memory. A request for one has lines
+// such as "program 108000 6f3a...", each with an address and 64 bytes that are there. The plugin then looks for the program in the
+// memory of this process, which it shares with the emulator, and reads from there. A line that starts with "file" has bytes that
+// are there in a copy of the program's file, but not in the running program.
+//
 // A last line says how loud the machine's own sound has been since it was switched on, such as "sound 05714 013613 001130":
 // the highest level in ten-thousandths of full scale, the loudness of the parts with sound in hundred-thousandths of full
 // scale, and how long those parts were, in tenths of a second. The samples are the emulator's, before Visual Pinball
@@ -29,6 +34,7 @@
 
 #ifndef _WIN32
 #define _POSIX_C_SOURCE 200809L
+#define _FILE_OFFSET_BITS 64
 #endif
 
 #include "plugins/MsgPlugin.h"
@@ -43,8 +49,10 @@
 #include <windows.h>
 #else
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <pthread.h>
 #include <time.h>
+#include <unistd.h>
 #endif
 
 // The one in the header is for C++ only.
@@ -71,6 +79,11 @@
 #define SOUND_LOWEST -80.0
 #define SOUND_SILENCE 1e-6 // 60 below full scale
 #define SOUND_FAR_BELOW 0.1
+#define MAX_MARKS 4
+#define MARK_LENGTH 64
+#define SEARCH_PIECE 0x100000
+#define SEARCH_STEP 16
+#define SEARCH_PAUSE 1000 // milliseconds
 #define FIRST_SUM 0xcbf29ce484222325u
 
 static const MsgPluginAPI* api;
@@ -127,6 +140,153 @@ static void Rest(void)
    nanosleep(&millisecond, NULL);
 }
 #endif
+
+// The running program, found by its marks. Its memory can go away at any time, so it is only read in ways that fail
+// instead of stopping the game.
+typedef struct { uint32_t address; int isLoaded; uint8_t bytes[MARK_LENGTH]; } Mark;
+static Mark marks[MAX_MARKS];
+static unsigned int markCount;
+static uint64_t program;
+static int finding, finderStops;
+static uint8_t piece[SEARCH_PIECE + MARK_LENGTH];
+
+#ifdef _WIN32
+static HANDLE finder;
+static size_t ReadOwn(uint64_t address, uint8_t* bytes, size_t length)
+{
+   SIZE_T read = 0;
+   return ReadProcessMemory(GetCurrentProcess(), (const void*)(uintptr_t)address, bytes, length, &read) ? read : 0;
+}
+#else
+static pthread_t finder;
+static size_t ReadOwn(uint64_t address, uint8_t* bytes, size_t length)
+{
+   const int memory = open("/proc/self/mem", O_RDONLY | O_CLOEXEC);
+   const ssize_t read = memory >= 0 ? pread(memory, bytes, length, (off_t)address) : -1;
+   if (memory >= 0)
+      close(memory);
+   return read > 0 ? (size_t)read : 0;
+}
+#endif
+
+static int IsProgramAt(uint64_t start, const Mark* known, unsigned int count)
+{
+   uint8_t bytes[MARK_LENGTH];
+   for (unsigned int index = 0; index < count; index++)
+   {
+      const int isThere = ReadOwn(start + known[index].address, bytes, MARK_LENGTH) == MARK_LENGTH && memcmp(bytes, known[index].bytes, MARK_LENGTH) == 0;
+      if (isThere != known[index].isLoaded)
+         return 0;
+   }
+   return count > 0;
+}
+
+static int MayFind(void)
+{
+   Lock();
+   const int may = !finderStops;
+   Unlock();
+   return may;
+}
+
+static uint64_t SearchBlock(uint64_t start, uint64_t end, const Mark* known, unsigned int count)
+{
+   if (end - start < (uint64_t)known[0].address + MARK_LENGTH)
+      return 0;
+
+   for (uint64_t at = start + known[0].address; at < end && MayFind(); at += SEARCH_PIECE)
+   {
+      const size_t length = ReadOwn(at, piece, end - at < sizeof(piece) ? (size_t)(end - at) : sizeof(piece));
+      for (size_t offset = 0; offset + MARK_LENGTH <= length; offset += SEARCH_STEP)
+      {
+         if (memcmp(piece + offset, known[0].bytes, MARK_LENGTH) == 0 && IsProgramAt(at + offset - known[0].address, known, count))
+            return at + offset - known[0].address;
+      }
+   }
+   return 0;
+}
+
+static uint64_t Search(const Mark* known, unsigned int count)
+{
+   uint64_t found = 0;
+#ifdef _WIN32
+   MEMORY_BASIC_INFORMATION block;
+   for (const uint8_t* at = NULL; found == 0 && MayFind() && VirtualQuery(at, &block, sizeof(block)) != 0; at = (const uint8_t*)block.BaseAddress + block.RegionSize)
+   {
+      if (block.State == MEM_COMMIT && block.Type == MEM_PRIVATE && block.Protect == PAGE_READWRITE)
+         found = SearchBlock((uint64_t)(uintptr_t)block.BaseAddress, (uint64_t)(uintptr_t)block.BaseAddress + block.RegionSize, known, count);
+   }
+#else
+   FILE* const blocks = fopen("/proc/self/maps", "r");
+   char text[512];
+   while (blocks != NULL && found == 0 && MayFind() && fgets(text, sizeof(text), blocks) != NULL)
+   {
+      unsigned long long start, end;
+      char access[8];
+      if (sscanf(text, "%llx-%llx %7s", &start, &end, access) == 3 && access[0] == 'r' && access[1] == 'w' && access[3] == 'p')
+         found = SearchBlock(start, end, known, count);
+   }
+   if (blocks != NULL)
+      fclose(blocks);
+#endif
+   return found;
+}
+
+static void FindProgram(void)
+{
+   while (MayFind())
+   {
+      Mark known[MAX_MARKS];
+      Lock();
+      const unsigned int count = program == 0 ? markCount : 0;
+      memcpy(known, marks, sizeof(known));
+      Unlock();
+      const uint64_t found = count > 0 ? Search(known, count) : 0;
+      Lock();
+      if (found != 0 && memcmp(known, marks, sizeof(known)) == 0)
+         program = found;
+      Unlock();
+      for (int pause = 0; pause < SEARCH_PAUSE && MayFind(); pause++)
+         Rest();
+   }
+}
+
+#ifdef _WIN32
+static DWORD WINAPI Find(LPVOID unused)
+{
+   (void)unused;
+   FindProgram();
+   return 0;
+}
+#else
+static void* Find(void* unused)
+{
+   (void)unused;
+   FindProgram();
+   return NULL;
+}
+#endif
+
+// Where the program is, or 0 while it isn't known.
+static uint64_t ProgramNow(void)
+{
+   if (!finding)
+   {
+#ifdef _WIN32
+      finder = CreateThread(NULL, 0, Find, NULL, 0, NULL);
+      finding = finder != NULL;
+#else
+      finding = pthread_create(&finder, NULL, Find, NULL) == 0;
+#endif
+   }
+
+   Lock();
+   if (program != 0 && !IsProgramAt(program, marks, markCount))
+      program = 0;
+   const uint64_t now = program;
+   Unlock();
+   return now;
+}
 
 static unsigned char IsClosed(unsigned int index)
 {
@@ -542,6 +702,11 @@ static int ReadRequest(void)
    if (request == NULL)
       return 0;
 
+   Lock();
+   markCount = 0;
+   program = 0;
+   memset(marks, 0, sizeof(marks));
+   Unlock();
    rangeCount = 0;
    pictureCount = 0;
    wanted[0] = 0;
@@ -577,6 +742,27 @@ static int ReadRequest(void)
          const char* const value = text + (isName ? 7 : 8);
          text[strcspn(text, "\r\n")] = 0;
          snprintf(isName ? recording : library, isName ? sizeof(recording) : sizeof(library), "%s", value);
+         continue;
+      }
+
+      if (strncmp(text, "program ", 8) == 0 || strncmp(text, "file ", 5) == 0)
+      {
+         const char* bytes = ReadHex(strchr(text, ' '), &address);
+         if (markCount < MAX_MARKS && *bytes == ' ' && strspn(++bytes, "0123456789abcdef") == 2 * MARK_LENGTH)
+         {
+            Lock();
+            marks[markCount].address = address;
+            marks[markCount].isLoaded = text[0] == 'p';
+            for (int index = 0; index < MARK_LENGTH; index++)
+            {
+               const char pair[3] = { bytes[2 * index], bytes[(2 * index) + 1], 0 };
+               uint32_t value;
+               ReadHex(pair, &value);
+               marks[markCount].bytes[index] = (uint8_t)value;
+            }
+            markCount++;
+            Unlock();
+         }
          continue;
       }
 
@@ -620,11 +806,15 @@ static void MSGPIAPI Look(void* unused)
          ReadRequest();
 
       const int answers = IsWanted(machine.game) || IsWanted(machine.rom);
+      const uint64_t start = answers && markCount > 0 ? ProgramNow() : 0;
       char* at = AddName(AddName(line, machine.game), machine.rom);
       for (unsigned int range = 0; answers && range < rangeCount; range++)
       {
          PinMAMEReadMemoryMsg message = { .version = 1, .address = ranges[range].address, .size = ranges[range].length, .data = bytes };
-         api->BroadcastMsg(endpoint, readMemoryId, &message);
+         if (markCount == 0)
+            api->BroadcastMsg(endpoint, readMemoryId, &message);
+         else if (start != 0)
+            message.read = (uint32_t)ReadOwn(start + ranges[range].address, bytes, ranges[range].length);
          for (uint32_t index = 0; index < ranges[range].length; index++)
          {
             const int known = index < message.read;
@@ -668,8 +858,16 @@ EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const Msg
 {
    looks = 0;
    recording[0] = library[0] = 0;
+#ifdef _WIN32
+   InitializeCriticalSection(&lock);
+#endif
    if (!ReadRequest())
+   {
+#ifdef _WIN32
+      DeleteCriticalSection(&lock);
+#endif
       return;
+   }
 
    api = msgApi;
    endpoint = sessionId;
@@ -689,9 +887,7 @@ EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const Msg
    switches = NULL;
    switchCount = 0;
    watching = watcherStops = 0;
-#ifdef _WIN32
-   InitializeCriticalSection(&lock);
-#endif
+   finding = finderStops = 0;
    stateSourcesId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_STATE_GET_SRC_MSG);
    sourcesChangedId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_STATE_ON_SRC_CHG_MSG);
    api->SubscribeMsg(endpoint, sourcesChangedId, OnSourcesChanged, NULL);
@@ -721,7 +917,17 @@ EXPORT void MSGPIAPI VpxStudioLivePluginUnload(void)
    Record(NULL);
    Lock();
    watcherStops = 1;
+   finderStops = 1;
    Unlock();
+   if (finding)
+   {
+#ifdef _WIN32
+      WaitForSingleObject(finder, INFINITE);
+      CloseHandle(finder);
+#else
+      pthread_join(finder, NULL);
+#endif
+   }
    if (watching)
    {
 #ifdef _WIN32

@@ -136,7 +136,7 @@ public sealed class MemoryMap
             var archive = Path.Combine(table.Folder, "pinmame", "roms", rom + ".zip");
             if (map is null)
             {
-                return File.Exists(archive) && ProgramRecords.Read(archive) is { } names ? OfRecords(names) : null;
+                return File.Exists(archive) && ProgramRecords.Program(archive) is { } game && ProgramRecords.Read(game) is { } names ? OfRecords(names, LiveOf(game, rom)) : null;
             }
 
             return !File.Exists(archive) ? map
@@ -160,17 +160,39 @@ public sealed class MemoryMap
     internal MemoryMap Bare(MappedPlay play) => new(Regions, [], [], [], [], "", BigEndian) { Play = play, Halves = Halves };
 
     /// <summary>The map of a machine that has none, made from the counts its program names.</summary>
-    internal static MemoryMap OfRecords(IReadOnlyList<(string Name, bool IsPerGame)> names) =>
+    internal static MemoryMap OfRecords(IReadOnlyList<(string Name, bool IsPerGame)> names, ProgramMemory? live = null) =>
         new([new SavedRegion(0, ProgramRecords.LengthOf(names.Count), 0, Nibble.Both)], [], [], [], [], "", bigEndian: false)
         {
-            Records = names.Count, IsFileOnly = true, Play = MappedPlay.None with { Counters = ProgramRecords.Counters(names) },
+            Records = names.Count, IsProgram = true, Program = live, Play = MappedPlay.None with { Counters = ProgramRecords.Counters(names) },
         };
+
+    private static ProgramMemory? LiveOf(byte[] program, string rom)
+    {
+        try
+        {
+            return ProgramMemory.Read(program, rom);
+        }
+        catch (Exception error) when (error is ArgumentOutOfRangeException or IndexOutOfRangeException or OverflowException)
+        {
+            // Its saved file can be read all the same.
+            return null;
+        }
+    }
 
     /// <summary>How many records have to be taken out of the emulator's file first. Zero when the file is the memory itself.</summary>
     internal int Records { get; private init; }
 
+    /// <summary>True for a machine that runs its game as a program and saves files of its own.</summary>
+    internal bool IsProgram { get; private init; }
+
+    /// <summary>What can be read of such a machine while it runs, which is not what it saves.</summary>
+    internal ProgramMemory? Program { get; private init; }
+
     /// <summary>True when only the saved file says anything, and nothing can be read while the machine runs.</summary>
-    public bool IsFileOnly { get; private init; }
+    public bool IsFileOnly => IsProgram && Program is null;
+
+    /// <summary>The map to go by while the machine runs. Null when nothing can be read then.</summary>
+    internal MemoryMap? Live => !IsProgram ? this : Program is { } live ? new([], [], [], [], [], "", bigEndian: false) { Play = live.Play, Program = live } : null;
 
     /// <summary>
     /// How far from its place in the map the memory is found while the machine runs. This platform's memory shows up at four
