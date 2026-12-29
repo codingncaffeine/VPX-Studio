@@ -111,7 +111,7 @@ internal static class Ui
     public static void Click(Window window, Control control)
     {
         // The app works between the press and the release too, and a button that moves away then is not clicked. Then it
-        // is clicked where it is now. One that stayed in its place and did nothing is left alone.
+        // is clicked where it is now. One that can't be pressed is left alone.
         var clicked = false;
         void Note(object? sender, RoutedEventArgs e) => clicked = true;
         control.AddHandler(Button.ClickEvent, Note, RoutingStrategies.Direct | RoutingStrategies.Bubble, handledEventsToo: true);
@@ -120,9 +120,22 @@ internal static class Ui
             for (var tries = 0; tries < 5 && !clicked; tries++)
             {
                 var point = ClickOnce(window, control);
-                if (control is not Button || MiddleOf(window, control) is not { } now || now == point)
+                if (clicked || control is not Button button || MiddleOf(window, control) is not { } now)
                 {
                     break;
+                }
+
+                // A button that can be pressed and was not has had something in the way for a moment, a tip that came up
+                // under the pointer for one. The pointer goes away and comes back, and the press is made again.
+                if (now == point)
+                {
+                    if (!button.IsEffectivelyEnabled)
+                    {
+                        break;
+                    }
+
+                    window.MouseMove(new Point(1, 1));
+                    Pump(0.1);
                 }
             }
         }

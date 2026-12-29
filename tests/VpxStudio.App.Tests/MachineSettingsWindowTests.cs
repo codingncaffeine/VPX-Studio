@@ -291,7 +291,6 @@ public sealed class MachineSettingsWindowTests
 
         // The words are there a moment before the first save is over, and a press that comes before that is not taken.
         Assert.True(Ui.PumpUntil(() => !Model(window).SaveCommand.IsRunning && window.FindControl<Button>("Save")!.IsEffectivelyEnabled));
-        Ui.Pump(0.1);
         Ui.Click(window, window.FindControl<Button>("Save")!);
         Assert.True(Ui.PumpUntil(() => Status(window)?.StartsWith("The table has been played since", StringComparison.Ordinal) == true),
             $"{Status(window)} (saving: {Model(window).SaveCommand.IsRunning}, changes: {Model(window).ChangeCount}, button on: {window.FindControl<Button>("Save")!.IsEffectivelyEnabled}, Visual Pinball running: {rig.VisualPinballRunning})");
