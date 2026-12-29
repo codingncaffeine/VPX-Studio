@@ -86,6 +86,8 @@ The Maintenance button looks after all your tables at once. When several tables 
 
 Its Backglasses page lists the tables that have no backglass file and fetches them from the member sites, one after another. The site that has most of them hands out only a few files a day, so you choose how many backglasses are fetched in a day, and the queue goes on by itself on the following days.
 
+The Leftovers page finds big files in your table folders that Visual Pinball doesn't read, such as an archive left beside a table or a card image a game file was made from, and moves the ones you leave checked to the trash. The Backups page keeps one archive of every table's scores and settings, which is what you can't download again, and puts a backup back after first keeping how things are now.
+
 ### Controllers
 
 The Controls button at the top shows the controllers you have connected by name, next to a picture of a pinball machine. Click a part of the machine, such as a flipper button, the plunger or the coin slot, and press the button on your controller that should work it. Your keyboard keeps working beside it. A gamepad can also be set up in one step, with the triggers as flippers, the right stick as the plunger and the left stick for nudging. The part lights up when you press its button, so you can see that it works before you play.

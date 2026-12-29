@@ -88,4 +88,208 @@ public sealed class MaintenanceViewModel(AppServices services)
 {
     public FixAllViewModel FixAll { get; } = new(services);
     public BackglassesViewModel Backglasses { get; } = new(services);
+    public LeftoversViewModel Leftovers { get; } = new(services);
+    public BackupsViewModel Backups { get; } = new(services);
+}
+
+/// <summary>A big file that nothing uses, with a box to say whether it goes.</summary>
+public sealed partial class LeftoverRow(VpxStudio.Core.Library.Leftover leftover, Action changed) : ObservableObject
+{
+    public VpxStudio.Core.Library.Leftover Leftover { get; } = leftover;
+    public string Name => Path.GetFileName(Leftover.Path);
+    public string Where => $"{MaintenanceText.Size(Leftover.Size)} · in \"{Path.GetFileName(Leftover.Path.Contains(Path.Combine("pinmame", "roms"), StringComparison.Ordinal) ? Path.GetFullPath(Path.Combine(Leftover.Path, "..", "..", "..")) : Path.GetDirectoryName(Leftover.Path)!)}\" · {Leftover.Why}";
+
+    [ObservableProperty]
+    public partial bool IsChosen { get; set; } = true;
+
+    partial void OnIsChosenChanged(bool value) => changed();
+}
+
+/// <summary>The page of the maintenance window for big files in the table folders that nothing reads.</summary>
+public sealed partial class LeftoversViewModel : ObservableObject
+{
+    private readonly AppServices _services;
+
+    public LeftoversViewModel(AppServices services)
+    {
+        _services = services;
+        TrashCommand = new AsyncRelayCommand(TrashAsync, () => _services.TrashAvailable && Rows.Any(row => row.IsChosen));
+        _ = LookAsync();
+    }
+
+    public ObservableCollection<LeftoverRow> Rows { get; } = [];
+    public IAsyncRelayCommand TrashCommand { get; }
+
+    [ObservableProperty]
+    public partial string Summary { get; set; } = "Looking through the table folders…";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    public partial string Status { get; set; } = "";
+
+    public bool HasStatus => Status.Length > 0;
+
+    [ObservableProperty]
+    public partial bool IsError { get; set; }
+
+    /// <summary>What the button says: how much the chosen files take.</summary>
+    [ObservableProperty]
+    public partial string TrashText { get; set; } = "Move to the trash";
+
+    public async Task LookAsync()
+    {
+        var (library, roms) = (_services.Library, _services.Roms);
+        var found = await Task.Run(() => VpxStudio.Core.Library.Leftovers.Find(library, roms));
+        Rows.Clear();
+        foreach (var one in found)
+        {
+            Rows.Add(new LeftoverRow(one, Count));
+        }
+
+        Summary = found.Count == 0 ? "Nothing big is left over in your table folders."
+            : (found.Count == 1 ? "1 big file" : $"{found.Count} big files") + $" in your table folders that Visual Pinball does not read, {MaintenanceText.Size(found.Sum(one => one.Size))} in all. "
+              + "Look them over: a file you put there on purpose is yours to keep. What you leave checked goes to the trash, not away for good."
+              + (_services.TrashAvailable ? "" : " This system has no trash that VPX Studio can use, so remove them yourself.");
+        Count();
+    }
+
+    private void Count()
+    {
+        var chosen = Rows.Where(row => row.IsChosen).ToList();
+        TrashText = chosen.Count == 0 ? "Move to the trash" : $"Move {MaintenanceText.Size(chosen.Sum(row => row.Leftover.Size))} to the trash";
+        TrashCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task TrashAsync()
+    {
+        var (moved, kept) = (0, 0);
+        foreach (var row in Rows.Where(row => row.IsChosen).ToList())
+        {
+            if (await Task.Run(() => _services.MoveToTrash(row.Leftover.Path)))
+            {
+                moved++;
+            }
+            else
+            {
+                kept++;
+            }
+        }
+
+        await LookAsync();
+        (IsError, Status) = (kept > 0, (moved == 1 ? "1 file was moved to the trash" : $"{moved} files were moved to the trash")
+            + (kept == 0 ? "." : kept == 1 ? ", and 1 could not be moved." : $", and {kept} could not be moved."));
+        await _services.RefreshLibrary();
+    }
+}
+
+/// <summary>A backup, with the button that puts it back.</summary>
+public sealed class BackupRow(VpxStudio.Core.Library.BackupInfo backup, Func<VpxStudio.Core.Library.BackupInfo, Task> restore)
+{
+    public string When { get; } = backup.Made.ToString("f", System.Globalization.CultureInfo.CurrentCulture);
+    public string Details { get; } = (backup.Tables == 1 ? "1 table" : $"{backup.Tables} tables") + " · " + MaintenanceText.Size(backup.Size);
+    public IAsyncRelayCommand RestoreCommand { get; } = new AsyncRelayCommand(() => restore(backup));
+}
+
+/// <summary>The page of the maintenance window for backups of every table's scores and settings.</summary>
+public sealed partial class BackupsViewModel : ObservableObject
+{
+    private readonly AppServices _services;
+
+    public BackupsViewModel(AppServices services)
+    {
+        _services = services;
+        CreateCommand = new AsyncRelayCommand(CreateAsync);
+        ShowFolderCommand = new AsyncRelayCommand(() => _services.ShowFolder(Directory.CreateDirectory(_services.BackupsFolder).FullName));
+        _ = ShowAsync();
+    }
+
+    public ObservableCollection<BackupRow> Rows { get; } = [];
+    public IAsyncRelayCommand CreateCommand { get; }
+    public IAsyncRelayCommand ShowFolderCommand { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    public partial string Status { get; set; } = "";
+
+    public bool HasStatus => Status.Length > 0;
+
+    [ObservableProperty]
+    public partial bool IsError { get; set; }
+
+    private async Task ShowAsync()
+    {
+        var folder = _services.BackupsFolder;
+        var found = await Task.Run(() => VpxStudio.Core.Library.TableBackup.List(folder));
+        Rows.Clear();
+        foreach (var one in found)
+        {
+            Rows.Add(new BackupRow(one, RestoreAsync));
+        }
+    }
+
+    private async Task<VpxStudio.Core.Library.BackupInfo?> MakeAsync()
+    {
+        var (library, folder, now) = (_services.Library, _services.BackupsFolder, _services.Now());
+        return await Task.Run(() => VpxStudio.Core.Library.TableBackup.Create(library, folder, now));
+    }
+
+    private async Task CreateAsync()
+    {
+        try
+        {
+            var made = await MakeAsync();
+            (IsError, Status) = (false, made is null ? "There is nothing to back up yet: no table has been played or changed."
+                : $"Backed up the scores and settings of {(made.Tables == 1 ? "1 table" : $"{made.Tables} tables")}.");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            (IsError, Status) = (true, $"The backup could not be made: {error.Message}");
+        }
+
+        await ShowAsync();
+    }
+
+    private async Task RestoreAsync(VpxStudio.Core.Library.BackupInfo backup)
+    {
+        if (!_services.TryBeginPlaying())
+        {
+            (IsError, Status) = (true, "A table is running. Close it first.");
+            return;
+        }
+
+        try
+        {
+            if (await Task.Run(_services.IsVisualPinballRunning))
+            {
+                (IsError, Status) = (true, "Visual Pinball is running. Close it first: a machine writes its memory when it is turned off, and would undo this.");
+                return;
+            }
+
+            // How things are now is kept first, so that putting a backup back can be undone the same way.
+            await MakeAsync();
+            var library = _services.Library;
+            var tables = await Task.Run(() => VpxStudio.Core.Library.TableBackup.Restore(backup.Path, library));
+            (IsError, Status) = (false, $"Put back the scores and settings of {(tables == 1 ? "1 table" : $"{tables} tables")}. How they were before is in the backup made just now.");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            (IsError, Status) = (true, $"The backup could not be put back: {error.Message}");
+        }
+        finally
+        {
+            _services.EndPlaying();
+        }
+
+        await ShowAsync();
+        await _services.RefreshLibrary();
+    }
+}
+
+/// <summary>Words the pages of the maintenance window share.</summary>
+internal static class MaintenanceText
+{
+    /// <summary>A size the way a person says it: "18.6 GB", "312 MB".</summary>
+    public static string Size(long bytes) => bytes >= 1L << 30
+        ? (bytes / (double)(1L << 30)).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture) + " GB"
+        : Math.Max(1, bytes >> 20).ToString(System.Globalization.CultureInfo.CurrentCulture) + " MB";
 }

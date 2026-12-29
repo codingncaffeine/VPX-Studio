@@ -1,0 +1,124 @@
+using System.IO.Compression;
+using VpxStudio.Core.Library;
+using VpxStudio.Tests.Shared;
+
+namespace VpxStudio.Core.Tests;
+
+/// <summary>Looking after a collection: the big files nothing reads, and backups of what can't be downloaded again.</summary>
+public sealed class HousekeepingTests : IDisposable
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 28, 9, 30, 0, TimeSpan.Zero);
+    private readonly string _root = Directory.CreateTempSubdirectory("vpxstudio-test-").FullName;
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    private string Tables => Path.Combine(_root, "Tables");
+    private string Folder => Path.Combine(Tables, "Comet Chasers (Northwind 1987)");
+
+    /// <summary>A file of a size, without writing that much.</summary>
+    private static void Put(string path, long megabytes)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var file = File.Create(path);
+        file.SetLength(megabytes * 1024 * 1024);
+    }
+
+    private async Task<LocalLibrary> LibraryAsync()
+    {
+        TableFile.Write(Path.Combine(Folder, "Comet Chasers (Northwind 1987) v2.vpx"), StandInMachine.Script());
+        return LocalLibrary.Scan(Tables, new TableMatcher(await Sample.CatalogAsync()));
+    }
+
+    [Fact]
+    public async Task OnlyBigFilesThatNothingReadsAreLeftovers()
+    {
+        Put(Path.Combine(Folder, "Music.rar"), 25);
+        Put(Path.Combine(Folder, "small notes.zip"), 1);
+        Put(Path.Combine(Folder, "Comet Chasers (Northwind 1987) v2.directb2s"), 40);
+        Put(Path.Combine(Folder, "pinmame", "roms", StandInMachine.Rom + ".zip"), 30);
+        Put(Path.Combine(Folder, "pinmame", "roms", "comet_pro-1_00_0.sdcard.raw.zip"), 60);
+        Put(Path.Combine(Folder, "pinmame", "roms", "other_100.zip"), 2);
+        Put(Path.Combine(Folder, "medias", "video.zip"), 90);
+
+        var found = Leftovers.Find(await LibraryAsync(), RomCatalog.Empty);
+
+        // The card image among the ROMs and the archive beside the table, the biggest first. The ROM the table asks for,
+        // the backglass, what is small and what lies in the table's other folders are not anyone's leftovers.
+        Assert.Equal(["comet_pro-1_00_0.sdcard.raw.zip", "Music.rar"], found.Select(one => Path.GetFileName(one.Path)));
+        Assert.Equal(60L * 1024 * 1024, found[0].Size);
+        Assert.StartsWith("A file among the ROMs", found[0].Why, StringComparison.Ordinal);
+        Assert.StartsWith("An archive or disk image beside the table", found[1].Why, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ABackupKeepsScoresAndSettingsAndPutsThemBack()
+    {
+        var memory = Path.Combine(Folder, "pinmame", "nvram", StandInMachine.Rom + ".nv");
+        var levels = Path.Combine(Folder, "pinmame", "cfg", StandInMachine.Rom + ".cfg");
+        var options = Path.Combine(Folder, "Comet Chasers (Northwind 1987) v2.ini");
+        foreach (var (file, text) in new[] { (memory, "high scores"), (levels, "levels"), (options, "[Player]\nSoundVolume = 40\n") })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, text);
+        }
+
+        Put(Path.Combine(Folder, "pinmame", "roms", StandInMachine.Rom + ".zip"), 1);
+        var library = await LibraryAsync();
+        var backups = Path.Combine(_root, "backups");
+        Assert.Empty(TableBackup.List(backups));
+
+        var made = TableBackup.Create(library, backups, Now)!;
+        Assert.Equal((1, Now), (made.Tables, made.Made));
+        using (var zip = ZipFile.OpenRead(made.Path))
+        {
+            // What can be downloaded again is not in it.
+            Assert.Equal(
+                ["Comet Chasers (Northwind 1987)/Comet Chasers (Northwind 1987) v2.ini", $"Comet Chasers (Northwind 1987)/pinmame/cfg/{StandInMachine.Rom}.cfg", $"Comet Chasers (Northwind 1987)/pinmame/nvram/{StandInMachine.Rom}.nv"],
+                zip.Entries.Select(entry => entry.FullName).Order(StringComparer.Ordinal));
+        }
+
+        var listed = Assert.Single(TableBackup.List(backups));
+        Assert.Equal((made.Path, 1), (listed.Path, listed.Tables));
+
+        // Scores are lost and a setting is changed. The backup puts both back, and leaves alone what it never had.
+        File.WriteAllText(memory, "wiped");
+        File.Delete(options);
+        File.WriteAllText(Path.Combine(Folder, "pinmame", "nvram", "another.nv"), "kept");
+        Assert.Equal(1, TableBackup.Restore(made.Path, library));
+        Assert.Equal("high scores", File.ReadAllText(memory));
+        Assert.Equal("[Player]\nSoundVolume = 40\n", File.ReadAllText(options));
+        Assert.Equal("kept", File.ReadAllText(Path.Combine(Folder, "pinmame", "nvram", "another.nv")));
+    }
+
+    [Fact]
+    public async Task ABackupOnlyWritesWhereBackupsComeFrom()
+    {
+        Put(Path.Combine(Folder, "pinmame", "roms", StandInMachine.Rom + ".zip"), 1);
+        var library = await LibraryAsync();
+        var archive = Path.Combine(_root, "tables 2026-12-28 09.30.00.zip");
+        using (var zip = ZipFile.Open(archive, ZipArchiveMode.Create))
+        {
+            foreach (var name in new[]
+            {
+                "Comet Chasers (Northwind 1987)/pinmame/nvram/ok.nv", "Comet Chasers (Northwind 1987)/pinmame/roms/planted.zip", "Comet Chasers (Northwind 1987)/script.vbs",
+                "Comet Chasers (Northwind 1987)/pinmame/nvram/../../escaped.nv", "A Table That Is Gone/pinmame/nvram/gone.nv", "../outside.ini",
+            })
+            {
+                using var entry = new StreamWriter(zip.CreateEntry(name).Open());
+                entry.Write("x");
+            }
+        }
+
+        Assert.Equal(1, TableBackup.Restore(archive, library));
+        Assert.Equal(
+            ["Comet Chasers (Northwind 1987) v2.vpx", Path.Combine("pinmame", "nvram", "ok.nv"), Path.Combine("pinmame", "roms", StandInMachine.Rom + ".zip")],
+            Directory.GetFiles(Folder, "*", SearchOption.AllDirectories).Select(file => Path.GetRelativePath(Folder, file)).Order(StringComparer.Ordinal));
+        Assert.False(File.Exists(Path.Combine(_root, "outside.ini")));
+        Assert.False(Directory.Exists(Path.Combine(Tables, "A Table That Is Gone")));
+
+        // With no table that has anything to keep, no archive is made.
+        Directory.Delete(Path.Combine(Folder, "pinmame", "nvram"), recursive: true);
+        Assert.Null(TableBackup.Create(library, Path.Combine(_root, "none"), Now));
+        Assert.Empty(Directory.GetFiles(Path.Combine(_root, "none")));
+    }
+}

@@ -86,5 +86,76 @@
         </Border>
       </Grid>
     </TabItem>
+
+    <!-- Big files in the table folders that nothing reads. -->
+    <TabItem x:Name="LeftoversTab" Header="Leftovers">
+      <Grid RowDefinitions="Auto,*,Auto" DataContext="{Binding Leftovers}" x:DataType="vm:LeftoversViewModel">
+        <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,0,0,1" Padding="24,16">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Leftovers" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock x:Name="LeftoverSummary" Text="{Binding Summary}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBlock x:Name="LeftoverStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <ScrollViewer Grid.Row="1">
+          <ItemsControl x:Name="LeftoverList" ItemsSource="{Binding Rows}" Margin="24,12">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LeftoverRow">
+                <Border Classes="setting">
+                  <Grid ColumnDefinitions="Auto,12,*">
+                    <CheckBox Grid.Column="0" Classes="leftover" IsChecked="{Binding IsChosen}" VerticalAlignment="Center" ToolTip.Tip="Checked: it goes to the trash" />
+                    <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center">
+                      <TextBlock Classes="name" Text="{Binding Name}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      <TextBlock Classes="what" Text="{Binding Where}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <Border Grid.Row="2" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,1,0,0" Padding="24,12">
+          <Button x:Name="LeftoverTrash" Classes="accent small" Content="{Binding TrashText}" Command="{Binding TrashCommand}" HorizontalAlignment="Right" />
+        </Border>
+      </Grid>
+    </TabItem>
+
+    <!-- One archive of every table's scores and settings, and the way back. -->
+    <TabItem x:Name="BackupsTab" Header="Backups">
+      <Grid RowDefinitions="Auto,*,Auto" DataContext="{Binding Backups}" x:DataType="vm:BackupsViewModel">
+        <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,0,0,1" Padding="24,16">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Backups" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Text="A backup keeps what you can't get back by downloading: every machine's memory with its high scores and settings, and the settings beside each table. Tables and ROMs are not in it."
+                       FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBlock x:Name="BackupStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <ScrollViewer Grid.Row="1">
+          <ItemsControl x:Name="BackupList" ItemsSource="{Binding Rows}" Margin="24,12">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:BackupRow">
+                <Border Classes="setting">
+                  <Grid ColumnDefinitions="*,16,Auto">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                      <TextBlock Classes="name" Text="{Binding When}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      <TextBlock Classes="what" Text="{Binding Details}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="small restore" Content="Put it back" Command="{Binding RestoreCommand}" VerticalAlignment="Center"
+                            ToolTip.Tip="Puts these scores and settings back beside the tables. How things are now is backed up first." />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <Border Grid.Row="2" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,1,0,0" Padding="24,12">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Button Grid.Column="0" Classes="link" Content="Show the folder" Command="{Binding ShowFolderCommand}" VerticalAlignment="Center" />
+            <Button Grid.Column="2" x:Name="BackupCreate" Classes="accent small" Content="Back up now" Command="{Binding CreateCommand}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+      </Grid>
+    </TabItem>
   </TabControl>
 </Window>

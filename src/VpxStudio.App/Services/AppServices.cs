@@ -551,6 +551,9 @@ public sealed class AppServices
         MachineProcess.LibraryFor(Settings.Read(settings => settings.VisualPinballPath)) is { } library
         && await AuditRoms(library, [new RomPlace(rom, Path.Combine(tableFolder, "pinmame"), rom)], CancellationToken.None).ConfigureAwait(false) is [var state] ? state : RomState.Complete;
 
+    /// <summary>Where the backups of the tables' scores and settings are kept: with the app's own settings, not in a cache.</summary>
+    public string BackupsFolder => Path.Combine(Path.GetDirectoryName(_pendingFile)!, "backups");
+
     /// <summary>Fetches the backglasses the player's tables lack, a few a day.</summary>
     public BackglassQueue Backglasses { get; }
 
