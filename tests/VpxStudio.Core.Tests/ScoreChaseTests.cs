@@ -14,12 +14,16 @@ public sealed class ScoreChaseTests
         var chase = new ScoreChase(List, null);
         Assert.Null(chase.See(null));
         Assert.Null(chase.See(0));
-        Assert.Null(chase.See(299));
+        Assert.Null(chase.See(199));
 
-        var news = chase.See(300)!;
+        // It is told about from halfway, and again at three quarters and when it is almost there.
+        var news = chase.See(200)!;
         Assert.Equal(new ScoreToBeat(400, 3, null, false), news.Target);
-        Assert.Equal(0.75, news.Progress);
-        Assert.False(news.IsBeaten);
+        Assert.Equal((0.5, 1, false), (news.Progress, news.Step, news.IsBeaten));
+        Assert.Equal(1, chase.See(299)!.Step);
+        Assert.Equal((0.75, 2), (chase.See(300)!.Progress, chase.See(300)!.Step));
+        Assert.Equal(2, chase.See(359)!.Step);
+        Assert.Equal(3, chase.See(360)!.Step);
 
         // The same score is not enough.
         Assert.Equal((1.0, false), (chase.See(400)!.Progress, chase.See(400)!.IsBeaten));

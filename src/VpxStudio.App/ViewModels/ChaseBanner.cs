@@ -18,7 +18,7 @@ public sealed partial class ChaseBanner : ObservableObject
 
     private readonly DispatcherTimer _timer = new();
     private readonly System.Diagnostics.Stopwatch _open = new();
-    private (int Game, long Score, bool IsBeaten)? _shown;
+    private (int Game, long Score, bool IsBeaten, int Step)? _shown;
     private ChaseNews? _next;
 
     public ChaseBanner()
@@ -88,7 +88,8 @@ public sealed partial class ChaseBanner : ObservableObject
         IsShowing = false;
     }
 
-    private static (int, long, bool) KeyOf(ChaseNews news) => (news.Game, news.Target.Score, news.IsBeaten);
+    /// <summary>The banner comes up once for each step of a chase, and once more when the score is beaten.</summary>
+    private static (int, long, bool, int) KeyOf(ChaseNews news) => (news.Game, news.Target.Score, news.IsBeaten, news.IsBeaten ? 0 : news.Step);
 
     private void Next()
     {
@@ -121,7 +122,7 @@ public sealed partial class ChaseBanner : ObservableObject
     private void Fill(ChaseNews news)
     {
         var target = news.Target;
-        Heading = news.IsBeaten ? "SCORE BEATEN" : "CLOSING IN";
+        Heading = news.IsBeaten ? "SCORE BEATEN" : news.Step switch { <= 1 => "HALFWAY THERE", 2 => "CLOSING IN", _ => "ALMOST THERE" };
         Name = target.IsOwnBest ? "Your best score" : target.Goal is { } goal ? $"Goal: {goal}" : target.Initials is { } who ? $"{who}'s score" : target.Place == 1 ? "The best score" : $"The number {target.Place} score";
         Text = news.IsBeaten
             ? target.IsOwnBest || target.Goal is not null ? "Finish the game to make it count." : target.Place == 1 ? "Nobody has done better on this machine." : $"You passed {Number(target.Score)}."

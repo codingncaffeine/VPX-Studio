@@ -11,6 +11,9 @@ public sealed record ScoreToBeat(long Score, int? Place, string? Initials, bool 
 public sealed record ChaseNews(ScoreToBeat Target, long Score, double Progress, int Game)
 {
     public bool IsBeaten => Score > Target.Score;
+
+    /// <summary>How close the game is, in steps: 1 from halfway, 2 from three quarters of the way, 3 when it is almost there. Each step is told once.</summary>
+    public int Step => ScoreChase.StepOf(Progress);
 }
 
 /// <summary>
@@ -19,8 +22,13 @@ public sealed record ChaseNews(ScoreToBeat Target, long Score, double Progress, 
 /// </summary>
 public sealed class ScoreChase
 {
-    /// <summary>How much of the way to the next score has to be behind the player before there is anything to say.</summary>
-    private const double Close = 0.75;
+    /// <summary>
+    /// How much of the way to the next score has to be behind the player before there is anything to say, and before
+    /// there is something to say again: a chase is told about a few times as it gets closer, not once.
+    /// </summary>
+    private static readonly double[] Steps = [0.5, 0.75, 0.9];
+
+    internal static int StepOf(double progress) => Steps.Count(step => progress >= step);
 
     private readonly List<ListedScore> _list;
     private readonly IReadOnlyList<ScoreToBeat> _goals;
@@ -107,6 +115,6 @@ public sealed class ScoreChase
 
         var from = beaten == 0 ? 0 : _targets[beaten - 1].Score;
         var progress = (double)(score - from) / (_targets[beaten].Score - from);
-        return progress >= Close ? new ChaseNews(_targets[beaten], score, progress, _game) : null;
+        return progress >= Steps[0] ? new ChaseNews(_targets[beaten], score, progress, _game) : null;
     }
 }

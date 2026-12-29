@@ -349,8 +349,13 @@ public sealed class LastGameWindowTests
 
         // Three quarters of the way to the best score on the machine, which comes up at once and follows the game.
         Assert.DoesNotContain("CLOSING IN", badge.ShownTexts());
+        Machine(StandInMachine.MemoryAfter(2600, 1, over: false));
+        Assert.True(Ui.PumpUntil(() => badge.ShownTexts().Contains("HALFWAY THERE")));
+        Assert.Contains($"{Number(24000)} points to go", badge.ShownTexts());
+        MachineSettingsWindowTests.Picture(badge, "score-chase-halfway");
         Machine(StandInMachine.MemoryAfter(4400, 1, over: false));
         Assert.True(Ui.PumpUntil(() => badge.ShownTexts().Contains($"{Number(6000)} points to go")));
+        Assert.Contains("CLOSING IN", badge.ShownTexts());
         Assert.Contains("ABC's score", badge.ShownTexts());
         Assert.Contains("#1", badge.ShownTexts());
         Assert.InRange(rig.Services.Chase.BarWidth, 245 + (732 * 0.87), 245 + (732 * 0.89));
@@ -358,6 +363,8 @@ public sealed class LastGameWindowTests
         MachineSettingsWindowTests.Picture(badge, "score-chase");
         Machine(StandInMachine.MemoryAfter(4700, 1, over: false));
         Assert.True(Ui.PumpUntil(() => badge.ShownTexts().Contains($"{Number(3000)} points to go")));
+        Assert.Contains("ALMOST THERE", badge.ShownTexts());
+        MachineSettingsWindowTests.Picture(badge, "score-chase-almost");
         Machine(StandInMachine.MemoryAfter(5100, 1, over: false));
         Assert.True(Ui.PumpUntil(() => badge.ShownTexts().Contains("SCORE BEATEN")));
         Assert.Contains("Nobody has done better on this machine.", badge.ShownTexts());
