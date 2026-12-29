@@ -167,6 +167,11 @@ public sealed class OnlineWindowTests
         Assert.False(Named<Button>(window, "SaveButton").IsEffectivelyEnabled);
         Assert.Equal("ABCD-2345", Named<SelectableTextBlock>(window, "FriendCode").Text);
 
+        Named<Button>(window, "PrivacyButton").BringIntoView();
+        Ui.Pump(0.1);
+        Ui.Click(window, Named<Button>(window, "PrivacyButton"));
+        Assert.EndsWith("/PRIVACY.md", opened[^1].AbsolutePath, StringComparison.Ordinal);
+
         // The key is not in the settings, where anyone could read it.
         Assert.Contains("\"onlineSignedIn\": true", File.ReadAllText(rig.SettingsFile), StringComparison.Ordinal);
         Assert.DoesNotContain("0123456789abcdef", File.ReadAllText(rig.SettingsFile), StringComparison.Ordinal);

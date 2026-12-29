@@ -62,6 +62,9 @@ public sealed partial class OnlineViewModel : ObservableObject
         ShowPicture();
     }
 
+    [RelayCommand]
+    private Task OpenPrivacyAsync() => _services.OpenLink(new Uri("https://github.com/codingncaffeine/VPX-Studio/blob/main/PRIVACY.md"));
+
     /// <summary>Whether scores go to the server. It is kept as soon as it is changed.</summary>
     [ObservableProperty]
     public partial bool SendScores { get; set; }
