@@ -6,7 +6,7 @@
         x:DataType="vm:OnlineViewModel"
         Title="Online profile"
         Icon="/Assets/icon.png"
-        Width="640" Height="780" MinWidth="460" MinHeight="420"
+        Width="700" Height="780" MinWidth="460" MinHeight="420"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BgPrimaryBrush}">
 
@@ -85,7 +85,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:AvatarGroup">
-                <Button Classes="tab" Classes.current="{Binding IsPicked}" Command="{Binding Command}" Content="{Binding Name}" Margin="0,0,16,4" />
+                <Button Classes="tab" Classes.current="{Binding IsPicked}" Command="{Binding Command}" Content="{Binding Name}" Margin="0,0,11,4" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
