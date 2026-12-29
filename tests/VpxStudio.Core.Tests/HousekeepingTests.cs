@@ -40,11 +40,15 @@ public sealed class HousekeepingTests : IDisposable
         Put(Path.Combine(Folder, "pinmame", "roms", "other_100.zip"), 2);
         Put(Path.Combine(Folder, "medias", "video.zip"), 90);
 
+        // A table the list has no game for is looked after like any other.
+        TableFile.Write(Path.Combine(Tables, "Homemade", "Homemade.vpx"), "' no machine");
+        Put(Path.Combine(Tables, "Homemade", "Sounds.7z"), 22);
+
         var found = Leftovers.Find(await LibraryAsync(), RomCatalog.Empty);
 
         // The card image among the ROMs and the archive beside the table, the biggest first. The ROM the table asks for,
         // the backglass, what is small and what lies in the table's other folders are not anyone's leftovers.
-        Assert.Equal(["comet_pro-1_00_0.sdcard.raw.zip", "Music.rar"], found.Select(one => Path.GetFileName(one.Path)));
+        Assert.Equal(["comet_pro-1_00_0.sdcard.raw.zip", "Music.rar", "Sounds.7z"], found.Select(one => Path.GetFileName(one.Path)));
         Assert.Equal(60L * 1024 * 1024, found[0].Size);
         Assert.StartsWith("A file among the ROMs", found[0].Why, StringComparison.Ordinal);
         Assert.StartsWith("An archive or disk image beside the table", found[1].Why, StringComparison.Ordinal);
@@ -63,29 +67,36 @@ public sealed class HousekeepingTests : IDisposable
         }
 
         Put(Path.Combine(Folder, "pinmame", "roms", StandInMachine.Rom + ".zip"), 1);
+
+        // A table the list has no game for has settings worth keeping too.
+        TableFile.Write(Path.Combine(Tables, "Homemade", "Homemade.vpx"), "' no machine");
+        var homemade = Path.Combine(Tables, "Homemade", "Homemade.ini");
+        File.WriteAllText(homemade, "[Player]\nSoundVolume = 70\n");
         var library = await LibraryAsync();
         var backups = Path.Combine(_root, "backups");
         Assert.Empty(TableBackup.List(backups));
 
         var made = TableBackup.Create(library, backups, Now)!;
-        Assert.Equal((1, Now), (made.Tables, made.Made));
+        Assert.Equal((2, Now), (made.Tables, made.Made));
         using (var zip = ZipFile.OpenRead(made.Path))
         {
             // What can be downloaded again is not in it.
             Assert.Equal(
-                ["Comet Chasers (Northwind 1987)/Comet Chasers (Northwind 1987) v2.ini", $"Comet Chasers (Northwind 1987)/pinmame/cfg/{StandInMachine.Rom}.cfg", $"Comet Chasers (Northwind 1987)/pinmame/nvram/{StandInMachine.Rom}.nv"],
+                ["Comet Chasers (Northwind 1987)/Comet Chasers (Northwind 1987) v2.ini", $"Comet Chasers (Northwind 1987)/pinmame/cfg/{StandInMachine.Rom}.cfg", $"Comet Chasers (Northwind 1987)/pinmame/nvram/{StandInMachine.Rom}.nv", "Homemade/Homemade.ini"],
                 zip.Entries.Select(entry => entry.FullName).Order(StringComparer.Ordinal));
         }
 
         var listed = Assert.Single(TableBackup.List(backups));
-        Assert.Equal((made.Path, 1), (listed.Path, listed.Tables));
+        Assert.Equal((made.Path, 2), (listed.Path, listed.Tables));
 
         // Scores are lost and a setting is changed. The backup puts both back, and leaves alone what it never had.
         File.WriteAllText(memory, "wiped");
+        File.WriteAllText(homemade, "changed");
         File.Delete(options);
         File.WriteAllText(Path.Combine(Folder, "pinmame", "nvram", "another.nv"), "kept");
-        Assert.Equal(1, TableBackup.Restore(made.Path, library));
+        Assert.Equal(2, TableBackup.Restore(made.Path, library));
         Assert.Equal("high scores", File.ReadAllText(memory));
+        Assert.Equal("[Player]\nSoundVolume = 70\n", File.ReadAllText(homemade));
         Assert.Equal("[Player]\nSoundVolume = 40\n", File.ReadAllText(options));
         Assert.Equal("kept", File.ReadAllText(Path.Combine(Folder, "pinmame", "nvram", "another.nv")));
     }

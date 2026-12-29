@@ -21,7 +21,7 @@ public static class Leftovers
     public static IReadOnlyList<Leftover> Find(LocalLibrary library, RomCatalog roms)
     {
         var found = new List<Leftover>();
-        foreach (var folder in library.Tables.GroupBy(table => table.Folder, StringComparer.Ordinal))
+        foreach (var folder in library.All.GroupBy(table => table.Folder, StringComparer.Ordinal))
         {
             try
             {

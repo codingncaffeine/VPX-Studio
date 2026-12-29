@@ -38,7 +38,7 @@ public static class TableBackup
     /// <summary>Makes a backup of every table folder in the collection. Null when there was nothing to keep.</summary>
     public static BackupInfo? Create(LocalLibrary library, string backupsFolder, DateTimeOffset now)
     {
-        var folders = library.Tables.Select(table => table.Folder).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        var folders = library.All.Select(table => table.Folder).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         Directory.CreateDirectory(backupsFolder);
         var path = Path.Combine(backupsFolder, Start + now.ToString("yyyy-MM-dd HH.mm.ss", System.Globalization.CultureInfo.InvariantCulture) + Ending);
         var part = path + ".part";
@@ -108,7 +108,7 @@ public static class TableBackup
     /// </summary>
     public static int Restore(string backup, LocalLibrary library)
     {
-        var folders = library.Tables.Select(table => table.Folder).Distinct(StringComparer.Ordinal).ToDictionary(folder => Path.GetFileName(folder), StringComparer.Ordinal);
+        var folders = library.All.Select(table => table.Folder).Distinct(StringComparer.Ordinal).ToDictionary(folder => Path.GetFileName(folder), StringComparer.Ordinal);
         var restored = new HashSet<string>(StringComparer.Ordinal);
         using var zip = ZipFile.OpenRead(backup);
         foreach (var entry in zip.Entries)

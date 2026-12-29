@@ -43,6 +43,9 @@ public sealed class LocalLibrary
     /// <summary>Every table on this computer that was matched to a game.</summary>
     public IEnumerable<LocalTable> Tables => _byGame.Values.SelectMany(tables => tables);
 
+    /// <summary>Every table in the folder, whether the list has a game for it or not.</summary>
+    public IEnumerable<LocalTable> All => Tables.Concat(Unmatched);
+
     /// <summary>The game a table was matched to, or null for one the list has no sure match for.</summary>
     public CatalogGame? GameOf(string tablePath) => _games.GetValueOrDefault(tablePath);
 
