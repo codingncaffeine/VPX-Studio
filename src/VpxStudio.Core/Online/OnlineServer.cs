@@ -29,7 +29,37 @@ public sealed record OnlinePlace(long Id, string? City, string? State, string Co
 }
 
 /// <summary>The player as the server knows them. The initials are null until some were picked, or when they are no longer allowed.</summary>
-public sealed record OnlinePlayer(long Player, string? Initials, int? Avatar, OnlinePlace? Place, string Code);
+public sealed record OnlinePlayer(long Player, string? Initials, int? Avatar, OnlinePlace? Place, string Code)
+{
+    /// <summary>The friend code as it is easiest to read and pass on.</summary>
+    public string SpacedCode => Code.Length == 8 ? $"{Code[..4]}-{Code[4..]}" : Code;
+}
+
+/// <summary>Someone the player follows, as everyone can see them.</summary>
+public sealed record OnlineFriend(long Player, string Initials, int? Avatar, string? City, string? State, string? Country)
+{
+    public string? PlaceName => Country is null ? null : new OnlinePlace(0, City, State, Country).Name;
+}
+
+/// <summary>A player's best score on a game.</summary>
+public sealed record OnlineScore(long Player, long Score);
+
+/// <summary>The best scores on a game, by its id in the table list.</summary>
+public sealed record OnlineGame(string Game, IReadOnlyList<OnlineScore> Scores);
+
+/// <summary>The scores of the player and of everyone they follow.</summary>
+public sealed record OnlineComparison(long Player, IReadOnlyList<OnlineFriend> Friends, IReadOnlyList<OnlineGame> Games);
+
+/// <summary>Where the player's best score stands on a table's board.</summary>
+/// <param name="State">"checking" or "taken-down" for one that is not shown to others.</param>
+public sealed record BoardPlace(long Score, int? Place, bool About, string? State);
+
+/// <summary>What became of a score. The message says why it did not count.</summary>
+public sealed record ScoreAnswer(bool Counted, string? Code, string? Message, IReadOnlyDictionary<string, BoardPlace?>? Places);
+
+/// <summary>What the server says to a result.</summary>
+/// <param name="Wants">"recording" when the recording of the game is to be sent, too.</param>
+public sealed record ResultAnswer(string? Wants, ScoreAnswer? Score);
 
 /// <summary>A sign-in that was started: the page to open, the code it shows, and the secret that fetches the result.</summary>
 public sealed record OnlineSignIn(string Secret, string Code, Uri Url, int Seconds);
@@ -75,6 +105,37 @@ public sealed class OnlineServer(HttpClient http, Uri? address = null)
 
     public Task DeleteAsync(string token, CancellationToken cancel = default) => SendAsync<JsonElement>(HttpMethod.Delete, "v1/me", token, null, cancel);
 
+    /// <summary>Everyone's best scores among the player and the friends they follow.</summary>
+    public Task<OnlineComparison> ComparisonAsync(string token, CancellationToken cancel = default) => SendAsync<OnlineComparison>(HttpMethod.Get, "v1/friends/scores", token, null, cancel);
+
+    public Task FollowAsync(string token, string code, CancellationToken cancel = default) => SendAsync<JsonElement>(HttpMethod.Post, "v1/friends", token, new { code }, cancel);
+
+    public Task UnfollowAsync(string token, long player, CancellationToken cancel = default) =>
+        SendAsync<JsonElement>(HttpMethod.Delete, string.Create(CultureInfo.InvariantCulture, $"v1/friends/{player}"), token, null, cancel);
+
+    /// <summary>Says that a game on a table begins, and gives the ticket its score has to come with.</summary>
+    public async Task<string> BeginAsync(string token, string table, CancellationToken cancel = default) =>
+        (await SendAsync<Begun>(HttpMethod.Post, "v1/games", token, new { table }, cancel).ConfigureAwait(false)).Ticket ?? throw Unreadable();
+
+    /// <summary>Only games for one player by the maker's rules are ever sent.</summary>
+    public Task<ResultAnswer> SendResultAsync(string token, GameToSend game, CancellationToken cancel = default) => SendAsync<ResultAnswer>(HttpMethod.Post, "v1/results", token, new
+    {
+        table = game.Table,
+        rom = game.Rom,
+        score = game.Score,
+        seconds = game.Seconds,
+        machineSeconds = game.MachineSeconds,
+        ticket = game.Ticket,
+        recorded = game.Recorded,
+        players = 1,
+        factoryRules = true,
+        fair = new { table = game.Fair.Table, script = game.Fair.Script, aids = game.Fair.Aids.Select(aid => aid.ToString()) },
+        unlocks = game.Unlocks,
+    }, cancel);
+
+    public Task SendRecordingAsync(string token, string table, byte[] recording, CancellationToken cancel = default) =>
+        SendAsync<JsonElement>(HttpMethod.Put, "v1/recordings/" + Uri.EscapeDataString(table), token, recording, cancel);
+
     /// <summary>The places that start with what was typed, the largest first.</summary>
     public async Task<IReadOnlyList<OnlinePlace>> PlacesAsync(string text, CancellationToken cancel = default) =>
         (await SendAsync<Found>(HttpMethod.Get, "v1/places?q=" + Uri.EscapeDataString(text), null, null, cancel).ConfigureAwait(false)).Places ?? [];
@@ -93,7 +154,7 @@ public sealed class OnlineServer(HttpClient http, Uri? address = null)
 
             if (body is not null)
             {
-                request.Content = JsonContent.Create(body, options: Json);
+                request.Content = body is byte[] bytes ? new ByteArrayContent(bytes) : JsonContent.Create(body, options: Json);
             }
 
             using var answer = await http.SendAsync(request, patience.Token).ConfigureAwait(false);
@@ -135,6 +196,8 @@ public sealed class OnlineServer(HttpClient http, Uri? address = null)
     private static OnlineException Unreadable(Exception? inner = null) => new("The server's answer could not be read. There may be a newer version of VPX Studio.", "unreadable", inner);
 
     private sealed record Collected(bool Done, string? Token);
+
+    private sealed record Begun(string? Ticket);
 
     private sealed record Found(IReadOnlyList<OnlinePlace>? Places);
 

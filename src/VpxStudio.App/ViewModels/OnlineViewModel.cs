@@ -58,8 +58,21 @@ public sealed partial class OnlineViewModel : ObservableObject
         }
 
         Groups = groups;
+        SendScores = services.Settings.Read(settings => settings.SendScores);
         ShowPicture();
     }
+
+    /// <summary>Whether scores go to the server. It is kept as soon as it is changed.</summary>
+    [ObservableProperty]
+    public partial bool SendScores { get; set; }
+
+    partial void OnSendScoresChanged(bool value) => _ = Task.Run(() =>
+    {
+        if (_services.Settings.Read(settings => settings.SendScores) != value)
+        {
+            _services.Settings.Update(settings => settings.SendScores = value);
+        }
+    });
 
     /// <summary>The pictures to pick from, in groups.</summary>
     public IReadOnlyList<AvatarGroup> Groups { get; }
@@ -251,7 +264,7 @@ public sealed partial class OnlineViewModel : ObservableObject
         _saved = player;
         Initials = player.Initials ?? "";
         IsNew = player.Initials is null;
-        FriendCode = player.Code.Length == 8 ? $"{player.Code[..4]}-{player.Code[4..]}" : player.Code;
+        FriendCode = player.SpacedCode;
         Avatar = player.Avatar;
         ShowPicture();
         Choose(player.Place);

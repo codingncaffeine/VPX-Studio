@@ -58,6 +58,7 @@ public sealed class AppServices
         Loudness = new LoudnessLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "loudness.json"));
         Plays = new PlayLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "plays.jsonl"));
         Proofs = new ScoreProofs(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "best-games"));
+        Outbox = new ScoreOutbox(Online, settings, Proofs, Path.Combine(Path.GetDirectoryName(_pendingFile)!, "to-send.json"));
         UnlockLog = new UnlockLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "achievements.jsonl"));
         Unlocks = new UnlockQueue(() => _ = Task.Run(() =>
         {
@@ -96,6 +97,9 @@ public sealed class AppServices
 
     /// <summary>The recordings of the best games.</summary>
     public ScoreProofs Proofs { get; }
+
+    /// <summary>Sends games to the server, once the player has turned that on.</summary>
+    public ScoreOutbox Outbox { get; }
 
     /// <summary>The player's own scores on a table, the best one first. It touches the disk: call it from a worker.</summary>
     public IReadOnlyList<HighScore> ScoresOf(LocalTable table)

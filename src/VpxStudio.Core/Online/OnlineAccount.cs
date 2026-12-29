@@ -90,6 +90,22 @@ public sealed class OnlineAccount(OnlineServer server, SettingsStore settings, I
         await ForgetAsync().ConfigureAwait(false);
     }
 
+    /// <summary>Everyone's best scores among the player and their friends.</summary>
+    public Task<OnlineComparison> ComparisonAsync() => WithKeyAsync(token => server.ComparisonAsync(token));
+
+    /// <summary>Follows the player with this friend code.</summary>
+    public Task FollowAsync(string code) => WithKeyAsync(async token =>
+    {
+        await server.FollowAsync(token, code).ConfigureAwait(false);
+        return true;
+    });
+
+    public Task UnfollowAsync(long player) => WithKeyAsync(async token =>
+    {
+        await server.UnfollowAsync(token, player).ConfigureAwait(false);
+        return true;
+    });
+
     private async Task<string?> KeyAsync() => _token ??= await secrets.LoadAsync(Site, Name).ConfigureAwait(false);
 
     private async Task<OnlinePlayer> NotedAsync(Func<string, Task<OnlinePlayer>> ask)
@@ -107,7 +123,7 @@ public sealed class OnlineAccount(OnlineServer server, SettingsStore settings, I
         return player;
     }
 
-    private async Task<T> WithKeyAsync<T>(Func<string, Task<T>> ask)
+    internal async Task<T> WithKeyAsync<T>(Func<string, Task<T>> ask)
     {
         if (await KeyAsync().ConfigureAwait(false) is not { } token)
         {

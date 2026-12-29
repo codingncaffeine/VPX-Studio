@@ -1,0 +1,159 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VpxStudio.App.ViewModels"
+             xmlns:v="using:VpxStudio.App.Views"
+             x:Class="VpxStudio.App.Views.FriendsView"
+             x:DataType="vm:FriendsViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.friend">
+      <Setter Property="Background" Value="#CC1A1A1D" />
+      <Setter Property="BorderBrush" Value="#26FFFFFF" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="CornerRadius" Value="24" />
+      <Setter Property="Padding" Value="8,5,16,5" />
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.friend.picked">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.friend.picked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.shared">
+      <Setter Property="Background" Value="#CC1A1A1D" />
+      <Setter Property="BorderBrush" Value="#26FFFFFF" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="16,14" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="TextBlock.news">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.news.leading">
+      <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+    </Style>
+    <Style Selector="Border.score">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="8,4" />
+    </Style>
+    <Style Selector="Border.score.you">
+      <Setter Property="Background" Value="#1FFFFFFF" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <Panel MaxWidth="1500" Margin="28,20,28,28">
+      <StackPanel x:Name="LoadingPart" IsVisible="{Binding IsLoading}" Spacing="12" HorizontalAlignment="Center" Margin="0,60,0,0">
+        <TextBlock Text="Getting your friends' scores…" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
+        <ProgressBar IsIndeterminate="{Binding IsLoading}" Width="240" Height="4" MinHeight="4" />
+      </StackPanel>
+
+      <StackPanel x:Name="SignedOutPart" IsVisible="{Binding IsSignedOut}" Spacing="14" MaxWidth="520" HorizontalAlignment="Center" Margin="0,60,0,0">
+        <TextBlock Text="Compare scores with your friends" FontSize="20" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock Text="Sign in to get a friend code. Trade codes with a friend, and every table you both play shows up here with both of your scores." FontSize="14" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+        <Button x:Name="SignInButton" Classes="accent" Content="Sign in" Command="{Binding SignInCommand}" HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <StackPanel x:Name="UnreachablePart" IsVisible="{Binding IsUnreachable}" Spacing="14" MaxWidth="520" HorizontalAlignment="Center" Margin="0,60,0,0">
+        <TextBlock Text="{Binding Status}" FontSize="14" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <Button Classes="accent" Content="Try again" Command="{Binding RefreshCommand}" HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <StackPanel x:Name="ReadyPart" IsVisible="{Binding IsReady}" Spacing="16">
+        <Border x:Name="SendingPart" Classes="panel" IsVisible="{Binding IsNotSending}">
+          <Grid ColumnDefinitions="*,16,Auto">
+            <TextBlock Text="Your friends can't see your scores, because VPX Studio isn't sending them. Your profile lists everything that is sent." FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <Button Grid.Column="2" x:Name="TurnOnButton" Classes="accent small" Content="Send my scores" Command="{Binding TurnOnSendingCommand}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <WrapPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,32,8">
+            <TextBlock Text="Your friend code" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <SelectableTextBlock x:Name="OwnCodeText" Text="{Binding OwnCode}" FontSize="16" FontWeight="SemiBold" LetterSpacing="1" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <Button x:Name="CopyButton" Classes="link" Content="Copy" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+            <TextBox x:Name="CodeBox" Classes="field" Text="{Binding Code}" PlaceholderText="A friend's code" Width="190" AutomationProperties.Name="A friend's code" />
+            <Button x:Name="AddButton" Classes="accent small" Content="Add friend" Command="{Binding AddCommand}" VerticalAlignment="Center" />
+            <Button Classes="link" Content="Refresh" Command="{Binding RefreshCommand}" />
+          </StackPanel>
+        </WrapPanel>
+        <TextBlock x:Name="StatusText" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+
+        <TextBlock x:Name="NoFriends" IsVisible="{Binding HasNoFriends}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                   Text="You haven't added any friends yet. Ask a friend for the code on their Friends tab and enter it above. To see your scores, they need to add your code, too." />
+
+        <StackPanel IsVisible="{Binding HasFriends}" Spacing="10">
+          <ItemsControl x:Name="FriendChoices" ItemsSource="{Binding Friends}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FriendChoice">
+                <Button Classes="friend" Classes.picked="{Binding IsPicked}" Command="{Binding Command}" ToolTip.Tip="{Binding Tip}">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <v:AvatarView Avatar="{Binding Avatar}" IsVisible="{Binding HasAvatar}" Width="36" Height="36" />
+                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Grid ColumnDefinitions="*,16,Auto">
+            <TextBlock x:Name="SummaryText" Text="{Binding Summary}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <Button Grid.Column="2" x:Name="RemoveButton" Classes="link" Content="{Binding RemoveText}" Command="{Binding RemoveCommand}" IsVisible="{Binding HasPicked}" />
+          </Grid>
+
+          <ItemsControl x:Name="SharedTables" ItemsSource="{Binding Tables}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <v:TilesPanel MinTileWidth="320" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FriendTable">
+                <Button Classes="shared" Command="{Binding OpenCommand}">
+                  <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*">
+                      <v:ArtView x:Name="Wheel" File="{Binding Wheel}" IsVisible="{Binding !#Wheel.IsMissing}" Width="68" Height="68" Margin="0,-4,14,-4" />
+                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Classes="sharedname" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Classes="news" Classes.leading="{Binding IsLeading}" Text="{Binding News}" FontSize="12" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FriendScoreRow">
+                          <Border Classes="score" Classes.you="{Binding IsYou}">
+                            <Grid ColumnDefinitions="20,28,10,*,Auto">
+                              <TextBlock Text="{Binding Place}" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                              <v:AvatarView Grid.Column="1" Avatar="{Binding Avatar}" Width="28" Height="28" />
+                              <TextBlock Grid.Column="3" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                              <TextBlock Grid.Column="4" Classes="friendscore" Text="{Binding Score}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{Binding Others}" IsVisible="{Binding HasOthers}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </StackPanel>
+      </StackPanel>
+    </Panel>
+  </ScrollViewer>
+</UserControl>

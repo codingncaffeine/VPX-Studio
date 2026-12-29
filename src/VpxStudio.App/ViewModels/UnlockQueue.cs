@@ -9,13 +9,13 @@ namespace VpxStudio.App.ViewModels;
 /// <summary>An unlocked achievement as it is shown, or word that nothing will be unlocked in this game.</summary>
 public sealed class UnlockCard
 {
-    public UnlockCard(Achievement achievement, string table)
+    public UnlockCard(Achievement achievement, string table, string? wheel = null)
     {
         Heading = achievement.Tier == AchievementTier.Expert ? "EXPERT ACHIEVEMENT UNLOCKED" : "ACHIEVEMENT UNLOCKED";
         Name = achievement.Name;
         Text = achievement.Text;
         Table = achievement.IsPerTable ? table : null;
-        Face = new(achievement);
+        Face = new(achievement, wheel);
     }
 
     public UnlockCard(IReadOnlyList<RuleChange> changes)

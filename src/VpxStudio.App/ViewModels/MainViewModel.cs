@@ -51,6 +51,8 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(OnlineText));
             OnPropertyChanged(nameof(OnlineAvatar));
             OnPropertyChanged(nameof(HasOnlineAvatar));
+            LoadFriends();
+            _ = Task.Run(_services.Outbox.FlushAsync);
         };
         WheelCommand = new RelayCommand(() => _services.OpenWheel(Selected?.Installed.FirstOrDefault()?.TablePath));
         OpenPictureCommand = new RelayCommand(() => IsPictureOpen = Selected is { HasNoPicture: false });
@@ -413,6 +415,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (_services.Listed is { } listedGames)
             {
                 await _services.Arrivals.StartAsync(listedGames);
+                _ = Task.Run(_services.Outbox.FlushAsync);
             }
 
             _ = CheckVisualPinballAsync();
@@ -518,7 +521,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnIsInUseChanged(bool value) => LetClipPlay();
 
-    partial void OnIsViewingChanged(bool value) => LetClipPlay();
+    partial void OnIsViewingChanged(bool value)
+    {
+        LetClipPlay();
+        LoadFriends();
+    }
 
     partial void OnIsPictureOpenChanged(bool value) => LetClipPlay();
 

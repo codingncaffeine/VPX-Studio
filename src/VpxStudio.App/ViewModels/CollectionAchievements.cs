@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using VpxStudio.App.Services;
 using VpxStudio.Core.Library;
+using VpxStudio.Core.Media;
 using VpxStudio.Core.Play;
 
 namespace VpxStudio.App.ViewModels;
@@ -18,9 +19,12 @@ public readonly record struct Reached(int Unlocked, int Total)
 
 /// <summary>A game of the player's on the page for the whole collection.</summary>
 /// <param name="open">Opens its page, or null for a table that isn't matched to a game.</param>
-public sealed class GameReachedRow(string name, Reached reached, Action? open)
+public sealed class GameReachedRow(string name, Reached reached, Action? open, string? wheel = null)
 {
     public string Name { get; } = name;
+
+    /// <summary>The file with the table's logo, or null when it has none.</summary>
+    public string? Wheel { get; } = wheel;
     public Reached Reached { get; } = reached;
     public double Part => Reached.Part;
     public bool IsFinished => Reached.IsFinished;
@@ -29,9 +33,9 @@ public sealed class GameReachedRow(string name, Reached reached, Action? open)
 }
 
 /// <summary>An achievement the player unlocked not long ago.</summary>
-public sealed class LatestUnlock(Achievement achievement, string table, DateTimeOffset at, DateTimeOffset now)
+public sealed class LatestUnlock(Achievement achievement, string table, DateTimeOffset at, DateTimeOffset now, string? wheel = null)
 {
-    public BadgeFace Face { get; } = new(achievement);
+    public BadgeFace Face { get; } = new(achievement, wheel);
     public string Name { get; } = achievement.Name;
     public string Table { get; } = table;
     public string When { get; } = PlayedText.When(at, now);
@@ -81,15 +85,16 @@ public sealed class CollectionAchievements
                 .Select(group => (Id: (string?)group.Key, group.First().Game!.Name, Tables: (IReadOnlyList<LocalTable>)group.Select(one => one.Table).ToList()))
                 .Concat(library.Unmatched.Select(table => (Id: (string?)null, table.Name, Tables: (IReadOnlyList<LocalTable>)[table])))
                 .AsParallel().AsOrdered().WithDegreeOfParallelism(2)
-                .Select(game => (game.Id, game.Name, Progress: TableProgress.Read(program, game.Tables, game.Id, plays, unlocks, game.Tables.Any(table => TableProgress.HasList(program, table, plays)))))
+                .Select(game => (game.Id, game.Name, Progress: TableProgress.Read(program, game.Tables, game.Id, plays, unlocks, game.Tables.Any(table => TableProgress.HasList(program, table, plays))),
+                    Wheel: game.Tables.Select(table => TableArt.Find(table, TableArt.Wheel)).FirstOrDefault(path => path is not null)))
                 .ToList();
             var collection = TableProgress.OfCollection(plays, unlocks);
-            var rows = games.Select(game => new GameReachedRow(game.Name, Reached.In(game.Progress), game.Id is { } id ? () => open(id) : null))
+            var rows = games.Select(game => new GameReachedRow(game.Name, Reached.In(game.Progress), game.Id is { } id ? () => open(id) : null, game.Wheel))
                 .OrderBy(row => row.IsFinished ? 1 : row.Reached.IsStarted ? 0 : 2).ThenByDescending(row => row.Part).ThenBy(row => row.Name, StringComparer.OrdinalIgnoreCase).ToList();
-            var latest = games.SelectMany(game => game.Progress.Select(one => (One: one, game.Name)))
-                .Concat(collection.Select(one => (One: one, Name: "Your collection")))
+            var latest = games.SelectMany(game => game.Progress.Select(one => (One: one, game.Name, game.Wheel)))
+                .Concat(collection.Select(one => (One: one, Name: "Your collection", Wheel: (string?)null)))
                 .Where(entry => entry.One.UnlockedAt is not null).OrderByDescending(entry => entry.One.UnlockedAt).Take(MostLatest)
-                .Select(entry => new LatestUnlock(entry.One.Achievement, entry.Name, entry.One.UnlockedAt!.Value, now)).ToList();
+                .Select(entry => new LatestUnlock(entry.One.Achievement, entry.Name, entry.One.UnlockedAt!.Value, now, entry.Wheel)).ToList();
             return new CollectionAchievements(
                 games.Where(game => game.Id is not null).ToDictionary(game => game.Id!, game => Reached.In(game.Progress), StringComparer.Ordinal),
                 rows,

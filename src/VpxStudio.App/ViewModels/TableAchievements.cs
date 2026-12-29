@@ -1,12 +1,19 @@
 using System.Globalization;
 using VpxStudio.Core.Library;
+using VpxStudio.Core.Media;
 using VpxStudio.Core.Play;
 
 namespace VpxStudio.App.ViewModels;
 
 /// <summary>What stands in the middle of an achievement's badge.</summary>
-public sealed class BadgeFace(Achievement achievement)
+/// <param name="wheel">The file with the logo of the table, which stands on what only this table has.</param>
+public sealed class BadgeFace(Achievement achievement, string? wheel = null)
 {
+    public string? Wheel { get; } = achievement.Goal is null ? null : wheel;
+
+    /// <summary>A whole badge of its own, for what every table has and for the collection.</summary>
+    public string? Own { get; } = achievement.Goal is null ? $"avares://vpxstudio/Assets/Goals/{achievement.Id}.webp" : null;
+
     public bool IsStar { get; } = achievement.Symbol == "star";
     public bool IsCrown { get; } = achievement.Symbol == "crown";
     public string? Letters { get; } = achievement.Symbol is "star" or "crown" ? null : achievement.Symbol;
@@ -14,11 +21,11 @@ public sealed class BadgeFace(Achievement achievement)
 
 /// <summary>An achievement of a table, with how far the player is.</summary>
 /// <param name="seesSwitches">False while the plugin is off, so that nothing can be seen of the table itself.</param>
-public sealed class AchievementCard(AchievementProgress progress, DateTimeOffset now, bool seesSwitches = true)
+public sealed class AchievementCard(AchievementProgress progress, DateTimeOffset now, bool seesSwitches = true, string? wheel = null)
 {
     public const string NeedsLive = "Turn on \"Show achievements while I play\" in Settings to unlock this";
 
-    public BadgeFace Face { get; } = new(progress.Achievement);
+    public BadgeFace Face { get; } = new(progress.Achievement, wheel);
     public string Name { get; } = progress.Achievement.Name;
     public string Text { get; } = progress.Achievement.Text;
     public bool IsExpert { get; } = progress.Achievement.Tier == AchievementTier.Expert;
@@ -106,8 +113,9 @@ public sealed class TableAchievements
             var lists = tables.Select(table => TableProgress.MachineList(program, table, plays)).ToList();
 
             var progress = TableProgress.Read(program, tables, gameId, plays, services.UnlockLog.Read(), lists.Any(list => list is not { Count: 0 }));
+            var wheel = tables.Select(table => TableArt.Find(table, TableArt.Wheel)).FirstOrDefault(path => path is not null);
             return new TableAchievements(
-                progress.Select(one => new AchievementCard(one, now, live)).ToList(),
+                progress.Select(one => new AchievementCard(one, now, live, wheel)).ToList(),
                 tables.Select((table, index) => new TableScores(
                     tables.Count > 1 ? table.Name : null,
                     lists[index],

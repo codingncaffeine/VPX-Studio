@@ -4,6 +4,7 @@ using VpxStudio.App.Services;
 using VpxStudio.Core.Firmware;
 using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Library;
+using VpxStudio.Core.Online;
 using VpxStudio.Core.Play;
 using VpxStudio.Core.Settings;
 using VpxStudio.Core.Vpx;
@@ -746,6 +747,7 @@ public sealed partial class LocalTableRow : ObservableObject
         }
 
         var tellsChase = !_services.Settings.Read(settings => settings.HideChase);
+        var wheel = VpxStudio.Core.Media.TableArt.Find(_table, VpxStudio.Core.Media.TableArt.Wheel);
         ChaseNews? chase = null;
         var saidOff = false;
         while (!playing.IsCompleted)
@@ -765,7 +767,7 @@ public sealed partial class LocalTableRow : ObservableObject
 
                 if (unlocked.Count > 0)
                 {
-                    var cards = unlocked.Select(one => new UnlockCard(one, game?.Name ?? _table.Name)).ToList();
+                    var cards = unlocked.Select(one => new UnlockCard(one, game?.Name ?? _table.Name, wheel)).ToList();
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => _services.Unlocks.Show(cards));
                 }
 
@@ -788,6 +790,20 @@ public sealed partial class LocalTableRow : ObservableObject
             _services.Unlocks.Clear();
             _services.Chase.Clear();
         });
+    }
+
+    /// <summary>Nobody waits for this: the card says what became of the score once that is known.</summary>
+    private async Task SendAsync(GameToSend game, PlayCard? card)
+    {
+        try
+        {
+            var answer = await Task.Run(() => _services.Outbox.SendAsync(game));
+            card?.Online = game.Score is null ? null : PlayCard.Tell(answer);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The score is on the player's own list all the same.
+        }
     }
 
     private async Task PlayAsync()
@@ -820,6 +836,10 @@ public sealed partial class LocalTableRow : ObservableObject
         {
             var game = _services.Library.GameOf(_table.TablePath);
             FinishedPlay? finished = null;
+            GameToSend? toSend = null;
+
+            // The boards are kept by release. For a table the app didn't install, the file's name has to say which one it is.
+            var release = _table.InstalledFile?.Id ?? (_services.Library.VersionOf(_table.TablePath) is { IsNewer: false } known ? known.File.Id : null);
             var exitCode = await Task.Run(async () =>
             {
                 var session = PlaySession.Begin(program!, _table, _services.Now());
@@ -828,6 +848,7 @@ public sealed partial class LocalTableRow : ObservableObject
                 using var feed = OpenFeed(program!, session.Rules);
                 var controls = _services.FindControlsFile();
                 var aids = FairPlay.AidsOf(_table.TablePath, controls);
+                var ticket = _services.Outbox.BeginAsync(release);
                 var playing = _services.PlayTable(program!, _table.TablePath, feed?.RequestFile);
 
                 // The table's file is read while the table is played, so that nobody has to wait for it.
@@ -851,10 +872,18 @@ public sealed partial class LocalTableRow : ObservableObject
                 try
                 {
                     finished = session.End(_services.Plays, _services.UnlockLog, game, _services.Now());
-                    if (recording is not null && _table.InstalledFile?.Id is { } fileId && finished is { IsBest: true, Result.OwnScore: { } score } && await reading is { } fair)
+                    if (recording is not null && release is { } fileId && finished is { IsBest: true, Result.OwnScore: { } score } && await reading is { } fair)
                     {
                         fair = fair with { Aids = [.. fair.Aids.Union(aids).Union(FairPlay.AidsOf(_table.TablePath, controls)).Order()] };
                         _services.Proofs.Keep(new ScoreProof(fileId, recording.Rom, score, _services.Now() - played, (int)played.TotalSeconds, (int)recording.Length.TotalSeconds, fair), recording);
+                    }
+
+                    if (_services.Outbox.IsOn && finished is not null && await reading is { } how)
+                    {
+                        how = how with { Aids = [.. how.Aids.Union(aids).Union(FairPlay.AidsOf(_table.TablePath, controls)).Order()] };
+                        toSend = ScoreOutbox.From(finished, release, await ticket, played, recording?.Length, how, release is null ? null : _services.Proofs.Find(release)?.Proof.Score, _services.UnlockLog.Read()
+                            .Where(unlock => unlock.Table == _table.TablePath || (game is not null && unlock.GameId == game.Id) || unlock.Achievement.StartsWith("all-", StringComparison.Ordinal))
+                            .OrderByDescending(unlock => unlock.At).Select(unlock => unlock.Achievement));
                     }
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -870,6 +899,15 @@ public sealed partial class LocalTableRow : ObservableObject
             IsError = failed;
             Status = failed ? $"Visual Pinball closed right away (exit code {exitCode})." : null;
             LastGame = finished?.Result is null ? null : new PlayCard(finished);
+            if (toSend is not null)
+            {
+                _ = SendAsync(toSend, LastGame);
+            }
+            else if (release is null && finished is { Result: { CanBeHighScore: true, OwnScore: > 0 }, RuleChanges.Count: 0 } && _services.Outbox.IsOn)
+            {
+                LastGame?.Online = "This score stays on this computer, because VPX Studio can't tell which release of the table you have.";
+            }
+
             await _services.RefreshLibrary();
         }
         catch (InvalidOperationException error)

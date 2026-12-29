@@ -26,13 +26,44 @@ public sealed partial class MainViewModel
     public partial bool IsOnCollection { get; set; }
 
     /// <summary>The page is only made while it is open.</summary>
-    public CollectionAchievements? ShownCollection => IsOnCollection ? Collection : null;
+    public CollectionAchievements? ShownCollection => IsOnCollection && !IsOnFriends ? Collection : null;
 
     /// <summary>Where the way back from a table's page leads.</summary>
-    public string BackText => IsOnCollection ? "Achievements" : "All tables";
+    public string BackText => !IsOnCollection ? "All tables" : IsOnFriends ? "Friends" : "Achievements";
 
     [RelayCommand]
     private void OpenCollection() => IsOnCollection = true;
+
+    /// <summary>The other tab of the page.</summary>
+    public FriendsViewModel Friends => field ??= new FriendsViewModel(_services, OpenAchievements);
+
+    /// <summary>True while the page shows the friends in place of the achievements.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOnReached), nameof(ShownCollection), nameof(BackText))]
+    public partial bool IsOnFriends { get; set; }
+
+    public bool IsOnReached => !IsOnFriends;
+
+    [RelayCommand]
+    private void ShowReachedTab() => IsOnFriends = false;
+
+    [RelayCommand]
+    private void ShowFriendsTab()
+    {
+        IsOnFriends = true;
+        _ = Friends.LoadAsync();
+    }
+
+    /// <summary>The scores of friends may have changed while the page was closed, or while a table was open.</summary>
+    partial void OnIsOnCollectionChanged(bool value) => LoadFriends();
+
+    private void LoadFriends()
+    {
+        if (IsOnCollection && IsOnFriends && !IsViewing)
+        {
+            _ = Friends.LoadAsync();
+        }
+    }
 
     /// <summary>Opens a game on its achievements, whether the grid shows it at the moment or not.</summary>
     private void OpenAchievements(string id)

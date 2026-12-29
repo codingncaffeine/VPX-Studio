@@ -1,10 +1,12 @@
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using VpxStudio.Core.Online;
 using VpxStudio.Core.Play;
 
 namespace VpxStudio.App.ViewModels;
 
 /// <summary>What the app says after a game: the score, how it compares, and what the player did.</summary>
-public sealed class PlayCard
+public sealed partial class PlayCard : ObservableObject
 {
     private const int MostFeats = 8;
     private const string LeftEarly = "You left before the game was over, so this score doesn't go on your list.";
@@ -60,6 +62,29 @@ public sealed class PlayCard
     public bool HasFeats => Feats.Length > 0;
     public string Notes { get; }
     public bool HasNotes => Notes.Length > 0;
+
+    /// <summary>What became of the score online. Null when it wasn't sent.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasOnline))]
+    public partial string? Online { get; set; }
+
+    public bool HasOnline => Online is not null;
+
+    /// <summary>The server's answer in a sentence. Null when only achievements were sent.</summary>
+    public static string? Tell(ResultAnswer? answer) => answer switch
+    {
+        null => "Your score will be sent as soon as the server can take it.",
+        { Score: null } => null,
+        { Score: { Counted: false, Message: var why } } => $"Your score isn't online. {why}",
+        { Score.Places: { } places } when places.GetValueOrDefault("all") is { } best => best switch
+        {
+            { State: "checking" } => "Your score was sent. Others will see it once it has been checked.",
+            { State: not null } => "Your score was sent.",
+            { Place: { } place } => string.Create(CultureInfo.CurrentCulture, $"Your score was sent. Your best is {(best.About ? "about " : "")}number {place:N0} among all players."),
+            _ => "Your score was sent.",
+        },
+        _ => "Your score was sent.",
+    };
 
     private static string Number(long value) => value.ToString("N0", CultureInfo.CurrentCulture);
 }

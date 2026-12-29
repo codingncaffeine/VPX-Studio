@@ -56,15 +56,19 @@ The Achievements tab on a table's page shows how far along you are with each of 
 
 The Achievements button at the top opens a page with the achievements of all your tables, so you can see which ones you're close to finishing.
 
-While you play a table from VPX Studio, the emulator also records which switches the ball hits and when. It can play such a recording back to the same score. The recording of your best game on each table is kept on your computer and isn't sent anywhere.
+While you play a table from VPX Studio, the emulator also records which switches the ball hits and when. It can play such a recording back to the same score. The recording of your best game on each table is kept on your computer. It's only sent if you turn on sending your scores and the server asks for it, which it does for the best scores on a table.
 
 A table you no longer want can be removed from the same place. VPX Studio tells you exactly what goes with it, asks first, and moves it to the trash, so it can still be brought back.
 
 ### Your online profile
 
-You can sign in with Discord or GitHub to set up a profile for the online scoreboards that are planned for a later version. You choose three initials, a picture from a set that comes with the app and, if you like, a city, state or country from a list. Signing in is optional, and everything else works without it.
+You can sign in with Discord or GitHub to set up a profile and compare scores with your friends. You choose three initials, a picture from a set that comes with the app and, if you like, a city, state or country from a list. Signing in is optional, and everything else works without it.
 
-The sign-in happens in your own browser, so VPX Studio never sees your password. The server keeps your initials, your picture, your place if you chose one, a friend code, and a scrambled version of your Discord or GitHub account number to recognize you by. It doesn't keep your name or your email address. Scores and achievements aren't sent yet. You can delete the online account, and everything the server has about you, from the same window.
+The sign-in happens in your own browser, so VPX Studio never sees your password. The server keeps your initials, your picture, your place if you chose one, a friend code, and a scrambled version of your Discord or GitHub account number to recognize you by. It doesn't keep your name or your email address. You can delete the online account, and everything the server has about you, from the same window.
+
+Your scores and achievements stay on your computer until you turn on "Send my scores and achievements" in your profile, which lists everything that is sent. Once it's on, a game counts online if you play it alone, by the machine's factory rules, on a table whose release VPX Studio can recognize. If the server can't be reached when a game ends, the result is sent later. If you start a game without a connection, the achievements you earn in it still count online, but its score stays on your computer.
+
+The Friends tab, next to your achievements, shows your friend code. Enter a friend's code there, and every table you both play appears with both of your scores and how far apart they are. To see your scores, your friend needs to add your code, too.
 
 ### Wheel view
 

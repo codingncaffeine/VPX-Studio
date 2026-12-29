@@ -43,7 +43,7 @@
               <TextBlock Text="What is kept" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
               <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
                          Text="Your initials, your picture, and your place if you choose one. To recognize you the next time, the server also keeps a scrambled version of your account number. VPX Studio never sees your password, and it doesn't keep your Discord or GitHub name or your email address. You can delete all of it at any time." />
-              <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Text="Your scores aren't sent yet. That comes in a later version." />
+              <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Text="Your scores are only sent if you turn that on in your profile." />
             </StackPanel>
           </Border>
         </StackPanel>
@@ -128,6 +128,11 @@
             </Panel>
           </ScrollViewer>
           <TextBlock Text="Everyone can see it. Places are from GeoNames (geonames.org), CC BY 4.0." FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+
+          <TextBlock Text="Scores" FontSize="15" FontWeight="SemiBold" Margin="0,6,0,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <CheckBox x:Name="SendScoresBox" IsChecked="{Binding SendScores}" Content="Send my scores and achievements" FontSize="13" />
+          <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                     Text="After each game, VPX Studio sends your score, your achievements on that table, how long you played, which table and ROM it was, a checksum of the table's file and script, and whether ball control, thrown balls or your own physics were on. For the best scores, it also sends a recording of the machine's switches. Everyone can see your best scores. No file names or folders are sent, and nothing else about your computer." />
 
           <Border Classes="panel" Margin="0,8,0,0">
             <StackPanel Spacing="8">
