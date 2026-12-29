@@ -60,6 +60,10 @@ While you play a table from VPX Studio, the emulator also records which switches
 
 A table you no longer want can be removed from the same place. VPX Studio tells you exactly what goes with it, asks first, and moves it to the trash, so it can still be brought back.
 
+### Updates
+
+VPX Studio looks for a new version of itself when it starts and tells you at the bottom of the window. The AppImage, the Windows version, the unpacked Linux version and the .deb update and restart themselves when you press the button. Every download is compared with the checksum on the release page before anything is replaced. If you installed VPX Studio from the AUR, your package manager updates it. You can turn the check off in Settings, on the VPX Studio tab.
+
 ### Your online profile
 
 You can sign in with Discord or GitHub to set up a profile and compare scores with your friends. You choose three initials, a picture from a set that comes with the app and, if you like, a city, state or country from a list. Signing in is optional, and everything else works without it.

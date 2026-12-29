@@ -16,6 +16,7 @@ Everything is self-contained: .NET ships inside.
 - **Friends** — The Achievements page has a Friends tab. Trade friend codes, and every table you both play shows up with both of your scores and how far apart they are.
 - **Chase your friends** — The banner that tells you when you're closing in on a score now covers your friends' scores, with their picture, and the top places on the leaderboard.
 - **695 pictures for your profile** — Pick one from eight groups, from flippers and bumpers to monsters and spaceships. It shows up next to your initials on the leaderboards.
+- **Updates from inside the app** — VPX Studio now tells you when a new version is out. The AppImage, the Windows version, the unpacked Linux version and the .deb can update and restart themselves with one button. The AUR package is updated by your package manager, as before. You can turn the check off in Settings.
 - **Achievements with their own art** — Achievements that belong to one table show that table's wheel art, and the ones every table shares have new badges.
 - **Score goals for more tables** — Tables that keep their own high score list, as many original tables do, now have that list read after a game. They get the high score achievements, and several of them have score goals of their own. These scores stay on your computer.
 
@@ -30,4 +31,5 @@ Everything is self-contained: .NET ships inside.
 - Only a couple of real games have been sent from the app so far, and the banner hasn't been seen with a friend's score in a real game yet.
 - The score goals for tables with their own high score list have hardly been tried in real games yet. A score counts there once it makes the table's list, and VPX Studio can't tell whether more than one person was playing.
 - The points needed for the new score goals are estimates. If one is far too easy or too hard, please open an issue.
+- The updater was tried with the AppImage and the unpacked Linux version. On Windows, only its parts have been tested, and installing the .deb this way hasn't been tried yet.
 - The Windows build is built, tested and started by automated checks, but nobody has used it by hand yet.

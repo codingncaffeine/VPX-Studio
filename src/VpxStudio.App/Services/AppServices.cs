@@ -9,6 +9,7 @@ using VpxStudio.Core.Play;
 using VpxStudio.Core.Settings;
 using VpxStudio.App.ViewModels;
 using VpxStudio.Core.Sites;
+using VpxStudio.Core.Updates;
 using VpxStudio.Core.Vpx;
 
 namespace VpxStudio.App.Services;
@@ -17,6 +18,7 @@ public enum SettingsTab
 {
     Logins,
     VisualPinball,
+    App,
 }
 
 /// <summary>What the windows work with. Built once before the first window; tests build their own with stand-ins.</summary>
@@ -38,6 +40,9 @@ public sealed class AppServices
         var releases = new VpxReleases(http, releasesSource);
         LatestRelease = cancel => releases.LatestAsync(VpxReleases.ThisPlatform, cancel);
         InstallVpx = (release, folder, progress) => VpxInstaller.InstallAsync(http, release, folder, Path.Combine(workFolder, "visual-pinball"), progress);
+        var updates = new AppReleases(http, Uri.TryCreate(Environment.GetEnvironmentVariable("VPXSTUDIO_UPDATE_API"), UriKind.Absolute, out var standIn) ? standIn : null);
+        LatestApp = kind => updates.LatestAsync(kind);
+        InstallApp = (release, install, progress) => AppUpdater.InstallAsync(http, release, install, Path.Combine(workFolder, "update"), progress);
         LatestVpmu = cancel => Vpmu.LatestAsync(http, VpxReleases.ThisPlatform, cancel: cancel);
         InstallVpmu = (release, program, settingsFile, progress) => Vpmu.InstallAsync(http, release, program, settingsFile, Path.Combine(workFolder, "vpmu"), progress);
         InstallScriptFix = (table, fix) => ScriptFixes.InstallAsync(http, table, fix);
@@ -634,6 +639,26 @@ public sealed class AppServices
     public Func<VpxRelease, string, IProgress<VpxInstallStage>, Task<string>> InstallVpx { get; set; }
 
     /// <summary>Which Visual Pinball is installed and which is the newest. Made on the window's thread, on first use.</summary>
+    /// <summary>The version that is running.</summary>
+    public Version AppVersion { get; set; } = typeof(AppServices).Assembly.GetName().Version ?? new Version(0, 0);
+
+    /// <summary>How this copy was installed. It touches the disk: call it from a worker.</summary>
+    public Func<AppInstall> FindInstall { get; set; } = AppInstall.Current;
+
+    /// <summary>Asks for the newest VPX Studio, with the file for this kind of copy.</summary>
+    public Func<InstallKind, Task<AppRelease?>> LatestApp { get; set; }
+
+    /// <summary>Puts a new version in the place of this one, and gives what starts it.</summary>
+    public Func<AppRelease, AppInstall, IProgress<double>, Task<System.Diagnostics.ProcessStartInfo>> InstallApp { get; set; }
+
+    /// <summary>Starts the new version and closes this one. The app sets it.</summary>
+    public Action<System.Diagnostics.ProcessStartInfo> Restart { get; set; } = _ => { };
+
+    private AppUpdateViewModel? _update;
+
+    /// <summary>The update of VPX Studio itself.</summary>
+    public AppUpdateViewModel Update => _update ??= new AppUpdateViewModel(this);
+
     public VpxUpdateViewModel Vpx => _vpx ??= new VpxUpdateViewModel(this);
 
     /// <summary>Opens the first-run window. The main window sets it.</summary>

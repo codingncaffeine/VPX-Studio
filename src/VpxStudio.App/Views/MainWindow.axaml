@@ -829,8 +829,8 @@
         <Border Grid.Column="0" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
         <TextBlock Grid.Column="1" x:Name="NoticeText" Text="{Binding Notice}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                    Foreground="{DynamicResource TextPrimaryBrush}" />
-        <Button Grid.Column="2" x:Name="NoticeAction" Classes="accent small" Content="{Binding NoticeActionText}" Command="{Binding NoticeCommand}" Margin="12,0,0,0" />
-        <Button Grid.Column="3" x:Name="NoticeDismiss" Classes="link" Content="Not now" Command="{Binding DismissNoticeCommand}" Margin="8,0,0,0" />
+        <Button Grid.Column="2" x:Name="NoticeAction" Classes="accent small" Content="{Binding NoticeActionText}" Command="{Binding NoticeCommand}" IsVisible="{Binding HasNoticeAction}" Margin="12,0,0,0" />
+        <Button Grid.Column="3" x:Name="NoticeDismiss" Classes="link" Content="Not now" Command="{Binding DismissNoticeCommand}" IsVisible="{Binding HasNoticeAction}" Margin="8,0,0,0" />
       </Grid>
     </Border>
 

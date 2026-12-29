@@ -70,7 +70,7 @@ public sealed partial class MainViewModel : ObservableObject
             Years = AnyYear;
             Author = null;
         });
-        NoticeCommand = new AsyncRelayCommand(() => _offersLive ? AddLiveAsync() : _services.Vpx.HasProgram ? _services.OpenSettings(SettingsTab.VisualPinball) : _services.OpenSetup());
+        NoticeCommand = new AsyncRelayCommand(() => _offersLive ? AddLiveAsync() : ShowsUpdate ? _services.Update.ActCommand.ExecuteAsync(null) : _services.Vpx.HasProgram ? _services.OpenSettings(SettingsTab.VisualPinball) : _services.OpenSetup());
         DismissNoticeCommand = new RelayCommand(() =>
         {
             if (_offersLive)
@@ -79,6 +79,10 @@ public sealed partial class MainViewModel : ObservableObject
                 _offersLive = false;
                 _ = Task.Run(() => _services.Settings.Update(settings => settings.ShowLive = false));
             }
+            else if (ShowsUpdate)
+            {
+                _updateDismissed = true;
+            }
             else
             {
                 _noticeDismissed = true;
@@ -86,6 +90,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             ShowNotice();
         });
+        _services.Update.PropertyChanged += (_, _) => ShowNotice();
         _services.Vpx.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName is nameof(VpxUpdateViewModel.UpdateAvailable) or nameof(VpxUpdateViewModel.HasProgram) or nameof(VpxUpdateViewModel.LatestText))
@@ -141,6 +146,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string NoticeActionText { get; set; } = "";
 
+    /// <summary>False while there is nothing to press, as during a download.</summary>
+    [ObservableProperty]
+    public partial bool HasNoticeAction { get; set; } = true;
+
+    private bool _updateDismissed;
+
+    private bool ShowsUpdate => !_updateDismissed && _services.Update.HasUpdate;
+
     public bool HasNotice => !string.IsNullOrEmpty(Notice);
 
     /// <summary>Looks for a newer Visual Pinball and, on a first run without one, offers to set it up.</summary>
@@ -192,10 +205,16 @@ public sealed partial class MainViewModel : ObservableObject
     private void ShowNotice()
     {
         var vpx = _services.Vpx;
+        HasNoticeAction = true;
         if (_offersLive && vpx.HasProgram)
         {
             Notice = "VPX Studio can show your achievements while you play. That takes a small plugin for Visual Pinball.";
             NoticeActionText = "Add it";
+        }
+        else if (ShowsUpdate)
+        {
+            var update = _services.Update;
+            (Notice, NoticeActionText, HasNoticeAction) = (update.Status, update.ActionText, !update.IsBusy);
         }
         else if (_noticeDismissed)
         {

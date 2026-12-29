@@ -38,7 +38,13 @@ public class App : Application
                 services.Pictures.Stop();
                 services.Accounts.Dispose();
             };
+            services.Restart = next =>
+            {
+                System.Diagnostics.Process.Start(next)?.Dispose();
+                desktop.Shutdown();
+            };
             _ = viewModel.LoadAsync();
+            _ = services.Update.StartAsync();
         }
 
         base.OnFrameworkInitializationCompleted();

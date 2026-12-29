@@ -56,6 +56,9 @@ public sealed class AppSettings
     /// <summary>The number of the player's picture, for the same reason.</summary>
     public int? OnlineAvatar { get; set; }
 
+    /// <summary>True when the player doesn't want the app to look for a newer version of itself.</summary>
+    public bool SkipUpdateCheck { get; set; }
+
     /// <summary>True once the player has agreed to send scores and achievements to the server.</summary>
     public bool SendScores { get; set; }
 

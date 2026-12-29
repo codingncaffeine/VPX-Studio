@@ -46,7 +46,7 @@ Your own scores and achievements on your computer stay where they are.
 
 ## Other connections
 
-Without an account, VPX Studio still downloads the table list, pictures and updates, and it signs in to the table sites you give it a login for. Those sites receive your network address and what you ask them for, as they would from a browser.
+Without an account, VPX Studio still downloads the table list and pictures, asks GitHub for new versions of itself and of Visual Pinball, and it signs in to the table sites you give it a login for. Those sites receive your network address and what you ask them for, as they would from a browser.
 
 ## Questions
 

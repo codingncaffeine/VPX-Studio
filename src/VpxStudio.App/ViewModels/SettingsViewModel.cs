@@ -314,6 +314,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>The installed and newest Visual Pinball, with the update button.</summary>
     public VpxUpdateViewModel Vpx { get; }
+    public AppUpdateViewModel Update => _services.Update;
 
     public VpmuViewModel Vpmu { get; }
 
