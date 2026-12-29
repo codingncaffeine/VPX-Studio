@@ -63,6 +63,8 @@
                   <TextBlock Classes="name" Text="The machine's sound" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <TextBlock Classes="what" Text="The machine's own sounds, speech and music. At 100% they play as the emulator makes them, and 200% is twice as loud."
                              FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <TextBlock x:Name="MachineVolumeNote" Classes="what" Text="{Binding MachineNote}" IsVisible="{Binding HasMachineNote}"
+                             FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center">
                   <Slider x:Name="MachineVolume" Classes="value" Minimum="0" Maximum="{Binding MostMachine}" Value="{Binding Machine}" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="20" />

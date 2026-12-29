@@ -174,29 +174,40 @@ public sealed class MachineSettingsTests : IDisposable
             File.ReadAllText(OptionsPath));
     }
 
+    /// <summary>The emulator's file for a ROM: whatever comes first, then the levels its channels started at and the levels they have now.</summary>
+    private void PutMixer(byte[] started, byte[]? now = null)
+    {
+        var file = new byte[120];
+        "MAMECFG"u8.CopyTo(file);
+        file.AsSpan(file.Length - 50).Fill(0xFF);
+        started.CopyTo(file, file.Length - 50);
+        (now ?? started).CopyTo(file, file.Length - 25);
+        Directory.CreateDirectory(Path.GetDirectoryName(MixerPath)!);
+        File.WriteAllBytes(MixerPath, file);
+    }
+
+    private string MixerPath => Path.Combine(Path.GetDirectoryName(TablePath)!, "pinmame", "cfg", StandInMachine.Rom + ".cfg");
+
+    private byte[] MixerNow => File.ReadAllBytes(MixerPath)[^25..^22];
+
     [Fact]
     public void ATablesOwnVolumeIsReadWrittenAndTakenOutAgain()
     {
-        var table = Table(null, withMaps: false).TablePath;
-        Assert.Equal(new TableSound(null, null), TableSound.Read(table, "VPinMAME"));
+        var table = Table(null, withMaps: false);
+        Assert.Equal(new TableSound(null, null), TableSound.Read(table));
+        Assert.Equal(200, TableSound.MostMachine(table));
 
         // Nothing to say makes no file.
-        TableSound.Save(table, "VPinMAME", new TableSound(null, null));
+        TableSound.Save(table, new TableSound(null, null));
         Assert.False(File.Exists(OptionsPath));
 
         File.WriteAllText(OptionsPath, "[TableOption]\nA = 1\n\n[Player]\n; kept\nBallTrailStrength = 0.5\n");
-        TableSound.Save(table, "VPinMAME", new TableSound(150, 40));
+        TableSound.Save(table, new TableSound(150, 40));
         Assert.Equal("[TableOption]\nA = 1\n\n[Player]\n; kept\nBallTrailStrength = 0.5\nSoundVolume = 40\nAudioSource.PinMAME.Gain = 1.5\n", File.ReadAllText(OptionsPath));
-        Assert.Equal(new TableSound(150, 40), TableSound.Read(table, "VPinMAME"));
+        Assert.Equal(new TableSound(150, 40), TableSound.Read(table));
 
-        // The other emulator's sound has a name of its own, and a table that runs none has only its playfield.
-        Assert.Equal(new TableSound(null, 40), TableSound.Read(table, "VPMU"));
-        Assert.Equal(new TableSound(null, 40), TableSound.Read(table, null));
-        TableSound.Save(table, "VPMU.Controller".Replace(".Controller", "", StringComparison.Ordinal), new TableSound(80, 40));
-        Assert.Contains("AudioSource.VPMU.Gain = 0.8", File.ReadAllText(OptionsPath));
-
-        TableSound.Save(table, "VPinMAME", new TableSound(null, null));
-        Assert.Equal("[TableOption]\nA = 1\n\n[Player]\n; kept\nBallTrailStrength = 0.5\nAudioSource.VPMU.Gain = 0.8\n", File.ReadAllText(OptionsPath));
+        TableSound.Save(table, new TableSound(null, null));
+        Assert.Equal("[TableOption]\nA = 1\n\n[Player]\n; kept\nBallTrailStrength = 0.5\n", File.ReadAllText(OptionsPath));
 
         // What counts for every table comes from Visual Pinball's own settings, where an empty line means its own default.
         var all = Path.Combine(_root, "VPinballX.ini");
@@ -206,11 +217,95 @@ public sealed class MachineSettingsTests : IDisposable
     }
 
     [Fact]
+    public void TheOtherEmulatorsSoundHasANameOfItsOwnAndATableWithoutOneHasOnlyItsPlayfield()
+    {
+        var other = Table(null, withMaps: false, script: "Const cGameName = \"smpl_116\"\r\nSet Controller = CreateObject(\"VPMU.Controller\")\r\n");
+        TableSound.Save(other, new TableSound(80, 40));
+        Assert.Equal("[Player]\nSoundVolume = 40\nAudioSource.VPMU.Gain = 0.8\n", File.ReadAllText(OptionsPath));
+        Assert.Equal(new TableSound(80, 40), TableSound.Read(other));
+
+        var none = Table(null, withMaps: false, script: "Sub Table_Init\r\nEnd Sub\r\n");
+        Assert.Equal(new TableSound(null, 40), TableSound.Read(none));
+        TableSound.Save(none, new TableSound(150, 35));
+        Assert.Equal("[Player]\nSoundVolume = 35\nAudioSource.VPMU.Gain = 0.8\n", File.ReadAllText(OptionsPath));
+    }
+
+    [Fact]
+    public void AMachineTheEmulatorStartsSoftIsMadeLouderAtTheEmulatorFirst()
+    {
+        // One channel at a fifth of what it can be: five times louder is within reach, and none of it is Visual Pinball's doing.
+        var table = Table(null, withMaps: false);
+        PutMixer([20]);
+        Assert.Equal(500, TableSound.MostMachine(table));
+        Assert.Equal(new TableSound(null, null), TableSound.Read(table));
+
+        TableSound.Save(table, new TableSound(300, null));
+        Assert.Equal(60, MixerNow[0]);
+        Assert.Equal("[Player]\nAudioSource.PinMAME.Gain = 1\n", File.ReadAllText(OptionsPath));
+        Assert.Equal(new TableSound(300, null), TableSound.Read(table));
+
+        TableSound.Save(table, new TableSound(900, null));
+        Assert.Equal(100, MixerNow[0]);
+        Assert.Equal(new TableSound(500, null), TableSound.Read(table));
+
+        // Softer than the emulator starts it is Visual Pinball's part alone, and the levels are as they started.
+        TableSound.Save(table, new TableSound(50, null));
+        Assert.Equal(20, MixerNow[0]);
+        Assert.Contains("AudioSource.PinMAME.Gain = 0.5", File.ReadAllText(OptionsPath));
+        Assert.Equal(new TableSound(50, null), TableSound.Read(table));
+
+        // Giving the table back to the volume for all tables puts the levels back too.
+        TableSound.Save(table, new TableSound(400, null));
+        TableSound.Save(table, new TableSound(null, null));
+        Assert.Equal(20, MixerNow[0]);
+        Assert.DoesNotContain("Gain", File.ReadAllText(OptionsPath));
+        Assert.Equal(new TableSound(null, null), TableSound.Read(table));
+    }
+
+    [Fact]
+    public void SeveralChannelsKeepTheirBalanceAndVisualPinballDoesWhatTheLevelsCannot()
+    {
+        var table = Table(null, withMaps: false);
+        PutMixer([30, 30, 60]);
+        Assert.Equal(200, TableSound.MostMachine(table));
+
+        // The loudest channel can go from 60 to 100, and the rest of twice as loud is Visual Pinball's.
+        TableSound.Save(table, new TableSound(200, null));
+        Assert.Equal([50, 50, 100], MixerNow);
+        Assert.Contains("AudioSource.PinMAME.Gain = 1.2", File.ReadAllText(OptionsPath));
+        Assert.Equal(new TableSound(200, null), TableSound.Read(table));
+
+        // A machine whose channels are as high as they go has only Visual Pinball's part.
+        PutMixer([100, 75]);
+        TableSound.Save(table, new TableSound(150, null));
+        Assert.Equal([100, 75], MixerNow[..2]);
+        Assert.Contains("AudioSource.PinMAME.Gain = 1.5", File.ReadAllText(OptionsPath));
+    }
+
+    [Fact]
+    public void AFileThatIsNotTheEmulatorsIsLeftAlone()
+    {
+        var table = Table(null, withMaps: false);
+        PutMixer([20], [120]);
+        Assert.Null(MachineMixer.Read(MixerPath));
+        PutMixer([20, 0xFF], [20, 30]);
+        Assert.Null(MachineMixer.Read(MixerPath));
+        File.WriteAllBytes(MixerPath, new byte[120]);
+        Assert.Null(MachineMixer.Read(MixerPath));
+        Assert.Equal(200, TableSound.MostMachine(table));
+
+        var before = File.ReadAllBytes(MixerPath);
+        TableSound.Save(table, new TableSound(180, null));
+        Assert.Equal(before, File.ReadAllBytes(MixerPath));
+        Assert.Contains("AudioSource.PinMAME.Gain = 1.8", File.ReadAllText(OptionsPath));
+    }
+
+    [Fact]
     public void ATableWithAnOldCameraFileAndNoSettingsFileKeepsItsCamera()
     {
-        var table = Table(null, withMaps: false).TablePath;
-        File.WriteAllText(Path.ChangeExtension(table, ".pov"), "camera");
-        Assert.Throws<InvalidOperationException>(() => TableSound.Save(table, "VPinMAME", new TableSound(150, null)));
+        var table = Table(null, withMaps: false);
+        File.WriteAllText(Path.ChangeExtension(table.TablePath, ".pov"), "camera");
+        Assert.Throws<InvalidOperationException>(() => TableSound.Save(table, new TableSound(150, null)));
         Assert.False(File.Exists(OptionsPath));
     }
 

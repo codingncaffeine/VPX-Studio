@@ -336,6 +336,44 @@ public sealed class MachineSettingsWindowTests
     });
 
     [Fact]
+    public Task AMachineTheEmulatorStartsSoftCanBeTurnedUpFurther() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+
+        // The emulator's own file for the machine: one sound channel, at a fifth of what it can be.
+        var levels = Path.Combine(rig.Tables, Folder, "pinmame", "cfg", StandInMachine.Rom + ".cfg");
+        Directory.CreateDirectory(Path.GetDirectoryName(levels)!);
+        var file = new byte[120];
+        "MAMECFG"u8.CopyTo(file);
+        file.AsSpan(file.Length - 50).Fill(0xFF);
+        (file[^50], file[^25]) = (20, 20);
+        File.WriteAllBytes(levels, file);
+        var window = Open(rig, StandInMachine.Memory());
+        window.FindControl<ListBox>("PageList")!.SelectedIndex = 0;
+        Ui.Pump(0.2);
+        var slider = window.Shown<Slider>().Single(one => one.Name == "MachineVolume");
+        string? Text(string name) => window.Shown<TextBlock>().SingleOrDefault(text => text.Name == name)?.Text;
+
+        Assert.Equal(500, slider.Maximum);
+        Assert.Equal("The emulator starts this machine much softer than most, so it can go up to 500% here without distorting.", Text("MachineVolumeNote"));
+        Assert.Equal("100%", Text("MachineVolumeText"));
+
+        // All the way up is the emulator's own doing: the channel is at its top, and Visual Pinball adds nothing.
+        slider.Focus();
+        window.KeyPressQwerty(PhysicalKey.End, RawInputModifiers.None);
+        Ui.Pump(0.1);
+        Assert.Equal("500%", Text("MachineVolumeText"));
+        Assert.True(Ui.PumpUntil(() => Text("SoundStatus") == "Saved. It counts from the next time you start the table."), Text("SoundStatus"));
+        Assert.Equal(100, File.ReadAllBytes(levels)[^25]);
+        Assert.Contains("AudioSource.PinMAME.Gain = 1", File.ReadAllText(Path.Combine(rig.Tables, Folder, "Sample Table 0003 (Eastwick 1973).ini")));
+
+        // Given back to the volume for all tables, the channel is where the emulator started it.
+        Ui.Click(window, window.Shown<Button>().Single(button => button.Name == "MachineVolumeReset"));
+        Assert.True(Ui.PumpUntil(() => File.ReadAllBytes(levels)[^25] == 20));
+        Assert.Equal("100%", Text("MachineVolumeText"));
+    });
+
+    [Fact]
     public Task ATablesVolumeIsTheFirstPageAndIsItsOwnOnceASliderIsMoved() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));

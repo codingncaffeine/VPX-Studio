@@ -31,8 +31,19 @@ public sealed partial class TableSoundViewModel : ObservableObject
     /// <summary>True for a table whose machine an emulator plays the sound of: only that can be made louder or softer by itself.</summary>
     public bool HasMachine => TableSound.SourceOf(_table.Emulator) is not null;
 
-    public int MostMachine => TableSound.MostMachine;
+    /// <summary>How far the machine's sound goes for this table: twice, or as far as the emulator's own levels go when that is further.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MachineNote), nameof(HasMachineNote))]
+    public partial int MostMachine { get; set; } = 200;
+
     public int MostPlayfield => TableSound.MostPlayfield;
+
+    /// <summary>Said of a machine that the emulator starts far below what it could be, which is why its slider goes further.</summary>
+    public string? MachineNote => MostMachine > 200
+        ? $"The emulator starts this machine much softer than most, so it can go up to {MostMachine}% here without distorting."
+        : null;
+
+    public bool HasMachineNote => MachineNote is not null;
     public IRelayCommand ResetMachineCommand { get; }
     public IRelayCommand ResetPlayfieldCommand { get; }
 
@@ -77,13 +88,16 @@ public sealed partial class TableSoundViewModel : ObservableObject
     {
         var moves = _moves;
         var file = _services.FindControlsFile();
-        var (own, usual) = await Task.Run(() => (TableSound.Read(_table.TablePath, _table.Emulator), TableSound.Usual(file, _table.Emulator)));
+        var (own, usual, most) = await Task.Run(() => (TableSound.Read(_table), TableSound.Usual(file, _table.Emulator), TableSound.MostMachine(_table)));
         if (moves != _moves)
         {
             return;
         }
 
         _usual = usual;
+        _showing = true;
+        MostMachine = most;
+        _showing = false;
         OnPropertyChanged(nameof(MachineUsualText));
         OnPropertyChanged(nameof(PlayfieldUsualText));
         _showing = true;
@@ -141,7 +155,7 @@ public sealed partial class TableSoundViewModel : ObservableObject
                     return false;
                 }
 
-                TableSound.Save(_table.TablePath, _table.Emulator, sound);
+                TableSound.Save(_table, sound);
                 return true;
             });
             (IsError, Status) = saved

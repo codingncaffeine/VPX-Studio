@@ -208,6 +208,29 @@ if (args.Length == 3 && args[0] == "achievements")
     return 0;
 }
 
+// vpxstudio-cli volume <table file> [<percent>|usual]
+// Shows how loud a table's machine is set and how far it can go, or sets it the way the app does: run it on a copy to
+// try it out.
+if (args.Length is 2 or 3 && args[0] == "volume")
+{
+    var file = Path.GetFullPath(args[1]);
+    if (TableScanner.Scan(Path.GetDirectoryName(file)!).FirstOrDefault(found => found.TablePath == file) is not { } table)
+    {
+        Console.Error.WriteLine("There is no table there.");
+        return 1;
+    }
+
+    if (args.Length == 3)
+    {
+        var playfield = TableSound.Read(table).Playfield;
+        TableSound.Save(table, new TableSound(args[2] == "usual" ? null : int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), playfield));
+    }
+
+    var sound = TableSound.Read(table);
+    Console.WriteLine($"{table.Name}: the machine's sound {(sound.Machine is { } own ? own + "%" : "as for all tables")}, can go up to {TableSound.MostMachine(table)}%; the playfield's sounds {(sound.Playfield is { } set ? set + "%" : "as for all tables")}");
+    return 0;
+}
+
 // vpxstudio-cli setup <Visual Pinball program> <table file>
 // Sets up a machine that takes no coins until its memory has been set up, the way the app does: run it on a copy to
 // try it out.
