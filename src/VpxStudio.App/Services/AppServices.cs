@@ -510,6 +510,9 @@ public sealed class AppServices
         MachineProcess.LibraryFor(Settings.Read(settings => settings.VisualPinballPath)) is { } library
         && await AuditRoms(library, [new RomPlace(rom, Path.Combine(tableFolder, "pinmame"), rom)], CancellationToken.None).ConfigureAwait(false) is [var state] ? state : RomState.Complete;
 
+    /// <summary>Opens the window that puts right on all tables what takes one press on each. The main window sets it.</summary>
+    public Func<Task> OpenFixAll { get; set; } = () => Task.CompletedTask;
+
     /// <summary>Opens a table's preferences: the settings of the machine it runs. The main window sets it.</summary>
     public Func<LocalTable, Task> OpenPreferences { get; set; } = _ => Task.CompletedTask;
 

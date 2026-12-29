@@ -73,6 +73,8 @@
           <TextBlock x:Name="ResultCount" Text="{Binding ResultText}" VerticalAlignment="Center"
                      FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
           <ToggleButton x:Name="MineToggle" Classes="filter" Content="{Binding MineText}" IsChecked="{Binding OnlyMine}" />
+          <Button x:Name="FixAllButton" Classes="link" Content="{Binding FixAllText}" Command="{Binding FixAllCommand}" IsVisible="{Binding HasFixes}"
+                  ToolTip.Tip="Puts right on all your tables what takes one press on each: machines to set up, sound to turn up and the like" />
           <Button x:Name="CollectionButton" Classes="link" Content="Achievements" Command="{Binding OpenCollectionCommand}" ToolTip.Tip="What you have unlocked on all your tables" />
           <Button x:Name="WheelButton" Classes="link" Content="Wheel view" Command="{Binding WheelCommand}" ToolTip.Tip="Choose from your tables on the whole screen (F11)" />
           <Button x:Name="ControlsButton" Classes="link" Content="Controls" Command="{Binding ControlsCommand}" ToolTip.Tip="Set up a controller for Visual Pinball" />

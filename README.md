@@ -80,6 +80,8 @@ When a table asks for a ROM by the wrong name, the fix is a corrected script bes
 
 Some table scripts only run on Windows. The community keeps a list of corrected ones, and on Linux VPX Studio checks your tables against it. When there is a correction for the exact script your table has, one button puts it beside the table.
 
+When several tables need something that takes one press each, such as a machine to set up or a sound to turn up, a button at the top of the window offers to fix them all. It lists what it will do on which table first, and then does it.
+
 ### Controllers
 
 The Controls button at the top shows the controllers you have connected by name, next to a picture of a pinball machine. Click a part of the machine, such as a flipper button, the plunger or the coin slot, and press the button on your controller that should work it. Your keyboard keeps working beside it. A gamepad can also be set up in one step, with the triggers as flippers, the right stick as the plunger and the left stick for nudging. The part lights up when you press its button, so you can see that it works before you play.

@@ -43,6 +43,7 @@ public sealed partial class MainViewModel : ObservableObject
         _services = services;
         RetryCommand = new AsyncRelayCommand(LoadAsync);
         SettingsCommand = new AsyncRelayCommand(() => _services.OpenSettings(SettingsTab.Logins));
+        FixAllCommand = new AsyncRelayCommand(() => _services.OpenFixAll());
         ControlsCommand = new AsyncRelayCommand(() => _services.OpenControls());
         OnlineCommand = new AsyncRelayCommand(() => _services.OpenOnline());
         _services.OnlineChanged = () => OnPropertyChanged(nameof(OnlineText));
@@ -90,6 +91,17 @@ public sealed partial class MainViewModel : ObservableObject
     public AppServices Services => _services;
 
     public IAsyncRelayCommand SettingsCommand { get; }
+
+    /// <summary>Opens the window that puts right on all tables what takes one press on each.</summary>
+    public IAsyncRelayCommand FixAllCommand { get; }
+
+    /// <summary>How many things the app could put right on the player's tables without asking anything.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFixes), nameof(FixAllText))]
+    public partial int FixCount { get; set; }
+
+    public bool HasFixes => FixCount > 0;
+    public string FixAllText => FixCount == 1 ? "Fix 1 thing" : $"Fix {FixCount} things";
     public IAsyncRelayCommand ControlsCommand { get; }
     public IAsyncRelayCommand OnlineCommand { get; }
 
@@ -749,6 +761,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _services.Ready = found;
+        FixCount = TableFixes.Plan(library, found).Count;
         foreach (var card in _cards.Values)
         {
             card.NeedsLook = NeedsLook(library, found, card.Game.Id);
