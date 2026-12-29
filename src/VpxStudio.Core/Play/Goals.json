@@ -3409,6 +3409,39 @@
     "target": 1
    },
    {
+    "id": "skill",
+    "name": "Clean Upload",
+    "text": "Make a skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "Skill Shots"
+    ],
+    "target": 1
+   },
+   {
+    "id": "video",
+    "name": "Goggles On",
+    "text": "Play a video mode.",
+    "tier": "regular",
+    "symbol": "V",
+    "counters": [
+     "Video Modes"
+    ],
+    "target": 1
+   },
+   {
+    "id": "quick",
+    "name": "Faster than Broadband",
+    "text": "Start a Quick Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "Quick MBalls"
+    ],
+    "target": 1
+   },
+   {
     "id": "cyber",
     "name": "Jacked In",
     "text": "Start the cyberspace multiball.",
@@ -5278,6 +5311,41 @@
     "target": 1
    },
    {
+    "id": "skill",
+    "name": "Clean Liftoff",
+    "text": "Make a skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKILL: START MISSION",
+     "SKILL: MYSTERY",
+     "SKILL: MBALL COUNT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mystery",
+    "name": "Unscheduled Burn",
+    "text": "Collect a mystery award.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "MYSTERY AWARDED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "video",
+    "name": "Eyes on the Monitor",
+    "text": "Play the video mode.",
+    "tier": "regular",
+    "symbol": "V",
+    "counters": [
+     "VIDEO AWARDED"
+    ],
+    "target": 1
+   },
+   {
     "id": "super-jackpot",
     "name": "Textbook Landing",
     "text": "Collect a super jackpot.",
@@ -5307,6 +5375,39 @@
     "symbol": "crown",
     "counters": [
      "SPLASHDOWN STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "alarm",
+    "name": "Every Light on the Panel",
+    "text": "Set off the Master Alarm.",
+    "tier": "expert",
+    "symbol": "!",
+    "counters": [
+     "MASTER ALARM"
+    ],
+    "target": 1
+   },
+   {
+    "id": "four-ball",
+    "name": "Four in Orbit",
+    "text": "Start a 4-ball multiball.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "4 BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "restart",
+    "name": "Second Burn",
+    "text": "Restart the multiball.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "MBALL RESTART AWARDED"
     ],
     "target": 1
    }
@@ -5562,6 +5663,17 @@
     "target": 1
    },
    {
+    "id": "encounter",
+    "name": "Shaken",
+    "text": "Start a 007 Encounter.",
+    "tier": "regular",
+    "symbol": "007",
+    "counters": [
+     "007 ENCOUNTERS"
+    ],
+    "target": 1
+   },
+   {
     "id": "eject",
     "name": "Passenger Seat",
     "text": "Start Eject or Die.",
@@ -5591,6 +5703,50 @@
     "symbol": "SJ",
     "counters": [
      "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "spelled",
+    "name": "For England",
+    "text": "Spell GOLDENEYE.",
+    "tier": "expert",
+    "symbol": "ABC",
+    "counters": [
+     "GOLDENEYE COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "satellite",
+    "name": "Out of the Sky",
+    "text": "Collect a satellite jackpot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "SATELLITE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "xenia",
+    "name": "Dangerous Company",
+    "text": "Earn the Xenia extra ball.",
+    "tier": "expert",
+    "symbol": "EB",
+    "counters": [
+     "XENIA EXTRA BALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "restart",
+    "name": "One More Magazine",
+    "text": "Restart the multiball.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "MBALL RESTART AWARDED"
     ],
     "target": 1
    }
@@ -5881,6 +6037,17 @@
     "target": 1
    },
    {
+    "id": "lock",
+    "name": "In the Cage",
+    "text": "Lock a ball.",
+    "tier": "regular",
+    "symbol": "L",
+    "counters": [
+     "LOCKS MADE"
+    ],
+    "target": 1
+   },
+   {
     "id": "modes-3",
     "name": "Research Grant",
     "text": "Complete 3 modes in one game.",
@@ -5914,6 +6081,39 @@
     "symbol": "crown",
     "counters": [
      "SAN DIEGO STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "lost-world",
+    "name": "Site B",
+    "text": "Start Lost World Multiball.",
+    "tier": "expert",
+    "symbol": "LW",
+    "counters": [
+     "LOST WORLD MBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "missile",
+    "name": "Guided by Instinct",
+    "text": "Start a multiball with the smart missile.",
+    "tier": "expert",
+    "symbol": "SM",
+    "counters": [
+     "SMARTMISSILE MB START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "restart",
+    "name": "Back onto the Island",
+    "text": "Restart the multiball.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "MBALL RESTARTED"
     ],
     "target": 1
    }
@@ -6889,6 +7089,29 @@
     "target": 1
    },
    {
+    "id": "mystery",
+    "name": "Riddle Me This",
+    "text": "Collect a mystery award.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "MYSTERY COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "event",
+    "name": "Trouble Downtown",
+    "text": "Start a Gotham event.",
+    "tier": "regular",
+    "symbol": "G",
+    "counters": [
+     "GOTHAM EVENT - SKILL SHOT",
+     "GOTHAM EVENT - EJECT"
+    ],
+    "target": 1
+   },
+   {
     "id": "four-ball",
     "name": "Four Corners",
     "text": "Start a 4-ball multiball.",
@@ -6918,6 +7141,39 @@
     "symbol": "crown",
     "counters": [
      "FOREVER MODE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "flow",
+    "name": "Never Touched the Brakes",
+    "text": "Make a flow combo of 4 shots or more.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "4+ SHOT FLOW COMBOS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hurry-ball",
+    "name": "Caught It on the Way Down",
+    "text": "Collect the hurry-up extra ball.",
+    "tier": "expert",
+    "symbol": "EB",
+    "counters": [
+     "HURRYUP EXTRA BALL AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "restart",
+    "name": "Back out of the Cave",
+    "text": "Restart the multiball.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "MULTIBALL RESTART"
     ],
     "target": 1
    }
@@ -6964,6 +7220,20 @@
     "target": 1
    },
    {
+    "id": "skill",
+    "name": "Right on the Clock Tower",
+    "text": "Make a skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKILL 100,000",
+     "SKILL EX. BALL",
+     "SKILL DOUBLE",
+     "SKILL TAKE HI"
+    ],
+    "target": 1
+   },
+   {
     "id": "jackpot",
     "name": "Old Money",
     "text": "Collect a jackpot.",
@@ -6999,6 +7269,28 @@
     "symbol": "6X",
     "counters": [
      "6 X"
+    ],
+    "target": 1
+   },
+   {
+    "id": "skyway",
+    "name": "Top of the Skyway",
+    "text": "Collect the highest Skyway award.",
+    "tier": "expert",
+    "symbol": "125",
+    "counters": [
+     "SKYWAY 125,000"
+    ],
+    "target": 1
+   },
+   {
+    "id": "century",
+    "name": "A Hundred Years Either Way",
+    "text": "Earn a Century award.",
+    "tier": "expert",
+    "symbol": "C",
+    "counters": [
+     "CENTURY AWARDS"
     ],
     "target": 1
    }
@@ -7041,6 +7333,33 @@
     "symbol": "1M",
     "counters": [
      "MILLION AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mystery",
+    "name": "Lucky Guess",
+    "text": "Collect a mystery award.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "MYSTERY 500,000",
+     "MYSTERY CATCH UP",
+     "MYSTERY DOUBLE",
+     "MYSTERY EX. BALL",
+     "MYSTERY BONS HLD",
+     "MYSTERY 5X"
+    ],
+    "target": 1
+   },
+   {
+    "id": "laser",
+    "name": "Saved at the Last Second",
+    "text": "Get a ball back from the laser kick.",
+    "tier": "regular",
+    "symbol": "L",
+    "counters": [
+     "LASER KICKED"
     ],
     "target": 1
    },
