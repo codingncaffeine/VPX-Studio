@@ -22769,5 +22769,200 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "kiss15",
+  "roms": [
+   "kiss15_*"
+  ],
+  "goals": [
+   {
+    "id": "combo",
+    "name": "Power Chord",
+    "text": "Earn a combo award.",
+    "tier": "regular",
+    "symbol": "C",
+    "counters": [
+     "COMBO AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "front-row",
+    "name": "Close Enough for the Sweat",
+    "text": "Collect a Front Row award.",
+    "tier": "regular",
+    "symbol": "FR",
+    "counters": [
+     "FRONT ROW AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "backstage",
+    "name": "Laminate on a Lanyard",
+    "text": "Collect a Backstage Pass.",
+    "tier": "regular",
+    "symbol": "BP",
+    "counters": [
+     "BACKSTAGE PASSES AWARDED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "deuce",
+    "name": "Feeling Good and Fine",
+    "text": "Collect the Deuce hurry-up.",
+    "tier": "regular",
+    "symbol": "H",
+    "counters": [
+     "DEUCE HURRYUP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "lock",
+    "name": "Down the Demon's Throat",
+    "text": "Lock a ball for Demon Multiball.",
+    "tier": "regular",
+    "symbol": "L",
+    "counters": [
+     "DEMON BATTLE BALLS LOCKED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "demon-mb",
+    "name": "Fire Breather",
+    "text": "Start Demon Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "DEMON MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "demon-jackpot",
+    "name": "Blood on the Bass",
+    "text": "Collect a jackpot in Demon Multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "DEMON MULTIBALL LEVEL 1 JACKPOT AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "gun-mb",
+    "name": "No Place for Hiding",
+    "text": "Start Love Gun Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "LOVE GUN MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ramps",
+    "name": "Up the Lighting Rig",
+    "text": "Complete Super Ramps.",
+    "tier": "expert",
+    "symbol": "SR",
+    "counters": [
+     "SUPER RAMPS COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "band-combo",
+    "name": "Four Letters, Two Bolts",
+    "text": "Earn the KISS combo.",
+    "tier": "expert",
+    "symbol": "C",
+    "counters": [
+     "KISS COMBO AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "army-combo",
+    "name": "Enlisted",
+    "text": "Earn the Army combo.",
+    "tier": "expert",
+    "symbol": "C",
+    "counters": [
+     "ARMY COMBO AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "demon-super",
+    "name": "Wings Spread",
+    "text": "Collect a super jackpot in Demon Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "DEMON MULTIBALL SUPER JACKPOT AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "demon-double",
+    "name": "Seven-Inch Heels",
+    "text": "Collect a double super jackpot in Demon Multiball.",
+    "tier": "expert",
+    "symbol": "2SJ",
+    "counters": [
+     "DEMON MULTIBALL DOUBLE SUPER JACKPOT AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "gun-super",
+    "name": "Pulled the Trigger",
+    "text": "Collect a super jackpot in Love Gun Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "LOVE GUN MULTIBALL SUPER JACKPOT AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "grid-mb",
+    "name": "Every Light on the Stage",
+    "text": "Start Grid Multiball.",
+    "tier": "expert",
+    "symbol": "MB",
+    "counters": [
+     "GRID MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mini-wizard",
+    "name": "Rock and Roll All Nite",
+    "text": "Start the mini wizard multiball.",
+    "tier": "expert",
+    "symbol": "W",
+    "counters": [
+     "MINI WIZARD MODE MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard",
+    "name": "Hottest Band in the World",
+    "text": "Start the wizard multiball.",
+    "tier": "expert",
+    "symbol": "W",
+    "counters": [
+     "WIZARD MODE MULTIBALL STARTED"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]
