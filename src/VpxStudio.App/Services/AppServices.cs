@@ -18,6 +18,7 @@ public enum SettingsTab
 {
     Logins,
     VisualPinball,
+    Achievements,
     App,
 }
 

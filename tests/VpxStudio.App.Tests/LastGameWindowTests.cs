@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using VpxStudio.App.Services;
 using VpxStudio.App.ViewModels;
 using VpxStudio.App.Views;
 using VpxStudio.Core.Settings;
@@ -556,15 +557,29 @@ public sealed class LastGameWindowTests
         Assert.Equal((2000000, 300), (Play().Score, rig.Services.Proofs.Find("file-3")!.Value.Proof.MachineSeconds));
     });
 
+    [Theory]
+    [InlineData(SettingsTab.Logins, "Logins")]
+    [InlineData(SettingsTab.VisualPinball, "Visual Pinball")]
+    [InlineData(SettingsTab.Achievements, "Achievements")]
+    [InlineData(SettingsTab.App, "VPX Studio")]
+    public Task TheSettingsOpenOnTheTabThatIsAskedFor(SettingsTab tab, string header) => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        Assert.Equal(header, (rig.OpenSettings(tab).FindControl<TabControl>("Tabs")!.SelectedItem as TabItem)?.Header);
+    });
+
     [Fact]
     public Task TheBadgeIsShownInTheCornerThatIsChosenInTheSettings() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
         rig.Settings.Update(settings => settings.ShowLive = true);
         var window = Ui.Show(new SettingsWindow { DataContext = new SettingsViewModel(rig.Services), Width = 620, Height = 640 });
-        window.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
+        var tabs = window.FindControl<TabControl>("Tabs")!;
+        Ui.Click(window, window.FindControl<TabItem>("AchievementsTab")!);
         Ui.Pump(0.1);
+        Assert.Equal("Achievements", (tabs.SelectedItem as TabItem)?.Header);
         var box = window.FindControl<ComboBox>("UnlockCornerBox")!;
+        Assert.True(box.IsEffectivelyVisible);
         Assert.Equal("Top right", box.SelectedItem);
         MachineSettingsWindowTests.Picture(window, "unlock-corner");
         foreach (var (name, corner) in new[] { ("Top left", ScreenCorner.TopLeft), ("Bottom right", ScreenCorner.BottomRight), ("Bottom left", ScreenCorner.BottomLeft), ("Top right", ScreenCorner.TopRight) })

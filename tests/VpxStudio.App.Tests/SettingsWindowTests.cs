@@ -30,7 +30,7 @@ public sealed class SettingsWindowTests
         var window = rig.OpenSettings();
 
         Assert.Equal(0, window.FindControl<TabControl>("Tabs")!.SelectedIndex);
-        Assert.Equal(["Logins", "Visual Pinball", "VPX Studio"], window.All<TabItem>().Select(tab => tab.Header as string));
+        Assert.Equal(["Logins", "Visual Pinball", "Achievements", "VPX Studio"], window.All<TabItem>().Select(tab => tab.Header as string));
         var texts = window.ShownTexts();
         Assert.Contains("VPUniverse", texts);
         Assert.DoesNotContain("VPForums", texts);
