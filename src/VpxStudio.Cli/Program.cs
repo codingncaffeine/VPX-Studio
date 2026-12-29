@@ -46,6 +46,22 @@ if (args.Length == 4 && args[0] == "roms")
     return 0;
 }
 
+// vpxstudio-cli leftovers <Visual Pinball program> <tables folder> <table list file>
+// Lists what the Maintenance window would call a leftover, and the tables without a backglass, and changes nothing.
+if (args.Length == 4 && args[0] == "leftovers")
+{
+    var library = LocalLibrary.Scan(args[2], new TableMatcher(await GameCatalog.LoadAsync(args[3])));
+    var found = Leftovers.Find(library, RomCatalog.Load(args[1]));
+    foreach (var one in found)
+    {
+        Console.WriteLine($"{one.Size / (1024.0 * 1024):0} MB\t{Path.GetRelativePath(args[2], one.Path)}\t{one.Why}");
+    }
+
+    var missing = MissingBackglasses.Find(library);
+    Console.WriteLine($"{found.Count} leftovers, {found.Sum(one => one.Size) / (1024.0 * 1024 * 1024):0.0} GB; {missing.Count} tables without a backglass, {missing.Count(one => one.Page is not null)} of them listed on a site the app can fetch from");
+    return 0;
+}
+
 // vpxstudio-cli downloads <tables folder> <downloads folder> <table list file>
 // Says what the app makes of each table, backglass and ROM file in a Downloads folder. It reads and changes nothing.
 if (args.Length == 4 && args[0] == "downloads")

@@ -38,13 +38,28 @@ public sealed class HousekeepingTests : IDisposable
         Put(Path.Combine(Folder, "pinmame", "roms", StandInMachine.Rom + ".zip"), 30);
         Put(Path.Combine(Folder, "pinmame", "roms", "comet_pro-1_00_0.sdcard.raw.zip"), 60);
         Put(Path.Combine(Folder, "pinmame", "roms", "other_100.zip"), 2);
+
+        // A ROM the emulator knows stays, though no table here names it: a script can choose its ROM in ways nobody can read.
+        Put(Path.Combine(Folder, "pinmame", "roms", "other_1.zip"), 25);
+        var program = Path.Combine(_root, "install", "VPinballX_BGFX");
+        Directory.CreateDirectory(Path.GetDirectoryName(RomCatalog.PathFor(program))!);
+        File.WriteAllText(RomCatalog.PathFor(program), $$"""
+            { "drivers": [
+              { "id": "{{StandInMachine.Rom}}", "description": "Sample (1.00)", "manufacturer": "Eastwick", "root_driver": "{{StandInMachine.Rom}}" },
+              { "id": "other_1", "description": "Other (1.00)", "manufacturer": "Eastwick", "root_driver": "other_1" }
+            ] }
+            """);
         Put(Path.Combine(Folder, "medias", "video.zip"), 90);
 
         // A table the list has no game for is looked after like any other.
         TableFile.Write(Path.Combine(Tables, "Homemade", "Homemade.vpx"), "' no machine");
         Put(Path.Combine(Tables, "Homemade", "Sounds.7z"), 22);
 
-        var found = Leftovers.Find(await LibraryAsync(), RomCatalog.Empty);
+        // A table that names no ROM and has some all the same keeps them all.
+        Put(Path.Combine(Tables, "Homemade", "pinmame", "roms", "own_machine.zip"), 40);
+
+        var library = await LibraryAsync();
+        var found = Leftovers.Find(library, RomCatalog.Load(program));
 
         // The card image among the ROMs and the archive beside the table, the biggest first. The ROM the table asks for,
         // the backglass, what is small and what lies in the table's other folders are not anyone's leftovers.
@@ -52,6 +67,9 @@ public sealed class HousekeepingTests : IDisposable
         Assert.Equal(60L * 1024 * 1024, found[0].Size);
         Assert.StartsWith("A file among the ROMs", found[0].Why, StringComparison.Ordinal);
         Assert.StartsWith("An archive or disk image beside the table", found[1].Why, StringComparison.Ordinal);
+
+        // Without the emulator's list nobody can tell a ROM from a leftover, so nothing among the ROMs is named.
+        Assert.Equal(["Music.rar", "Sounds.7z"], Leftovers.Find(library, RomCatalog.Empty).Select(one => Path.GetFileName(one.Path)));
     }
 
     [Fact]
