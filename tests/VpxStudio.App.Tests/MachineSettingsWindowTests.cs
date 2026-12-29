@@ -319,8 +319,78 @@ public sealed class MachineSettingsWindowTests
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
         var window = Open(rig, memory: null);
-        Assert.StartsWith("Play this table once and close it.", window.FindControl<TextBlock>("Reason")!.Text);
+        Assert.StartsWith("The machine saves its settings the first time it is turned off, and VPX Studio could not start it for that. Play this table once", window.FindControl<TextBlock>("Reason")!.Text);
         Assert.False(window.FindControl<Button>("Save")!.IsEffectivelyVisible);
+    });
+
+    [Fact]
+    public Task AMachineThatDoesNotStartInItsFirstRunIsPointedOutBeforeAnyoneTriesToPlayIt() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.AddTable(Folder, "Sample Table 0003 (Eastwick 1973).vpx", StandInMachine.Script());
+        var roms = Directory.CreateDirectory(Path.Combine(rig.Tables, Folder, "pinmame", "roms")).FullName;
+        File.WriteAllBytes(Path.Combine(roms, StandInMachine.Rom + ".zip"), [1]);
+        foreach (var library in new[] { "libpinmame.so", "pinmame64.dll", "libpinmame.dylib" })
+        {
+            File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(rig.Program)!, "plugins", "pinmame")).FullName, library), []);
+        }
+
+        rig.Settings.Update(settings => settings.VisualPinballPath = Rig.WriteProgram(rig.Program, 7328));
+
+        // The table was never played. Its machine is started in the background when the app has read the folder, and does not start.
+        var runs = 0;
+        rig.Services.AllowsFirstRuns = true;
+        rig.Services.RunMachine = (_, _, _, _, _) =>
+        {
+            Interlocked.Increment(ref runs);
+            return Task.FromResult<IReadOnlyList<int>?>(null);
+        };
+        var main = rig.OpenMain();
+        var model = (MainViewModel)main.DataContext!;
+        Assert.True(Ui.PumpUntil(() => model.Rows.SelectMany(row => row.Cards).ElementAtOrDefault(2) is { NeedsLook: true }));
+        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
+        Ui.Click(main, BrowseWindowTests.Card(main, 2));
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("VPX Studio started this machine once without a window, and it did not start. Its ROM may be damaged, or made for another version of the emulator.")), string.Join(" | ", detail.ShownTexts()));
+
+        // It is tried once, not at every look at the folder, and playing is not held up by it.
+        _ = rig.Services.RefreshLibrary();
+        Ui.Pump(0.5);
+        Assert.Equal(1, runs);
+        Assert.True(rig.Services.TryBeginPlaying());
+        rig.Services.EndPlaying();
+    });
+
+    [Fact]
+    public Task ATableThatWasNeverPlayedHasItsSettingsAfterASilentFirstRun() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var roms = Directory.CreateDirectory(Path.Combine(rig.Tables, Folder, "pinmame", "roms")).FullName;
+        File.WriteAllBytes(Path.Combine(roms, StandInMachine.Rom + ".zip"), [1]);
+        foreach (var library in new[] { "libpinmame.so", "pinmame64.dll", "libpinmame.dylib" })
+        {
+            File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(rig.Program)!, "plugins", "pinmame")).FullName, library), []);
+        }
+
+        var runs = 0;
+        rig.Services.AllowsFirstRuns = true;
+        rig.Services.RunMachine = (_, rom, folder, _, _) =>
+        {
+            // What a machine leaves when it is turned off for the first time: its memory and its sound levels.
+            Interlocked.Increment(ref runs);
+            File.WriteAllBytes(Path.Combine(folder, "nvram", rom + ".nv"), StandInMachine.Memory());
+            var levels = new byte[120];
+            "MAMECFG"u8.CopyTo(levels);
+            levels.AsSpan(levels.Length - 50).Fill(0xFF);
+            (levels[^50], levels[^25]) = (100, 100);
+            File.WriteAllBytes(Path.Combine(folder, "cfg", rom + ".cfg"), levels);
+            return Task.FromResult<IReadOnlyList<int>?>([]);
+        };
+        var window = Open(rig, memory: null);
+
+        // Nobody played it, and its settings are there all the same.
+        Assert.Equal(["Volume", "Balls per game", "Free play"], Names(window));
+        Assert.Equal(StandInMachine.Memory(), File.ReadAllBytes(MemoryPath(rig)));
+        Assert.Equal(1, runs);
     });
 
     [Fact]

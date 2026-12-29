@@ -218,6 +218,32 @@ public sealed class ReadyVpmuWindowTests
     });
 
     [Fact]
+    public Task AGameFileThatVpmuCannotRunIsPointedOutInItsOwnWords() => Ui.Run(() =>
+    {
+        using var rig = Start();
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", Script);
+        var file = Path.Combine(rig.Tables, "third", "pinmame", "roms", "smpl_116.zip");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllBytes(file, StandInSite.Zip(("game", StandInSite.Bytes("x")), ("conagent", StandInSite.Bytes("y"))));
+        Put(rig.ControlsFile!, new Version(1, 4, 3));
+
+        // The file has the right name and looks like a game file, and only VPMU itself knows that it is not a whole one.
+        rig.Services.ReadVpmuVerdicts = () => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string> { ["smpl_116"] = "44 ROMs wrong", ["other_100"] = "Missing" });
+        var main = rig.OpenMain();
+        var model = (MainViewModel)main.DataContext!;
+        Assert.True(Ui.PumpUntil(() => model.Rows.SelectMany(row => row.Cards).ElementAtOrDefault(2) is { NeedsLook: true }));
+        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
+        Ui.Click(main, BrowseWindowTests.Card(main, 2));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("fix").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains("VPMU has looked into smpl_116.zip and can't run it. It says: \"44 ROMs wrong\". Make the game file again from the machine's SD card image.", detail.ShownTexts());
+
+        // Once VPMU calls it ready, nothing is said.
+        rig.Services.ReadVpmuVerdicts = () => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string> { ["smpl_116"] = "Ready" });
+        _ = rig.Services.RefreshLibrary();
+        Assert.True(Ui.PumpUntil(() => detail.Shown<TextBlock>("ready").SingleOrDefault()?.Text == "Ready to play"), string.Join(" | ", detail.ShownTexts()));
+    });
+
+    [Fact]
     public Task TheSettingsInstallAndUpdateIt() => Ui.Run(() =>
     {
         using var rig = Start();

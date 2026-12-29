@@ -110,6 +110,7 @@ internal sealed class Rig : IDisposable
 
         // No test starts a real emulator: one that needs a machine to run puts its own stand-in here.
         services.RunMachine = (_, _, _, _, _) => Task.FromResult<IReadOnlyList<int>?>(null);
+        services.AllowsFirstRuns = false;
 
         // The app may have been built with its plugin or without it: a test says so itself.
         services.LatestVpmu = _ => Task.FromResult<VpmuRelease?>(null);

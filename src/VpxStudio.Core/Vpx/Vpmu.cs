@@ -238,6 +238,52 @@ public static partial class Vpmu
         }
     }
 
+    /// <summary>
+    /// What VPMU itself says of the game files in the player's tables, by the name of each: "Ready" for one it can run,
+    /// and otherwise what is wrong with it in its own words, such as "44 ROMs wrong". Empty when VPMU's program is not there.
+    /// </summary>
+    public static async Task<IReadOnlyDictionary<string, string>> VerdictsAsync(string? program, string? settingsFile, CancellationToken cancel = default)
+    {
+        var verdicts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            if (program is null || settingsFile is null)
+            {
+                return verdicts;
+            }
+
+            var user = Path.GetDirectoryName(Path.GetFullPath(settingsFile))!;
+            var tool = OperatingSystem.IsWindows() ? WindowsFolder() is { } folder ? Path.Combine(folder, "VPMU.exe") : null : Path.Combine(user, "vpmu-setup", "vpmu");
+            if (tool is null || !File.Exists(tool))
+            {
+                return verdicts;
+            }
+
+            var (code, said) = await RunAsync(tool, ["--games", "--vpx-user", user, "--vpx-app", Path.GetDirectoryName(Path.GetFullPath(program))!], cancel).ConfigureAwait(false);
+            if (code != 0)
+            {
+                return verdicts;
+            }
+
+            // A line for each game: its name, the verdict, what it is, and the table's folder when a table has it. Lines that begin with a tab say more about the line before.
+            foreach (var line in said.Split('\n').Where(line => line.Length > 0 && line[0] != '\t'))
+            {
+                if (line.TrimEnd('\r').Split('\t') is [{ Length: > 0 } name, { Length: > 0 } verdict, ..])
+                {
+                    verdicts[name] = verdict;
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
+        {
+        }
+
+        return verdicts;
+    }
+
+    /// <summary>What VPMU says of a game file it can run.</summary>
+    public const string ReadyVerdict = "Ready";
+
     /// <summary>True when a file is the maker's update for a USB stick. It has the game but not the rest of the machine's software, so no game file can be made from it.</summary>
     public static bool IsUpdatePackage(string file)
     {

@@ -333,6 +333,14 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
         IsLoading = true;
         var program = _services.Settings.Read(settings => settings.VisualPinballPath);
         var (state, machine) = await Task.Run(() => MachineSettings.Load(program, _table));
+
+        // A table that was never played has no memory to read. Its machine is started once without a window, which
+        // leaves what a first game would have left, and the memory is read then.
+        if (state == SettingsState.NotPlayedYet && await Task.Run(() => _services.FirstRunAsync(_table)) == FirstRunResult.Done)
+        {
+            (state, machine) = await Task.Run(() => MachineSettings.Load(program, _table));
+        }
+
         await Setup.CheckAsync(_table);
         _machine = machine;
         await Sound.LoadAsync();
@@ -351,7 +359,7 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
         {
             SettingsState.Ready => null,
             SettingsState.NoMachine => "This table doesn't run a real machine's software through Visual Pinball's own emulator, so there are no machine settings to change.",
-            SettingsState.NotPlayedYet => "Play this table once and close it. The machine saves its settings the first time it is turned off, and they show up here after that.",
+            SettingsState.NotPlayedYet => "The machine saves its settings the first time it is turned off, and VPX Studio could not start it for that. Play this table once and close it, and they show up here after that.",
             SettingsState.NotSetUp => "This table won't take coins until its machine has been set up, which has to be done once. After that, its settings show up here.",
             SettingsState.NotMapped => "Where this machine keeps its settings hasn't been worked out yet, so they can't be changed here. You can still change them in the machine's own menu while you play. The table's firmware tips say which keys open it.",
             _ => "This table's memory file isn't what this machine's should look like, so it was left alone. Playing the table once more may put it right.",

@@ -68,6 +68,12 @@ public sealed record ReadyReport(IReadOnlyList<ReadyIssue> Issues)
     /// <summary>How much of what it could give the machine's sound is at, in percent, when that is half or less.</summary>
     public int SoundAt { get; init; }
 
+    /// <summary>What VPMU says is wrong with the table's game file, in its own words, when it can't run it.</summary>
+    public string? GameFileVerdict { get; init; }
+
+    /// <summary>True when the machine did not start in a run without a window, which is all that is known about why.</summary>
+    public bool FailedFirstRun { get; init; }
+
     /// <summary>True when the volume is at nothing at all.</summary>
     public bool Silent { get; init; }
 }
@@ -93,7 +99,8 @@ public static class ReadyCheck
         return asked.Zip(states ?? []).Where(pair => pair.Second != RomState.Complete).ToDictionary(pair => pair.First.TablePath, pair => pair.Second, StringComparer.Ordinal);
     }
 
-    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms, ScriptFixes? fixes = null, IReadOnlyDictionary<string, RomState>? incomplete = null, RomRepair? repair = null, Version? vpmu = null, string? vpmuLibrary = null)
+    public static ReadyReport Look(string? program, LocalTable table, RomCatalog roms, ScriptFixes? fixes = null, IReadOnlyDictionary<string, RomState>? incomplete = null, RomRepair? repair = null, Version? vpmu = null, string? vpmuLibrary = null,
+        IReadOnlyDictionary<string, string>? vpmuVerdicts = null, IReadOnlySet<string>? didNotStart = null)
     {
         var fix = fixes?.For(table);
         var issues = new List<ReadyIssue>();
@@ -101,6 +108,7 @@ public static class ReadyCheck
         var (coins, silent) = (0, false);
         var builtIn = table.Emulator is null || table.Emulator.Equals(BuiltIn, StringComparison.OrdinalIgnoreCase);
         var (update, image) = (false, false);
+        string? verdict = null;
         if (Vpmu.Is(table.Emulator))
         {
             if (vpmu is null)
@@ -113,6 +121,12 @@ public static class ReadyCheck
             image = table.HasRequiredRom && !update && Vpmu.IsCardImage(named);
             if (table.RequiredRom is not null && (update || image || !table.HasRequiredRom))
             {
+                issues.Add(ReadyIssue.GameFile);
+            }
+            else if (table.RequiredRom is { } set && vpmuVerdicts is not null && vpmuVerdicts.TryGetValue(set, out var said) && !said.Equals(Vpmu.ReadyVerdict, StringComparison.OrdinalIgnoreCase))
+            {
+                // VPMU has looked into the file itself, which no check of names can match.
+                verdict = said;
                 issues.Add(ReadyIssue.GameFile);
             }
         }
@@ -135,6 +149,13 @@ public static class ReadyCheck
             issues.Add(state == RomState.Silent ? ReadyIssue.NoSound
                 : (repair ?? RomRepair.BuiltIn).CanRepair(table.Folder, [table.RequiredRom!, .. roms.ParentsOf(table.RequiredRom!)]) ? ReadyIssue.MisreadChip
                 : ReadyIssue.WontStart);
+        }
+
+        // A machine that did not start when it was run without a window won't start with one either.
+        var failed = didNotStart?.Contains(table.TablePath) == true && !issues.Contains(ReadyIssue.WontStart) && !issues.Contains(ReadyIssue.MisreadChip) && !issues.Contains(ReadyIssue.Rom);
+        if (failed)
+        {
+            issues.Add(ReadyIssue.WontStart);
         }
 
         if (fix is not null)
@@ -185,7 +206,7 @@ public static class ReadyCheck
         {
         }
 
-        return new ReadyReport(issues) { SoundAt = soft, IsUpdatePackage = update, IsCardImage = image, OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent, Hardware = FirmwareTips.FromRom(program, table) };
+        return new ReadyReport(issues) { GameFileVerdict = verdict, FailedFirstRun = failed, SoundAt = soft, IsUpdatePackage = update, IsCardImage = image, OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent, Hardware = FirmwareTips.FromRom(program, table) };
     }
 
     /// <summary>

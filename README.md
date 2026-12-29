@@ -80,6 +80,8 @@ When a table asks for a ROM by the wrong name, the fix is a corrected script bes
 
 Some table scripts only run on Windows. The community keeps a list of corrected ones, and on Linux VPX Studio checks your tables against it. When there is a correction for the exact script your table has, one button puts it beside the table.
 
+A table you have never played gets a first run of its machine in the background, without a window or sound. That leaves the machine's memory beside the table, so its settings and its volume can be shown right away, and a machine that doesn't start is pointed out before you try to play it. For tables on VPMU, VPX Studio also asks VPMU itself whether it can run the game file.
+
 When several tables need something that takes one press each, such as a machine to set up or a sound to turn up, a button at the top of the window offers to fix them all. It lists what it will do on which table first, and then does it.
 
 ### Controllers

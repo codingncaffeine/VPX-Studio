@@ -753,7 +753,11 @@ public sealed partial class MainViewModel : ObservableObject
             var incomplete = await ReadyCheck.IncompleteRomsAsync(program, library.Tables, roms, _services.AuditRoms).ConfigureAwait(false);
             var vpmu = _services.InstalledVpmu();
             var runs = vpmu is null ? null : _services.FindVpmuLibrary();
-            return library.Tables.ToDictionary(table => table.TablePath, table => ReadyCheck.Look(program, table, roms, fixes, incomplete, _services.RomRepair, vpmu, runs), StringComparer.Ordinal);
+
+            // VPMU is only asked when a table of the player's runs on it.
+            var verdicts = vpmu is not null && library.Tables.Any(table => VpxStudio.Core.Vpx.Vpmu.Is(table.Emulator)) ? await _services.ReadVpmuVerdicts().ConfigureAwait(false) : null;
+            var failed = _services.DidNotStart;
+            return library.Tables.ToDictionary(table => table.TablePath, table => ReadyCheck.Look(program, table, roms, fixes, incomplete, _services.RomRepair, vpmu, runs, verdicts, failed), StringComparer.Ordinal);
         });
         if (version != _readyVersion)
         {
@@ -768,6 +772,16 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         Selected?.ShowReady(_services);
+
+        // Tables that were never played get their first run now, in the background, and are looked over again after it:
+        // their settings can be read then, and a machine that does not start is known before anyone tries to play it.
+        _ = Task.Run(async () =>
+        {
+            if (await _services.FirstRunsAsync(library).ConfigureAwait(false))
+            {
+                await Dispatcher.UIThread.InvokeAsync(() => CheckReadyAsync(library, program));
+            }
+        });
 
         if (Show == 3)
         {

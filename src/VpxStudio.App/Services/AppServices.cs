@@ -42,6 +42,7 @@ public sealed class AppServices
         InstallVpmu = (release, program, settingsFile, progress) => Vpmu.InstallAsync(http, release, program, settingsFile, Path.Combine(workFolder, "vpmu"), progress);
         InstallScriptFix = (table, fix) => ScriptFixes.InstallAsync(http, table, fix);
         FindVpmuLibrary = () => InstalledVpmu() is null ? null : Vpmu.LibraryFor(settings.Read(current => current.VisualPinballPath), FindControlsFile());
+        ReadVpmuVerdicts = () => Vpmu.VerdictsAsync(settings.Read(current => current.VisualPinballPath), FindControlsFile());
         MakeVpmuGame = (settingsFile, software, rom, folder) => Vpmu.MakeGameAsync(settingsFile, software, rom, folder, path => MoveToTrash(path));
         WorkFolder = workFolder;
         _http = http;
@@ -442,32 +443,71 @@ public sealed class AppServices
         }
     }
 
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _didNotStart = new(StringComparer.Ordinal);
+    private int _firstRuns;
+
+    /// <summary>The tables whose machine did not start when it was run once without a window, since the app was opened.</summary>
+    public IReadOnlySet<string> DidNotStart => _didNotStart.Keys.ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>What VPMU says of the game files in the player's tables. Tests put a stand-in here.</summary>
+    public Func<Task<IReadOnlyDictionary<string, string>>> ReadVpmuVerdicts { get; set; }
+
+    /// <summary>False where no machine is to be started for a first run. Tests that are about something else say so.</summary>
+    public bool AllowsFirstRuns { get; set; } = true;
+
     /// <summary>
-    /// The emulator's own sound levels for a table's machine, also for a table that was never played: the machine is then
-    /// run for a moment without a window or sound. Null when there is none, or while a table plays.
+    /// Runs a table's machine once without a window or sound, when it has never run, and keeps what it leaves: its memory
+    /// and its sound levels. It works on a copy and only adds what the table lacks, so it keeps nobody from playing. It
+    /// is not started while a table plays, which needs the computer more.
     /// </summary>
-    public async Task<MachineMixer?> LevelsOfAsync(LocalTable table)
+    public async Task<FirstRunResult> FirstRunAsync(LocalTable table)
     {
-        if (table.RequiredRom is not { } rom)
+        if (!AllowsFirstRuns || !FirstRun.IsNeeded(table) || _didNotStart.ContainsKey(table.TablePath) || Volatile.Read(ref _playing) != 0 || IsVisualPinballRunning())
         {
-            return null;
+            return FirstRunResult.NotNeeded;
         }
 
-        var path = MachineMixer.PathFor(table.Folder, rom);
-        if (File.Exists(path) || !TryBeginPlaying())
+        var result = await FirstRun.RunAsync(MachineProcess.LibraryFor(Settings.Read(settings => settings.VisualPinballPath)), table, WorkFolder, RunMachine).ConfigureAwait(false);
+        if (result == FirstRunResult.DidNotStart)
         {
-            return MachineMixer.Read(path);
+            _didNotStart[table.TablePath] = true;
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Gives every table that was never played its first run, one after another. True when any of them ran, so that the
+    /// tables are worth looking over again. A second call while one is under way does nothing.
+    /// </summary>
+    public async Task<bool> FirstRunsAsync(LocalLibrary library)
+    {
+        if (Interlocked.CompareExchange(ref _firstRuns, 1, 0) != 0)
+        {
+            return false;
         }
 
         try
         {
-            return IsVisualPinballRunning() ? null
-                : await MachineMixer.EnsureAsync(MachineProcess.LibraryFor(Settings.Read(settings => settings.VisualPinballPath)), table, WorkFolder, RunMachine).ConfigureAwait(false);
+            var any = false;
+            foreach (var table in library.Tables.Where(FirstRun.IsNeeded).ToList())
+            {
+                any |= await FirstRunAsync(table).ConfigureAwait(false) != FirstRunResult.NotNeeded;
+            }
+
+            return any;
         }
         finally
         {
-            EndPlaying();
+            Volatile.Write(ref _firstRuns, 0);
         }
+    }
+
+    /// <summary>The emulator's own sound levels for a table's machine. A table that was never played gets its first run for them.</summary>
+    public async Task<MachineMixer?> LevelsOfAsync(LocalTable table)
+    {
+        await FirstRunAsync(table).ConfigureAwait(false);
+        return table.RequiredRom is { } rom ? MachineMixer.Read(MachineMixer.PathFor(table.Folder, rom)) : null;
     }
 
     /// <summary>

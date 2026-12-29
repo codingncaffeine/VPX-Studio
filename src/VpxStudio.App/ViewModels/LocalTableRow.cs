@@ -390,7 +390,9 @@ public sealed partial class LocalTableRow : ObservableObject
                     break;
                 case ReadyIssue.NoSound or ReadyIssue.WontStart:
                     var get = RomFile is { CanDownload: true } file ? file.DownloadCommand : RomFile?.PlaceToLook?.Command;
-                    items.Add(new ReadyItem(issue == ReadyIssue.WontStart
+                    items.Add(new ReadyItem(issue == ReadyIssue.WontStart && report!.FailedFirstRun
+                            ? "VPX Studio started this machine once without a window, and it did not start. Its ROM may be damaged, or made for another version of the emulator."
+                            : issue == ReadyIssue.WontStart
                             ? $"{_table.RequiredRom}.zip has the right name, but the emulator can't use it because files in it are missing or are the wrong version. The machine won't start."
                             : $"{_table.RequiredRom}.zip is missing sound files, so the game will be silent. Some sites leave files out of a ROM or split it into parts. A complete copy has the sound too.",
                         get is null ? null : "Get a complete copy", get));
@@ -407,6 +409,15 @@ public sealed partial class LocalTableRow : ObservableObject
                     var named = _table.RequiredRom!;
                     items.Add(new ReadyItem($"{named}.zip is the machine's SD card image under the game file's name. VPMU can't run a game from the image itself, but VPX Studio can make the game file from it.",
                         "Make the game file", new AsyncRelayCommand(() => MakeGameAsync(named, Path.Combine(_table.Folder, "pinmame", "roms", named + ".zip")))));
+                    break;
+                case ReadyIssue.GameFile when report!.GameFileVerdict is { } verdict:
+                    var checkedFile = _table.RequiredRom!;
+                    items.Add(new ReadyItem($"VPMU has looked into {checkedFile}.zip and can't run it. It says: \"{verdict}\". Make the game file again from the machine's SD card image"
+                        + (Vpmu.SoftwareOf(checkedFile) is { } needed ? $", the one of {needed}." : "."),
+                        "Choose the card image…", new AsyncRelayCommand(() => MakeGameAsync(checkedFile, null)))
+                    {
+                        PageCommand = Vpmu.CardImagesOf(Maker) is { } images ? new AsyncRelayCommand(() => OpenCardImagesAsync(images, checkedFile)) : null,
+                    });
                     break;
                 case ReadyIssue.GameFile:
                     var wanted = _table.RequiredRom!;

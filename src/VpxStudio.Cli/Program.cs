@@ -224,7 +224,7 @@ if (args.Length is 2 or 3 && args[0] == "volume")
     if (Environment.GetEnvironmentVariable("VPXSTUDIO_PROGRAM") is { Length: > 0 } program)
     {
         var work = Path.Combine(Path.GetTempPath(), "vpxstudio-cli-" + Environment.ProcessId);
-        await VpxStudio.Core.Firmware.MachineMixer.EnsureAsync(VpxStudio.Core.Firmware.MachineProcess.LibraryFor(program), table, work, VpxStudio.Core.Firmware.MachineProcess.RunAsync);
+        Console.WriteLine($"first run: {await VpxStudio.Core.Firmware.FirstRun.RunAsync(VpxStudio.Core.Firmware.MachineProcess.LibraryFor(program), table, work, VpxStudio.Core.Firmware.MachineProcess.RunAsync)}");
         if (Directory.Exists(work))
         {
             Directory.Delete(work, recursive: true);
