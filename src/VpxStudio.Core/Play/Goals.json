@@ -18749,5 +18749,1046 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "tomy",
+  "roms": [
+   "tomy_*"
+  ],
+  "goals": [
+   {
+    "id": "skill",
+    "name": "Sure Plays a Mean One",
+    "text": "Make the skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKILL SHOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mystery",
+    "name": "Something in the Mirror",
+    "text": "Collect a mystery award.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "MYSTERY AWARDED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Smash the Mirror",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "1ST MULTIBALL (SCOOP)",
+     "1ST MULTIBALL (MIRROR)",
+     "2+ MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Pinball Wizard's Wages",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double-jackpot",
+    "name": "See Me, Feel Me",
+    "text": "Collect a double jackpot.",
+    "tier": "expert",
+    "symbol": "2JP",
+    "counters": [
+     "DOUBLE JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "own-mb",
+    "name": "Deaf, Dumb and Blind",
+    "text": "Start Tommy Multiball.",
+    "tier": "expert",
+    "symbol": "MB",
+    "counters": [
+     "TOMMY MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "own-done",
+    "name": "Listening to You",
+    "text": "Complete Tommy Multiball.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "TOMMY MULTIBALL COMP."
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "That Supple Wrist",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double-super",
+    "name": "Crowned at the Table",
+    "text": "Collect a double super jackpot.",
+    "tier": "expert",
+    "symbol": "2SJ",
+    "counters": [
+     "DOUBLE SUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "restart",
+    "name": "Play It Again, Kid",
+    "text": "Restart the multiball.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "MULTIBALL RESTART"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "baywatch",
+  "roms": [
+   "baywatch",
+   "bay_*"
+  ],
+  "goals": [
+   {
+    "id": "skill",
+    "name": "First off the Tower",
+    "text": "Make a skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKILL SHOTS MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "emergency",
+    "name": "Whistle on the Beach",
+    "text": "Start an emergency.",
+    "tier": "regular",
+    "symbol": "!",
+    "counters": [
+     "CPR STARTED",
+     "COPTER RESCUE STARTED",
+     "DIVER TRAPPED STARTED",
+     "SHARK COVE STARTED",
+     "TIDAL WAVE STARTED",
+     "EARTHQUAKE STARTED",
+     "TOURIST SEASON START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "lock",
+    "name": "Tied Up at the Pier",
+    "text": "Lock a ball.",
+    "tier": "regular",
+    "symbol": "L",
+    "counters": [
+     "LOCK 1 COLLECTED",
+     "LOCK 2 COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "All Guards in the Water",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Catch of the Day",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "TOTAL JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "shark",
+    "name": "Bigger Boat Not Needed",
+    "text": "Complete the shark.",
+    "tier": "regular",
+    "symbol": "SH",
+    "counters": [
+     "SHARK COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "video",
+    "name": "Jet Ski Patrol",
+    "text": "Play the video mode.",
+    "tier": "regular",
+    "symbol": "V",
+    "counters": [
+     "VIDEO MODE PLAYED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "emergencies-3",
+    "name": "Long Shift on the Sand",
+    "text": "Start 3 emergencies in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "CPR STARTED",
+     "COPTER RESCUE STARTED",
+     "DIVER TRAPPED STARTED",
+     "SHARK COVE STARTED",
+     "TIDAL WAVE STARTED",
+     "EARTHQUAKE STARTED",
+     "TOURIST SEASON START"
+    ],
+    "target": 3
+   },
+   {
+    "id": "quake",
+    "name": "The Big One",
+    "text": "Start Earthquake.",
+    "tier": "expert",
+    "symbol": "Q",
+    "counters": [
+     "EARTHQUAKE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "shark-jackpot",
+    "name": "Fin Soup",
+    "text": "Collect a shark jackpot.",
+    "tier": "expert",
+    "symbol": "JP",
+    "counters": [
+     "TOTAL SHARK JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double-jackpot",
+    "name": "Two for the Lifeguards",
+    "text": "Collect a double jackpot.",
+    "tier": "expert",
+    "symbol": "2JP",
+    "counters": [
+     "DOUBLE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Red Trunks, Gold Medal",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "TOTAL SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ironman",
+    "name": "Swim, Run, Paddle",
+    "text": "Complete the Ironman.",
+    "tier": "expert",
+    "symbol": "IM",
+    "counters": [
+     "IRONMAN COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "skill-3",
+    "name": "Three Clean Dives",
+    "text": "Earn the bonus for 3 skill shots.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "3 SKILL SHOT BONUS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "bighurt",
+  "roms": [
+   "bighurt"
+  ],
+  "goals": [
+   {
+    "id": "skill",
+    "name": "First-Pitch Strike",
+    "text": "Make the skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKILL SHOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "homer",
+    "name": "Touch 'Em All",
+    "text": "Hit a home run.",
+    "tier": "regular",
+    "symbol": "HR",
+    "counters": [
+     "HOME RUNS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "catch",
+    "name": "Leather Flashed",
+    "text": "Make a catch.",
+    "tier": "regular",
+    "symbol": "C",
+    "counters": [
+     "CATCHES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "steal",
+    "name": "Dirt on the Uniform",
+    "text": "Steal a base.",
+    "tier": "regular",
+    "symbol": "SB",
+    "counters": [
+     "STEALS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "derby",
+    "name": "Batting Practice",
+    "text": "Start a Home Run Derby round.",
+    "tier": "regular",
+    "symbol": "D",
+    "counters": [
+     "HOME RUN DERBY ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "glove",
+    "name": "Web Gem",
+    "text": "Start a Golden Glove round.",
+    "tier": "regular",
+    "symbol": "G",
+    "counters": [
+     "GOLDEN GLOVE ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Bases Loaded",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Signing Bonus",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "slam",
+    "name": "Four Runs, One Swing",
+    "text": "Hit a grand slam.",
+    "tier": "expert",
+    "symbol": "GS",
+    "counters": [
+     "GRAND SLAMS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "homers-5",
+    "name": "Five over the Wall",
+    "text": "Hit 5 home runs in one game.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "HOME RUNS"
+    ],
+    "target": 5
+   },
+   {
+    "id": "steal-home",
+    "name": "Ninety Feet of Nerve",
+    "text": "Start a Steal Home round.",
+    "tier": "expert",
+    "symbol": "H",
+    "counters": [
+     "STEAL HOME ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "stretch",
+    "name": "Peanuts and Cracker Jack",
+    "text": "Reach the 7th-inning stretch.",
+    "tier": "expert",
+    "symbol": "7",
+    "counters": [
+     "7TH INNING STRETCH"
+    ],
+    "target": 1
+   },
+   {
+    "id": "spelled",
+    "name": "Name on the Lineup Card",
+    "text": "Spell BIG HURT.",
+    "tier": "expert",
+    "symbol": "ABC",
+    "counters": [
+     "BIG HURT COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "series",
+    "name": "October Baseball",
+    "text": "Start a World Series round.",
+    "tier": "expert",
+    "symbol": "WS",
+    "counters": [
+     "WORLD SERIES ROUNDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Most Valuable Player",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS WON"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "rescu911",
+  "roms": [
+   "rescu911"
+  ],
+  "goals": [
+   {
+    "id": "life",
+    "name": "First on the Scene",
+    "text": "Save a life.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "TOTAL LIVES SAVED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wildfire",
+    "name": "Smoke on the Ridge",
+    "text": "Start the Wildfire rescue.",
+    "tier": "regular",
+    "symbol": "W",
+    "counters": [
+     "WILDFIRE RESCUE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "flood",
+    "name": "Water Rising Fast",
+    "text": "Start the Flash Flood rescue.",
+    "tier": "regular",
+    "symbol": "F",
+    "counters": [
+     "FLASH FLOOD RESCUE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cave-in",
+    "name": "Dig Them Out",
+    "text": "Start the Cave-In rescue.",
+    "tier": "regular",
+    "symbol": "C",
+    "counters": [
+     "CAVE-IN RESCUE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jaws",
+    "name": "Pry It Open",
+    "text": "Start the Jaws of Life rescue.",
+    "tier": "regular",
+    "symbol": "J",
+    "counters": [
+     "JAWS OF LIFE RESCUE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hostage",
+    "name": "Talk Him Down",
+    "text": "Start the Hostage rescue.",
+    "tier": "regular",
+    "symbol": "H",
+    "counters": [
+     "HOSTAGE RESCUE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "All Units Respond",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Commendation",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "lives-5",
+    "name": "Five Calls, Five Saves",
+    "text": "Save 5 lives in one game.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "TOTAL LIVES SAVED"
+    ],
+    "target": 5
+   },
+   {
+    "id": "lifeforce",
+    "name": "Pulse Is Back",
+    "text": "Start Lifeforce.",
+    "tier": "expert",
+    "symbol": "LF",
+    "counters": [
+     "LIFEFORCE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "lifeforce-done",
+    "name": "Stable and Breathing",
+    "text": "Complete Lifeforce.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "LIFEFORCE COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-lifeforce",
+    "name": "Hero of the Hour",
+    "text": "Win Super Lifeforce.",
+    "tier": "expert",
+    "symbol": "SLF",
+    "counters": [
+     "SUPER LIFEFORCE WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ladder",
+    "name": "Up the Ladder",
+    "text": "Start the Hook & Ladder mode.",
+    "tier": "expert",
+    "symbol": "HL",
+    "counters": [
+     "HOOK & LADDER MODE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "stork",
+    "name": "Special Delivery",
+    "text": "Collect the stork extra ball.",
+    "tier": "expert",
+    "symbol": "EB",
+    "counters": [
+     "COLLECT STORK EB"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "lw3",
+  "roms": [
+   "lw3_*"
+  ],
+  "goals": [
+   {
+    "id": "stunt",
+    "name": "Insurance Won't Cover It",
+    "text": "Complete a stunt.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "STUNT 1",
+     "STUNT 2",
+     "STUNT 3",
+     "STUNT 4",
+     "STUNT 5"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fight",
+    "name": "Put 'Em Up",
+    "text": "Start a fight.",
+    "tier": "regular",
+    "symbol": "F",
+    "counters": [
+     "START FIGHT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fight-won",
+    "name": "Paperwork Can Wait",
+    "text": "Win a fight.",
+    "tier": "regular",
+    "symbol": "W",
+    "counters": [
+     "WON FIGHT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "video",
+    "name": "Wrong Way on the Freeway",
+    "text": "Play the video mode.",
+    "tier": "regular",
+    "symbol": "V",
+    "counters": [
+     "VIDEO MODE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "tri-ball",
+    "name": "Three in the Chamber",
+    "text": "Start Tri-Ball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "TRI-BALL AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Seized at the Scene",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "1 JACKPOT AWARD",
+     "2 JACKPOT AWARDS",
+     "3 JACKPOT AWARDS",
+     "4 OR MORE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "leo",
+    "name": "Okay, Okay, Okay",
+    "text": "Earn the Leo Getz award.",
+    "tier": "regular",
+    "symbol": "L",
+    "counters": [
+     "LEO GETZ AWARD"
+    ],
+    "target": 1
+   },
+   {
+    "id": "stunt-5",
+    "name": "Too Old for This",
+    "text": "Complete the fifth stunt.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "STUNT 5"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-stunt",
+    "name": "Off the Overpass",
+    "text": "Complete the Super Stunt.",
+    "tier": "expert",
+    "symbol": "SS",
+    "counters": [
+     "SUPER STUNT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "showdown",
+    "name": "Last Man in the Lot",
+    "text": "Win a showdown.",
+    "tier": "expert",
+    "symbol": "SD",
+    "counters": [
+     "SHOWDOWN VICTORYS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "quad",
+    "name": "Four Times the Trouble",
+    "text": "Collect a quad jackpot.",
+    "tier": "expert",
+    "symbol": "4X",
+    "counters": [
+     "QUAD JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpots-4",
+    "name": "Whole Clip",
+    "text": "Collect 4 jackpots in one multiball.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "4 OR MORE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "riggs",
+    "name": "Certifiable",
+    "text": "Start Crazy Riggs.",
+    "tier": "expert",
+    "symbol": "CR",
+    "counters": [
+     "CRAZY RIGGS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bonus-8",
+    "name": "Overtime, Times Eight",
+    "text": "Bring the bonus multiplier to 8X.",
+    "tier": "expert",
+    "symbol": "8X",
+    "counters": [
+     "# OF 8X MADE"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "mav",
+  "roms": [
+   "mav_*"
+  ],
+  "goals": [
+   {
+    "id": "skill",
+    "name": "Ante Up",
+    "text": "Make a skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKILL #1: LOCK BALL",
+     "SKILL #2: START MODE",
+     "SKILL #3: SUPER POPS",
+     "SKILL: CAPTIVE BALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "pair",
+    "name": "A Pair to Open",
+    "text": "Complete a pair.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "PAIR COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "three",
+    "name": "Three's Company",
+    "text": "Complete three of a kind.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "3-OF-A-KIND COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hand",
+    "name": "Read 'Em and Weep",
+    "text": "Win a hand.",
+    "tier": "regular",
+    "symbol": "W",
+    "counters": [
+     "TOTAL HANDS WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "blackjack",
+    "name": "Hit Me",
+    "text": "Win at blackjack.",
+    "tier": "regular",
+    "symbol": "21",
+    "counters": [
+     "TOTAL BLACKJACKS WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Riverboat Brawl",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "2-BALL MULTIBALL",
+     "3-BALL MULTIBALL",
+     "4-BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Raking in the Pot",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "TOTAL JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "straight",
+    "name": "Five in a Row",
+    "text": "Complete a straight.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "STRAIGHT COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "full-house",
+    "name": "Standing Room Only",
+    "text": "Complete a full house.",
+    "tier": "expert",
+    "symbol": "FH",
+    "counters": [
+     "FULL HOUSE COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "four",
+    "name": "Four Ladies",
+    "text": "Complete four of a kind.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "4-OF-A-KIND COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "royal",
+    "name": "Ace High, All Spades",
+    "text": "Complete a royal flush.",
+    "tier": "expert",
+    "symbol": "RF",
+    "counters": [
+     "ROYAL FLUSH COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "raise",
+    "name": "Called the Bluff",
+    "text": "Win a hand after raising.",
+    "tier": "expert",
+    "symbol": "$",
+    "counters": [
+     "HANDS WON VIA RAISE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "four-ball",
+    "name": "Cards on the Floor",
+    "text": "Start a 4-ball multiball.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "4-BALL MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Half a Million Dollars",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "TOTAL SUPER JACKPOTS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "cueball",
+  "roms": [
+   "cueball*"
+  ],
+  "goals": [
+   {
+    "id": "video",
+    "name": "Trick Shot on Tape",
+    "text": "Play the video mode.",
+    "tier": "regular",
+    "symbol": "V",
+    "counters": [
+     "VIDEO MODE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mania",
+    "name": "Rack 'Em Up",
+    "text": "Start Poolball Mania.",
+    "tier": "regular",
+    "symbol": "M",
+    "counters": [
+     "POOLBALL MANIA"
+    ],
+    "target": 1
+   },
+   {
+    "id": "nine-ball",
+    "name": "Yellow Stripe",
+    "text": "Play Nine Ball.",
+    "tier": "regular",
+    "symbol": "9",
+    "counters": [
+     "NINE BALL PLAY"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Break Shot",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Table Stakes",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Chalk Dust Champion",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOT COLLECT"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]

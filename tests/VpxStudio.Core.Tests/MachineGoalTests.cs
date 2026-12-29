@@ -220,7 +220,10 @@ public sealed class MachineGoalTests : IDisposable
         Assert.Empty(MachineGoals.Of("smpl_100"));
     }
 
-    /// <summary>A counter that a machine does not have would be a goal nobody can reach. Runs only when VPXSTUDIO_PROGRAM names a Visual Pinball.</summary>
+    /// <summary>
+    /// A counter that a machine does not have would be a goal nobody can reach. Runs only when VPXSTUDIO_PROGRAM names a
+    /// Visual Pinball. VPXSTUDIO_ROMS can name one more folder laid out like a table's, with ROMs of machines that are not installed.
+    /// </summary>
     [Fact]
     public void EveryMachineCountsWhatItsGoalsName()
     {
@@ -230,7 +233,8 @@ public sealed class MachineGoalTests : IDisposable
 
         using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllText(index!));
         var folder = Path.Combine(Path.GetDirectoryName(program)!, "Tables");
-        var tables = (Directory.Exists(folder) ? Directory.EnumerateDirectories(folder) : []).Select(one => Path.Combine(one, "pinmame", "roms")).Where(Directory.Exists)
+        var more = Environment.GetEnvironmentVariable("VPXSTUDIO_ROMS") is { Length: > 0 } extra ? new[] { extra } : [];
+        var tables = (Directory.Exists(folder) ? Directory.EnumerateDirectories(folder) : []).Concat(more).Select(one => Path.Combine(one, "pinmame", "roms")).Where(Directory.Exists)
             .SelectMany(roms => Directory.EnumerateFiles(roms, "*.zip")).DistinctBy(Path.GetFileNameWithoutExtension, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(file => Path.GetFileNameWithoutExtension(file)!, file => new LocalTable(Path.Combine(Path.GetDirectoryName(file)!, "..", "..", "Sample.vpx"), [], false, false), StringComparer.OrdinalIgnoreCase);
         var checkedSets = new HashSet<string>();
