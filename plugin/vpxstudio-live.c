@@ -20,6 +20,11 @@
 // its time, in files of that name in its own "inp" folder. PATH is the emulator's library, which is only used when Visual
 // Pinball has it loaded already. One that can't record is left alone.
 //
+// A last line says how loud the machine's own sound has been since it was switched on, such as "sound 05714 013613 001130":
+// the highest level in ten-thousandths of full scale, the loudness of the parts with sound in hundred-thousandths of full
+// scale, and how long those parts were, in tenths of a second. The samples are the emulator's, before Visual Pinball
+// makes them louder or softer, and they are only measured.
+//
 // It is plain C, so that the built file runs on systems older than the one it was built on.
 
 #ifndef _WIN32
@@ -30,6 +35,7 @@
 #include "plugins/ControllerPlugin.h"
 #include "PinMAMEPlugin.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -60,6 +66,11 @@
 #define MAX_DISPLAYS 16
 #define MAX_LETTER_LINES 32
 #define LIT 0.25f
+#define SOUND_PIECE 0.1 // seconds
+#define SOUND_STEPS 200 // half a decibel each, from 80 below full scale to 20 above
+#define SOUND_LOWEST -80.0
+#define SOUND_SILENCE 1e-6 // 60 below full scale
+#define SOUND_FAR_BELOW 0.1
 #define FIRST_SUM 0xcbf29ce484222325u
 
 static const MsgPluginAPI* api;
@@ -89,6 +100,15 @@ static unsigned int displaySourcesId, letterSourcesId, lastFrame;
 static uint64_t pictures[MAX_PICTURES], lastPicture, lastLetters[MAX_LETTER_LINES];
 static unsigned int pictureCount, shown[MAX_PICTURES];
 static char pictureLine[(MAX_PICTURES * 28) + 8], lastPictureLine[sizeof(pictureLine)];
+
+// The sound is measured in short pieces. How many pieces were how loud is all that is kept, so that a long game takes
+// no more room than a short one.
+static unsigned int audioUpdateId, audioSourcesId;
+static uint64_t machineSound;
+static int machineSoundKnown;
+static double pieceSum, piecesPower[SOUND_STEPS], soundPeak;
+static unsigned int pieceCount, piecesAt[SOUND_STEPS], soundLooks;
+static char soundLine[40], lastSoundLine[sizeof(soundLine)];
 
 #ifdef _WIN32
 static CRITICAL_SECTION lock;
@@ -219,6 +239,114 @@ static void WriteSwitches(void)
    }
    Unlock();
    strcpy(at, ".\n");
+}
+
+// The machine's own sound is the one the emulator calls its own. Other plugins play sounds too, which are not measured.
+static int IsMachineSound(const CtlResId source)
+{
+   static AudioSrcId sources[MAX_SOURCES];
+   GetAudioSrcMsg message = { .maxEntryCount = MAX_SOURCES, .count = 0, .entries = sources };
+   if (machineSoundKnown)
+      return source.id == machineSound;
+
+   api->BroadcastMsg(endpoint, audioSourcesId, &message);
+   for (unsigned int index = 0; index < message.count && index < MAX_SOURCES; index++)
+   {
+      const char* const name = sources[index].name;
+      if (name != NULL && (strcmp(name, "PinMAME") == 0 || strcmp(name, "VPMU") == 0))
+      {
+         machineSound = sources[index].id.id;
+         machineSoundKnown = 1;
+         return source.id == machineSound;
+      }
+   }
+
+   return 0;
+}
+
+static void MSGPIAPI OnSound(const unsigned int id, void* context, void* data)
+{
+   const AudioUpdateMsg* const sound = (const AudioUpdateMsg*)data;
+   (void)id;
+   (void)context;
+   if (sound == NULL || sound->buffer == NULL || sound->sampleRate < 8000 || !IsMachineSound(sound->sourceId))
+      return;
+
+   const unsigned int channels = sound->channelFormat == CTLPI_AUDIO_FORMAT_CHANNEL_STEREO ? 2 : 1;
+   const int isFloat = sound->sampleFormat == CTLPI_AUDIO_FORMAT_SAMPLE_FLOAT;
+   const unsigned int frames = sound->bufferSize / (channels * (isFloat ? (unsigned int)sizeof(float) : (unsigned int)sizeof(int16_t)));
+   const unsigned int piece = (unsigned int)(sound->sampleRate * SOUND_PIECE);
+   const double volume = sound->volume;
+   for (unsigned int frame = 0; frame < frames; frame++)
+   {
+      double power = 0;
+      for (unsigned int channel = 0; channel < channels; channel++)
+      {
+         double sample;
+         if (isFloat)
+         {
+            float value;
+            memcpy(&value, sound->buffer + (((frame * channels) + channel) * sizeof(float)), sizeof(float));
+            sample = value;
+         }
+         else
+         {
+            int16_t value;
+            memcpy(&value, sound->buffer + (((frame * channels) + channel) * sizeof(int16_t)), sizeof(int16_t));
+            sample = value / 32768.0;
+         }
+
+         sample *= volume;
+         if (!(fabs(sample) < 100.0)) // also leaves out what is not a number
+            continue;
+         if (fabs(sample) > soundPeak)
+            soundPeak = fabs(sample);
+         power += sample * sample;
+      }
+
+      pieceSum += power / channels;
+      if (++pieceCount >= piece)
+      {
+         const double mean = pieceSum / pieceCount;
+         if (mean > SOUND_SILENCE)
+         {
+            int step = (int)((10.0 * log10(mean) - SOUND_LOWEST) * 2.0);
+            step = step < 0 ? 0 : step >= SOUND_STEPS ? SOUND_STEPS - 1 : step;
+            piecesAt[step]++;
+            piecesPower[step] += mean;
+         }
+
+         pieceSum = 0;
+         pieceCount = 0;
+      }
+   }
+}
+
+// The pieces far below the rest are left out, so that a machine is not taken for soft because it is nearly silent
+// between its sounds.
+static void WriteSound(void)
+{
+   double all = 0, kept = 0;
+   unsigned int count = 0, keptCount = 0;
+   for (int step = 0; step < SOUND_STEPS; step++)
+   {
+      all += piecesPower[step];
+      count += piecesAt[step];
+   }
+
+   for (int step = 0; count > 0 && step < SOUND_STEPS; step++)
+   {
+      if (piecesAt[step] > 0 && piecesPower[step] / piecesAt[step] >= (all / count) * SOUND_FAR_BELOW)
+      {
+         kept += piecesPower[step];
+         keptCount += piecesAt[step];
+      }
+   }
+
+   const double level = keptCount > 0 ? sqrt(kept / keptCount) : 0;
+   const double peak = soundPeak > 9.9999 ? 9.9999 : soundPeak;
+   const unsigned int tenths = keptCount > 999999 ? 999999 : keptCount;
+   snprintf(soundLine, sizeof(soundLine), "sound %05u %06u %06u.\n", (unsigned int)((peak * 10000.0) + 0.5), (unsigned int)(((level > 9.99999 ? 9.99999 : level) * 100000.0) + 0.5), tenths);
 }
 
 static void WritePictures(void)
@@ -512,16 +640,24 @@ static void MSGPIAPI Look(void* unused)
       FindSwitches(machine.rom);
       WriteSwitches();
       WritePictures();
-      if (strcmp(line, last) != 0 || strcmp(switchLine, lastSwitchLine) != 0 || strcmp(pictureLine, lastPictureLine) != 0)
+
+      // The loudness moves a little all the time, which alone is no reason to write more often than once a second.
+      const int soundIsDue = soundLooks++ % 10 == 0;
+      if (soundIsDue)
+         WriteSound();
+      if (strcmp(line, last) != 0 || strcmp(switchLine, lastSwitchLine) != 0 || strcmp(pictureLine, lastPictureLine) != 0 || (soundIsDue && strcmp(soundLine, lastSoundLine) != 0))
       {
+         WriteSound();
          rewind(output);
          fputs(line, output);
          fputs(switchLine, output);
          fputs(pictureLine, output);
+         fputs(soundLine, output);
          fflush(output);
          strcpy(last, line);
          strcpy(lastSwitchLine, switchLine);
          strcpy(lastPictureLine, pictureLine);
+         strcpy(lastSoundLine, soundLine);
       }
    }
 
@@ -541,6 +677,12 @@ EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const Msg
    last[0] = 0;
    lastSwitchLine[0] = 0;
    lastPictureLine[0] = 0;
+   lastSoundLine[0] = 0;
+   machineSoundKnown = 0;
+   pieceSum = soundPeak = 0;
+   pieceCount = soundLooks = 0;
+   memset(piecesAt, 0, sizeof(piecesAt));
+   memset(piecesPower, 0, sizeof(piecesPower));
    lastFrame = 0;
    lastPicture = 0;
    memset(lastLetters, 0, sizeof(lastLetters));
@@ -559,6 +701,9 @@ EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const Msg
    readMemoryId = api->GetMsgID(PMPI_NAMESPACE, PMPI_READ_MEMORY);
    displaySourcesId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_DISPLAY_GET_SRC_MSG);
    letterSourcesId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_SEG_GET_SRC_MSG);
+   audioSourcesId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_AUDIO_GET_SRC_MSG);
+   audioUpdateId = api->GetMsgID(CTLPI_NAMESPACE, CTLPI_AUDIO_ON_UPDATE_MSG);
+   api->SubscribeMsg(endpoint, audioUpdateId, OnSound, NULL);
    api->RunOnMainThread(endpoint, INTERVAL, Look, NULL);
    api->RunOnMainThread(endpoint, PICTURE_INTERVAL, LookAtDisplay, NULL);
 }
@@ -572,6 +717,7 @@ EXPORT void MSGPIAPI VpxStudioLivePluginUnload(void)
    api->FlushPendingCallbacks(endpoint);
    api->UnsubscribeMsg(sourcesChangedId, OnSourcesChanged, NULL);
    api->UnsubscribeMsg(machineIsMadeId, OnMachineIsMade, NULL);
+   api->UnsubscribeMsg(audioUpdateId, OnSound, NULL);
    Record(NULL);
    Lock();
    watcherStops = 1;
@@ -595,7 +741,21 @@ EXPORT void MSGPIAPI VpxStudioLivePluginUnload(void)
    api->ReleaseMsgID(machineIsMadeId);
    api->ReleaseMsgID(machineStateId);
    api->ReleaseMsgID(readMemoryId);
+   api->ReleaseMsgID(audioSourcesId);
+   api->ReleaseMsgID(audioUpdateId);
    api = NULL;
+
+   // What was heard up to the end is told as well.
+   if (last[0] != 0)
+   {
+      WriteSound();
+      rewind(output);
+      fputs(last, output);
+      fputs(lastSwitchLine, output);
+      fputs(lastPictureLine, output);
+      fputs(soundLine, output);
+   }
+
    fclose(output);
    output = NULL;
 }

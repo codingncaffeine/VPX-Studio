@@ -6,8 +6,8 @@ using VpxStudio.Tests.Shared;
 
 namespace VpxStudio.App.Tests;
 
-/// <summary>The page of the maintenance window that fetches the backglasses the player's tables lack, a few a day.</summary>
-public sealed class BackglassQueueWindowTests
+/// <summary>The pages of the maintenance window: missing backglasses, leftovers, backups and even volume.</summary>
+public sealed class MaintenanceWindowTests
 {
     private static (MaintenanceWindow Window, MainWindow Main) Open(Rig rig)
     {
@@ -117,6 +117,44 @@ public sealed class BackglassQueueWindowTests
         Assert.Equal("high scores", File.ReadAllText(memory));
         Assert.True(Ui.PumpUntil(() => window.Shown<Button>("restore").Count == 2));
         Assert.Equal(2, Directory.GetFiles(rig.Services.BackupsFolder).Length);
+        Assert.True(Ui.PumpUntil(rig.Services.TryBeginPlaying));
+    });
+
+    [Fact]
+    public Task TablesThatStandOutInLoudnessAreEvenedOutWithOnePress() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", StandInMachine.Script());
+        rig.AddTable("fifth", "Sample Table 0005 (Eastwick 1975).vpx", StandInMachine.Script().Replace(StandInMachine.Rom, "loud_100", StringComparison.Ordinal));
+        rig.AddTable("seventh", "Sample Table 0007 (Eastwick 1977).vpx", StandInMachine.Script().Replace(StandInMachine.Rom, "mid_100", StringComparison.Ordinal));
+        rig.AddTable("ninth", "Sample Table 0009 (Eastwick 1979).vpx", StandInMachine.Script().Replace(StandInMachine.Rom, "never_100", StringComparison.Ordinal));
+        rig.Services.Loudness.Add(StandInMachine.Rom, new VpxStudio.Core.Library.HeardSound(0.3, 0.05, 200), 1);
+        rig.Services.Loudness.Add("mid_100", new VpxStudio.Core.Library.HeardSound(0.5, 0.10, 200), 1);
+        rig.Services.Loudness.Add("loud_100", new VpxStudio.Core.Library.HeardSound(0.9, 0.30, 200), 1);
+        rig.Settings.Update(settings => settings.ShowLive = true);
+        var (window, _) = Open(rig);
+        window.FindControl<TabControl>("MaintenanceTabs")!.SelectedIndex = 4;
+        var summary = window.FindControl<TextBlock>("VolumeSummary")!;
+        Assert.True(Ui.PumpUntil(() => summary.Text!.Contains("3 tables have been measured so far, and 2 of them stand out.", StringComparison.Ordinal)), summary.Text);
+        Assert.DoesNotContain("which is off", summary.Text, StringComparison.Ordinal);
+
+        // The one that stands out most comes first, and the one in the middle stays as it is.
+        Assert.True(Ui.PumpUntil(() => window.Shown<TextBlock>("name").Count == 3));
+        Assert.Equal(["Sample Table 0005 (Eastwick 1975)", "Sample Table 0003 (Eastwick 1973)", "Sample Table 0007 (Eastwick 1977)"], window.Shown<TextBlock>("name").Select(text => text.Text));
+        Assert.Equal(["Much louder than most", "Much softer than most", "About as loud as most"], window.Shown<TextBlock>("what").Select(text => text.Text));
+        Assert.Equal(["100% → 35%", "100% → 200%", "100%"], window.Shown<TextBlock>("volume").Select(text => text.Text));
+        MachineSettingsWindowTests.Picture(window, "even-volume");
+
+        Ui.Click(window, window.FindControl<Button>("VolumeApply")!);
+        var status = window.FindControl<TextBlock>("VolumeStatus")!;
+        Assert.True(Ui.PumpUntil(() => status.Text == "2 tables were set. You can change any of them in a table's Preferences."), status.Text);
+        Assert.Contains("AudioSource.PinMAME.Gain = 0.35", File.ReadAllText(Path.Combine(rig.Tables, "fifth", "Sample Table 0005 (Eastwick 1975).ini")), StringComparison.Ordinal);
+        Assert.Contains("AudioSource.PinMAME.Gain = 2", File.ReadAllText(Path.Combine(rig.Tables, "third", "Sample Table 0003 (Eastwick 1973).ini")), StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(rig.Tables, "seventh", "Sample Table 0007 (Eastwick 1977).ini")));
+
+        // Nothing stands out anymore, so there is nothing left to press.
+        Assert.True(Ui.PumpUntil(() => window.Shown<TextBlock>("volume").Select(text => text.Text).Order().SequenceEqual(["100%", "200%", "35%"])), string.Join(" | ", window.Shown<TextBlock>("volume").Select(text => text.Text)));
+        Assert.False(window.FindControl<Button>("VolumeApply")!.IsEffectivelyEnabled);
         Assert.True(Ui.PumpUntil(rig.Services.TryBeginPlaying));
     });
 

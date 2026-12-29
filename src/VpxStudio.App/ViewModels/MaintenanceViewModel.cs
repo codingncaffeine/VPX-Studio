@@ -90,6 +90,7 @@ public sealed class MaintenanceViewModel(AppServices services)
     public BackglassesViewModel Backglasses { get; } = new(services);
     public LeftoversViewModel Leftovers { get; } = new(services);
     public BackupsViewModel Backups { get; } = new(services);
+    public EvenVolumeViewModel EvenVolume { get; } = new(services);
 }
 
 /// <summary>A big file that nothing uses, with a box to say whether it goes.</summary>
@@ -292,4 +293,122 @@ internal static class MaintenanceText
     public static string Size(long bytes) => bytes >= 1L << 30
         ? (bytes / (double)(1L << 30)).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture) + " GB"
         : Math.Max(1, bytes >> 20).ToString(System.Globalization.CultureInfo.CurrentCulture) + " MB";
+}
+
+/// <summary>A table whose machine has been heard, and what would make it as loud as the others.</summary>
+public sealed partial class VolumeRow(VpxStudio.Core.Library.VolumeAdvice advice) : ObservableObject
+{
+    public VpxStudio.Core.Library.VolumeAdvice Advice { get; } = advice;
+    public string Name => Advice.Table.Name;
+
+    /// <summary>How it compares, in the words a listener would use.</summary>
+    public string How { get; } = Math.Abs(advice.Decibels) < VpxStudio.Core.Library.EvenVolume.Noticeable ? "About as loud as most"
+        : $"{(Math.Abs(advice.Decibels) >= 6 ? "Much " : Math.Abs(advice.Decibels) >= 3 ? "Clearly " : "A little ")}{(advice.Decibels > 0 ? "louder" : "softer")} than most";
+
+    /// <summary>What would be done about it.</summary>
+    [ObservableProperty]
+    public partial string What { get; set; } = advice.Changes ? $"{advice.Now}% → {advice.Suggested}%" : $"{advice.Now}%";
+
+    [ObservableProperty]
+    public partial bool IsError { get; set; }
+}
+
+/// <summary>The page of the maintenance window that makes the tables alike in loudness.</summary>
+public sealed partial class EvenVolumeViewModel : ObservableObject
+{
+    private readonly AppServices _services;
+
+    public EvenVolumeViewModel(AppServices services)
+    {
+        _services = services;
+        ApplyCommand = new AsyncRelayCommand(ApplyAsync, () => Rows.Any(row => row.Advice.Changes));
+        _ = ShowAsync();
+    }
+
+    public ObservableCollection<VolumeRow> Rows { get; } = [];
+    public IAsyncRelayCommand ApplyCommand { get; }
+
+    [ObservableProperty]
+    public partial string Summary { get; set; } = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    public partial string Status { get; set; } = "";
+
+    public bool HasStatus => Status.Length > 0;
+
+    [ObservableProperty]
+    public partial bool IsError { get; set; }
+
+    private async Task ShowAsync()
+    {
+        var (library, log, settings) = (_services.Library, _services.Loudness, _services.FindControlsFile());
+        var advice = await Task.Run(() => VpxStudio.Core.Library.EvenVolume.Advise(library, log, settings));
+        Rows.Clear();
+        foreach (var one in advice)
+        {
+            Rows.Add(new VolumeRow(one));
+        }
+
+        var listens = _services.Settings.Read(settings => settings.ShowLive) == true;
+        var changes = advice.Count(one => one.Changes);
+        Summary = "How loud a machine is gets measured while you play its table, from the music, speech and effects of your own games. "
+            + (advice.Count == 0
+                ? "Once two of your tables have been played for a while, they are compared here."
+                : (advice.Count == 1 ? "1 table has" : $"{advice.Count} tables have") + " been measured so far, and "
+                    + (changes == 0 ? "they are about as loud as each other." : changes == 1 ? "1 of them stands out." : $"{changes} of them stand out.")
+                    + " The others are measured the next time you play them.")
+            + (listens ? "" : " This needs \"Show achievements while I play\" in the settings, which is off.");
+        ApplyCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task ApplyAsync()
+    {
+        if (!_services.TryBeginPlaying())
+        {
+            (IsError, Status) = (true, "A table is running. Close it first.");
+            return;
+        }
+
+        var (done, failed) = (0, 0);
+        try
+        {
+            if (await Task.Run(_services.IsVisualPinballRunning))
+            {
+                (IsError, Status) = (true, "Visual Pinball is running. Close it first: a machine writes its levels when it is turned off, and would undo this.");
+                return;
+            }
+
+            foreach (var row in Rows.Where(row => row.Advice.Changes).ToList())
+            {
+                try
+                {
+                    await Task.Run(() => VpxStudio.Core.Library.EvenVolume.Apply(row.Advice));
+                    done++;
+                }
+                catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
+                {
+                    (row.IsError, row.What) = (true, error.Message);
+                    failed++;
+                }
+            }
+        }
+        finally
+        {
+            _services.EndPlaying();
+        }
+
+        var kept = Rows.Where(row => row.IsError).ToList();
+        await ShowAsync();
+        foreach (var row in kept)
+        {
+            if (Rows.FirstOrDefault(now => now.Advice.Table.TablePath == row.Advice.Table.TablePath) is { } now)
+            {
+                (now.IsError, now.What) = (true, row.What);
+            }
+        }
+
+        (IsError, Status) = (failed > 0, (done == 1 ? "1 table was set" : $"{done} tables were set")
+            + (failed == 0 ? ". You can change any of them in a table's Preferences." : failed == 1 ? ", and 1 could not be. Its line says why." : $", and {failed} could not be. Their lines say why."));
+    }
 }

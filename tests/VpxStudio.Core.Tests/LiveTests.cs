@@ -38,6 +38,22 @@ public sealed class LiveTests : IDisposable
     }
 
     [Fact]
+    public void WhatTheMachineSoundedLikeIsReadWithTheRomThatRan()
+    {
+        using var feed = LiveFeed.Open(Program, Table, Path.Combine(_root, "live"))!;
+        Assert.Null(feed.Sound());
+
+        // An older plugin writes three lines.
+        Answer(feed, StandInMachine.MemoryAfter(1, 1, lanes: 0, over: false));
+        var answer = File.ReadAllLines(feed.RequestFile)[0];
+        File.AppendAllText(answer, "41:3 .\n.\n");
+        Assert.Null(feed.Sound());
+
+        File.AppendAllText(answer, "sound 05714 013613 001130.\n");
+        Assert.Equal((StandInMachine.Rom, new VpxStudio.Core.Library.HeardSound(0.5714, 0.13613, 113)), feed.Sound());
+    }
+
+    [Fact]
     public void WhatThePluginReadsSaysTheSameAsTheSavedFile()
     {
         using var feed = LiveFeed.Open(Program, Table, Path.Combine(_root, "live"))!;

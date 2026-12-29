@@ -55,6 +55,7 @@ public sealed class AppServices
         Art = new ArtFetcher(http, cancel => LoadMedia(cancel), ScreenScraper, PictureTurner.HalfTurn);
         ArtLog = new ArtLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "pictures-asked.json"), () => Now());
         Backglasses = new BackglassQueue(this, Path.Combine(Path.GetDirectoryName(_pendingFile)!, "backglass-queue.json"));
+        Loudness = new LoudnessLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "loudness.json"));
         Plays = new PlayLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "plays.jsonl"));
         Proofs = new ScoreProofs(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "best-games"));
         UnlockLog = new UnlockLog(Path.Combine(Path.GetDirectoryName(_pendingFile)!, "achievements.jsonl"));
@@ -553,6 +554,9 @@ public sealed class AppServices
 
     /// <summary>Where the backups of the tables' scores and settings are kept: with the app's own settings, not in a cache.</summary>
     public string BackupsFolder => Path.Combine(Path.GetDirectoryName(_pendingFile)!, "backups");
+
+    /// <summary>How loud each machine has been in the player's own games.</summary>
+    public LoudnessLog Loudness { get; }
 
     /// <summary>Fetches the backglasses the player's tables lack, a few a day.</summary>
     public BackglassQueue Backglasses { get; }

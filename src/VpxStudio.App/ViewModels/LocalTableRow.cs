@@ -834,6 +834,13 @@ public sealed partial class LocalTableRow : ObservableObject
                 var reading = Task.Run(() => FairPlay.Read(_table.TablePath, controls));
                 await FollowAsync(playing, session, feed, game);
                 var code = await playing;
+
+                // How loud the machine was is kept for evening out the tables. The emulator's levels are the ones it ran with.
+                if (feed?.Sound() is var (ran, heard))
+                {
+                    _services.Loudness.Add(ran, heard, EvenVolume.TimesOf(_table, ran));
+                }
+
                 var played = DateTime.UtcNow - started;
                 var recording = GameRecording.Collect(_table);
                 if (code == 0 || played >= TimeSpan.FromSeconds(5))

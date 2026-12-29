@@ -157,5 +157,39 @@
         </Border>
       </Grid>
     </TabItem>
+
+    <!-- Tables made alike in loudness, from what was measured while they were played. -->
+    <TabItem x:Name="EvenVolumeTab" Header="Even volume">
+      <Grid RowDefinitions="Auto,*,Auto" DataContext="{Binding EvenVolume}" x:DataType="vm:EvenVolumeViewModel">
+        <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,0,0,1" Padding="24,16">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Even volume" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock x:Name="VolumeSummary" Text="{Binding Summary}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBlock x:Name="VolumeStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <ScrollViewer Grid.Row="1">
+          <ItemsControl x:Name="VolumeList" ItemsSource="{Binding Rows}" Margin="24,12">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:VolumeRow">
+                <Border Classes="setting">
+                  <Grid ColumnDefinitions="*,16,Auto">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                      <TextBlock Classes="name" Text="{Binding Name}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      <TextBlock Classes="what" Text="{Binding How}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Classes="status volume" Classes.error="{Binding IsError}" Text="{Binding What}" FontSize="13" MaxWidth="360" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <Border Grid.Row="2" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderNormalBrush}" BorderThickness="0,1,0,0" Padding="24,12">
+          <Button x:Name="VolumeApply" Classes="accent small" Content="Even them out" Command="{Binding ApplyCommand}" HorizontalAlignment="Right"
+                  ToolTip.Tip="Sets the machine's volume on the tables that stand out, so that they are as loud as most of your tables. Each can be changed again in its table's Preferences." />
+        </Border>
+      </Grid>
+    </TabItem>
   </TabControl>
 </Window>

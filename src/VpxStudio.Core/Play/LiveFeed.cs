@@ -45,6 +45,27 @@ public sealed class LiveFeed : IDisposable
     /// <summary>How often each of the pictures that were asked for has come up on the machine's display.</summary>
     public IReadOnlyDictionary<ulong, int> Pictures { get; private set; } = new Dictionary<ulong, int>();
 
+    /// <summary>
+    /// The ROM that ran and what its machine sounded like since it was switched on, as the plugin last wrote it. Null
+    /// when no machine ran, or the plugin is an older one that does not listen.
+    /// </summary>
+    public (string Rom, HeardSound Heard)? Sound()
+    {
+        try
+        {
+            using var file = new FileStream(AnswerFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(file);
+            var names = reader.ReadLine()?.Split(' ');
+            reader.ReadLine();
+            reader.ReadLine();
+            return names is [_, { Length: > 0 } rom, ..] && HeardSound.Parse(reader.ReadLine()) is { } heard ? (rom, heard) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     public string RequestFile => Path.Combine(_folder, "request");
     private string AnswerFile => Path.Combine(_folder, "answer");
 
