@@ -20860,5 +20860,548 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "sman",
+  "roms": [
+   "sman_*"
+  ],
+  "goals": [
+   {
+    "id": "scene",
+    "name": "Friendly Neighborhood",
+    "text": "Complete a villain's scene.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "UNITY DAY FESTIVAL COMPLETED",
+     "SUFFER THE CHILDREN COMPLETED",
+     "GODSPEED SPIDER-MAN COMPLETED",
+     "FUSION MALFUNCTION COMPLETED",
+     "ARMED AT THE DOCK COMPLETED",
+     "SLAMMER TIME! COMPLETED",
+     "SUBWAY STORM COMPLETED",
+     "DUNE OF DOOM COMPLETED",
+     "GOO ON YOU COMPLETED",
+     "BROCK'S NEW SUIT COMPLETED",
+     "YOU OOZE, YOU LOSE COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "combo",
+    "name": "Thwip, Thwip",
+    "text": "Earn a combo award.",
+    "tier": "regular",
+    "symbol": "C",
+    "counters": [
+     "COMBO AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bonesaw",
+    "name": "Three Minutes in the Cage",
+    "text": "Start Bonesaw.",
+    "tier": "regular",
+    "symbol": "B",
+    "counters": [
+     "'BONESAW' STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "lock",
+    "name": "Stuck to the Wall",
+    "text": "Lock a ball for Black Suit Multiball.",
+    "tier": "regular",
+    "symbol": "L",
+    "counters": [
+     "B.S.M.B. BALLS LOCKED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "suit-mb",
+    "name": "Back in Black",
+    "text": "Start Black Suit Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "B.S.M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "suit-jackpot",
+    "name": "Darker Threads",
+    "text": "Collect a jackpot in Black Suit Multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "B.S.M.B. JACKPOT AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "combo-mb",
+    "name": "Swinging Through Midtown",
+    "text": "Start Combo Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "COMBO MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "scenes-4",
+    "name": "Busy Night in the City",
+    "text": "Complete 4 villain scenes in one game.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "UNITY DAY FESTIVAL COMPLETED",
+     "SUFFER THE CHILDREN COMPLETED",
+     "GODSPEED SPIDER-MAN COMPLETED",
+     "FUSION MALFUNCTION COMPLETED",
+     "ARMED AT THE DOCK COMPLETED",
+     "SLAMMER TIME! COMPLETED",
+     "SUBWAY STORM COMPLETED",
+     "DUNE OF DOOM COMPLETED",
+     "GOO ON YOU COMPLETED",
+     "BROCK'S NEW SUIT COMPLETED",
+     "YOU OOZE, YOU LOSE COMPLETED"
+    ],
+    "target": 4
+   },
+   {
+    "id": "suit-super",
+    "name": "Rang the Church Bell",
+    "text": "Collect a super jackpot in Black Suit Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "B.S.M.B. SUPER JP. AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bugle",
+    "name": "Front Page, Above the Fold",
+    "text": "Complete Daily Bugle.",
+    "tier": "expert",
+    "symbol": "DB",
+    "counters": [
+     "'DAILY BUGLE' COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "rescue",
+    "name": "Go Get 'Em, Tiger",
+    "text": "Complete Rescue MJ.",
+    "tier": "expert",
+    "symbol": "MJ",
+    "counters": [
+     "'RESCUE MJ' COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "royale",
+    "name": "Four Against One",
+    "text": "Start Battle Royale.",
+    "tier": "expert",
+    "symbol": "BR",
+    "counters": [
+     "BATTLE ROYALE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hero",
+    "name": "With Great Power",
+    "text": "Start Super Hero.",
+    "tier": "expert",
+    "symbol": "SH",
+    "counters": [
+     "SUPER HERO STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hero-won",
+    "name": "Great Responsibility",
+    "text": "Complete Super Hero.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "SUPER HERO COMPLETED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "trn",
+  "roms": [
+   "trn_*"
+  ],
+  "goals": [
+   {
+    "id": "disc-mb",
+    "name": "Identity Disc",
+    "text": "Start Disc Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "DISC MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cycle-mb",
+    "name": "Walls of Light",
+    "text": "Start Light Cycle Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "LIGHT CYCLE MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "quorra-mb",
+    "name": "The Last of Her Kind",
+    "text": "Start Quorra Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "QUORRA MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Bit of Luck",
+    "text": "Collect a jackpot in a multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "DISC M.B. SPINNING DISC JACKPOTS",
+     "QUORRA MULTIBALL JACKPOTS",
+     "LIGHT CYCLE MULTIBALL JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "combo",
+    "name": "Greetings, Program",
+    "text": "Earn a combo award.",
+    "tier": "regular",
+    "symbol": "C",
+    "counters": [
+     "COMBO AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "clu",
+    "name": "Perfect System",
+    "text": "Collect the Clu hurry-up.",
+    "tier": "regular",
+    "symbol": "H",
+    "counters": [
+     "CLU HURRYUP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "gem",
+    "name": "Siren's Call",
+    "text": "Collect the Gem hurry-up.",
+    "tier": "regular",
+    "symbol": "H",
+    "counters": [
+     "GEM HURRYUP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "arcade",
+    "name": "Quarter on the Cabinet",
+    "text": "Collect an award from Flynn's Arcade.",
+    "tier": "regular",
+    "symbol": "A",
+    "counters": [
+     "FLYNN'S ARCADE: 500K",
+     "FLYNN'S ARCADE: ADV. GEM",
+     "FLYNN'S ARCADE: ADV. CLU",
+     "FLYNN'S ARCADE: ADV. ZUSE",
+     "FLYNN'S ARCADE: ADV. QUORRA",
+     "FLYNN'S ARCADE: ADV. DISC",
+     "FLYNN'S ARCADE: ADV. LIGHT CYCLE",
+     "FLYNN'S ARCADE: ADV. RECOGNIZER",
+     "FLYNN'S ARCADE: ADV. SEA OF SIMUL.",
+     "FLYNN'S ARCADE: MORE TIME",
+     "FLYNN'S ARCADE: LIGHT EXTRA BALL",
+     "FLYNN'S ARCADE: LIGHT SPECIAL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "zuse",
+    "name": "Behold, the Son",
+    "text": "Start Zuse fast scoring.",
+    "tier": "regular",
+    "symbol": "Z",
+    "counters": [
+     "ZUSE FASTSCORING STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super",
+    "name": "Derezzed",
+    "text": "Collect a super jackpot in a multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "DISC M.B. SUPER JACKPOTS",
+     "QUORRA M.B. SUPER JACKPOTS",
+     "LIGHT CYCLE MBALL SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double-super",
+    "name": "Two Ribbons Crossing",
+    "text": "Collect a double super jackpot in Light Cycle Multiball.",
+    "tier": "expert",
+    "symbol": "2SJ",
+    "counters": [
+     "LIGHT CYCLE MBALL 2X SUPER JPS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "spelled",
+    "name": "Fights for the Users",
+    "text": "Collect all the TRON items.",
+    "tier": "expert",
+    "symbol": "ABC",
+    "counters": [
+     "ITEMS COLLECTED: TRON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "sea",
+    "name": "Out past the Outlands",
+    "text": "Start Sea of Simulation.",
+    "tier": "expert",
+    "symbol": "SOS",
+    "counters": [
+     "SOS STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "end-of-line",
+    "name": "End of Line",
+    "text": "Make the End of Line combo.",
+    "tier": "expert",
+    "symbol": "C",
+    "counters": [
+     "END OF LINE COMBO"
+    ],
+    "target": 1
+   },
+   {
+    "id": "portal",
+    "name": "The Portal Is Closing",
+    "text": "Start Portal Multiball.",
+    "tier": "expert",
+    "symbol": "P",
+    "counters": [
+     "PORTAL MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "portal-super",
+    "name": "Back to the Real World",
+    "text": "Collect a super jackpot in Portal Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "PORTAL MULTIBALL SUPER JACKPOTS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "avr",
+  "roms": [
+   "avr_*"
+  ],
+  "goals": [
+   {
+    "id": "seeds",
+    "name": "Very Pure Spirits",
+    "text": "Start Seeds fast scoring.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SEEDS FASTSCORING STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "banshee",
+    "name": "First Flight",
+    "text": "Start Banshee.",
+    "tier": "regular",
+    "symbol": "B",
+    "counters": [
+     "BANSHEE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bond",
+    "name": "The Bond Is Made",
+    "text": "Start Bond.",
+    "tier": "regular",
+    "symbol": "B",
+    "counters": [
+     "BOND STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "bomber",
+    "name": "Daisy Cutters Inbound",
+    "text": "Start Bomber.",
+    "tier": "regular",
+    "symbol": "B",
+    "counters": [
+     "BOMBER STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "navi",
+    "name": "I See You",
+    "text": "Collect the Na'vi hurry-up.",
+    "tier": "regular",
+    "symbol": "H",
+    "counters": [
+     "NAVI HURRYUP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "link-mb",
+    "name": "Linked Up",
+    "text": "Start Link Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "LINK MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "link-jackpot",
+    "name": "Driving the Body",
+    "text": "Collect a jackpot in Link Multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "LINK M.B. 1ST JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "suit-mb",
+    "name": "Knife Fight in a Tin Can",
+    "text": "Start Amp Suit Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "AMPSUIT M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "navi-mb",
+    "name": "The Clans Answer",
+    "text": "Start Na'vi Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "NAVI M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "link-5",
+    "name": "Five Deep in the Link",
+    "text": "Collect the fifth jackpot in Link Multiball.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "LINK M.B. 5TH JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "link-super",
+    "name": "One of the People",
+    "text": "Collect a super jackpot in Link Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "LINK M.B. SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "suit-super",
+    "name": "Scrap in the Jungle",
+    "text": "Collect a super jackpot in Amp Suit Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "AMPSUIT M.B. SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "navi-super",
+    "name": "Rider of Last Shadow",
+    "text": "Collect a super jackpot in Na'vi Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "NAVI M.B. SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard",
+    "name": "The Sky People Leave",
+    "text": "Start the wizard multiball.",
+    "tier": "expert",
+    "symbol": "W",
+    "counters": [
+     "WIZARD MODE M.B. STARTED"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]
