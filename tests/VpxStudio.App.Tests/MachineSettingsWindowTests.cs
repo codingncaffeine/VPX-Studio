@@ -288,6 +288,9 @@ public sealed class MachineSettingsWindowTests
         var played = StandInMachine.Memory();
         played[0x39] = 1;
         File.WriteAllBytes(MemoryPath(rig), played);
+
+        // The words are there a moment before the button can be pressed again.
+        Assert.True(Ui.PumpUntil(() => window.FindControl<Button>("Save")!.IsEffectivelyEnabled));
         Ui.Click(window, window.FindControl<Button>("Save")!);
         Assert.True(Ui.PumpUntil(() => Status(window)?.StartsWith("The table has been played since", StringComparison.Ordinal) == true), Status(window));
         Assert.Equal(played, File.ReadAllBytes(MemoryPath(rig)));
