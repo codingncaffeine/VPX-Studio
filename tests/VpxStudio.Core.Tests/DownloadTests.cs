@@ -99,9 +99,14 @@ public sealed class DownloadTests : IDisposable
             Installed());
         Assert.Contains(Path.Combine(folder, "Comet Chasers (Northwind 1987) 2.0.info"), table.Installed);
         Assert.Contains("\"VPSId\": \"g-comet\"", File.ReadAllText(Path.Combine(folder, "Comet Chasers (Northwind 1987) 2.0.info")));
-        Assert.Equal(
-            [typeof(DownloadStage.Finding), typeof(DownloadStage.Downloading), typeof(DownloadStage.Installing)],
-            stages.Select(stage => stage.GetType()).Distinct());
+        // A report of how far the download is may still come in from another thread, so the list is read the way it is written.
+        List<Type> seen;
+        lock (stages)
+        {
+            seen = stages.Select(stage => stage.GetType()).Distinct().ToList();
+        }
+
+        Assert.Equal([typeof(DownloadStage.Finding), typeof(DownloadStage.Downloading), typeof(DownloadStage.Installing)], seen);
         Assert.False(Directory.Exists(Work) && Directory.EnumerateFileSystemEntries(Work).Any(), "The work folder was not cleaned up.");
     }
 
