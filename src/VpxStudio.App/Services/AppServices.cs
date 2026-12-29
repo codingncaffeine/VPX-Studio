@@ -442,6 +442,60 @@ public sealed class AppServices
         }
     }
 
+    /// <summary>
+    /// The emulator's own sound levels for a table's machine, also for a table that was never played: the machine is then
+    /// run for a moment without a window or sound. Null when there is none, or while a table plays.
+    /// </summary>
+    public async Task<MachineMixer?> LevelsOfAsync(LocalTable table)
+    {
+        if (table.RequiredRom is not { } rom)
+        {
+            return null;
+        }
+
+        var path = MachineMixer.PathFor(table.Folder, rom);
+        if (File.Exists(path) || !TryBeginPlaying())
+        {
+            return MachineMixer.Read(path);
+        }
+
+        try
+        {
+            return IsVisualPinballRunning() ? null
+                : await MachineMixer.EnsureAsync(MachineProcess.LibraryFor(Settings.Read(settings => settings.VisualPinballPath)), table, WorkFolder, RunMachine).ConfigureAwait(false);
+        }
+        finally
+        {
+            EndPlaying();
+        }
+    }
+
+    /// <summary>
+    /// Turns up the machine of a table whose ROM was just installed, when the emulator starts it soft and the table has no
+    /// volume of its own yet. True when it was turned up.
+    /// </summary>
+    public async Task<bool> TurnUpAfterRomAsync(string rom, string tableFolder)
+    {
+        var table = Library.Tables.FirstOrDefault(candidate => candidate.Folder.Equals(tableFolder, StringComparison.Ordinal) && rom.Equals(candidate.RequiredRom, StringComparison.OrdinalIgnoreCase));
+        try
+        {
+            if (table is null || await LevelsOfAsync(table).ConfigureAwait(false) is not { IsLeftSoft: true } || TableSound.Read(table).Machine is not null)
+            {
+                return false;
+            }
+
+            TableSound.TurnUp(table);
+            return true;
+        }
+        catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>What is said of a ROM whose machine was turned up along with it.</summary>
+    internal const string TurnedUpToo = " The emulator plays this machine's sound very softly, so VPX Studio turned it up. You can change that under Preferences, on the Volume page.";
+
     /// <summary>What is said of a ROM whose machine was set up along with it.</summary>
     internal const string SetUpToo = " This machine takes no coins until it has been set up, so VPX Studio did that too.";
 

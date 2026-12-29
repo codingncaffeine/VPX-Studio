@@ -283,6 +283,63 @@ public sealed class MachineSettingsTests : IDisposable
     }
 
     [Fact]
+    public async Task ATableThatWasNeverPlayedGetsItsLevelsFromAShortRunOfTheMachine()
+    {
+        var table = Table(null, withMaps: false);
+        var roms = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(TablePath)!, "pinmame", "roms")).FullName;
+        File.WriteAllBytes(Path.Combine(roms, StandInMachine.Rom + ".zip"), [1]);
+        File.WriteAllBytes(Path.Combine(roms, "shared.zip"), [2]);
+        table = TableScanner.Scan(Path.Combine(_root, "Tables")).Single();
+        var work = Path.Combine(_root, "work");
+        var runs = 0;
+        Task<IReadOnlyList<int>?> Run(string library, string rom, string folder, IReadOnlyList<MachineStep> steps, CancellationToken cancel)
+        {
+            // The machine has its ROM and the ones it may take files from, and leaves its levels behind when it stops.
+            runs++;
+            Assert.Equal(["shared.zip", StandInMachine.Rom + ".zip"], Directory.GetFiles(Path.Combine(folder, "roms")).Select(Path.GetFileName).Order());
+            var file = new byte[120];
+            "MAMECFG"u8.CopyTo(file);
+            file.AsSpan(file.Length - 50).Fill(0xFF);
+            (file[^50], file[^25]) = (20, 20);
+            File.WriteAllBytes(Path.Combine(folder, "cfg", rom + ".cfg"), file);
+            return Task.FromResult<IReadOnlyList<int>?>([]);
+        }
+
+        Assert.Null(TableSound.LeftSoftAt(table));
+        var mixer = await MachineMixer.EnsureAsync("library", table, work, Run, TestContext.Current.CancellationToken);
+        Assert.Equal((5, true), (mixer!.Headroom, mixer.IsLeftSoft));
+        Assert.True(File.Exists(MixerPath));
+        Assert.Empty(Directory.GetFileSystemEntries(work));
+        Assert.Equal(20, TableSound.LeftSoftAt(table));
+
+        // Once the file is there the machine is not run again, and turning it up is one call.
+        await MachineMixer.EnsureAsync("library", table, work, Run, TestContext.Current.CancellationToken);
+        Assert.Equal(1, runs);
+        TableSound.TurnUp(table);
+        Assert.Equal(new TableSound(500, null), TableSound.Read(table));
+        Assert.Null(TableSound.LeftSoftAt(table));
+
+        // A machine that does not run leaves nothing behind, and a table that has no ROM is not run at all.
+        File.Delete(MixerPath);
+        Assert.Null(await MachineMixer.EnsureAsync("library", table, work, (_, _, _, _, _) => Task.FromResult<IReadOnlyList<int>?>(null), TestContext.Current.CancellationToken));
+        Assert.False(File.Exists(MixerPath));
+        Assert.Null(await MachineMixer.EnsureAsync(null, table, work, Run, TestContext.Current.CancellationToken));
+        Assert.Equal(1, runs);
+    }
+
+    [Fact]
+    public void OnlyAMachineLeftAtHalfOrLessCountsAsSoft()
+    {
+        var table = Table(null, withMaps: false);
+        PutMixer([50]);
+        Assert.Equal(50, TableSound.LeftSoftAt(table));
+        PutMixer([75, 50]);
+        Assert.Null(TableSound.LeftSoftAt(table));
+        PutMixer([20], [60]);
+        Assert.Null(TableSound.LeftSoftAt(table));
+    }
+
+    [Fact]
     public void AFileThatIsNotTheEmulatorsIsLeftAlone()
     {
         var table = Table(null, withMaps: false);

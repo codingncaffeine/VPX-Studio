@@ -88,6 +88,8 @@ public sealed partial class TableSoundViewModel : ObservableObject
     {
         var moves = _moves;
         var file = _services.FindControlsFile();
+        // A table that was never played has no levels of the emulator's yet: they are found out first, which takes a moment.
+        await Task.Run(() => _services.LevelsOfAsync(_table));
         var (own, usual, most) = await Task.Run(() => (TableSound.Read(_table), TableSound.Usual(file, _table.Emulator), TableSound.MostMachine(_table)));
         if (moves != _moves)
         {

@@ -375,12 +375,13 @@ public sealed partial class FileRow : ObservableObject
             }
 
             await _services.RefreshLibrary();
-            var setUp = false;
+            var (setUp, turnedUp) = (false, false);
             if (state == RomState.Complete && kind == InstallKind.Rom && _romName is { } placed)
             {
                 var starting = new Progress<bool>(_ => Status = "Setting the machine up…");
                 setUp = await Task.Run(() => _services.SetUpAfterRomAsync(placed, report.Folder, starting));
-                if (setUp)
+                turnedUp = await Task.Run(() => _services.TurnUpAfterRomAsync(placed, report.Folder));
+                if (setUp || turnedUp)
                 {
                     await _services.RefreshLibrary();
                 }
@@ -405,6 +406,7 @@ public sealed partial class FileRow : ObservableObject
                 + (main is null ? "" : $" The rest of its files are in {main}, which VPX Studio put beside it.")
                 + (corrected ? Corrected : "")
                 + (setUp ? AppServices.SetUpToo : "")
+                + (turnedUp ? AppServices.TurnedUpToo : "")
                 + remark;
             return null;
         }

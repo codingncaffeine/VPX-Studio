@@ -33,6 +33,9 @@ public enum ReadyIssue
     /// <summary>The machine's volume is at nothing, or so low that it can hardly be heard.</summary>
     Quiet,
 
+    /// <summary>The emulator plays the machine's sound far below what it could, and the machine has no volume setting of its own.</summary>
+    SoftSound,
+
     /// <summary>A corrected script lies beside the table that was made for another version of it.</summary>
     OldScript,
 
@@ -61,6 +64,9 @@ public sealed record ReadyReport(IReadOnlyList<ReadyIssue> Issues)
 
     /// <summary>True when the file with the game's name is the machine's whole SD card, which a game file can be made from.</summary>
     public bool IsCardImage { get; init; }
+
+    /// <summary>How much of what it could give the machine's sound is at, in percent, when that is half or less.</summary>
+    public int SoundAt { get; init; }
 
     /// <summary>True when the volume is at nothing at all.</summary>
     public bool Silent { get; init; }
@@ -166,7 +172,20 @@ public static class ReadyCheck
             }
         }
 
-        return new ReadyReport(issues) { IsUpdatePackage = update, IsCardImage = image, OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent, Hardware = FirmwareTips.FromRom(program, table) };
+        var soft = 0;
+        try
+        {
+            if (TableSound.LeftSoftAt(table) is { } at)
+            {
+                soft = at;
+                issues.Add(ReadyIssue.SoftSound);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        return new ReadyReport(issues) { SoundAt = soft, IsUpdatePackage = update, IsCardImage = image, OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent, Hardware = FirmwareTips.FromRom(program, table) };
     }
 
     /// <summary>

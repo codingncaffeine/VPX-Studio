@@ -372,12 +372,13 @@ public sealed partial class Arrivals : ObservableObject
 
             var (state, corrected) = arrival is { Kind: InstallKind.Rom, RomName: { } rom } ? await Task.Run(() => _services.FinishRomAsync(rom, report.Folder)) : (RomState.Complete, false);
             await _services.RefreshLibrary();
-            var setUp = false;
+            var (setUp, turnedUp) = (false, false);
             if (state == RomState.Complete && arrival is { Kind: InstallKind.Rom, RomName: { } placed })
             {
                 var starting = new Progress<bool>(_ => arrival.Text = $"Setting up the machine of {arrival.Game.Name}…");
                 setUp = await Task.Run(() => _services.SetUpAfterRomAsync(placed, report.Folder, starting));
-                if (setUp)
+                turnedUp = await Task.Run(() => _services.TurnUpAfterRomAsync(placed, report.Folder));
+                if (setUp || turnedUp)
                 {
                     await _services.RefreshLibrary();
                 }
@@ -388,6 +389,7 @@ public sealed partial class Arrivals : ObservableObject
                 + (report.Remark is { } remark ? " " + remark : "")
                 + (corrected ? FileRow.Corrected : "")
                 + (setUp ? AppServices.SetUpToo : "")
+                + (turnedUp ? AppServices.TurnedUpToo : "")
                 + state switch
                 {
                     RomState.Silent => " This copy is missing sound files, so the game will be silent. Another site may have a complete one.",

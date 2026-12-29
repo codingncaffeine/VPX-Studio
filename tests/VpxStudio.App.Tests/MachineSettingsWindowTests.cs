@@ -336,6 +336,41 @@ public sealed class MachineSettingsWindowTests
     });
 
     [Fact]
+    public Task AMachineTheEmulatorPlaysSoftlyIsPointedOutAndTurnedUpWithOnePress() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        rig.AddTable(Folder, "Sample Table 0003 (Eastwick 1973).vpx", StandInMachine.Script());
+        StandInMachine.WriteMaps(rig.Program);
+        rig.Settings.Update(settings => settings.VisualPinballPath = Rig.WriteProgram(rig.Program, 7328));
+        Directory.CreateDirectory(Path.GetDirectoryName(MemoryPath(rig))!);
+        File.WriteAllBytes(MemoryPath(rig), StandInMachine.Memory());
+        var levels = Path.Combine(rig.Tables, Folder, "pinmame", "cfg", StandInMachine.Rom + ".cfg");
+        Directory.CreateDirectory(Path.GetDirectoryName(levels)!);
+        var file = new byte[120];
+        "MAMECFG"u8.CopyTo(file);
+        file.AsSpan(file.Length - 50).Fill(0xFF);
+        (file[^50], file[^25]) = (20, 20);
+        File.WriteAllBytes(levels, file);
+
+        var main = rig.OpenMain();
+        var model = (MainViewModel)main.DataContext!;
+        Assert.True(Ui.PumpUntil(() => model.Rows.SelectMany(row => row.Cards).ElementAtOrDefault(2) is { NeedsLook: true }));
+        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
+        Ui.Click(main, BrowseWindowTests.Card(main, 2));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("fix").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains("The emulator plays this machine's sound at 20% of what it could, so it is much quieter than your other tables. Machines of its age had a volume knob inside and no setting for it.", detail.ShownTexts());
+        Assert.Equal("Turn it up", ((TextBlock)detail.Shown<Button>("fix").Single().Content!).Text);
+        Picture(main, "soft-sound");
+
+        Ui.Click(main, detail.Shown<Button>("fix").Single());
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("The machine's sound is turned up. You can change it under Preferences, on the Volume page.")), string.Join(" | ", detail.ShownTexts()));
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("fix").Count == 0), string.Join(" | ", detail.ShownTexts()));
+        Assert.DoesNotContain(detail.ShownTexts(), text => text?.StartsWith("The emulator plays this machine's sound", StringComparison.Ordinal) == true);
+        Assert.Equal(100, File.ReadAllBytes(levels)[^25]);
+        Assert.Empty(detail.Shown<Button>("fix"));
+    });
+
+    [Fact]
     public Task AMachineTheEmulatorStartsSoftCanBeTurnedUpFurther() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));

@@ -435,6 +435,10 @@ public sealed partial class LocalTableRow : ObservableObject
                     items.Add(Item(report!.Silent ? "The machine's volume is at zero, so it makes no sound." : "The machine's volume is so low that you may not hear it.",
                         "Turn it up", "The volume is turned up.", program => Change(program, machine => machine.AudibleVolume())));
                     break;
+                case ReadyIssue.SoftSound:
+                    items.Add(Item($"The emulator plays this machine's sound at {report!.SoundAt}% of what it could, so it is much quieter than your other tables. Machines of its age had a volume knob inside and no setting for it.",
+                        "Turn it up", "The machine's sound is turned up. You can change it under Preferences, on the Volume page.", _ => TableSound.TurnUp(_table)));
+                    break;
                 case ReadyIssue.ScriptFix when report!.Fix is { } fix:
                     items.Add(Item("This table's script is known to have trouble outside Windows, and a corrected one is published. VPX Studio can put it beside the table. The table's own file stays as it is.",
                         "Get the corrected script", "The table uses the corrected script now.", _ => _services.InstallScriptFix(_table.TablePath, fix)));

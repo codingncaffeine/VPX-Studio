@@ -58,6 +58,90 @@ public sealed class MachineMixer
         }
     }
 
+    /// <summary>
+    /// A machine that starts at half of what its channels can give, or lower, is one a player would call quiet beside the
+    /// others. The makers of those machines put a volume knob inside, which the emulator does not have.
+    /// </summary>
+    private const double Soft = 2;
+
+    /// <summary>How long the machine runs for the emulator to write its file.</summary>
+    private const int ShortRun = 2_500;
+
+    /// <summary>True when the emulator starts the machine soft and nobody has turned it up yet.</summary>
+    public bool IsLeftSoft => Headroom >= Soft && Times < 1.05;
+
+    /// <summary>
+    /// The levels for a table, also for one that was never played: the emulator only writes its file when a table closes,
+    /// so for such a table the machine is run for a moment on a copy, without a window or sound, and the file it leaves
+    /// is put beside the table. Null when there is no machine to run, or the file is not one this was written for.
+    /// </summary>
+    /// <param name="library">The emulator's library in the Visual Pinball install.</param>
+    /// <param name="table">The table.</param>
+    /// <param name="workFolder">Where the copy goes while this runs.</param>
+    /// <param name="run">Runs the machine.</param>
+    /// <param name="cancel">Stops it and leaves the table as it was.</param>
+    public static async Task<MachineMixer?> EnsureAsync(string? library, Library.LocalTable table, string workFolder, MachineRunner run, CancellationToken cancel = default)
+    {
+        if (table.RequiredRom is not { } rom || (table.Emulator is not null && !table.Emulator.Equals("VPinMAME", StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
+
+        var path = PathFor(table.Folder, rom);
+        var roms = Path.Combine(table.Folder, "pinmame", "roms");
+        if (File.Exists(path) || library is null || !table.HasRequiredRom || !Directory.Exists(roms))
+        {
+            return Read(path);
+        }
+
+        var work = Path.Combine(workFolder, "levels-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(work, "roms"));
+            Directory.CreateDirectory(Path.Combine(work, "nvram"));
+            Directory.CreateDirectory(Path.Combine(work, "cfg"));
+
+            // A ROM may take files from another one in the same folder, so all of them go along.
+            foreach (var archive in Directory.EnumerateFiles(roms, "*.zip"))
+            {
+                File.Copy(archive, Path.Combine(work, "roms", Path.GetFileName(archive)));
+            }
+
+            var written = Path.Combine(work, "cfg", rom + ".cfg");
+            if (await run(library, rom, work, [MachineStep.Wait(ShortRun)], cancel).ConfigureAwait(false) is null || Read(written) is null)
+            {
+                return null;
+            }
+
+            // The table may have been played in the meantime, and then the emulator's own file is there.
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.Copy(written, path);
+            }
+
+            return Read(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(work))
+                {
+                    Directory.Delete(work, recursive: true);
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // The work folder is emptied at the next start.
+            }
+        }
+    }
+
     /// <summary>How many times louder than the emulator starts it the machine can be made here: 5 for one whose loudest channel starts at 20.</summary>
     public double Headroom
     {

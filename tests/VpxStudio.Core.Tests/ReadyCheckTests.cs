@@ -239,6 +239,28 @@ public sealed class ReadyCheckTests : IDisposable
         Assert.Equal([ReadyIssue.Emulator], Look().Issues);
     }
 
+    [Fact]
+    public void AMachineTheEmulatorPlaysSoftlyIsReportedUntilItIsTurnedUp()
+    {
+        Put(StandInMachine.Script(), StandInMachine.Rom);
+        PutMemory();
+        var levels = Path.Combine(Path.GetDirectoryName(TablePath)!, "pinmame", "cfg", StandInMachine.Rom + ".cfg");
+        Directory.CreateDirectory(Path.GetDirectoryName(levels)!);
+        var file = new byte[120];
+        "MAMECFG"u8.CopyTo(file);
+        file.AsSpan(file.Length - 50).Fill(0xFF);
+        (file[^50], file[^25]) = (20, 20);
+        File.WriteAllBytes(levels, file);
+
+        var report = Look();
+        Assert.Equal([ReadyIssue.SoftSound], report.Issues);
+        Assert.Equal(20, report.SoundAt);
+
+        TableSound.TurnUp(Table());
+        Assert.Empty(Look().Issues);
+        Assert.Equal(100, File.ReadAllBytes(levels)[^25]);
+    }
+
     [Theory]
     [InlineData(0, true)]
     [InlineData(5, false)]

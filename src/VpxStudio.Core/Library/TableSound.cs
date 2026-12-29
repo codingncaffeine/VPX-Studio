@@ -35,6 +35,22 @@ public sealed record TableSound(int? Machine, int? Playfield)
     /// <summary>The most the machine's sound can be set to for a table, in percent: twice, or as far as the emulator's own levels go when that is further.</summary>
     public static int MostMachine(LocalTable table) => (int)Math.Round(Math.Max(MostGain, MixerOf(table)?.Mixer.Headroom ?? 0) * 100);
 
+    /// <summary>
+    /// How much of what it could give the machine's sound is at, in percent, for a machine that the emulator starts soft
+    /// and nobody has turned up: 20 for one at a fifth. Null for every other table.
+    /// </summary>
+    public static int? LeftSoftAt(LocalTable table) =>
+        MixerOf(table) is var (_, mixer) && mixer.IsLeftSoft ? (int)Math.Round(100 / mixer.Headroom) : null;
+
+    /// <summary>Turns a machine up as far as the emulator's own levels go, and no further. The playfield's sounds stay as they are.</summary>
+    public static void TurnUp(LocalTable table)
+    {
+        if (MixerOf(table) is var (_, mixer))
+        {
+            Save(table, new TableSound((int)Math.Round(mixer.Headroom * 100), Read(table).Playfield));
+        }
+    }
+
     /// <summary>What the table has of its own.</summary>
     public static TableSound Read(LocalTable table)
     {

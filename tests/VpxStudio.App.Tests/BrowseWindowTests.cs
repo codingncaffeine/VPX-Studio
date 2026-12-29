@@ -108,6 +108,9 @@ internal sealed class Rig : IDisposable
         services.ReadBackglassDisplay = () => BackglassDisplay;
         services.FindControlsFile = () => ControlsFile;
 
+        // No test starts a real emulator: one that needs a machine to run puts its own stand-in here.
+        services.RunMachine = (_, _, _, _, _) => Task.FromResult<IReadOnlyList<int>?>(null);
+
         // The app may have been built with its plugin or without it: a test says so itself.
         services.LatestVpmu = _ => Task.FromResult<VpmuRelease?>(null);
         services.WhyNoVpmu = () => null;

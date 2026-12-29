@@ -208,7 +208,7 @@ if (args.Length == 3 && args[0] == "achievements")
     return 0;
 }
 
-// vpxstudio-cli volume <table file> [<percent>|usual]
+// vpxstudio-cli volume <table file> [<percent>|usual]   (VPXSTUDIO_PROGRAM = a Visual Pinball program, for a table never played)
 // Shows how loud a table's machine is set and how far it can go, or sets it the way the app does: run it on a copy to
 // try it out.
 if (args.Length is 2 or 3 && args[0] == "volume")
@@ -218,6 +218,17 @@ if (args.Length is 2 or 3 && args[0] == "volume")
     {
         Console.Error.WriteLine("There is no table there.");
         return 1;
+    }
+
+    // A table that was never played has no levels of the emulator's yet. With a Visual Pinball named, they are found out as the app does it.
+    if (Environment.GetEnvironmentVariable("VPXSTUDIO_PROGRAM") is { Length: > 0 } program)
+    {
+        var work = Path.Combine(Path.GetTempPath(), "vpxstudio-cli-" + Environment.ProcessId);
+        await VpxStudio.Core.Firmware.MachineMixer.EnsureAsync(VpxStudio.Core.Firmware.MachineProcess.LibraryFor(program), table, work, VpxStudio.Core.Firmware.MachineProcess.RunAsync);
+        if (Directory.Exists(work))
+        {
+            Directory.Delete(work, recursive: true);
+        }
     }
 
     if (args.Length == 3)
