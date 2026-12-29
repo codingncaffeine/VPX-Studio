@@ -217,14 +217,20 @@ public sealed class MachineSettingsTests : IDisposable
     }
 
     [Fact]
-    public void TheOtherEmulatorsSoundHasANameOfItsOwnAndATableWithoutOneHasOnlyItsPlayfield()
+    public void TheOtherEmulatorsSoundHasANameOfItsOwn()
     {
         var other = Table(null, withMaps: false, script: "Const cGameName = \"smpl_116\"\r\nSet Controller = CreateObject(\"VPMU.Controller\")\r\n");
         TableSound.Save(other, new TableSound(80, 40));
         Assert.Equal("[Player]\nSoundVolume = 40\nAudioSource.VPMU.Gain = 0.8\n", File.ReadAllText(OptionsPath));
         Assert.Equal(new TableSound(80, 40), TableSound.Read(other));
+    }
 
+    [Fact]
+    public void ATableThatRunsNoMachineHasOnlyItsPlayfield()
+    {
+        // What another table left in the file for an emulator is not this table's to read or to change.
         var none = Table(null, withMaps: false, script: "Sub Table_Init\r\nEnd Sub\r\n");
+        File.WriteAllText(OptionsPath, "[Player]\nSoundVolume = 40\nAudioSource.VPMU.Gain = 0.8\n");
         Assert.Equal(new TableSound(null, 40), TableSound.Read(none));
         TableSound.Save(none, new TableSound(150, 35));
         Assert.Equal("[Player]\nSoundVolume = 35\nAudioSource.VPMU.Gain = 0.8\n", File.ReadAllText(OptionsPath));
