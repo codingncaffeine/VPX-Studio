@@ -21403,5 +21403,544 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "im",
+  "roms": [
+   "im_*"
+  ],
+  "goals": [
+   {
+    "id": "mystery",
+    "name": "Classified Tech",
+    "text": "Collect a mystery award.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "MYSTERY AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "monger-mb",
+    "name": "Bigger Suit, Same Fight",
+    "text": "Start Iron Monger Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "IRON MONGER M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "whiplash-mb",
+    "name": "Sparks on the Track",
+    "text": "Start Whiplash Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "WHIPLASH M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "whiplash-jackpot",
+    "name": "Cut the Cable",
+    "text": "Collect a jackpot in Whiplash Multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "WHIPLASH M.B. 1ST JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "war-machine-mb",
+    "name": "Heavy Ordnance",
+    "text": "Start War Machine Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "WAR MACHINE M.B. STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hurry",
+    "name": "Faster than a Jet",
+    "text": "Collect the Iron Man hurry-up.",
+    "tier": "regular",
+    "symbol": "H",
+    "counters": [
+     "IRONMAN HURRYUP AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mark-1",
+    "name": "Built in a Cave",
+    "text": "Collect Mark 1.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "MARK 1 COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "payback",
+    "name": "Return to Sender",
+    "text": "Start Payback.",
+    "tier": "expert",
+    "symbol": "P",
+    "counters": [
+     "PAYBACK STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "monger-super",
+    "name": "Down Through the Roof",
+    "text": "Collect a super jackpot in Iron Monger Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "IRON MONGER M.B. SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "whiplash-super",
+    "name": "Race Day Ruined",
+    "text": "Collect a super jackpot in Whiplash Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "WHIPLASH M.B. SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "war-machine-super",
+    "name": "Gun Barrel Empty",
+    "text": "Collect a super jackpot in War Machine Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "WAR MACHINE M.B. SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mark-6",
+    "name": "Hall of Armor",
+    "text": "Collect Mark 6.",
+    "tier": "expert",
+    "symbol": "6",
+    "counters": [
+     "MARK 6 COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jericho-3",
+    "name": "For Your Consideration",
+    "text": "Reach Jericho level 3.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "JERICHO LEVEL #3"
+    ],
+    "target": 1
+   },
+   {
+    "id": "do-or-die",
+    "name": "Do or Die",
+    "text": "Start the Do or Die multiball.",
+    "tier": "expert",
+    "symbol": "D",
+    "counters": [
+     "DO OR DIE M.B. STARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "nba",
+  "roms": [
+   "nba_*"
+  ],
+  "goals": [
+   {
+    "id": "three",
+    "name": "From Downtown",
+    "text": "Make a 3-point basket.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "3 POINT BASKETS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "free-throw",
+    "name": "Money at the Line",
+    "text": "Make a free throw.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "FREE THROWS MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mvp",
+    "name": "Votes Are In",
+    "text": "Complete the MVP drop targets.",
+    "tier": "regular",
+    "symbol": "MVP",
+    "counters": [
+     "MVP DROPS COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mode",
+    "name": "Opening Tip",
+    "text": "Complete a mode.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "'ONE' COMPLETED",
+     "'TWO' COMPLETED",
+     "'THREE' COMPLETED",
+     "'FOUR' COMPLETED",
+     "'FIVE' COMPLETED",
+     "'SIX' COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fire",
+    "name": "Heat Check",
+    "text": "Start Fire.",
+    "tier": "regular",
+    "symbol": "F",
+    "counters": [
+     "FIRE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fast-break",
+    "name": "Outlet Pass",
+    "text": "Start Fast Break.",
+    "tier": "regular",
+    "symbol": "FB",
+    "counters": [
+     "FAST BREAK STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Five-Man Weave",
+    "text": "Start NBA Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "NBA MULTIBALL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Sixth Man of the Year",
+    "text": "Collect a jackpot in NBA Multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "NBA MULTIBALL STAGE #1 JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "all-star",
+    "name": "Weekend in February",
+    "text": "Start the All-Star event.",
+    "tier": "expert",
+    "symbol": "AS",
+    "counters": [
+     "ALL STAR EVENT STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "modes-3",
+    "name": "Three-Game Road Trip",
+    "text": "Complete 3 modes in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "'ONE' COMPLETED",
+     "'TWO' COMPLETED",
+     "'THREE' COMPLETED",
+     "'FOUR' COMPLETED",
+     "'FIVE' COMPLETED",
+     "'SIX' COMPLETED"
+    ],
+    "target": 3
+   },
+   {
+    "id": "threes-5",
+    "name": "Raining Threes",
+    "text": "Make 5 3-point baskets in one game.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "3 POINT BASKETS"
+    ],
+    "target": 5
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Banner in the Rafters",
+    "text": "Collect a super jackpot in NBA Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "NBA MULTIBALL SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard",
+    "name": "Game Seven",
+    "text": "Start the wizard mode.",
+    "tier": "expert",
+    "symbol": "W",
+    "counters": [
+     "WIZARD MODE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wizard-won",
+    "name": "Ring Ceremony",
+    "text": "Complete the wizard mode.",
+    "tier": "expert",
+    "symbol": "star",
+    "counters": [
+     "WIZARD MODE COMPLETED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "wpt",
+  "roms": [
+   "wpt_*"
+  ],
+  "goals": [
+   {
+    "id": "skill",
+    "name": "Blinds Are Posted",
+    "text": "Make a skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKILL SHOT - HOLDEM",
+     "SKILL SHOT - MYSTERY",
+     "SKILL SHOT - SKILL FLIP"
+    ],
+    "target": 1
+   },
+   {
+    "id": "pair",
+    "name": "Pocket Pair",
+    "text": "Make a pair in Hold'em.",
+    "tier": "regular",
+    "symbol": "2",
+    "counters": [
+     "HOLDEM - 1 PAIR"
+    ],
+    "target": 1
+   },
+   {
+    "id": "river",
+    "name": "All the Way to the River",
+    "text": "See the river in a Hold'em hand.",
+    "tier": "regular",
+    "symbol": "R",
+    "counters": [
+     "HOLDEM DEALT RIVER"
+    ],
+    "target": 1
+   },
+   {
+    "id": "city",
+    "name": "First Stop on the Tour",
+    "text": "Earn a city.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "EARNED 1 CITY",
+     "EARNED 2 CITIES",
+     "EARNED 3 CITIES",
+     "EARNED 4 CITIES",
+     "EARNED 5 CITIES",
+     "EARNED 6 CITIES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ace-mb",
+    "name": "Ace in the Hole",
+    "text": "Start Ace in the Hole Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "ACE/HOLE MB STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ace-jackpot",
+    "name": "Slow-Played It",
+    "text": "Collect a jackpot in Ace in the Hole Multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "ACE/HOLE JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hand-mb",
+    "name": "Five Cards, Three Balls",
+    "text": "Start Poker Hand Multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "POKER HAND MB STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "trick",
+    "name": "Chip Shuffle",
+    "text": "Do a chip trick.",
+    "tier": "regular",
+    "symbol": "T",
+    "counters": [
+     "CHIP TRICKS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "flush",
+    "name": "All One Color",
+    "text": "Make a flush in Hold'em.",
+    "tier": "expert",
+    "symbol": "F",
+    "counters": [
+     "HOLDEM - FLUSH"
+    ],
+    "target": 1
+   },
+   {
+    "id": "full-house",
+    "name": "Full Boat on the Felt",
+    "text": "Make a full house in Hold'em.",
+    "tier": "expert",
+    "symbol": "FH",
+    "counters": [
+     "HOLDEM - FULL HOUSE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "quads",
+    "name": "Four Aces Up",
+    "text": "Make four of a kind in Hold'em.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "HOLDEM - 4/KIND"
+    ],
+    "target": 1
+   },
+   {
+    "id": "royal",
+    "name": "The Unbeatable Hand",
+    "text": "Make a royal flush in Hold'em.",
+    "tier": "expert",
+    "symbol": "RF",
+    "counters": [
+     "HOLDEM - ROYAL FLUSH"
+    ],
+    "target": 1
+   },
+   {
+    "id": "cities-3",
+    "name": "Frequent Flyer",
+    "text": "Earn 3 cities in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "EARNED 3 CITIES",
+     "EARNED 4 CITIES",
+     "EARNED 5 CITIES",
+     "EARNED 6 CITIES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "all-in",
+    "name": "Chips in the Middle",
+    "text": "Start All-In Multiball.",
+    "tier": "expert",
+    "symbol": "AI",
+    "counters": [
+     "ALL-IN MB STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "no-limit",
+    "name": "Table Stakes, No Ceiling",
+    "text": "Start No Limit Multiball.",
+    "tier": "expert",
+    "symbol": "NL",
+    "counters": [
+     "NO LIMIT MB STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "ace-super",
+    "name": "Final Table Money",
+    "text": "Collect a super jackpot in Ace in the Hole Multiball.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "ACE/HOLE SUPER JPS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "blinds",
+    "name": "Stole the Blinds",
+    "text": "Start Steal the Blinds.",
+    "tier": "expert",
+    "symbol": "B",
+    "counters": [
+     "STEAL THE BLINDS STARTED"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]
