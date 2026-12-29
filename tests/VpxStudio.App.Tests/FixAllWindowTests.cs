@@ -118,8 +118,8 @@ public sealed class FixAllWindowTests
         Assert.False(File.Exists(memory));
         Assert.Equal(100, File.ReadAllBytes(levels)[^25]);
 
-        // The one that failed is still there to try again, and still counted in the main window.
-        Assert.True(window.FindControl<Button>("FixStart")!.IsEffectivelyEnabled);
+        // The one that failed is still there to try again, once the folder has been read again, and still counted in the main window.
+        Assert.True(Ui.PumpUntil(() => window.FindControl<Button>("FixStart")!.IsEffectivelyEnabled));
         Assert.True(Ui.PumpUntil(() => main.FindControl<Button>("FixAllButton")!.Content as string == "Fix 1 thing"));
     });
 }
