@@ -10,3 +10,6 @@ plugin/out/
 
 # The ScreenScraper developer login. It is built in when the file is there and never committed.
 *.Local.cs
+
+# What the tests said during a release. A release that is stopped leaves it behind.
+packaging/release-tests-*.log
