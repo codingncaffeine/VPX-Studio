@@ -12,6 +12,9 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
     /// <summary>The machine's own high score list, the best one first. Empty when it keeps none that can be read.</summary>
     public IReadOnlyList<ListedScore> List { get; init; } = [];
 
+    /// <summary>All scores together, for a machine that saves that and no single score.</summary>
+    public ScoreTotal? Total { get; init; }
+
     /// <summary>The ROM of the machine that said this, when it was read from one that is running.</summary>
     public string? Rom { get; init; }
 
@@ -32,6 +35,7 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
     public static MachineReading? From(byte[] file, MemoryMap map)
     {
         SavedMemory memory;
+        ScoreTotal? total = null;
         try
         {
             if (map.IsFileOnly)
@@ -41,6 +45,7 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
                     return null;
                 }
 
+                total = ProgramRecords.Total(file);
                 file = [.. records, .. new byte[MemoryMap.Trailer]];
             }
 
@@ -51,7 +56,7 @@ public sealed record MachineReading(IReadOnlyList<long>? Scores, int? Players, b
             return null;
         }
 
-        return From(memory.Read, map.Play);
+        return From(memory.Read, map.Play) with { Total = total };
     }
 
     /// <summary>Puts together what the map names, with something that reads one value.</summary>

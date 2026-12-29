@@ -1,3 +1,5 @@
+using VpxStudio.Core.Firmware;
+
 namespace VpxStudio.Core.Play;
 
 /// <summary>What happened on a machine between switching it on and switching it off again.</summary>
@@ -62,7 +64,18 @@ public sealed record PlayResult(IReadOnlyList<long> Scores, int? Games, bool? Fi
         }
 
         var scores = changed ? ForPlayers(after) : [];
-        return new PlayResult(scores, games > 0 ? games : null, scores.Count > 0 ? after.GameOver : null, after.Balls, counted) { LastGame = after.PerGame };
+        var finished = scores.Count > 0 ? after.GameOver : null;
+        if (scores.Count == 0 && games == 1 && after.Total is { } total && (before is null ? new ScoreTotal(0, 0) : before.Total) is { } earlier)
+        {
+            // The total grows when a game is over. With one more score in it, the difference is that score.
+            finished = total.Count > earlier.Count ? true : total == earlier ? false : null;
+            if (total.Count == earlier.Count + 1 && total.Scores > earlier.Scores)
+            {
+                scores = [total.Scores - earlier.Scores];
+            }
+        }
+
+        return new PlayResult(scores, games > 0 ? games : null, finished, after.Balls, counted) { LastGame = after.PerGame };
     }
 
     /// <summary>
@@ -84,12 +97,13 @@ public sealed record PlayResult(IReadOnlyList<long> Scores, int? Games, bool? Fi
 
     private static int? GamesStarted(MachineReading? before, MachineReading after)
     {
+        var key = GamesKey(after);
         if (before is null)
         {
-            return null;
+            // Such a machine had no file yet, so it counted from zero.
+            return after.Total is not null && key is not null && after.Counters[key] == 1 ? 1 : null;
         }
 
-        var key = GamesKey(after);
         return key is not null && before.Counters.TryGetValue(key, out var old) && after.Counters[key] - old is >= 0 and < 1000 and var games ? (int)games : null;
     }
 

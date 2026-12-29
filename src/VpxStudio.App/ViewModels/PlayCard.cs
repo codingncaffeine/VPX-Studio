@@ -26,7 +26,9 @@ public sealed partial class PlayCard : ObservableObject
         IsBest = play.IsBest;
         Comparison = scores.Count switch
         {
-            0 => "This machine doesn't keep its score when it's switched off.",
+            0 when result.Finished == false => "This machine only saves a score once the game is over.",
+            0 when result.Games > 1 => "This machine only saves its scores added together, so VPX Studio can't tell them apart when you play several games in a row.",
+            0 => "VPX Studio couldn't read a score for this game.",
             > 1 => null,
             _ when play.RuleChanges.Count > 0 => OtherRules,
             _ when !result.CanBeHighScore => play.BestEarlier is { } earlier && !(earlier <= play.BestBefore)

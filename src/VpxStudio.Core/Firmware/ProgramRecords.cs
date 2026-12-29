@@ -124,6 +124,42 @@ public static class ProgramRecords
         return newest?.Records;
     }
 
+    /// <summary>
+    /// The scores of all games that were played to their end, added up, and how many scores that is. The machine saves them
+    /// for its average score, and no single score. Null when there is no such total, or none that is whole.
+    /// </summary>
+    internal static ScoreTotal? Total(byte[] file)
+    {
+        // A block has these letters, the length of the rest, the sum of its name, and the length of what it holds:
+        // the scores, how many there are, and what is missing in the sum of those bytes to fill 16 bits.
+        ReadOnlySpan<byte> mark = [.. "NDAT"u8, 24, 0, 0, 0, 0xED, 0x0A, 0xCB, 0xC2, 16, 0, 0, 0];
+        (string Name, ScoreTotal Total)? newest = null;
+        for (var at = file.AsSpan().IndexOf(mark); at >= 0;)
+        {
+            var begin = at + mark.Length;
+            if (begin + 16 <= file.Length && NameBefore(file, at) is { } name && (newest is null || string.CompareOrdinal(name, newest.Value.Name) > 0))
+            {
+                var held = file.AsSpan(begin, 16);
+                var sum = 0;
+                foreach (var one in held[..12])
+                {
+                    sum += one;
+                }
+
+                var (scores, count) = (BinaryPrimitives.ReadInt64LittleEndian(held), BinaryPrimitives.ReadInt32LittleEndian(held[8..]));
+                if (sum + BinaryPrimitives.ReadUInt16LittleEndian(held[12..]) == 0xFFFF && scores >= 0 && count >= 0)
+                {
+                    newest = (name, new ScoreTotal(scores, count));
+                }
+            }
+
+            var next = file.AsSpan(begin).IndexOf(mark);
+            at = next < 0 ? -1 : begin + next;
+        }
+
+        return newest?.Total;
+    }
+
     /// <summary>The machine writes a new file each time and counts up in its name. The path of a file stands right before what is in it.</summary>
     private static string? NameBefore(byte[] file, int at)
     {
@@ -150,3 +186,7 @@ public static class ProgramRecords
         uint Word(int at) => BinaryPrimitives.ReadUInt32LittleEndian(records.AsSpan(at));
     }
 }
+
+/// <summary>The scores of all finished games together.</summary>
+/// <param name="Count">How many scores that is: one for each player of each game.</param>
+public sealed record ScoreTotal(long Scores, int Count);

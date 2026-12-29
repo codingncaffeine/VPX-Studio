@@ -72,6 +72,44 @@ public sealed class ProgramRecordsTests : IDisposable
     [Fact]
     public void AGameForTwoTellsNothing() => Assert.Empty(Told(Map(), Counts(5, 5, 0, 0), Counts(6, 5, 1, 9)));
 
+    private static byte[] Saved(int plays, long scores, int count, int number = 1) => StandInProgram.WithTotal(StandInProgram.Saved((1, Counts(plays, plays, 0, 0))), number, scores, count);
+
+    private static PlayResult? Between(byte[]? before, byte[] after, MemoryMap map) =>
+        PlayResult.Between(before is null ? null : MachineReading.From(before, map), MachineReading.From(after, map)!);
+
+    [Fact]
+    public void TheScoreIsWhatAFinishedGameAddedToTheTotal()
+    {
+        var map = Map();
+        var result = Between(Saved(4, 9_000_000_000, 3), Saved(5, 9_038_292_290, 4), map)!;
+        Assert.Equal((38_292_290L, true, 1), (result.OwnScore, result.Finished, result.Games));
+
+        // A game that was left adds nothing, and neither the scores of two players nor those of two games can be told apart.
+        Assert.Equal((null, false), Between(Saved(4, 900, 3), Saved(5, 900, 3), map) is { } left ? (left.OwnScore, left.Finished) : default);
+        Assert.Equal((null, true), Between(Saved(4, 900, 3), Saved(5, 990, 5), map) is { } two ? (two.OwnScore, two.Finished) : default);
+        Assert.Equal((null, null, 2), Between(Saved(4, 900, 3), Saved(6, 990, 5), map) is { } several ? (several.OwnScore, several.Finished, several.Games) : default);
+        Assert.Null(Between(Saved(4, 900, 3), Saved(4, 900, 3), map));
+
+        // The first game of a machine that had no file yet.
+        Assert.Equal(700, Between(null, Saved(1, 700, 1), map)!.OwnScore);
+        Assert.Null(Between(null, Saved(7, 700, 1), map));
+
+        // Without the total there is still a game.
+        Assert.Equal((null, null), Between(StandInProgram.Saved((1, Counts(4, 4, 0, 0))), StandInProgram.Saved((1, Counts(5, 5, 0, 0))), map) is { } plain ? (plain.OwnScore, plain.Finished) : default);
+    }
+
+    [Fact]
+    public void TheNewestTotalThatIsWholeCounts()
+    {
+        var file = StandInProgram.WithTotal(StandInProgram.WithTotal(Saved(1, 500, 5, 9), 11, 700, 7), 10, 600, 6);
+        Assert.Equal(new ScoreTotal(700, 7), ProgramRecords.Total(file));
+        var newest = file.AsSpan().IndexOf("/PINS/0000000b"u8) + 14 + 4 + 16;
+        file[newest] ^= 1;
+        Assert.Equal(new ScoreTotal(600, 6), ProgramRecords.Total(file));
+        Assert.Null(ProgramRecords.Total([]));
+        Assert.Null(ProgramRecords.Total(file[..(file.AsSpan().IndexOf("NDAT"u8) + 20)]));
+    }
+
     [Fact]
     public void NothingIsAskedForWhileItRuns()
     {

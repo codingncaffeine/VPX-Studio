@@ -58,6 +58,20 @@ public static class StandInProgram
         return saved.ToArray();
     }
 
+    /// <summary>The same file with the machine's total of all scores after it, in a file of the machine's with that number.</summary>
+    public static byte[] WithTotal(byte[] saved, int number, long scores, int count)
+    {
+        var path = Encoding.ASCII.GetBytes($"/data/nv/wozzle/PINS/{number:x8}");
+        var block = new byte[32];
+        ((ReadOnlySpan<byte>)[.. "NDAT"u8, 24, 0, 0, 0]).CopyTo(block);
+        BinaryPrimitives.WriteUInt32LittleEndian(block.AsSpan(8), 0xC2CB0AED);
+        Put(block, 12, 16);
+        BinaryPrimitives.WriteInt64LittleEndian(block.AsSpan(16), scores);
+        Put(block, 24, count);
+        Put(block, 28, 0xFFFF - block.AsSpan(16, 12).ToArray().Sum(one => one));
+        return [.. saved, 1, (byte)path.Length, 0, .. path, 32, 0, 0, 0, .. block];
+    }
+
     private static void Put(byte[] data, int at, int value) => BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(at), value);
 
     /// <summary>A small program file: a header, the variables' names, a list of variables and the table that points to them.</summary>
