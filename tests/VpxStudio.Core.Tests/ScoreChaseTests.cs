@@ -63,10 +63,35 @@ public sealed class ScoreChaseTests
         var chase = new ScoreChase(List, 100);
         chase.See(600);
         Assert.Null(chase.See(0));
+        Assert.Null(chase.See(290));
         var news = chase.See(490)!;
-        Assert.Equal((3, "DEF", 1), (news.Target.Place, news.Target.Initials, news.Game));
-        chase.See(510);
+        Assert.Equal((new ScoreToBeat(600, 2, null, true), 1), (news.Target, news.Game));
         Assert.Equal(new ScoreToBeat(600, 2, null, true), chase.See(590)!.Target);
+    }
+
+    [Fact]
+    public void ScoresBelowThePlayersOwnBestAreNotToldAbout()
+    {
+        // The player leads the machine's list: nothing is said on the way past the others.
+        var chase = new ScoreChase(List, 1000);
+        Assert.Null(chase.See(390));
+        Assert.Null(chase.See(450));
+        Assert.Equal(new ScoreToBeat(1000, 1, "ABC", true), chase.See(510)!.Target);
+        Assert.True(chase.See(1010)!.IsBeaten);
+        Assert.Null(chase.See(5000));
+
+        // Someone online with a higher score is next, and one with a lower score is left out.
+        chase = new ScoreChase(List, 1000);
+        chase.Add([new ScoreToBeat(700, 2, "LOW", false) { Online = new OnlineRival(null, true) }, new ScoreToBeat(2000, 1, "TOP", false) { Online = new OnlineRival(null, false) }]);
+        Assert.True(chase.See(690)!.Target.IsOwnBest);
+        chase.See(1010);
+        Assert.Equal("TOP", chase.See(1600)!.Target.Initials);
+
+        // From the middle of the list, only the scores above are left.
+        chase = new ScoreChase(List, 500);
+        Assert.Equal(2, chase.See(390)!.Target.Place);
+        chase.See(510);
+        Assert.Equal(1, chase.See(900)!.Target.Place);
     }
 
     [Theory]

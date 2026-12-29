@@ -27,13 +27,17 @@ public sealed class OnlineRivalsTests
     [Fact]
     public void OnlineScoresJoinTheChaseWithoutSayingAnythingTwice()
     {
-        // A factory score next to a friend's gives way. The player's own best stays, and a place on the board next to it goes.
-        var chase = new ScoreChase([new(1000, "ABC"), new(500, null)], 2000);
-        chase.Add([Rival(1005, isFriend: true), Rival(2010, 10)]);
+        // A factory score next to a friend's gives way.
+        var chase = new ScoreChase([new(1000, "ABC"), new(500, null)], null);
+        chase.Add([Rival(1005, isFriend: true)]);
         Assert.Null(chase.See(400)!.Target.Online);
         Assert.True(chase.See(501)!.IsBeaten);
         Assert.True(chase.See(900)!.Target is { Score: 1005, Online.IsFriend: true });
         Assert.True(chase.See(1006)!.IsBeaten);
+
+        // The player's own best stays, and a place on the board next to it goes.
+        chase = new ScoreChase([], 2000);
+        chase.Add([Rival(2010, 10)]);
         Assert.True(chase.See(1990)!.Target is { Score: 2000, IsOwnBest: true });
         Assert.True(chase.See(2001)!.IsBeaten);
         Assert.Null(chase.See(2100));

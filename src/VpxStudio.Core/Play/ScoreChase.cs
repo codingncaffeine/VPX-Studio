@@ -25,7 +25,7 @@ public sealed record ChaseNews(ScoreToBeat Target, long Score, double Progress, 
 
 /// <summary>
 /// Tells when a game comes close to one of the scores that can be beaten on a machine, and when it goes past it. The
-/// scores are the ones from before the game.
+/// scores are the ones from before the game, from the player's own best up.
 /// </summary>
 public sealed class ScoreChase
 {
@@ -82,7 +82,8 @@ public sealed class ScoreChase
             }
         }
 
-        return [.. targets.OrderBy(target => target.Score)];
+        // What the player has beaten before is no news in another game: only their own best is left to beat, and what is above it.
+        return [.. targets.Where(target => !(target.Score < _ownBest)).OrderBy(target => target.Score)];
     }
 
     /// <summary>Adds online scores to beat. They can come in when a game is already on, and what is behind it then is not news.</summary>
