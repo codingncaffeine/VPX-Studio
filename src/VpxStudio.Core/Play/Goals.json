@@ -19790,5 +19790,1075 @@
     "target": 1
    }
   ]
+ },
+ {
+  "key": "sopranos",
+  "roms": [
+   "sopranos*"
+  ],
+  "goals": [
+   {
+    "id": "soldier",
+    "name": "Made Man",
+    "text": "Reach the rank of Soldier.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SOLDIER"
+    ],
+    "target": 1
+   },
+   {
+    "id": "heist",
+    "name": "Fell off a Truck",
+    "text": "Start the Truck Heist.",
+    "tier": "regular",
+    "symbol": "T",
+    "counters": [
+     "TRUCK HEIST STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "food",
+    "name": "Pass the Gabagool",
+    "text": "Start a Food Fight.",
+    "tier": "regular",
+    "symbol": "F",
+    "counters": [
+     "START FOOD FIGHT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "club-mb",
+    "name": "Back Room at the Club",
+    "text": "Start the Bing multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "BING MULTIBALL STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "This Week's Envelope",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "safe",
+    "name": "Open Sesame",
+    "text": "Blow the safe.",
+    "tier": "regular",
+    "symbol": "$",
+    "counters": [
+     "SAFE EXPLODES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "episode",
+    "name": "Roll Credits",
+    "text": "Finish an episode.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "FINISH ARSON",
+     "FINISH EXTERMINATE",
+     "FINISH HORSE RACE",
+     "WIN EXECUTIVE GAME",
+     "FINISH SATISFACTIOON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "capo",
+    "name": "A Crew of Your Own",
+    "text": "Reach the rank of Capo.",
+    "tier": "expert",
+    "symbol": "C",
+    "counters": [
+     "CAPO"
+    ],
+    "target": 1
+   },
+   {
+    "id": "boss",
+    "name": "Head of the Family",
+    "text": "Reach the rank of Boss.",
+    "tier": "expert",
+    "symbol": "B",
+    "counters": [
+     "BOSS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "episodes-3",
+    "name": "Season Finale",
+    "text": "Finish 3 episodes in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "FINISH ARSON",
+     "FINISH EXTERMINATE",
+     "FINISH HORSE RACE",
+     "WIN EXECUTIVE GAME",
+     "FINISH SATISFACTIOON"
+    ],
+    "target": 3
+   },
+   {
+    "id": "heist-won",
+    "name": "Clean Getaway",
+    "text": "Complete the Truck Heist.",
+    "tier": "expert",
+    "symbol": "T",
+    "counters": [
+     "TRUCK HEIST AWARDED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "envelopes",
+    "name": "Everybody Paid Up",
+    "text": "Collect all the envelopes.",
+    "tier": "expert",
+    "symbol": "E",
+    "counters": [
+     "ALL ENVELOPES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double-jackpot",
+    "name": "Double the Vig",
+    "text": "Collect a double jackpot.",
+    "tier": "expert",
+    "symbol": "2JP",
+    "counters": [
+     "DOUBLE JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Waste Management Profits",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "meadowlands",
+    "name": "Out in the Marshes",
+    "text": "Complete the Meadowlands.",
+    "tier": "expert",
+    "symbol": "M",
+    "counters": [
+     "MEADOWLANDS COMPLETED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "shaqattq",
+  "roms": [
+   "shaqatt*"
+  ],
+  "goals": [
+   {
+    "id": "horse",
+    "name": "Call Your Shot",
+    "text": "Start a HORSE event.",
+    "tier": "regular",
+    "symbol": "H",
+    "counters": [
+     "HORSE EVENTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mvp",
+    "name": "Player of the Game",
+    "text": "Start an MVP event.",
+    "tier": "regular",
+    "symbol": "MVP",
+    "counters": [
+     "MVP EVENTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "game-ball",
+    "name": "One for the Trophy Case",
+    "text": "Win a game ball.",
+    "tier": "regular",
+    "symbol": "GB",
+    "counters": [
+     "GAME BALLS WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "slam",
+    "name": "Rim Rattler",
+    "text": "Start the Slammin' Jammin' mode.",
+    "tier": "regular",
+    "symbol": "SJ",
+    "counters": [
+     "SLAMMIN JAMMIN MODE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Fast-Break Offense",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL EVENTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Rookie Contract",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "horse-done",
+    "name": "Five Letters, No Misses",
+    "text": "Complete a HORSE event.",
+    "tier": "expert",
+    "symbol": "H",
+    "counters": [
+     "HORSE EVENTS COMPLETE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "level-3",
+    "name": "Third-Quarter Run",
+    "text": "Reach level 3.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "LEVEL 3 REACHED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "level-5",
+    "name": "Starting Five",
+    "text": "Reach level 5.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "LEVEL 5 REACHED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-mode",
+    "name": "Unstoppable in the Paint",
+    "text": "Reach the Super Mode.",
+    "tier": "expert",
+    "symbol": "SM",
+    "counters": [
+     "SUPER MODE REACHED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "finals",
+    "name": "Playing in June",
+    "text": "Start a Finals event.",
+    "tier": "expert",
+    "symbol": "F",
+    "counters": [
+     "FINALS EVENTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Max Contract",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "alley-oop",
+    "name": "Thrown Down",
+    "text": "Win the Alley-Oop feature.",
+    "tier": "expert",
+    "symbol": "AO",
+    "counters": [
+     "ALLEY-OOP FEATURE WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hidden",
+    "name": "Behind the Backboard",
+    "text": "Find a hidden feature.",
+    "tier": "expert",
+    "symbol": "?",
+    "counters": [
+     "HIDDEN FEATURES FOUND"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "gladiatr",
+  "roms": [
+   "gladiatr"
+  ],
+  "goals": [
+   {
+    "id": "round-1",
+    "name": "Into the Arena",
+    "text": "Enter the first round.",
+    "tier": "regular",
+    "symbol": "1",
+    "counters": [
+     "ROUND #1 ENTERED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "round-3",
+    "name": "Third Bout",
+    "text": "Enter the third round.",
+    "tier": "regular",
+    "symbol": "3",
+    "counters": [
+     "ROUND #3 ENTERED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Free-for-All",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "TOTAL MULTIBALLS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Prize Purse of the Games",
+    "text": "Collect a jackpot in a multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "MULTIBALL JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mystery",
+    "name": "What's Under the Helmet",
+    "text": "Collect a mystery award.",
+    "tier": "regular",
+    "symbol": "?",
+    "counters": [
+     "TOTAL MYSTERIES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "round-5",
+    "name": "Crowd on Its Feet",
+    "text": "Enter the fifth round.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "ROUND #5 ENTERED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "round-7",
+    "name": "Thumbs Up from the Box",
+    "text": "Enter the seventh round.",
+    "tier": "expert",
+    "symbol": "7",
+    "counters": [
+     "ROUND #7 ENTERED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "beast",
+    "name": "Tamed the Beast",
+    "text": "Win the Beast special in the seventh round.",
+    "tier": "expert",
+    "symbol": "B",
+    "counters": [
+     "ROUND #7 BEAST SPECL"
+    ],
+    "target": 1
+   },
+   {
+    "id": "triple",
+    "name": "Thrice the Glory",
+    "text": "Play a round at 3X.",
+    "tier": "expert",
+    "symbol": "3X",
+    "counters": [
+     "TOTAL ROUNDS AT 3X"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double-all",
+    "name": "Everything Counts Twice",
+    "text": "Earn Double All.",
+    "tier": "expert",
+    "symbol": "2X",
+    "counters": [
+     "TOTAL DOUBLE ALL"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "hirol",
+  "roms": [
+   "hirolcas",
+   "hirolcat",
+   "hirol210"
+  ],
+  "goals": [
+   {
+    "id": "skill",
+    "name": "First Chip Down",
+    "text": "Make a skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "GREEN SKILL SHOTS MADE",
+     "RED SKILL SHOTS MADE",
+     "BLACK SKILL SHOTS MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "roulette",
+    "name": "Round and Round She Goes",
+    "text": "Win at roulette.",
+    "tier": "regular",
+    "symbol": "R",
+    "counters": [
+     "ROULETTE WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "poker",
+    "name": "Winning Hand",
+    "text": "Win at poker.",
+    "tier": "regular",
+    "symbol": "P",
+    "counters": [
+     "POKER WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "twenty-one",
+    "name": "Dealer Busts",
+    "text": "Win at 21.",
+    "tier": "regular",
+    "symbol": "21",
+    "counters": [
+     "21 WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "craps",
+    "name": "Seven Come Eleven",
+    "text": "Win a roll at craps.",
+    "tier": "regular",
+    "symbol": "C",
+    "counters": [
+     "CRAPS COMEOUT WINS",
+     "CRAPS POINT ROLL WINS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hilo",
+    "name": "Higher, Then Lower",
+    "text": "Win at Hi-Lo.",
+    "tier": "regular",
+    "symbol": "HL",
+    "counters": [
+     "HILO WON AFTER 1 CARD",
+     "HILO WON AFTER 2 CARDS",
+     "HILO WON AFTER 3 CARDS",
+     "HILO WON AFTER 4 CARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "roll",
+    "name": "Lucky Lap",
+    "text": "Collect Roll-N-Win.",
+    "tier": "regular",
+    "symbol": "RW",
+    "counters": [
+     "ROLL-N-WIN COLLECTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Three Cherries",
+    "text": "Collect a jackpot in the slot machine multiball.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "SMMB JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "double-down",
+    "name": "Bet the Farm",
+    "text": "Win a double down.",
+    "tier": "expert",
+    "symbol": "2X",
+    "counters": [
+     "DOUBLE DOWN WON"
+    ],
+    "target": 1
+   },
+   {
+    "id": "full-house",
+    "name": "Boat on the River",
+    "text": "Make a full house.",
+    "tier": "expert",
+    "symbol": "FH",
+    "counters": [
+     "FULL HOUSE POKER HANDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "straight-flush",
+    "name": "Five Suited, In Order",
+    "text": "Make a straight flush.",
+    "tier": "expert",
+    "symbol": "SF",
+    "counters": [
+     "STRT FLUSH POKER HANDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "won-4",
+    "name": "On a Heater",
+    "text": "Win at 4 or more casino games in one game.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "WON AT LEAST 4 GAMES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "won-6",
+    "name": "Broke the Bank",
+    "text": "Win at 6 or more casino games in one game.",
+    "tier": "expert",
+    "symbol": "6",
+    "counters": [
+     "WON AT LEAST 6 GAMES"
+    ],
+    "target": 1
+   },
+   {
+    "id": "frenzy",
+    "name": "Every Table at Once",
+    "text": "Start Casino Frenzy.",
+    "tier": "expert",
+    "symbol": "CF",
+    "counters": [
+     "CASINO FRENZY STARTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Comped Suite",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mega",
+    "name": "High-Limit Room",
+    "text": "Collect a super duper mega jackpot.",
+    "tier": "expert",
+    "symbol": "MJ",
+    "counters": [
+     "S DUPER MEGA JACKPOTS"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "spacejam",
+  "roms": [
+   "spacejam",
+   "spacejm2"
+  ],
+  "goals": [
+   {
+    "id": "skill",
+    "name": "Nothing but Net",
+    "text": "Make the skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKILL SHOT MADE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "mode",
+    "name": "Tune Squad Huddle",
+    "text": "Start a mode.",
+    "tier": "regular",
+    "symbol": "M",
+    "counters": [
+     "FAST BREAK",
+     "ON FIRE",
+     "DEFENSE",
+     "ONE ON ONE",
+     "TWO ON TWO",
+     "FULL COURT FRENZY",
+     "IN YER FACE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "wabbit",
+    "name": "Down the Wabbit Hole",
+    "text": "Collect a Wabbit Hole award.",
+    "tier": "regular",
+    "symbol": "W",
+    "counters": [
+     "WABBIT HOLE AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "video",
+    "name": "Toon Town Tryouts",
+    "text": "Play the video mode.",
+    "tier": "regular",
+    "symbol": "V",
+    "counters": [
+     "VIDEO MODE"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Five on the Floor",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Secret Stuff",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "MBALL JACKPOT 1",
+     "MBALL JACKPOT 2"
+    ],
+    "target": 1
+   },
+   {
+    "id": "modes-3",
+    "name": "Deep Bench",
+    "text": "Start 3 modes in one game.",
+    "tier": "expert",
+    "symbol": "3",
+    "counters": [
+     "FAST BREAK",
+     "ON FIRE",
+     "DEFENSE",
+     "ONE ON ONE",
+     "TWO ON TWO",
+     "FULL COURT FRENZY",
+     "IN YER FACE"
+    ],
+    "target": 3
+   },
+   {
+    "id": "spelled",
+    "name": "Welcome to the Jam",
+    "text": "Spell SPACE JAM.",
+    "tier": "expert",
+    "symbol": "ABC",
+    "counters": [
+     "SPACEJAM COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "From the Free-Throw Line",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "duper",
+    "name": "Arm Stretched Half-Court",
+    "text": "Collect a super duper jackpot.",
+    "tier": "expert",
+    "symbol": "SDJ",
+    "counters": [
+     "SUPER DUPER JACKPOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "final",
+    "name": "The Ultimate Game",
+    "text": "Start the Final Jam.",
+    "tier": "expert",
+    "symbol": "FJ",
+    "counters": [
+     "FINAL JAM"
+    ],
+    "target": 1
+   },
+   {
+    "id": "restart",
+    "name": "Second-Half Comeback",
+    "text": "Restart the multiball.",
+    "tier": "expert",
+    "symbol": "R",
+    "counters": [
+     "MBALL RESTARTED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "gprix",
+  "roms": [
+   "gprix"
+  ],
+  "goals": [
+   {
+    "id": "lock",
+    "name": "In the Pit Lane",
+    "text": "Lock a ball.",
+    "tier": "regular",
+    "symbol": "L",
+    "counters": [
+     "1 BALL LOCKED",
+     "2 BALLS LOCKED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "multiball",
+    "name": "Lights Out and Away",
+    "text": "Start a multiball.",
+    "tier": "regular",
+    "symbol": "MB",
+    "counters": [
+     "MULTIBALL START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jackpot",
+    "name": "Podium Finish",
+    "text": "Collect a jackpot.",
+    "tier": "regular",
+    "symbol": "JP",
+    "counters": [
+     "JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "garage",
+    "name": "Fresh Tires",
+    "text": "Collect a garage award.",
+    "tier": "regular",
+    "symbol": "G",
+    "counters": [
+     "GARAGE AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "truck",
+    "name": "Team Transporter",
+    "text": "Collect a truck award.",
+    "tier": "regular",
+    "symbol": "T",
+    "counters": [
+     "TRUCK AWARDS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "super-jackpot",
+    "name": "Champagne Shower",
+    "text": "Collect a super jackpot.",
+    "tier": "expert",
+    "symbol": "SJ",
+    "counters": [
+     "SUPER JACKPOTS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "garage-done",
+    "name": "Car's Ready",
+    "text": "Complete the garage.",
+    "tier": "expert",
+    "symbol": "G",
+    "counters": [
+     "GARAGE COMPLETED"
+    ],
+    "target": 1
+   }
+  ]
+ },
+ {
+  "key": "elvis",
+  "roms": [
+   "elvis"
+  ],
+  "goals": [
+   {
+    "id": "skill",
+    "name": "One for the Money",
+    "text": "Make a skill shot.",
+    "tier": "regular",
+    "symbol": "S",
+    "counters": [
+     "SKILL SHOT",
+     "HANDS FREE SKILL SHOT",
+     "SUPER SKILL SHOT",
+     "SECRET SKILL SHOT",
+     "SUPER SECRET SKLL SHOT"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hound-dog",
+    "name": "Cryin' All the Time",
+    "text": "Start Hound Dog.",
+    "tier": "regular",
+    "symbol": "HD",
+    "counters": [
+     "HOUND DOG STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "hotel",
+    "name": "End of Lonely Street",
+    "text": "Start Heartbreak Hotel.",
+    "tier": "regular",
+    "symbol": "HH",
+    "counters": [
+     "HOTEL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "jail",
+    "name": "Whole Cell Block Dancing",
+    "text": "Start Jailhouse Rock.",
+    "tier": "regular",
+    "symbol": "JR",
+    "counters": [
+     "JAIL STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "shoes",
+    "name": "Don't Step on Them",
+    "text": "Start Blue Suede Shoes.",
+    "tier": "regular",
+    "symbol": "BS",
+    "counters": [
+     "SHOES STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "shook",
+    "name": "Hands Are Shaky",
+    "text": "Start All Shook Up.",
+    "tier": "regular",
+    "symbol": "AS",
+    "counters": [
+     "ASU STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "gift",
+    "name": "From the King, Personally",
+    "text": "Collect a gift.",
+    "tier": "regular",
+    "symbol": "G",
+    "counters": [
+     "GIFT AWARDED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "king",
+    "name": "Long Live",
+    "text": "Spell KING.",
+    "tier": "expert",
+    "symbol": "ABC",
+    "counters": [
+     "KING COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "spelled",
+    "name": "Name up in Vegas Lights",
+    "text": "Spell ELVIS.",
+    "tier": "expert",
+    "symbol": "ABC",
+    "counters": [
+     "ELVIS COMPLETED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "songs-4",
+    "name": "Side One",
+    "text": "Start 4 songs in one game.",
+    "tier": "expert",
+    "symbol": "4",
+    "counters": [
+     "4 SONGS"
+    ],
+    "target": 1
+   },
+   {
+    "id": "business",
+    "name": "In a Flash",
+    "text": "Start TCB.",
+    "tier": "expert",
+    "symbol": "TCB",
+    "counters": [
+     "TCB STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "graceland",
+    "name": "Through the Music Gates",
+    "text": "Start Graceland.",
+    "tier": "expert",
+    "symbol": "GL",
+    "counters": [
+     "GRACELAND START"
+    ],
+    "target": 1
+   },
+   {
+    "id": "encore",
+    "name": "Has Not Left the Building",
+    "text": "Start the Encore.",
+    "tier": "expert",
+    "symbol": "E",
+    "counters": [
+     "ENCORE STARTED"
+    ],
+    "target": 1
+   },
+   {
+    "id": "fans-5",
+    "name": "Screaming in the Balcony",
+    "text": "Bring the fans to level 5.",
+    "tier": "expert",
+    "symbol": "5",
+    "counters": [
+     "FANS LEVEL 5"
+    ],
+    "target": 1
+   },
+   {
+    "id": "secret",
+    "name": "Hidden Track",
+    "text": "Make the super secret skill shot.",
+    "tier": "expert",
+    "symbol": "?",
+    "counters": [
+     "SUPER SECRET SKLL SHOT"
+    ],
+    "target": 1
+   }
+  ]
  }
 ]
