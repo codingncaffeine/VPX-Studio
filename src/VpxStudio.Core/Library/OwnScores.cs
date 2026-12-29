@@ -95,8 +95,9 @@ public static partial class OwnScores
     }
 
     /// <summary>
-    /// The scores that came onto the list since then, the best one first. Each pushes the lowest one off. A list that differs
-    /// in any other way was cleared or changed by hand, and then none of it counts.
+    /// The scores that came onto the list since then, the best one first. Each takes the place of a lower one: of the lowest on
+    /// most tables, and on some of the one it was made in place of. A list that lost a score to a lower one was cleared or
+    /// changed by hand, and then none of it counts.
     /// </summary>
     public static IReadOnlyList<long> New(IReadOnlyList<ListedScore>? before, IReadOnlyList<ListedScore>? after)
     {
@@ -105,12 +106,13 @@ public static partial class OwnScores
             return [];
         }
 
-        var made = after.Select(one => one.Score).ToList();
-        foreach (var old in before)
+        var (made, gone) = (after.Select(one => one.Score).ToList(), before.Select(one => one.Score).ToList());
+        foreach (var score in gone.Where(made.Remove).ToList())
         {
-            made.Remove(old.Score);
+            gone.Remove(score);
         }
 
-        return before.Select(one => one.Score).Concat(made).OrderDescending().Take(after.Count).SequenceEqual(after.Select(one => one.Score)) ? made : [];
+        // One game can take two places on a list, and is one score all the same.
+        return made.OrderDescending().Zip(gone.OrderDescending()).All(pair => pair.First > pair.Second) ? made.Distinct().OrderDescending().ToList() : [];
     }
 }

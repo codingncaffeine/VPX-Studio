@@ -74,6 +74,17 @@ public sealed class OwnScoresTests : IDisposable
     }
 
     [Fact]
+    public void AScoreThatTakesAPlaceInTheMiddleOfTheListCounts()
+    {
+        // Some tables keep a place for each way to play, and the score replaces the one that stood there.
+        static IReadOnlyList<ListedScore> List(params long[] scores) => scores.Select(score => new ListedScore(score, null)).ToList();
+        Assert.Equal([90080100], OwnScores.New(List(750000000, 200000000, 11000000, 10000000, 1000000), List(750000000, 200000000, 90080100, 10000000, 1000000)));
+        Assert.Equal([300000000], OwnScores.New(List(750000000, 200000000, 11000000, 1000000), List(750000000, 300000000, 300000000, 1000000)));
+        Assert.Empty(OwnScores.New(List(750000000, 200000000, 90080100), List(750000000, 200000000, 11000000)));
+        Assert.Empty(OwnScores.New(List(900, 100), List(800, 700)));
+    }
+
+    [Fact]
     public void AListThatWasClearedOrChangedByHandCountsForNothing()
     {
         Save(600000000, 500000000, 400000000);

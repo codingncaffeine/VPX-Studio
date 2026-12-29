@@ -89,4 +89,16 @@ public sealed class ScriptFixTests : IDisposable
 
         Assert.Equal([path], Directory.GetFiles(Path.GetDirectoryName(path)!));
     }
+
+    [Fact]
+    public async Task AFixIsUsedWhateverLineEndsItIsSentWith()
+    {
+        // One of these letters is a line end in some alphabets, and has to stay as it is.
+        var listed = Encoding.Latin1.GetBytes(Script + "' corrected \u0085 \u00e9\r\n");
+        var sent = Encoding.Latin1.GetBytes(Encoding.Latin1.GetString(listed).Replace("\r\n", "\n", StringComparison.Ordinal));
+        Assert.NotEqual(listed.Length, sent.Length);
+        var path = Table(Script);
+        await ScriptFixes.InstallAsync(new HttpClient(new Host(sent)), path, new ScriptFix(new Uri(Address), Sum(listed)), Cancel);
+        Assert.StartsWith(Encoding.Latin1.GetString(listed), Encoding.Latin1.GetString(File.ReadAllBytes(Path.ChangeExtension(path, ".vbs"))), StringComparison.Ordinal);
+    }
 }

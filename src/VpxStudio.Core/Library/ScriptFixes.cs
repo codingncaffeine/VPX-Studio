@@ -73,7 +73,13 @@ public sealed class ScriptFixes
             throw new InvalidOperationException("The corrected script could not be downloaded. Try again later.");
         }
 
-        if (!TableScript.Checksum(script).Equals(fix.Sha256, StringComparison.OrdinalIgnoreCase))
+        // The list goes by files with the line ends of Windows, and they can be sent with others.
+        if (!IsListed(script))
+        {
+            script = Encoding.Latin1.GetBytes(Encoding.Latin1.GetString(script).Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "\r\n", StringComparison.Ordinal));
+        }
+
+        if (!IsListed(script))
         {
             throw new InvalidOperationException("The corrected script is not what the list says it is, so it was not used.");
         }
@@ -84,6 +90,8 @@ public sealed class ScriptFixes
         }
 
         TableScript.Write(Path.ChangeExtension(tablePath, ".vbs"), script, Encoding.Latin1.GetBytes(own));
+
+        bool IsListed(byte[] bytes) => TableScript.Checksum(bytes).Equals(fix.Sha256, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? Text(JsonElement from, string name) =>

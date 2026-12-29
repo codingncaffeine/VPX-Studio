@@ -21,12 +21,13 @@ Everything is self-contained: .NET ships inside.
 
 ## What's Fixed
 
+- "Get the corrected script" failed on every table, saying the script wasn't what the list said it was. The scripts were fine, and VPX Studio now accepts them.
 - Some older machines show their high score between games in the place where your score was. VPX Studio could take it for your own score.
 
 ## Known Limits
 
 - A score only goes online for a table that uses a ROM and whose release VPX Studio can recognize. Tables you install with VPX Studio are always recognized.
-- Only one real game has been sent from the app so far, and the banner hasn't been seen with a friend's score in a real game yet.
-- The score goals for tables with their own high score list haven't been tried in a real game yet. A score counts there once it makes the table's list, and VPX Studio can't tell whether more than one person was playing.
+- Only a couple of real games have been sent from the app so far, and the banner hasn't been seen with a friend's score in a real game yet.
+- The score goals for tables with their own high score list have hardly been tried in real games yet. A score counts there once it makes the table's list, and VPX Studio can't tell whether more than one person was playing.
 - The points needed for the new score goals are estimates. If one is far too easy or too hard, please open an issue.
 - The Windows build is built, tested and started by automated checks, but nobody has used it by hand yet.
