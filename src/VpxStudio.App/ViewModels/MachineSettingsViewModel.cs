@@ -151,13 +151,19 @@ public sealed partial class SettingPage : ObservableObject
 
     public static SettingPage ForVolume() => new();
 
+    /// <summary>The page for which score display the table shows, there for a table that has a choice.</summary>
+    public static SettingPage ForDisplay() => new() { Title = "Score display", IsVolume = false, IsDisplay = true };
+
     public SettingTopic Topic { get; }
-    public string Title { get; }
+    public string Title { get; private init; }
     public string? Note { get; }
     public IReadOnlyList<SettingRow> Rows { get; }
 
     /// <summary>True for the page with the table's volume.</summary>
-    public bool IsVolume { get; }
+    public bool IsVolume { get; private init; }
+
+    /// <summary>True for the page with the table's score display.</summary>
+    public bool IsDisplay { get; private init; }
 
     /// <summary>How many of the page's settings have been changed and not saved.</summary>
     [ObservableProperty]
@@ -181,6 +187,7 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
         _table = table;
         Setup = new MachineSetup(services) { Done = SetUpAsync };
         Sound = new TableSoundViewModel(services, table);
+        Display = new TableDisplayViewModel(services, table);
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => ChangeCount > 0);
         AllToFactoryCommand = new RelayCommand(AllToFactory);
         UndoAllCommand = new RelayCommand(() => _rows.ForEach(row => row.UndoCommand.Execute(null)));
@@ -203,11 +210,17 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
     /// <summary>How loud the table is: the first page, and there for every table.</summary>
     public TableSoundViewModel Sound { get; }
 
+    /// <summary>Which score display the table shows.</summary>
+    public TableDisplayViewModel Display { get; }
+
+    /// <summary>True while the page with the table's score display is the one shown.</summary>
+    public bool IsOnDisplay => Page is { IsDisplay: true } && Query.Trim().Length == 0;
+
     /// <summary>True while the page with the table's volume is the one shown.</summary>
     public bool IsOnVolume => Page is { IsVolume: true } && Query.Trim().Length == 0;
 
     /// <summary>True while settings of the machine are shown: a page of them, or what a search found.</summary>
-    public bool IsOnSettings => !IsOnVolume;
+    public bool IsOnSettings => !IsOnVolume && !IsOnDisplay;
 
     /// <summary>True when the volume page also has to say why the machine's own settings are not there.</summary>
     public bool ShowsReason => IsOnVolume && HasReason;
@@ -255,11 +268,11 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
     public bool ShowsPartNote => HasPartNote && IsOnSettings;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOnVolume), nameof(IsOnSettings), nameof(ShowsReason), nameof(ShowsPartNote))]
+    [NotifyPropertyChangedFor(nameof(IsOnVolume), nameof(IsOnDisplay), nameof(IsOnSettings), nameof(ShowsReason), nameof(ShowsPartNote))]
     public partial SettingPage? Page { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOnVolume), nameof(IsOnSettings), nameof(ShowsReason), nameof(ShowsPartNote))]
+    [NotifyPropertyChangedFor(nameof(IsOnVolume), nameof(IsOnDisplay), nameof(IsOnSettings), nameof(ShowsReason), nameof(ShowsPartNote))]
     public partial string Query { get; set; } = "";
 
     /// <summary>The settings on show: the chosen heading's, or everything that fits the search.</summary>
@@ -325,6 +338,8 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
         ShownTitle = Page?.Title ?? "";
         ShownNote = Page is { IsVolume: true }
             ? "How loud this table is, apart from your other tables. Many older machines had a volume knob inside and no setting for it, so this is the place to turn one up or down."
+            : Page is { IsDisplay: true }
+            ? "Visual Pinball has a score panel of its own, and many tables draw a score display too, so you can see the score twice. Choose what this table shows."
             : Page?.Note;
     }
 
@@ -344,12 +359,18 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
         await Setup.CheckAsync(_table);
         _machine = machine;
         await Sound.LoadAsync();
+        await Display.LoadAsync();
 
         // A machine that has just been set up from here has its settings now, and those are what the player was after.
-        var (topic, onVolume) = (Page?.Topic, Page is null or { IsVolume: true } && !(Pages.Count == 1 && state == SettingsState.Ready));
+        var (topic, onVolume) = (Page?.Topic, Page is null or { IsVolume: true } && !(Pages.Count > 0 && Pages.All(page => page.IsVolume || page.IsDisplay) && state == SettingsState.Ready));
         _rows = machine?.Settings.Select(setting => new SettingRow(setting, Count)).ToList() ?? [];
         Pages.Clear();
         Pages.Add(SettingPage.ForVolume());
+        if (Display.HasChoice)
+        {
+            Pages.Add(SettingPage.ForDisplay());
+        }
+
         foreach (var group in _rows.GroupBy(row => row.Setting.Topic).OrderBy(group => group.Key))
         {
             Pages.Add(new SettingPage(group.Key, group.ToList()));
@@ -369,7 +390,7 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
             ? "These are the switches on the machine's circuit board. If the machine has a settings menu too, it hasn't been worked out yet. The table's firmware tips say which keys open it."
             : null;
         HasFactorySettings = _rows.Any(row => row.HasFactory);
-        Page = (onVolume ? null : Pages.FirstOrDefault(page => !page.IsVolume && page.Topic == topic)) ?? Pages[0];
+        Page = (onVolume ? null : Pages.FirstOrDefault(page => !page.IsVolume && !page.IsDisplay && page.Topic == topic)) ?? Pages[0];
         ShowRows();
         Count();
         IsLoading = false;

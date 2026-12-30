@@ -358,10 +358,11 @@ public sealed class AppServices
     /// Puts the plugin into Visual Pinball when the user wants it and it is not there, or not this version. Gives what went
     /// wrong, or null. It touches the disk: call it from a worker, and not while Visual Pinball runs.
     /// </summary>
-    public string? PrepareLive()
+    /// <param name="isNeeded">Whether the game needs the plugin for something other than achievements.</param>
+    public string? PrepareLive(bool isNeeded = false)
     {
         var program = Settings.Read(settings => settings.VisualPinballPath);
-        if (Settings.Read(settings => settings.ShowLive) != true || program is null || FindLivePlugin() is not { } source)
+        if ((!isNeeded && Settings.Read(settings => settings.ShowLive) != true) || program is null || FindLivePlugin() is not { } source)
         {
             return null;
         }
@@ -385,6 +386,35 @@ public sealed class AppServices
             return $"The plugin could not be added to Visual Pinball: {error.Message}";
         }
     }
+
+    /// <summary>
+    /// Gets ready to hide the display that a table draws, when the player wants that. Gives the script the plugin is to run, or null.
+    /// It touches the disk: call it from a worker, and not while Visual Pinball runs.
+    /// </summary>
+    public string? PrepareDisplay(string program, LocalTable table)
+    {
+        try
+        {
+            if (!TableDisplays.HidesTableDisplay(table) || !CanHideDisplays(program) || TableDisplays.OwnOf(table.TablePath) is not { Count: > 0 } own || PrepareLive(isNeeded: true) is not null)
+            {
+                return null;
+            }
+
+            Directory.CreateDirectory(WorkFolder);
+            var script = Path.Combine(WorkFolder, "display.vbs");
+            File.WriteAllText(script, TableDisplays.ScriptFor(own));
+            return script;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The table shows both displays then, as it does without the app.
+            return null;
+        }
+    }
+
+    /// <summary>True when the plugin is there and Visual Pinball is new enough to let it hide a table's display.</summary>
+    public bool CanHideDisplays(string? program) =>
+        program is not null && FindLivePlugin() is not null && VpxVersion.FromProgram(program) is { Revision: >= TableDisplays.FirstRevision };
 
     /// <summary>Asks VPMU's release page for its newest version. Tests put their own answer here.</summary>
     public Func<CancellationToken, Task<VpmuRelease?>> LatestVpmu { get; set; }

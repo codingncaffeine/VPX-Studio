@@ -48,6 +48,32 @@ public static class TableFile
             .. details.Select(one => (one.Name, Encoding.Unicode.GetBytes(one.Text)))]);
     }
 
+    /// <summary>A table with parts, each given as <see cref="Part"/> makes it.</summary>
+    public static byte[] WithParts(string script, params byte[][] parts)
+    {
+        var text = Encoding.Latin1.GetBytes(script);
+        byte[] data = [4, 0, 0, 0, .. "CODE"u8, .. BitConverter.GetBytes(text.Length), .. text, 4, 0, 0, 0, .. "ENDB"u8];
+        return Compound(4096, [("GameData", data), .. parts.Select((part, index) => ($"GameItem{index}", part))]);
+    }
+
+    /// <summary>One part of a table: its kind, its name, and records with a number or a text.</summary>
+    public static byte[] Part(int kind, string name, params (string Tag, object Value)[] records)
+    {
+        static byte[] Text(Encoding encoding, string text) => [.. BitConverter.GetBytes(encoding.GetByteCount(text)), .. encoding.GetBytes(text)];
+        using var part = new MemoryStream();
+        part.Write(BitConverter.GetBytes(kind));
+        foreach (var (tag, value) in records.Prepend(("NAME", name)))
+        {
+            var bytes = value is int number ? BitConverter.GetBytes(number) : Text(tag == "NAME" ? Encoding.Unicode : Encoding.Latin1, (string)value);
+            part.Write(BitConverter.GetBytes(4 + bytes.Length));
+            part.Write(Encoding.ASCII.GetBytes(tag));
+            part.Write(bytes);
+        }
+
+        part.Write([4, 0, 0, 0, .. "ENDB"u8]);
+        return part.ToArray();
+    }
+
     private static byte[] Compound(int sectorSize, params (string Name, byte[] Bytes)[] streams)
     {
         var sectors = new List<byte[]>();

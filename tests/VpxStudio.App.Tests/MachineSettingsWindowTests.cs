@@ -15,9 +15,10 @@ public sealed class MachineSettingsWindowTests
     private static string MemoryPath(Rig rig) => Path.Combine(rig.Tables, Folder, "pinmame", "nvram", StandInMachine.Rom + ".nv");
 
     /// <summary>Opens the window the way a player does: the game, then the button on its table's row.</summary>
-    private static MachineSettingsWindow Open(Rig rig, byte[]? memory, string? script = null)
+    private static MachineSettingsWindow Open(Rig rig, byte[]? memory, string? script = null, Action? prepare = null)
     {
         rig.AddTable(Folder, "Sample Table 0003 (Eastwick 1973).vpx", script ?? StandInMachine.Script());
+        prepare?.Invoke();
         StandInMachine.WriteMaps(rig.Program);
         rig.Settings.Update(settings => settings.VisualPinballPath = Rig.WriteProgram(rig.Program, 7328));
         if (memory is not null)
@@ -391,6 +392,46 @@ public sealed class MachineSettingsWindowTests
         Assert.Equal(["Volume", "Balls per game", "Free play"], Names(window));
         Assert.Equal(StandInMachine.Memory(), File.ReadAllBytes(MemoryPath(rig)));
         Assert.Equal(1, runs);
+    });
+
+    [Fact]
+    public Task ATableThatShowsTheScoreTwiceCanBeToldWhichDisplayToShow() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var plugin = Directory.CreateDirectory(Path.Combine(rig.Downloads, "..", "own", "vpx-plugin")).FullName;
+        File.WriteAllText(Path.Combine(plugin, OperatingSystem.IsWindows() ? "plugin-vpxstudio-live64.dll" : "plugin-vpxstudio-live.so"), "plugin");
+        File.WriteAllText(Path.Combine(plugin, "plugin.cfg"), "[configuration]");
+        rig.Services.FindLivePlugin = () => plugin;
+        rig.ControlsFile = Path.Combine(plugin, "..", "VPinballX.ini");
+        File.WriteAllText(rig.ControlsFile, "[ScoreView]\nScoreViewOutput = 2\n");
+        rig.Settings.Update(settings => settings.ShowLive = false);
+        const string file = "Sample Table 0003 (Eastwick 1973).vpx";
+        var window = Open(rig, StandInMachine.Memory(), prepare: () =>
+            File.WriteAllBytes(Path.Combine(rig.Tables, Folder, file), TableFile.WithParts(StandInMachine.Script(), TableFile.Part(4, "DesktopDMD", ("IDMD", 1)))));
+        var pages = window.FindControl<ListBox>("PageList")!;
+        Assert.Equal(["Volume", "Score display"], pages.Items.OfType<SettingPage>().Take(2).Select(page => page.Title));
+        List<RadioButton> Choices() => window.Shown<RadioButton>("display").ToList();
+        Assert.True(Ui.PumpUntil(() => Choices().Count == 3));
+        Assert.Equal([true, false, false], Choices().Select(choice => choice.IsChecked == true));
+        Picture(window, "score-display");
+
+        var settings = Path.Combine(rig.Tables, Folder, Path.ChangeExtension(file, ".ini"));
+        Ui.Click(window, Choices()[2]);
+        Assert.True(Ui.PumpUntil(() => window.FindControl<ContentControl>("DisplayPart")!.ShownTexts().Any(text => text?.StartsWith("Saved.", StringComparison.Ordinal) == true)));
+        Assert.Contains("ScoreViewOutput = 0", File.ReadAllText(settings), StringComparison.Ordinal);
+        Ui.Click(window, Choices()[1]);
+        Assert.True(Ui.PumpUntil(() => File.ReadAllText(settings).Contains("HideTableDisplay = 1", StringComparison.Ordinal)));
+        Assert.DoesNotContain("ScoreViewOutput", File.ReadAllText(settings), StringComparison.Ordinal);
+
+        // The game is started with the script, and with the plugin that runs it, although achievements during a game are off.
+        var table = new VpxStudio.Core.Library.LocalTable(Path.Combine(rig.Tables, Folder, file), [], false, false);
+        var script = rig.Services.PrepareDisplay(rig.Program!, table);
+        Assert.Contains("[DesktopDMD].Visible = False", File.ReadAllText(script!), StringComparison.Ordinal);
+        Assert.True(Directory.Exists(Path.Combine(Path.GetDirectoryName(rig.Program!)!, "plugins", "vpxstudio-live")));
+
+        // An older Visual Pinball would not know what to do with it.
+        Rig.WriteProgram(rig.Program!, VpxStudio.Core.Library.TableDisplays.FirstRevision - 1);
+        Assert.Null(rig.Services.PrepareDisplay(rig.Program!, table));
     });
 
     [Fact]

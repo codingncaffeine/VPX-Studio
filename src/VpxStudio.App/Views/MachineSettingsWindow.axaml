@@ -105,6 +105,29 @@
             </ContentControl.ContentTemplate>
           </ContentControl>
 
+          <!-- Which score display the table shows: saved by itself, in the settings file beside the table. -->
+          <ContentControl x:Name="DisplayPart" Content="{Binding Display}" IsVisible="{Binding IsOnDisplay}" HorizontalContentAlignment="Stretch" Margin="0,14,0,0">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:TableDisplayViewModel">
+                <StackPanel Spacing="14">
+                  <ItemsControl x:Name="DisplayChoices" ItemsSource="{Binding Choices}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:DisplayChoice">
+                        <RadioButton Classes="display" GroupName="ScoreDisplay" IsChecked="{Binding IsChosen}" IsEnabled="{Binding IsPossible}" Margin="0,0,0,12" VerticalContentAlignment="Top">
+                          <StackPanel Spacing="3" Margin="4,0,0,0">
+                            <TextBlock Classes="name" Text="{Binding Title}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Classes="what" Text="{Binding About}" FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                          </StackPanel>
+                        </RadioButton>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock x:Name="DisplayStatus" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+                </StackPanel>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+
           <!-- Why the machine's own settings are not here, for a table that has none yet. -->
           <StackPanel x:Name="ReasonPart" IsVisible="{Binding ShowsReason}" Spacing="12" Margin="0,26,0,0" MaxWidth="560" HorizontalAlignment="Left">
             <TextBlock Text="The machine's own settings" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />

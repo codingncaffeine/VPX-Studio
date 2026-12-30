@@ -287,22 +287,40 @@ public static partial class VpxFile
         return length <= 0 || length > data.Length - position - 4 ? null : data.AsSpan(position + 4, length).ToArray();
     }
 
+    /// <summary>The parts a table is made of, each as the file has it. None when the file is not a table this can read.</summary>
+    internal static IReadOnlyList<byte[]> ReadItems(string tablePath)
+    {
+        try
+        {
+            using var file = File.OpenRead(tablePath);
+            return ReadStreams(file, name => name.StartsWith("GameItem", StringComparison.Ordinal), single: false).Where(item => item.Length >= 4).ToList();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or EndOfStreamException
+            or ArgumentException or IndexOutOfRangeException or OverflowException)
+        {
+            return [];
+        }
+    }
+
     /// <summary>Reads one named stream out of a compound file.</summary>
-    private static byte[]? ReadStream(Stream file, string name)
+    private static byte[]? ReadStream(Stream file, string name) => ReadStreams(file, one => one == name, single: true).FirstOrDefault();
+
+    /// <summary>Reads streams out of a compound file: the first one with a name that is wanted, or all of them.</summary>
+    private static List<byte[]> ReadStreams(Stream file, Func<string, bool> isWanted, bool single)
     {
         var header = new byte[512];
         file.Position = 0;
         file.ReadExactly(header);
         if (!header.AsSpan(0, 8).SequenceEqual(new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 }))
         {
-            return null;
+            return [];
         }
 
         var sectorShift = BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(30));
         var miniShift = BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(32));
         if (sectorShift is not (9 or 12) || miniShift != 6)
         {
-            return null;
+            return [];
         }
 
         var sectorSize = 1 << sectorShift;
@@ -314,7 +332,7 @@ public static partial class VpxFile
         var difatStart = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(68));
         if (fatSectorCount > sectors)
         {
-            return null;
+            return [];
         }
 
         byte[] Sector(uint number)
@@ -392,7 +410,7 @@ public static partial class VpxFile
         {
             if (next >= fatLength || ++directorySteps > fatLength)
             {
-                return null;
+                return [];
             }
 
             directory.AddRange(Sector(next));
@@ -400,7 +418,7 @@ public static partial class VpxFile
 
         var entries = directory.ToArray();
         (uint Start, long Size)? root = null;
-        (uint Start, long Size)? wanted = null;
+        var wanted = new List<(uint Start, long Size)>();
         for (var offset = 0; offset + 128 <= entries.Length; offset += 128)
         {
             var entry = entries.AsSpan(offset, 128);
@@ -423,51 +441,70 @@ public static partial class VpxFile
             {
                 root = (start, size);
             }
-            else if (type == 2 && wanted is null && entryName == name)
+            else if (type == 2 && (!single || wanted.Count == 0) && isWanted(entryName))
             {
-                wanted = (start, size);
+                wanted.Add((start, size));
             }
         }
 
-        if (wanted is not { } stream || stream.Size <= 0 || stream.Size > MaxScriptBytes * 4L)
-        {
-            return null;
-        }
-
-        if (stream.Size >= miniCutoff)
-        {
-            return Chain(stream.Start, stream.Size);
-        }
-
-        // A small stream lives in 64-byte pieces inside the root entry's own stream.
-        if (root is not { } container || container.Size <= 0)
-        {
-            return null;
-        }
-
-        var mini = Chain(container.Start, container.Size);
+        byte[]? mini = null;
         var miniFat = new List<uint>();
-        var miniFatSteps = 0;
-        for (var next = miniFatStart; next <= MaxRegular; next = After(next))
+        var read = new List<byte[]>();
+        foreach (var stream in wanted)
         {
-            if (next >= fatLength || ++miniFatSteps > fatLength)
+            if (stream.Size <= 0 || stream.Size > MaxScriptBytes * 4L)
             {
-                return null;
+                continue;
             }
 
-            var sector = Sector(next);
-            for (var j = 0; j < sectorSize / 4; j++)
+            if (stream.Size >= miniCutoff)
             {
-                miniFat.Add(BinaryPrimitives.ReadUInt32LittleEndian(sector.AsSpan(j * 4)));
+                read.Add(Chain(stream.Start, stream.Size));
+                continue;
+            }
+
+            // A small stream lives in 64-byte pieces inside the root entry's own stream.
+            if (mini is null)
+            {
+                if (root is not { } container || container.Size <= 0)
+                {
+                    return read;
+                }
+
+                mini = Chain(container.Start, container.Size);
+                var miniFatSteps = 0;
+                for (var next = miniFatStart; next <= MaxRegular; next = After(next))
+                {
+                    if (next >= fatLength || ++miniFatSteps > fatLength)
+                    {
+                        return read;
+                    }
+
+                    var sector = Sector(next);
+                    for (var j = 0; j < sectorSize / 4; j++)
+                    {
+                        miniFat.Add(BinaryPrimitives.ReadUInt32LittleEndian(sector.AsSpan(j * 4)));
+                    }
+                }
+            }
+
+            if (Small(stream.Start, stream.Size, mini, miniFat) is { } small)
+            {
+                read.Add(small);
             }
         }
 
-        var small = new byte[stream.Size];
+        return read;
+    }
+
+    private static byte[]? Small(uint start, long size, byte[] mini, List<uint> miniFat)
+    {
+        var small = new byte[size];
         var done = 0;
-        var miniSteps = 0;
-        for (var next = stream.Start; done < small.Length; next = miniFat[(int)next])
+        var steps = 0;
+        for (var next = start; done < small.Length; next = miniFat[(int)next])
         {
-            if (next >= miniFat.Count || (next * 64L) + 64 > mini.Length + 63 || ++miniSteps > miniFat.Count)
+            if (next >= miniFat.Count || ++steps > miniFat.Count)
             {
                 return null;
             }

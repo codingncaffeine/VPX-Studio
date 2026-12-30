@@ -955,7 +955,13 @@ public sealed partial class LocalTableRow : ObservableObject
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => _services.Recording.Show(news));
                 });
                 _services.Recorder = recorder;
-                var playing = _services.PlayTable(program!, _table.TablePath, feed?.RequestFile, recorder?.Variables);
+                var variables = recorder?.Variables;
+                if (_services.PrepareDisplay(program!, _table) is { } hides)
+                {
+                    variables = new Dictionary<string, string>(variables ?? new Dictionary<string, string>()) { [TableDisplays.Variable] = hides };
+                }
+
+                var playing = _services.PlayTable(program!, _table.TablePath, feed?.RequestFile, variables);
 
                 // The table's file is read while the table is played, so that nobody has to wait for it.
                 var reading = Task.Run(() => FairPlay.Read(_table.TablePath, controls));

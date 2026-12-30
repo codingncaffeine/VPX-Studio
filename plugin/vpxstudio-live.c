@@ -1,7 +1,9 @@
 // license:GPLv3+
 
-// Tells VPX Studio what is in a machine's memory while its table is being played. It only reads, and it does nothing
-// at all unless VPX Studio started the table: only then is there a file that says what to read and where to write it.
+// Tells VPX Studio what is in a machine's memory while its table is being played. It only reads the machine, and it does
+// nothing at all unless VPX Studio started the table: only then is there a file that says what to read and where to write it.
+//
+// It can also hide the score display that a table draws, for a player who has Visual Pinball's own score panel: see OnFrame.
 //
 // The first line of that file is the path of the file to write, and the second the ROM it asks about. Each line after
 // them is an address and a length, in hex. When another ROM runs, only the names are written, and the file is read again
@@ -73,6 +75,7 @@
 #define MAX_PICTURES 256
 #define MAX_DISPLAYS 16
 #define MAX_LETTER_LINES 32
+#define MAX_SCRIPT 262144
 #define LIT 0.25f
 #define SOUND_PIECE 0.1 // seconds
 #define SOUND_STEPS 200 // half a decibel each, from 80 below full scale to 20 above
@@ -658,6 +661,9 @@ static void Record(const char* name)
       setRecord(name);
 }
 
+// True while this plugin asks for Visual Pinball's interface itself.
+static int isAskingForGame;
+
 // The emulator's plugin asks for this interface while it makes a machine for the table's script, just before the machine
 // starts. By the time Visual Pinball says that a game starts, the machine has been running for a while.
 static void MSGPIAPI OnMachineIsMade(const unsigned int id, void* context, void* data)
@@ -665,7 +671,105 @@ static void MSGPIAPI OnMachineIsMade(const unsigned int id, void* context, void*
    (void)id;
    (void)context;
    (void)data;
-   Record(recording);
+   if (!isAskingForGame)
+      Record(recording);
+}
+
+// Runs a script in the table, once a game is on: the file that VPXSTUDIO_SCRIPT names has a routine called VpxStudioHide.
+// The table's own script can undo what it does, so it runs often while a game begins and now and then later.
+//
+// The interface is the one in Visual Pinball's VPXPlugin.h, of which only one function is used here.
+typedef struct { int version; void (MSGPIAPI *others[14])(void); void (MSGPIAPI *RunScript)(const char* script); } VisualPinball;
+
+static const MsgPluginAPI* scriptApi;
+static uint32_t scriptEndpoint;
+static unsigned int frameId, visualPinballId;
+static VisualPinball* game;
+static char* script;
+static uint64_t scriptFrames;
+static double scriptNext;
+
+static double Seconds(void)
+{
+#ifdef _WIN32
+   return (double)GetTickCount64() / 1000.0;
+#else
+   struct timespec now;
+   clock_gettime(CLOCK_MONOTONIC, &now);
+   return (double)now.tv_sec + (double)now.tv_nsec / 1e9;
+#endif
+}
+
+static void MSGPIAPI OnFrame(const unsigned int id, void* context, void* data)
+{
+   static double begun;
+   (void)id;
+   (void)context;
+   (void)data;
+   const double now = Seconds();
+   if (scriptFrames != 0 && now < scriptNext)
+      return;
+
+   if (scriptFrames == 0)
+   {
+      game = NULL;
+      isAskingForGame = 1;
+      scriptApi->BroadcastMsg(scriptEndpoint, visualPinballId, &game);
+      isAskingForGame = 0;
+   }
+   if (game == NULL || game->version != 1)
+      return;
+
+   if (scriptFrames++ == 0)
+   {
+      begun = now;
+      game->RunScript(script);
+   }
+   game->RunScript("VpxStudioHide\n");
+   scriptNext = now + (now - begun < 15 ? 0.25 : 2);
+}
+
+static void LoadScript(const uint32_t sessionId, const MsgPluginAPI* msgApi)
+{
+#ifdef _WIN32
+   const wchar_t* const name = _wgetenv(L"VPXSTUDIO_SCRIPT");
+   FILE* const file = name != NULL && *name != 0 ? _wfopen(name, L"rb") : NULL;
+#else
+   const char* const name = getenv("VPXSTUDIO_SCRIPT");
+   FILE* const file = name != NULL && *name != 0 ? fopen(name, "rb") : NULL;
+#endif
+   if (file == NULL)
+      return;
+
+   script = malloc(MAX_SCRIPT + 1);
+   const size_t length = script != NULL ? fread(script, 1, MAX_SCRIPT + 1, file) : 0;
+   fclose(file);
+   if (length == 0 || length > MAX_SCRIPT)
+   {
+      free(script);
+      script = NULL;
+      return;
+   }
+
+   script[length] = 0;
+   scriptApi = msgApi;
+   scriptEndpoint = sessionId;
+   scriptFrames = 0;
+   frameId = msgApi->GetMsgID("VPX", "OnPrepareFrame:1");
+   visualPinballId = msgApi->GetMsgID("VPX", "GetAPI:1");
+   msgApi->SubscribeMsg(sessionId, frameId, OnFrame, NULL);
+}
+
+static void UnloadScript(void)
+{
+   if (script == NULL)
+      return;
+
+   scriptApi->UnsubscribeMsg(frameId, OnFrame, NULL);
+   scriptApi->ReleaseMsgID(frameId);
+   scriptApi->ReleaseMsgID(visualPinballId);
+   free(script);
+   script = NULL;
 }
 
 static const char* ReadHex(const char* text, uint32_t* value)
@@ -856,6 +960,7 @@ static void MSGPIAPI Look(void* unused)
 
 EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const MsgPluginAPI* msgApi)
 {
+   LoadScript(sessionId, msgApi);
    looks = 0;
    recording[0] = library[0] = 0;
 #ifdef _WIN32
@@ -906,6 +1011,7 @@ EXPORT void MSGPIAPI VpxStudioLivePluginLoad(const uint32_t sessionId, const Msg
 
 EXPORT void MSGPIAPI VpxStudioLivePluginUnload(void)
 {
+   UnloadScript();
    if (api == NULL)
       return;
 
