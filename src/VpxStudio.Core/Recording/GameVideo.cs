@@ -33,6 +33,9 @@ internal sealed class GameVideo
     public int Width { get; }
     public int Height { get; }
 
+    /// <summary>How many sounds of the game are recorded.</summary>
+    public int Sounds => _sounds.Count;
+
     /// <summary>Null when ffmpeg can't be started.</summary>
     public static GameVideo? Begin(string file, int width, int height, int rate, RecordingQuality quality, bool nvenc, long start, int processId)
     {

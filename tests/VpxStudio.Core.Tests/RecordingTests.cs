@@ -20,10 +20,17 @@ public sealed class RecordingTests : IDisposable
     public void OnlyTheGamesOwnSoundsAreRecorded()
     {
         const string list = "Sink Input #58\n\tDriver: PipeWire\n\tProperties:\n\t\tapplication.name = \"Game\"\n\t\tapplication.process.id = \"41\"\n\nSink Input #61\n\tProperties:\n\t\tapplication.process.id = \"412\"\n\nSink Input #70\n\tProperties:\n\t\tapplication.process.id = \"41\"\n";
-        Assert.Equal([58, 70], SoundTap.StreamsOf(list, 41));
-        Assert.Equal([61], SoundTap.StreamsOf(list, 412));
-        Assert.Empty(SoundTap.StreamsOf(list, 4));
-        Assert.Empty(SoundTap.StreamsOf("", 41));
+        Assert.Equal([58, 70], SoundTap.StreamsOf(list, "", 41));
+        Assert.Equal([61], SoundTap.StreamsOf(list, "", 412));
+        Assert.Empty(SoundTap.StreamsOf(list, "", 4));
+        Assert.Empty(SoundTap.StreamsOf("", "", 41));
+
+        // A program that plays through PipeWire itself: only the client says which process it is.
+        const string sounds = "Sink Input #59\n\tDriver: PipeWire\n\tClient: 58\n\tProperties:\n\t\tnode.name = \"Game\"\n\nSink Input #63\n\tClient: 5\n";
+        const string clients = "Client #5\n\tProperties:\n\t\tapplication.process.id = \"412\"\n\nClient #58\n\tProperties:\n\t\tapplication.process.id = \"41\"\n";
+        Assert.Equal([59], SoundTap.StreamsOf(sounds, clients, 41));
+        Assert.Equal([63], SoundTap.StreamsOf(sounds, clients, 412));
+        Assert.Empty(SoundTap.StreamsOf(sounds, clients, 58));
     }
 
     [Fact]

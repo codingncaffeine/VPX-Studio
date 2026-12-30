@@ -250,6 +250,7 @@ public sealed class GameRecorder : IDisposable
                 Directory.CreateDirectory(_options.Folder);
                 _video = GameVideo.Begin(NameFor(_options.Folder, _table, DateTime.Now), width, height, FramesPerSecond, _options.Quality, _nvenc, _asked, _processId)
                     ?? throw new IOException("ffmpeg could not be started.");
+                Note($"The picture is {width} x {height}, and {_video.Sounds} of the game's sounds are recorded with it.");
                 if (!_isTold)
                 {
                     _isTold = true;

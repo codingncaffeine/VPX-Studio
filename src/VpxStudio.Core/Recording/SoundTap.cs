@@ -35,7 +35,7 @@ internal sealed partial class SoundTap
     public static IReadOnlyList<SoundTap> Open(int processId, Func<int, string> pathOf, long start)
     {
         var taps = new List<SoundTap>();
-        foreach (var stream in StreamsOf(List(), processId))
+        foreach (var stream in StreamsOf(List("sink-inputs"), List("clients"), processId))
         {
             var number = stream.ToString(CultureInfo.InvariantCulture);
             if (Launch("parec", ["--monitor-stream=" + number, "--raw", "--format=s16le", "--rate=48000", "--channels=2", "--latency-msec=30"]) is { } process)
@@ -72,25 +72,33 @@ internal sealed partial class SoundTap
         }
     }
 
-    /// <summary>The numbers of the sounds a process is playing, from what the sound server lists.</summary>
-    internal static IReadOnlyList<int> StreamsOf(string list, int processId)
+    /// <summary>
+    /// The numbers of the sounds a process is playing, from what the sound server lists. A program that plays through
+    /// PipeWire itself is named only by the client its sound belongs to, and not by the sound.
+    /// </summary>
+    internal static IReadOnlyList<int> StreamsOf(string sounds, string clients, int processId)
     {
-        var streams = new List<int>();
-        int? current = null;
+        var process = string.Create(CultureInfo.InvariantCulture, $"application.process.id = \"{processId}\"");
+        var own = Entries(clients).Where(client => client.Lines.Contains(process)).Select(client => $"Client: {client.Number}").ToHashSet(StringComparer.Ordinal);
+        return Entries(sounds).Where(sound => sound.Lines.Contains(process) || sound.Lines.Overlaps(own)).Select(sound => sound.Number).ToList();
+    }
+
+    private static List<(int Number, HashSet<string> Lines)> Entries(string list)
+    {
+        var entries = new List<(int Number, HashSet<string> Lines)>();
         foreach (var line in list.Split('\n'))
         {
-            if (StreamLine().Match(line) is { Success: true } stream)
+            if (FirstLine().Match(line) is { Success: true } first)
             {
-                current = int.Parse(stream.Groups[1].Value, CultureInfo.InvariantCulture);
+                entries.Add((int.Parse(first.Groups[1].Value, CultureInfo.InvariantCulture), new(StringComparer.Ordinal)));
             }
-            else if (current is { } number && line.Trim() == string.Create(CultureInfo.InvariantCulture, $"application.process.id = \"{processId}\""))
+            else if (entries.Count > 0)
             {
-                streams.Add(number);
-                current = null;
+                entries[^1].Lines.Add(line.Trim());
             }
         }
 
-        return streams;
+        return entries;
     }
 
     /// <summary>How much silence belongs before a piece of sound that has just come in.</summary>
@@ -129,9 +137,9 @@ internal sealed partial class SoundTap
         }
     }
 
-    private static string List()
+    private static string List(string what)
     {
-        using var process = Launch("pactl", ["list", "sink-inputs"]);
+        using var process = Launch("pactl", ["list", what]);
         if (process is null)
         {
             return "";
@@ -172,6 +180,6 @@ internal sealed partial class SoundTap
         }
     }
 
-    [GeneratedRegex(@"^Sink Input #(\d+)")]
-    private static partial Regex StreamLine();
+    [GeneratedRegex(@"^(?:Sink Input|Client) #(\d+)")]
+    private static partial Regex FirstLine();
 }
