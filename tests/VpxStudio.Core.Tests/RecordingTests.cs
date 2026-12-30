@@ -156,8 +156,14 @@ public sealed class RecordingTests : IDisposable
         Assert.True(news.Select(one => one.State).SequenceEqual(
             [RecordingState.Started, RecordingState.Stopped, RecordingState.Saved, RecordingState.Started, RecordingState.Stopped, RecordingState.Saved]), log);
         Assert.Contains("The picture is 640 x 360", log, StringComparison.Ordinal);
-        Assert.InRange(SecondsOf(news[2].Text!), 4, 5.5);
-        Assert.InRange(SecondsOf(news[5].Text!), 2, 3.5);
+
+        // How soon a recording begins depends on the computer. The file has to be as long as the recording was.
+        var lengths = System.Text.RegularExpressions.Regex.Matches(log, @"([0-9.]+) seconds, ").Select(match => double.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        Assert.Equal(2, lengths.Count);
+        Assert.InRange(lengths[0], 3, 5.5);
+        Assert.InRange(lengths[1], 1, 3.5);
+        Assert.Equal(lengths[0], SecondsOf(news[2].Text!), 0.15);
+        Assert.Equal(lengths[1], SecondsOf(news[5].Text!), 0.15);
     }
 
     [Fact]

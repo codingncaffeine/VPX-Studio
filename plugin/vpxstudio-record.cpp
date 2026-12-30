@@ -348,6 +348,26 @@ float WhiteOf(const wchar_t* screen)
     return 203.0f;
 }
 
+/// The shader, which takes a moment to make the first time.
+Com<ID3DBlob> Compiled()
+{
+    static std::mutex gate;
+    static Com<ID3DBlob> code;
+    std::lock_guard lock(gate);
+    if (!code)
+    {
+        typedef HRESULT(WINAPI * Compile)(LPCVOID, SIZE_T, LPCSTR, const D3D_SHADER_MACRO*, ID3DInclude*, LPCSTR, LPCSTR, UINT, UINT, ID3DBlob**, ID3DBlob**);
+        const auto compile = Load<Compile>(L"d3dcompiler_47.dll", "D3DCompile");
+        if (!compile) throw Failure{"d3dcompiler_47.dll is missing."};
+        Com<ID3DBlob> made, errors;
+        const HRESULT result = compile(Shader, sizeof Shader - 1, nullptr, nullptr, nullptr, "main", "cs_5_0", 0, 0, made.Put(), errors.Put());
+        if (FAILED(result) && errors) Note(std::string(static_cast<const char*>(errors->GetBufferPointer()), errors->GetBufferSize()));
+        Check(result, "D3DCompile");
+        code = made;
+    }
+    return code;
+}
+
 /// Copies what a window shows, in the size the video has.
 class Picture
 {
@@ -541,13 +561,7 @@ private:
 
     void MakeShader()
     {
-        typedef HRESULT(WINAPI * Compile)(LPCVOID, SIZE_T, LPCSTR, const D3D_SHADER_MACRO*, ID3DInclude*, LPCSTR, LPCSTR, UINT, UINT, ID3DBlob**, ID3DBlob**);
-        const auto compile = Load<Compile>(L"d3dcompiler_47.dll", "D3DCompile");
-        if (!compile) throw Failure{"d3dcompiler_47.dll is missing."};
-        Com<ID3DBlob> code, errors;
-        const HRESULT result = compile(Shader, sizeof Shader - 1, nullptr, nullptr, nullptr, "main", "cs_5_0", 0, 0, code.Put(), errors.Put());
-        if (FAILED(result) && errors) Note(std::string(static_cast<const char*>(errors->GetBufferPointer()), errors->GetBufferSize()));
-        Check(result, "D3DCompile");
+        const auto code = Compiled();
         Check(_device->CreateComputeShader(code->GetBufferPointer(), code->GetBufferSize(), nullptr, _shader.Put()), "CreateComputeShader");
 
         D3D11_BUFFER_DESC desc{static_cast<UINT>(Bytes()), D3D11_USAGE_DEFAULT, D3D11_BIND_UNORDERED_ACCESS, 0, D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS, 0};
@@ -918,7 +932,8 @@ private:
         }
 
         char text[200];
-        snprintf(text, sizeof text, "The picture is %d x %d%s, %s.", picture.Width, picture.Height, picture.IsHdr ? " from an HDR screen" : "", sound ? "with sound" : "without sound");
+        snprintf(text, sizeof text, "The picture is %d x %d%s, %s. It took %lld ms to begin.", picture.Width, picture.Height, picture.IsHdr ? " from an HDR screen" : "", sound ? "with sound" : "without sound",
+            static_cast<long long>((Now() - _asked) / 10'000));
         Note(text);
         Tell("started");
 
@@ -999,8 +1014,37 @@ private:
     HANDLE _stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     std::atomic<bool> _isOver{false};
     bool _hasSound = false;
+    const int64_t _asked = Now();
     std::thread _thread;
 };
+
+/// Does once, while the table is still loading, what would hold up the first recording.
+void GetReady(const Media& media, HWND window, DWORD process)
+{
+    RoInitialize(RO_INIT_MULTITHREADED);
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    const int64_t start = Now();
+    wchar_t folder[MAX_PATH + 1]{}, file[MAX_PATH + 1]{};
+    try
+    {
+        if (media.IsThere() && SUCCEEDED(media.Startup(MF_VERSION, MFSTARTUP_LITE)) && GetTempPathW(MAX_PATH, folder) && GetTempFileNameW(folder, L"vpx", 0, file))
+        {
+            Picture picture(window, 720);
+            Video video(media, file, picture.Width, picture.Height, true, true);
+            Sound sound(process);
+        }
+    }
+    catch (const Failure& failure)
+    {
+        // A recording will say so itself, if it matters by then.
+        Note("Getting ready: " + failure.what);
+    }
+    if (file[0]) DeleteFileW(file);
+    char text[100];
+    snprintf(text, sizeof text, "Getting ready took %lld ms.", static_cast<long long>((Now() - start) / 10'000));
+    Note(text);
+    RoUninitialize();
+}
 
 // ---- The game and the key
 
@@ -1153,6 +1197,7 @@ int wmain(int count, wchar_t** given)
     std::vector<std::unique_ptr<Recording>> recordings;
     HANDLE game = nullptr;
     HWND window = nullptr;
+    std::thread preparing;
     SetTimer(nullptr, 0, 250, nullptr);
     while (GetMessageW(&message, nullptr, 0, 0) > 0)
     {
@@ -1163,7 +1208,11 @@ int wmain(int count, wchar_t** given)
                 if (const DWORD process = Find(options.program)) { game = OpenProcess(SYNCHRONIZE, FALSE, process); g_process = game ? process : 0; }
             }
             else if (WaitForSingleObject(game, 0) == WAIT_OBJECT_0) break;
-            else if (!window && (window = WindowOf(g_process))) Tell("ready");
+            else if (!window && (window = WindowOf(g_process)))
+            {
+                Tell("ready");
+                preparing = std::thread([&media, window] { GetReady(media, window, g_process); });
+            }
             std::erase_if(recordings, [](const auto& one) { return one->IsOver(); });
         }
         else if (message.message == Command)
@@ -1189,6 +1238,7 @@ int wmain(int count, wchar_t** given)
     }
 
     recordings.clear();
+    if (preparing.joinable()) preparing.join();
     // The thread that reads the input may still be waiting for it.
     ExitProcess(0);
 }
