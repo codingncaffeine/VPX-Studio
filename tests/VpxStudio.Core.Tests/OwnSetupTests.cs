@@ -87,6 +87,38 @@ public sealed class OwnSetupTests : IDisposable
         FirstSetup.RunAsync(Program, table, Work, Now, machine.RunAsync, cancel ?? TestContext.Current.CancellationToken, Library);
 
     [Fact]
+    public void CopiesOfRunsThatWereCutShortAreRemovedAndTheGameFileTheyPointToStays()
+    {
+        var root = Directory.CreateTempSubdirectory("vpx-studio-test-").FullName;
+        try
+        {
+            var game = Path.Combine(root, "game.zip");
+            File.WriteAllText(game, "game");
+            var work = Path.Combine(root, "work");
+            foreach (var name in new[] { "setup-old", "first-run-old", "setup-new", "manuals" })
+            {
+                Directory.CreateDirectory(Path.Combine(work, name, "roms"));
+                if (!OperatingSystem.IsWindows())
+                {
+                    File.CreateSymbolicLink(Path.Combine(work, name, "roms", "game.zip"), game);
+                }
+
+                Directory.SetLastWriteTimeUtc(Path.Combine(work, name), DateTime.UtcNow.AddHours(name == "setup-new" ? 0 : -2));
+            }
+
+            FirstRun.ClearLeftovers(work);
+            FirstRun.ClearLeftovers(Path.Combine(root, "not-there"));
+
+            Assert.Equal(["manuals", "setup-new"], Directory.GetDirectories(work).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            Assert.Equal("game", File.ReadAllText(game));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void OnlyANewMachineThatHasSuchASetupIsOfferedIt()
     {
         Assert.Equal(SetupKind.OwnSetup, FirstSetup.KindOf(Program, Table(null), Library));

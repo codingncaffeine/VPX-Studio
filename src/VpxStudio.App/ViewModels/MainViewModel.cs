@@ -61,6 +61,13 @@ public sealed partial class MainViewModel : ObservableObject
         NextTableCommand = new RelayCommand(() => Step(1), () => NextTable is not null);
         _services.ShowAuthor = ShowAuthor;
         _services.PlayingChanged += () => Dispatcher.UIThread.Post(LetClipPlay);
+        _services.SetupStarted += () => Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var row in Selected?.Installed ?? [])
+            {
+                row.Setup.FollowUnderway();
+            }
+        });
         _services.RefreshLibrary = RefreshLibraryAsync;
         MatchCommand = new AsyncRelayCommand(() => _services.OpenMatch(_services.Library.Unmatched));
         ClearChoicesCommand = new RelayCommand(() =>

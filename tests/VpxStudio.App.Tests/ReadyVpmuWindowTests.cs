@@ -218,6 +218,64 @@ public sealed class ReadyVpmuWindowTests
     });
 
     [Fact]
+    public Task TheSetupDoneAlongWithAGameFileShowsOnTheTablesPage() => Ui.Run(() =>
+    {
+        using var rig = Start();
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", Script.Replace("smpl_116", StandInOwnSetup.Rom, StringComparison.Ordinal));
+        Put(rig.ControlsFile!, new Version(1, 4, 3));
+        var library = Path.Combine(Path.GetDirectoryName(rig.ControlsFile!)!, "plugins", "vpmu", "libvpmu.so");
+        File.WriteAllBytes(library, []);
+        rig.Services.FindVpmuLibrary = () => library;
+        rig.Services.MakeVpmuGame = (_, _, rom, folder) =>
+        {
+            StandInOwnSetup.WriteGameFile(Path.Combine(folder, "pinmame", "roms", rom + ".zip"));
+            return Task.CompletedTask;
+        };
+        var go = new TaskCompletionSource();
+        rig.Services.RunMachine = async (_, rom, folder, _, cancel) =>
+        {
+            await go.Task.WaitAsync(cancel);
+            File.WriteAllBytes(Path.Combine(folder, "nvram", rom + ".nv"), StandInOwnSetup.Memory(StandInOwnSetup.Copy(0, 0), StandInOwnSetup.Copy(0, 12), StandInOwnSetup.Copy(0), StandInOwnSetup.Copy(2)));
+            return [];
+        };
+        var main = rig.OpenMain();
+        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
+        var bar = main.FindControl<Border>("ArrivalsBar")!;
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(main).Count > 2));
+        Ui.Click(main, BrowseWindowTests.Card(main, 2));
+        void Make()
+        {
+            File.WriteAllBytes(Path.Combine(rig.Downloads, "sample_pro-1_16_0.Release.8G.sdcard.raw.zip"), Card);
+            Assert.True(Ui.PumpUntil(() => bar.IsEffectivelyVisible && bar.Shown<Button>().Any(button => button.Content as string == "Make it")), string.Join(" | ", bar.ShownTexts()));
+            Ui.Click(main, bar.Shown<Button>().First(button => button.Content as string == "Make it"));
+
+            // Nobody pressed the button, and the page shows that the setup is under way in its place.
+            Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("cancelsetup").Count == 1), string.Join(" | ", detail.ShownTexts()));
+            Assert.Empty(detail.Shown<Button>("setup"));
+        }
+
+        Make();
+        MachineSettingsWindowTests.Picture(main, "vpmu-own-setup-along");
+        Assert.False(rig.Services.TryBeginPlaying());
+        Assert.Equal("VPX Studio is setting up the machine of \"Sample Table 0003 (Eastwick 1973)\". Try again when that's done.", rig.Services.WhyBusy("A table is running."));
+
+        // It can be stopped there, and is offered again then.
+        Ui.Click(main, detail.Shown<Button>("cancelsetup").Single());
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("setup").Count == 1), string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains("Stopped. Nothing was changed.", detail.ShownTexts());
+        Assert.True(Ui.PumpUntil(rig.Services.TryBeginPlaying));
+        Assert.Equal("A table is running.", rig.Services.WhyBusy("A table is running."));
+        rig.Services.EndPlaying();
+
+        // Left alone, it is seen through, and nothing is left to press.
+        Ui.Click(main, detail.Shown<Button>("setup").Single());
+        go.SetResult();
+        Assert.True(Ui.PumpUntil(() => detail.ShownTexts().Contains("This table is set up. The machine starts games now.")), string.Join(" | ", detail.ShownTexts()));
+        Assert.Empty(detail.Shown<Button>("setup"));
+        Assert.True(Ui.PumpUntil(rig.Services.TryBeginPlaying));
+    });
+
+    [Fact]
     public Task AGameFileThatVpmuCannotRunIsPointedOutInItsOwnWords() => Ui.Run(() =>
     {
         using var rig = Start();

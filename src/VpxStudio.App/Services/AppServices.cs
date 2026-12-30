@@ -545,11 +545,13 @@ public sealed class AppServices
         var vpmu = FindVpmuLibrary();
         var table = Library.Tables.FirstOrDefault(candidate => candidate.Folder.Equals(tableFolder, StringComparison.Ordinal)
             && rom.Equals(candidate.RequiredRom, StringComparison.OrdinalIgnoreCase) && FirstSetup.IsNeeded(program, candidate, vpmu));
-        if (table is null || !TryBeginPlaying())
+        if (table is null || !TryBeginWork($"setting up the machine of \"{table.Name}\""))
         {
             return false;
         }
 
+        SetupUnderway? setup = null;
+        var (done, why) = (false, (string?)null);
         try
         {
             if (IsVisualPinballRunning())
@@ -557,19 +559,38 @@ public sealed class AppServices
                 return false;
             }
 
+            setup = new SetupUnderway(table.TablePath, FirstSetup.KindOf(program, table, vpmu));
+            Setup = setup;
+            SetupStarted?.Invoke();
             starting?.Report(true);
-            await FirstSetup.RunAsync(program, table, WorkFolder, Now(), RunMachine, CancellationToken.None, vpmu).ConfigureAwait(false);
-            return true;
+            await FirstSetup.RunAsync(program, table, WorkFolder, Now(), RunMachine, setup.Token, vpmu).ConfigureAwait(false);
+            done = true;
+        }
+        catch (OperationCanceledException)
+        {
+            // The player stopped it on the table's page, which offers it again.
         }
         catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            return false;
+            why = error is InvalidOperationException ? error.Message : $"The table could not be set up: {error.Message}";
         }
         finally
         {
+            Setup = null;
             EndPlaying();
+            setup?.End(done, why);
         }
+
+        return done;
     }
+
+    /// <summary>The setup that is being done along with a ROM right now, or null.</summary>
+    public SetupUnderway? Setup { get => Volatile.Read(ref _setup); private set => Volatile.Write(ref _setup, value); }
+
+    private SetupUnderway? _setup;
+
+    /// <summary>A setup that nobody pressed a button for has begun. Comes on any thread.</summary>
+    public event Action? SetupStarted;
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _didNotStart = new(StringComparer.Ordinal);
     private int _firstRuns;
@@ -617,6 +638,7 @@ public sealed class AppServices
 
         try
         {
+            FirstRun.ClearLeftovers(WorkFolder);
             var any = false;
             foreach (var table in library.Tables.Where(FirstRun.IsNeeded).ToList())
             {
@@ -710,19 +732,32 @@ public sealed class AppServices
     public Func<Task> OpenControls { get; set; } = () => Task.CompletedTask;
 
     /// <summary>Only one table plays at a time. False when one already is.</summary>
-    public bool TryBeginPlaying()
+    public bool TryBeginPlaying() => TryBegin(null);
+
+    /// <summary>Keeps tables from being played while VPX Studio works on their files. False when a table plays or other work is under way.</summary>
+    /// <param name="doing">What is being done, to follow the words "VPX Studio is".</param>
+    public bool TryBeginWork(string doing) => TryBegin(doing);
+
+    /// <summary>Why nothing can be started now: the work that is under way, or else the words for a table that is being played.</summary>
+    public string WhyBusy(string playing) => Volatile.Read(ref _doing) is { } doing ? $"VPX Studio is {doing}. Try again when that's done." : playing;
+
+    private string? _doing;
+
+    private bool TryBegin(string? doing)
     {
         if (Interlocked.CompareExchange(ref _playing, 1, 0) != 0)
         {
             return false;
         }
 
+        Volatile.Write(ref _doing, doing);
         PlayingChanged?.Invoke();
         return true;
     }
 
     public void EndPlaying()
     {
+        Volatile.Write(ref _doing, null);
         Volatile.Write(ref _playing, 0);
         PlayingChanged?.Invoke();
     }

@@ -13,13 +13,19 @@ namespace VpxStudio.App.ViewModels;
 public sealed partial class MachineSetup : ObservableObject
 {
     private readonly AppServices _services;
+    private const string Stopped = "Stopped. Nothing was changed.";
     private CancellationTokenSource? _running;
+    private SetupUnderway? _underway;
 
     public MachineSetup(AppServices services)
     {
         _services = services;
         StartCommand = new AsyncRelayCommand(StartAsync);
-        CancelCommand = new RelayCommand(() => _running?.Cancel());
+        CancelCommand = new RelayCommand(() =>
+        {
+            _running?.Cancel();
+            _underway?.Stop();
+        });
     }
 
     private LocalTable? _table;
@@ -76,6 +82,7 @@ public sealed partial class MachineSetup : ObservableObject
     public async Task CheckAsync(LocalTable table)
     {
         _table = table;
+        FollowUnderway();
         if (!IsRunning)
         {
             var program = _services.Settings.Read(settings => settings.VisualPinballPath);
@@ -89,18 +96,59 @@ public sealed partial class MachineSetup : ObservableObject
         }
     }
 
+    /// <summary>Shows a setup of this table that VPX Studio began by itself. False when there is none.</summary>
+    public bool FollowUnderway()
+    {
+        if (IsRunning || _services.Setup is not { } setup || setup.TablePath != _table?.TablePath)
+        {
+            return false;
+        }
+
+        _ = FollowAsync(setup);
+        return true;
+    }
+
+    private async Task FollowAsync(SetupUnderway setup)
+    {
+        (Status, IsError, Kind, Progress, IsRunning) = (null, false, setup.Kind, 0, true);
+        _underway = setup;
+        await ShowProgressAsync(setup.Ended, setup.Started, setup.Kind);
+        var (done, error) = await setup.Ended;
+        _underway = null;
+        IsRunning = false;
+        IsNeeded = !done;
+
+        // Whoever began it says that it is done.
+        if (error is not null)
+        {
+            Refuse(error);
+        }
+        else if (!done)
+        {
+            Status = Stopped;
+        }
+    }
+
+    private async Task ShowProgressAsync(Task work, DateTime started, SetupKind kind)
+    {
+        while (await Task.WhenAny(work, Task.Delay(200)) != work)
+        {
+            Progress = Math.Min(0.98, (DateTime.UtcNow - started) / FirstSetup.DurationOf(kind));
+        }
+    }
+
     private async Task StartAsync()
     {
-        if (_table is not { } table)
+        if (_table is not { } table || FollowUnderway())
         {
             return;
         }
 
         Status = null;
         IsError = false;
-        if (!_services.TryBeginPlaying())
+        if (!_services.TryBeginWork($"setting up the machine of \"{table.Name}\""))
         {
-            Refuse("A table is running. Close it first.");
+            Refuse(_services.WhyBusy("A table is running. Close it first."));
             return;
         }
 
@@ -120,12 +168,7 @@ public sealed partial class MachineSetup : ObservableObject
             var now = _services.Now();
             var kind = Kind;
             var work = Task.Run(() => FirstSetup.RunAsync(program, table, _services.WorkFolder, now, _services.RunMachine, running.Token, _services.FindVpmuLibrary()), CancellationToken.None);
-            var started = DateTime.UtcNow;
-            while (await Task.WhenAny(work, Task.Delay(200)) != work)
-            {
-                Progress = Math.Min(0.98, (DateTime.UtcNow - started) / FirstSetup.DurationOf(kind));
-            }
-
+            await ShowProgressAsync(work, DateTime.UtcNow, kind);
             await work;
             IsNeeded = false;
             Status = kind == SetupKind.OwnSetup ? "This table is set up. The machine starts games now." : "This table is set up. Coins buy credits now.";
@@ -133,7 +176,7 @@ public sealed partial class MachineSetup : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            Status = "Stopped. Nothing was changed.";
+            Status = Stopped;
         }
         catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
         {

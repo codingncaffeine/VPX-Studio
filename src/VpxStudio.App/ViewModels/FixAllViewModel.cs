@@ -69,9 +69,9 @@ public sealed partial class FixAllViewModel : ObservableObject
     private async Task StartAsync()
     {
         IsError = false;
-        if (!_services.TryBeginPlaying())
+        if (!_services.TryBeginWork("putting things right on your tables"))
         {
-            (IsError, Summary) = (true, "A table is running. Close it first.");
+            (IsError, Summary) = (true, _services.WhyBusy("A table is running. Close it first."));
             return;
         }
 

@@ -595,10 +595,10 @@ public sealed partial class LocalTableRow : ObservableObject
     {
         NeedsProgram = false;
         IsError = false;
-        if (!_services.TryBeginPlaying())
+        if (!_services.TryBeginWork($"working on the files of \"{_table.Name}\""))
         {
             IsError = true;
-            Status = "Visual Pinball is running. Close it first.";
+            Status = _services.WhyBusy("Visual Pinball is running. Close it first.");
             return;
         }
 
@@ -646,10 +646,10 @@ public sealed partial class LocalTableRow : ObservableObject
         IsError = false;
         NeedsProgram = false;
         Status = null;
-        if (!_services.TryBeginPlaying())
+        if (!_services.TryBeginWork($"working on the files of \"{_table.Name}\""))
         {
             IsError = true;
-            Status = "Visual Pinball is running. Close it first.";
+            Status = _services.WhyBusy("Visual Pinball is running. Close it first.");
             return;
         }
 
@@ -761,10 +761,10 @@ public sealed partial class LocalTableRow : ObservableObject
         IsConfirmingRemove = false;
         CanDeleteForGood = false;
         IsError = false;
-        if (!_services.TryBeginPlaying())
+        if (!_services.TryBeginWork($"removing \"{_table.Name}\""))
         {
             IsError = true;
-            Status = "Visual Pinball is running. Close it before removing a table.";
+            Status = _services.WhyBusy("Visual Pinball is running. Close it before removing a table.");
             return;
         }
 
@@ -924,7 +924,7 @@ public sealed partial class LocalTableRow : ObservableObject
         if (!_services.TryBeginPlaying())
         {
             IsError = true;
-            Status = "Visual Pinball is already running. Close it to play another table.";
+            Status = _services.WhyBusy("Visual Pinball is already running. Close it to play another table.");
             return;
         }
 

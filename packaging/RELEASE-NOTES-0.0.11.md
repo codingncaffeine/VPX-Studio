@@ -18,6 +18,8 @@ Everything is self-contained: .NET ships inside. If you have version 0.0.7 or ne
 ## What's Fixed
 
 - VPX Studio could take a very long time to show your tables when it started, especially if you have a lot of them. Now they're on the screen right away, and it checks the folder for changes afterward.
+- After it made a game file from an SD card image, VPX Studio started setting up the machine on its own, but the table's page still showed the "Set up this table" button. Pressing it told you that a table was running when none was. The page now shows that the setup is in progress, and you can stop it there.
+- When VPX Studio is busy with something else, its messages now say what it's doing instead of telling you to close a table.
 
 ## Known Limits
 

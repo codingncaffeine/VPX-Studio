@@ -93,10 +93,10 @@ public sealed partial class VpmuViewModel : ObservableObject
     private async Task ChangeAsync(Func<IProgress<VpxInstallStage>, Task<string>> work)
     {
         IsError = false;
-        if (!_services.TryBeginPlaying())
+        if (!_services.TryBeginWork("changing VPMU"))
         {
             IsError = true;
-            Status = "Visual Pinball is running. Close it, then try again.";
+            Status = _services.WhyBusy("Visual Pinball is running. Close it, then try again.");
             return;
         }
 

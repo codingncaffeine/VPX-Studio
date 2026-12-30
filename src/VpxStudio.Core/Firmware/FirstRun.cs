@@ -31,6 +31,25 @@ public static class FirstRun
         table.RequiredRom is { } rom && table.HasRequiredRom && (table.Emulator is null || table.Emulator.Equals("VPinMAME", StringComparison.OrdinalIgnoreCase))
         && (!File.Exists(MachineSettings.MemoryPathFor(table, rom)) || !File.Exists(MachineMixer.PathFor(table.Folder, rom)));
 
+    /// <summary>
+    /// Removes the copies of runs that were cut short, which happens when the app is closed during one. Recent ones stay,
+    /// because another copy of the app may be at work on them.
+    /// </summary>
+    public static void ClearLeftovers(string workFolder)
+    {
+        try
+        {
+            foreach (var folder in new[] { "first-run-*", "setup-*" }.SelectMany(name => Directory.GetDirectories(workFolder, name)).Where(folder => DateTime.UtcNow - Directory.GetLastWriteTimeUtc(folder) > TimeSpan.FromHours(1)))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // They only take up room, and the next start tries again.
+        }
+    }
+
     /// <summary>Runs the machine once and keeps what it leaves. Files the table already has are never replaced.</summary>
     /// <param name="library">The emulator's library in the Visual Pinball install.</param>
     /// <param name="table">The table.</param>

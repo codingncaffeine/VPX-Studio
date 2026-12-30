@@ -135,10 +135,10 @@ public sealed partial class VpxUpdateViewModel : ObservableObject
         var program = _services.Settings.Read(settings => settings.VisualPinballPath);
         var folder = HasProgram && program is not null ? Path.GetDirectoryName(Path.GetFullPath(program))! : InstallFolder.Trim();
         IsError = false;
-        if (!_services.TryBeginPlaying())
+        if (!_services.TryBeginWork("installing Visual Pinball"))
         {
             IsError = true;
-            Status = "Visual Pinball is running. Close it, then try again.";
+            Status = _services.WhyBusy("Visual Pinball is running. Close it, then try again.");
             return;
         }
 

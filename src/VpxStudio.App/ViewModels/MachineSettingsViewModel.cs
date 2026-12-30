@@ -444,9 +444,9 @@ public sealed partial class MachineSettingsViewModel : ObservableObject
 
         IsAskingToDiscard = false;
         IsError = false;
-        if (!_services.TryBeginPlaying())
+        if (!_services.TryBeginWork("saving a machine's settings"))
         {
-            Refuse("A table is running. Close it first: the machine writes its settings when it is turned off, and would undo these.");
+            Refuse(_services.WhyBusy("A table is running. Close it first: the machine writes its settings when it is turned off, and would undo these."));
             return;
         }
 

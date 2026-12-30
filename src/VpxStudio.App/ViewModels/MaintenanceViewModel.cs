@@ -252,9 +252,9 @@ public sealed partial class BackupsViewModel : ObservableObject
 
     private async Task RestoreAsync(VpxStudio.Core.Library.BackupInfo backup)
     {
-        if (!_services.TryBeginPlaying())
+        if (!_services.TryBeginWork("putting a backup back"))
         {
-            (IsError, Status) = (true, "A table is running. Close it first.");
+            (IsError, Status) = (true, _services.WhyBusy("A table is running. Close it first."));
             return;
         }
 
@@ -364,9 +364,9 @@ public sealed partial class EvenVolumeViewModel : ObservableObject
 
     private async Task ApplyAsync()
     {
-        if (!_services.TryBeginPlaying())
+        if (!_services.TryBeginWork("changing the volume of your tables"))
         {
-            (IsError, Status) = (true, "A table is running. Close it first.");
+            (IsError, Status) = (true, _services.WhyBusy("A table is running. Close it first."));
             return;
         }
 

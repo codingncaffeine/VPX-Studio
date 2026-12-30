@@ -153,7 +153,8 @@ public static class MachineProcess
             {
             }
 
-            Environment.Exit(4);
+            // The emulator still runs on threads of its own, and an orderly exit would take its memory away under them.
+            Process.GetCurrentProcess().Kill();
         }) { IsBackground = true }.Start();
 
         try

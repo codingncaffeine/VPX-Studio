@@ -438,11 +438,13 @@ public sealed partial class Arrivals : ObservableObject
             arrival.Secondary = () => arrival.Wait is null ? DismissAsync(arrival) : RejectAsync(arrival);
         }
 
-        if (!_services.TryBeginPlaying())
+        if (!_services.TryBeginWork($"making the game file of {arrival.Game.Name}"))
         {
-            Failed("A table is running. Close it first.");
+            Failed(_services.WhyBusy("A table is running. Close it first."));
             return;
         }
+
+        var holds = true;
 
         try
         {
@@ -466,21 +468,15 @@ public sealed partial class Arrivals : ObservableObject
             }
 
             await _services.RefreshLibrary();
+
+            // The setup takes its own hold, and by the time it ends somebody else may have one: this one is let go only once.
             _services.EndPlaying();
-            bool saved;
-            try
+            holds = false;
+            var starting = new Progress<bool>(_ => arrival.Text = $"Saving the first-time setup of {arrival.Game.Name}'s machine. This takes about a minute…");
+            var saved = await Task.Run(() => _services.SetUpAfterRomAsync(rom, Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(made)))!, starting));
+            if (saved)
             {
-                var starting = new Progress<bool>(_ => arrival.Text = $"Saving the first-time setup of {arrival.Game.Name}'s machine. This takes about a minute…");
-                saved = await Task.Run(() => _services.SetUpAfterRomAsync(rom, Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(made)))!, starting));
-                if (saved)
-                {
-                    await _services.RefreshLibrary();
-                }
-            }
-            finally
-            {
-                // The table is let go of once more below, and has to be found held.
-                _services.TryBeginPlaying();
+                await _services.RefreshLibrary();
             }
 
             arrival.State = ArrivalState.Done;
@@ -500,7 +496,10 @@ public sealed partial class Arrivals : ObservableObject
         }
         finally
         {
-            _services.EndPlaying();
+            if (holds)
+            {
+                _services.EndPlaying();
+            }
         }
     }
 

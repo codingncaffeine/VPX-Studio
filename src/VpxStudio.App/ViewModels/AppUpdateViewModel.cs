@@ -122,9 +122,9 @@ public sealed partial class AppUpdateViewModel : ObservableObject
         }
 
         // Closing the app would leave a game that is being played without anyone to keep its score.
-        if (!_services.TryBeginPlaying())
+        if (!_services.TryBeginWork("updating itself"))
         {
-            (IsError, Status) = (true, "Visual Pinball is running. Close it, then update VPX Studio.");
+            (IsError, Status) = (true, _services.WhyBusy("Visual Pinball is running. Close it, then update VPX Studio."));
             return;
         }
 
