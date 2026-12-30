@@ -30,6 +30,18 @@ public class App : Application
                 }
             };
 
+            // The recording key works in the app's own windows as well, should one of them have the keyboard while a table is played.
+            Avalonia.Input.InputElement.KeyDownEvent.AddClassHandler<Avalonia.Controls.TopLevel>(
+                (window, press) =>
+                {
+                    if (services.Recorder is { } recorder && RecordingSettingsViewModel.NumberOf(press.PhysicalKey) is { } key && key == services.Settings.Read(settings => settings.RecordingKey))
+                    {
+                        _ = Task.Run(recorder.Press);
+                    }
+                },
+                Avalonia.Interactivity.RoutingStrategies.Tunnel,
+                handledEventsToo: true);
+
             services.Recording.PropertyChanged += (_, _) => ShowUnlocks(services);
 
             // One line for whoever started the app from a terminal, and for the packaging checks.

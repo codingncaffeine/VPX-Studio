@@ -336,6 +336,9 @@ public sealed class AppServices
     /// <summary>Tells the player that a recording has started or ended.</summary>
     public RecordingNotice Recording { get; } = new();
 
+    /// <summary>The recorder of the game that is being played, if there is one.</summary>
+    public GameRecorder? Recorder { get; set; }
+
     /// <summary>Where recordings go.</summary>
     public string RecordingFolder => Settings.Read(settings => settings.RecordingFolder) ?? DefaultRecordingFolder;
 

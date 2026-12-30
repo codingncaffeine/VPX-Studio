@@ -954,6 +954,7 @@ public sealed partial class LocalTableRow : ObservableObject
                     recorded = news.State is RecordingState.Saved or RecordingState.Failed ? news : recorded;
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => _services.Recording.Show(news));
                 });
+                _services.Recorder = recorder;
                 var playing = _services.PlayTable(program!, _table.TablePath, feed?.RequestFile, recorder?.Variables);
 
                 // The table's file is read while the table is played, so that nobody has to wait for it.
@@ -996,6 +997,7 @@ public sealed partial class LocalTableRow : ObservableObject
                     // The game was played all the same; only its result is lost.
                 }
 
+                _services.Recorder = null;
                 if (recorder is not null)
                 {
                     await recorder.CompleteAsync();

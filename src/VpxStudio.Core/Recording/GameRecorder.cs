@@ -29,7 +29,7 @@ public sealed class GameRecorder : IDisposable
 {
     private const string Library = "vpxstudio-record.so", Manifest = "vpxstudio-record.json", Layer = "VK_LAYER_VPXSTUDIO_record";
     private const int FramesPerSecond = 60, HeaderLength = 32, LargestFrame = 4096 * 4320 * 3 / 2;
-    private const uint Frame = 0x31585056, KeyPress = 0x32585056;
+    private const uint Frame = 0x31585056, KeyPress = 0x32585056, KeyboardState = 0x33585056;
     private const int SocketLevel = 1, PeerCredentials = 17;
 
     private readonly RecordingOptions _options;
@@ -143,6 +143,16 @@ public sealed class GameRecorder : IDisposable
         }
     }
 
+    /// <summary>Counts as a press of the key, for one that went to another window than the game's.</summary>
+    public void Press()
+    {
+        if (IsConnected)
+        {
+            Note("The key was pressed in VPX Studio's own window.");
+            Order(uint.MaxValue);
+        }
+    }
+
     private void Follow()
     {
         try
@@ -161,6 +171,11 @@ public sealed class GameRecorder : IDisposable
                 if (kind == KeyPress)
                 {
                     Turn(canRecord: width != 0);
+                }
+                else if (kind == KeyboardState)
+                {
+                    Note($"Keyboard: {((width & 1) != 0 ? "found" : "not found")}, {((width & 2) != 0 ? "followed" : "not followed")}, "
+                        + $"{((width & 4) != 0 ? "the game has it" : "another window has it")}, {((width & 8) != 0 ? "keys arrive" : "no key yet")}.");
                 }
                 else if (kind == Frame && width > 0 && height > 0 && length == (long)width * height * 3 / 2 && length <= LargestFrame)
                 {
@@ -289,17 +304,19 @@ public sealed class GameRecorder : IDisposable
         }));
     }
 
-    private void Order(bool isOn)
+    private void Order(bool isOn) => Order(isOn ? (uint)FramesPerSecond : 0);
+
+    private void Order(uint rate)
     {
         var order = new byte[12];
-        BinaryPrimitives.WriteInt32LittleEndian(order, isOn ? FramesPerSecond : 0);
+        BinaryPrimitives.WriteUInt32LittleEndian(order, rate);
         BinaryPrimitives.WriteInt32LittleEndian(order.AsSpan(4), _options.MostLines);
         BinaryPrimitives.WriteInt32LittleEndian(order.AsSpan(8), _options.Key);
         try
         {
             _game!.Send(order);
         }
-        catch (SocketException)
+        catch (Exception error) when (error is SocketException or ObjectDisposedException)
         {
             // The game is gone, which the next read says as well.
         }

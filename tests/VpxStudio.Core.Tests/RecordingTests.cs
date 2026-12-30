@@ -59,6 +59,15 @@ public sealed class RecordingTests : IDisposable
         {
             Assert.Equal((0, 1080, 67), Order(game));
 
+            // A press that went to another window is handed to the game, which answers as if it had been its own.
+            await Until(() => recorder.IsConnected);
+            recorder.Press();
+            Assert.Equal(-1, Order(game).Rate);
+
+            // What is known about the keyboard is only written down.
+            Send(game, 0x33585056, 3, 0, []);
+            await Until(() => File.ReadAllText(_log).Contains("another window has it, no key yet", StringComparison.Ordinal));
+
             // A picture that can't be recorded is said to be one.
             Send(game, 0x32585056, 0, 0, []);
             await Until(() => news.Count == 1);

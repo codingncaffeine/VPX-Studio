@@ -26,9 +26,13 @@
 #define MAX_WIDTH 4096 // what the H.264 encoders of graphics cards take
 
 // Recorder -> game: how to record, and the key to look out for by its number on a USB keyboard. fps 0 stops.
+// PRESS as fps is a press of the key that the recorder has seen itself; nothing else changes with it.
+#define PRESS 0xffffffffu
 typedef struct { uint32_t fps, maxHeight, key; } Order;
 // Game -> recorder: a frame, followed by its bytes, or a press of the key. That one has a size if the game can be recorded.
-enum { FRAME = 0x31585056, KEY_PRESS = 0x32585056 };
+// STATE has in its width what is known about the keyboard, for the recorder's log.
+enum { FRAME = 0x31585056, KEY_PRESS = 0x32585056, STATE = 0x33585056 };
+enum { KEYBOARD_FOUND = 1, EVENTS_FOLLOWED = 2, HAS_KEYBOARD = 4, KEYS_ARRIVE = 8 };
 typedef struct { uint32_t kind, width, height, bytes; uint64_t time, skipped; } Header;
 
 typedef struct { VkInstance instance; PFN_vkGetInstanceProcAddr next; } Instance;
@@ -78,7 +82,9 @@ static int queued[SLOTS], queuedCount, sending;
 static Device* recorded;
 static int connection = -1;
 static volatile uint32_t fps, maxHeight = 1440, key;
-static int pressed, wasDown, canRecord;
+static int pressed, wasDown, canRecord, isStateNew;
+static volatile uint32_t state;
+static void Press(void);
 
 #define KEY(handle) (*(void**)(handle))
 
@@ -121,6 +127,7 @@ static void* Listen(void* unused)
     (void)unused;
     Order order;
     while (recv(connection, &order, sizeof order, MSG_WAITALL) == (ssize_t)sizeof order) {
+        if (order.fps == PRESS) { Press(); continue; }
         if (order.maxHeight >= 240) maxHeight = order.maxHeight;
         key = order.key;
         fps = order.fps > 240 ? 240 : order.fps;
@@ -135,10 +142,10 @@ static void* Send(void* unused)
     (void)unused;
     pthread_mutex_lock(&lock);
     for (;;) {
-        while (queuedCount == 0 && !pressed) pthread_cond_wait(&filled, &lock);
-        if (pressed) {
+        while (queuedCount == 0 && !pressed && !isStateNew) pthread_cond_wait(&filled, &lock);
+        if (pressed || isStateNew) {
             Header h = { .kind = KEY_PRESS, .width = canRecord ? 1 : 0, .time = Now() };
-            pressed = 0;
+            if (isStateNew) { h.kind = STATE; h.width = state; isStateNew = 0; } else pressed = 0;
             pthread_mutex_unlock(&lock);
             if (!SendAll(&h, sizeof h)) GiveUp();
             pthread_mutex_lock(&lock);
@@ -341,29 +348,70 @@ static int Write(Device* d, Slot* s, VkImage source)
     return d->EndCommandBuffer(s->commands) == VK_SUCCESS;
 }
 
-// Reads the keyboard through the library that Visual Pinball itself reads it with, so it only counts while the game has the keyboard.
+static void Press(void)
+{
+    static uint64_t last;
+    pthread_mutex_lock(&lock);
+    // One press is noticed in two ways.
+    uint64_t now = Now();
+    if (now - last > 250000000u) {
+        last = now;
+        pressed = 1;
+        pthread_cond_broadcast(&filled);
+    }
+    pthread_mutex_unlock(&lock);
+}
+
+static void Tell(uint32_t more, uint32_t less)
+{
+    uint32_t now = (state & ~less) | more;
+    if (now == state) return;
+    pthread_mutex_lock(&lock);
+    state = now;
+    isStateNew = 1;
+    pthread_cond_broadcast(&filled);
+    pthread_mutex_unlock(&lock);
+}
+
+// The start of SDL's keyboard event.
+typedef struct { uint32_t type, reserved; uint64_t time; uint32_t window, which, scancode, key; uint16_t mod, raw; bool down, repeat; } KeyEvent;
+
+static bool Watch(void* unused, void* event)
+{
+    (void)unused;
+    const KeyEvent* e = event;
+    if (e->type == 0x300 && !e->repeat) {
+        Tell(KEYS_ARRIVE, 0);
+        if (key != 0 && e->scancode == key) Press();
+    }
+    return true;
+}
+
+// Follows the keyboard through the library that Visual Pinball itself reads it with, so it only counts while the game has the
+// keyboard. Its events tell of every press. What is held down is looked at as well, in case the events are kept from us.
 static void LookAtKey(void)
 {
-    static const bool* (*state)(int*);
+    static const bool* (*held)(int*);
+    static void* (*focus)(void);
     static int tries;
     if (key == 0) return;
-    if (!state) {
+    if (!held) {
         if (tries++ % 100 != 0) return;
         void* library = dlopen("libSDL3.so.0", RTLD_LAZY | RTLD_NOLOAD);
         if (!library) return;
-        *(void**)&state = dlsym(library, "SDL_GetKeyboardState");
-        if (!state) return;
+        bool (*watch)(bool (*)(void*, void*), void*);
+        *(void**)&held = dlsym(library, "SDL_GetKeyboardState");
+        *(void**)&focus = dlsym(library, "SDL_GetKeyboardFocus");
+        *(void**)&watch = dlsym(library, "SDL_AddEventWatch");
+        if (!held) return;
+        Tell(KEYBOARD_FOUND | (watch && watch(Watch, NULL) ? EVENTS_FOLLOWED : 0), 0);
     }
     int count = 0;
-    const bool* keys = state(&count);
+    const bool* keys = held(&count);
     int isDown = keys && key < (uint32_t)count && keys[key];
-    if (isDown && !wasDown) {
-        pthread_mutex_lock(&lock);
-        pressed = 1;
-        pthread_cond_broadcast(&filled);
-        pthread_mutex_unlock(&lock);
-    }
+    if (isDown && !wasDown) Press();
     wasDown = isDown;
+    if (focus) { if (focus()) Tell(HAS_KEYBOARD, 0); else Tell(0, HAS_KEYBOARD); }
 }
 
 static VKAPI_ATTR VkResult VKAPI_CALL QueuePresentKHR(VkQueue queue, const VkPresentInfoKHR* info)

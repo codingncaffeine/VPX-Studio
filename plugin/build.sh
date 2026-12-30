@@ -10,7 +10,7 @@ case "${1:-linux}" in
     linux)
         gcc "${flags[@]}" -fPIC -fvisibility=hidden -s -o out/plugin-vpxstudio-live.so vpxstudio-live.c
         # The recorder's part in Visual Pinball. nv12.h is nv12.comp, made by: glslangValidator -V --vn nv12 nv12.comp -o nv12.h
-        gcc "${flags[@]}" -Wno-missing-field-initializers -fPIC -fvisibility=hidden -s -o out/vpxstudio-record.so vpxstudio-record.c -lpthread -ldl
+        gcc "${flags[@]}" -Wno-missing-field-initializers -fPIC -fvisibility=hidden -s -Wl,-z,nodelete -o out/vpxstudio-record.so vpxstudio-record.c -lpthread -ldl
         cp vpxstudio-record.json out/ ;;
     windows) x86_64-w64-mingw32-gcc "${flags[@]}" -static -s -o out/plugin-vpxstudio-live64.dll vpxstudio-live.c ;;
     *) echo "usage: plugin/build.sh linux|windows" >&2; exit 2 ;;
