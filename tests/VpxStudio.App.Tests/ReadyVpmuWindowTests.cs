@@ -171,6 +171,61 @@ public sealed class ReadyVpmuWindowTests
     });
 
     [Fact]
+    public Task AMakersUpdateIsMadeIntoTheGameFileFromDownloadsAndFromTheTablesFolder() => Ui.Run(() =>
+    {
+        using var rig = Start();
+        rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx", Script.Replace("smpl_116", "evildead_261030", StringComparison.Ordinal));
+        Put(rig.ControlsFile!, new Version(1, 4, 6));
+        var from = new List<string>();
+        rig.Services.MakeVpmuGame = (_, software, rom, folder) =>
+        {
+            from.Add(software);
+            Directory.CreateDirectory(Path.Combine(folder, "pinmame", "roms"));
+            File.WriteAllBytes(Path.Combine(folder, "pinmame", "roms", rom + ".zip"), StandInSite.Zip(("game", StandInSite.Bytes("x"))));
+            return Task.CompletedTask;
+        };
+        var main = rig.OpenMain();
+        var detail = main.FindControl<ScrollViewer>("DetailScroll")!;
+        var bar = main.FindControl<Border>("ArrivalsBar")!;
+        List<string?> Lines() => bar.IsEffectivelyVisible ? bar.Shown<TextBlock>("arrival").Select(text => text.Text).ToList() : [];
+        List<string?> Fixes() => detail.Shown<Button>("fix").Select(button => ((TextBlock)button.Content!).Text).ToList();
+        Assert.True(Ui.PumpUntil(() => BrowseWindowTests.Cards(main).Count > 2));
+        Ui.Click(main, BrowseWindowTests.Card(main, 2));
+        Assert.True(Ui.PumpUntil(() => Fixes() is ["Choose the update…"]), string.Join(" | ", detail.ShownTexts()));
+        Assert.Contains(detail.ShownTexts(), text => text?.Contains("from the maker's update 2026.10.30.ed", StringComparison.Ordinal) == true);
+        Assert.Single(detail.Shown<Button>("fixpage"));
+        MachineSettingsWindowTests.Picture(main, "vpmu-update-missing");
+
+        // Another version, and a package of anybody else's, are left alone. The right one is offered.
+        File.WriteAllText(Path.Combine(rig.Downloads, "2026.07.15.ed"), "another version");
+        File.WriteAllText(Path.Combine(rig.Downloads, "something-1.0.pkg"), "a package");
+        var update = Path.Combine(rig.Downloads, "2026.10.30.ed");
+        File.WriteAllText(update, "the update");
+        Assert.True(Ui.PumpUntil(() => Lines() is [{ } line] && line.StartsWith("\"2026.10.30.ed\" is in your Downloads folder. Make evildead_261030.zip for Sample Table 0003 from it?", StringComparison.Ordinal)), string.Join(" | ", Lines()));
+
+        // The same file put in the table's folder by hand will do as well.
+        var roms = Directory.CreateDirectory(Path.Combine(rig.Tables, "third", "pinmame", "roms")).FullName;
+        var byHand = Path.Combine(roms, "2026.10.30.ed");
+        File.Copy(update, byHand);
+        _ = rig.Services.RefreshLibrary();
+        Assert.True(Ui.PumpUntil(() => Fixes() is ["Make the game file"]), string.Join(" | ", detail.ShownTexts()));
+        Ui.Click(main, detail.Shown<Button>("fix").Single());
+        Assert.True(Ui.PumpUntil(() => File.Exists(Path.Combine(roms, "evildead_261030.zip")) && Fixes().Count == 0), string.Join(" | ", detail.ShownTexts()));
+        Assert.Equal([byHand], from);
+
+        File.Delete(Path.Combine(roms, "evildead_261030.zip"));
+        File.Delete(byHand);
+        _ = rig.Services.RefreshLibrary();
+        Assert.True(Ui.PumpUntil(() => bar.Shown<Button>().Any(button => button.Content as string == "Make it")), string.Join(" | ", Lines()));
+        Ui.Click(main, bar.Shown<Button>().First(button => button.Content as string == "Make it"));
+        Assert.True(Ui.PumpUntil(() => Lines() is [{ } line] && line.StartsWith("Made evildead_261030.zip", StringComparison.Ordinal)), string.Join(" | ", Lines()));
+        Assert.Equal([byHand, update], from);
+        Assert.False(File.Exists(update));
+        Assert.True(File.Exists(Path.Combine(rig.Downloads, "2026.07.15.ed")));
+        Assert.True(Ui.PumpUntil(rig.Services.TryBeginPlaying));
+    });
+
+    [Fact]
     public Task ANewMachineHasItsOwnSetupSavedFromTheTablesRow() => Ui.Run(() =>
     {
         using var rig = Start();

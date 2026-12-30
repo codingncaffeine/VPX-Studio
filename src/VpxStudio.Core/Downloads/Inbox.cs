@@ -53,6 +53,11 @@ public static class Inbox
                     : null;
             }
 
+            if (Vpmu.IsMakerUpdateName(info.Name))
+            {
+                return Update(info, library);
+            }
+
             if (!Archives.Contains(extension, StringComparer.OrdinalIgnoreCase))
             {
                 return null;
@@ -147,6 +152,15 @@ public static class Inbox
         var name = Letters(info.Name);
         var named = lacking.Where(found => NameNormalizer.Words(found.Game!.Name).Any(word => word.Length > 3 && name.Contains(Letters(word), StringComparison.Ordinal))).ToList();
         return (named.Count == 1 ? named : lacking) is [var only] ? new InboxItem(info.FullName, InstallKind.Rom, only.Game!, only.Table.RequiredRom, false) : null;
+    }
+
+    /// <summary>A maker's update is for the user's table whose game file is made from that very version.</summary>
+    private static InboxItem? Update(FileInfo info, LocalLibrary library)
+    {
+        var table = library.Tables
+            .Where(table => Vpmu.Is(table.Emulator) && table.RequiredRom is { } rom && Vpmu.UpdateFor(rom)?.Is(info.Name) == true)
+            .OrderBy(table => table.HasRequiredRom).FirstOrDefault();
+        return table is not null && library.GameOf(table.TablePath) is { } game ? new InboxItem(info.FullName, InstallKind.Rom, game, table.RequiredRom, table.HasRequiredRom) : null;
     }
 
     private static string Letters(string text) => new(text.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());

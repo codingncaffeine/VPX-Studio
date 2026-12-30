@@ -428,6 +428,11 @@ public static partial class Vpmu
             throw new VpxInstallException("That file is the update for a USB stick. The table needs the full SD card image, and its name usually ends in .sdcard.raw.zip.");
         }
 
+        if (UpdateFor(rom) is { } update && !update.Is(software))
+        {
+            throw new VpxInstallException($"This table needs the maker's update {update.Label}, and that file is another one.");
+        }
+
         // The maker's name for an image says which model and version it is, which saves making the wrong game file.
         if (SoftwareOf(rom) is { } wanted && SoftwareIn(software) is { } given && given != wanted)
         {
@@ -447,7 +452,7 @@ public static partial class Vpmu
         {
             DeleteFolder(making);
             Directory.CreateDirectory(making);
-            var (_, said) = await RunAsync(tool, ["--build", software, "--out", making], cancel).ConfigureAwait(false);
+            var (_, said) = await RunAsync(tool, ["--build", software, "--out", making, .. UpdateFor(rom) is null ? Array.Empty<string>() : ["--download"]], cancel).ConfigureAwait(false);
             var made = Path.Combine(making, rom + ".zip");
             if (!File.Exists(made))
             {

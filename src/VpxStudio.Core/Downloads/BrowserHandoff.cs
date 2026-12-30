@@ -9,6 +9,8 @@ public static class BrowserHandoff
     // A maker's game code can come as a bare .bin, and colors as a file of their own; they only count for a file that is being waited for.
     private static readonly HashSet<string> Wanted = new(StringComparer.OrdinalIgnoreCase) { ".zip", ".rar", ".7z", ".vpx", ".directb2s", ".bin", ".cromc", ".crz" };
 
+    private static bool IsWanted(string file) => Wanted.Contains(Path.GetExtension(file)) || Vpx.Vpmu.IsMakerUpdateName(file);
+
     /// <summary>What browsers call a file while it is still coming in.</summary>
     private static readonly string[] Unfinished = [".part", ".crdownload", ".download", ".tmp", ".partial"];
 
@@ -106,7 +108,7 @@ public static class BrowserHandoff
             var files = Directory.EnumerateFiles(folder).ToList();
             foreach (var file in files.Order(StringComparer.Ordinal))
             {
-                if (seen.Contains(Path.GetFileName(file)) || !Wanted.Contains(Path.GetExtension(file))
+                if (seen.Contains(Path.GetFileName(file)) || !IsWanted(file)
                     || files.Any(other => Unfinished.Any(suffix => other.Equals(file + suffix, StringComparison.OrdinalIgnoreCase))))
                 {
                     continue;
@@ -167,7 +169,7 @@ public static class BrowserHandoff
                     var files = Directory.EnumerateFiles(folder).ToList();
                     foreach (var file in files.Order(StringComparer.Ordinal))
                     {
-                        if (before.Contains(file) || !Wanted.Contains(Path.GetExtension(file))
+                        if (before.Contains(file) || !IsWanted(file)
                             || files.Any(other => Unfinished.Any(suffix => other.Equals(file + suffix, StringComparison.OrdinalIgnoreCase))))
                         {
                             continue;

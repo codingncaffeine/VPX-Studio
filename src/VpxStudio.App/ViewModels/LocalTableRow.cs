@@ -480,6 +480,29 @@ public sealed partial class LocalTableRow : ObservableObject
                             return $"VPMU {version} is installed.";
                         }))));
                     break;
+                case ReadyIssue.Sandbox:
+                    items.Add(new ReadyItem("VPMU runs this game inside bubblewrap, which isn't installed on this computer. You'll find it in your system's software manager under the name bubblewrap.", null, null));
+                    break;
+                case ReadyIssue.GameFile when report!.UpdateFile is { } update:
+                    var from = _table.RequiredRom!;
+                    items.Add(new ReadyItem($"\"{Path.GetFileName(update)}\" in this table's folder is the maker's update. VPMU can't run the game from the update itself, but VPX Studio can make the game file, {from}.zip, from it."
+                        + (Vpmu.UpdateFor(from)?.FetchesPlayer == true ? AppServices.FetchesPlayer : ""),
+                        "Make the game file", new AsyncRelayCommand(() => MakeGameAsync(from, update))));
+                    break;
+                case ReadyIssue.GameFile when Vpmu.UpdateFor(_table.RequiredRom!) is { } needs:
+                    var asked = _table.RequiredRom!;
+                    items.Add(new ReadyItem((report!.GameFileVerdict is { } said ? $"VPMU has looked into {asked}.zip and can't run it. It says: \"{said}\". " : $"VPMU needs a game file called {asked}.zip. ")
+                        + $"VPX Studio can make it from the maker's update {needs.Label}, which is on the maker's website. It has to be exactly that version. "
+                        + "Once it is in your Downloads folder, VPX Studio offers to make the game file from it at the bottom of the window."
+                        + (needs.FetchesPlayer ? AppServices.FetchesPlayer : ""),
+                        "Choose the update…", new AsyncRelayCommand(() => MakeGameAsync(asked, null)))
+                    {
+                        PageCommand = new AsyncRelayCommand(() => OpenCardImagesAsync(needs.Page, asked)),
+                    });
+                    break;
+                case ReadyIssue.GameFile when Vpmu.IsLocked(_table.RequiredRom!):
+                    items.Add(new ReadyItem($"VPMU needs a game file called {_table.RequiredRom}.zip. The maker's update for this game is encrypted, so VPX Studio can't make the game file from it. If you have the key, open VPMU's own program and use \"Add a game\", which asks you for it.", null, null));
+                    break;
                 case ReadyIssue.GameFile when report!.IsCardImage:
                     var named = _table.RequiredRom!;
                     items.Add(new ReadyItem($"{named}.zip is the machine's SD card image under the game file's name. VPMU can't run a game from the image itself, but VPX Studio can make the game file from it.",
@@ -546,7 +569,7 @@ public sealed partial class LocalTableRow : ObservableObject
         ReadyItems = items;
     }
 
-    /// <summary>Makes the table's game file from a card image: the one given, or one the user chooses.</summary>
+    /// <summary>Makes the table's game file from a card image or an update: the one given, or one the user chooses.</summary>
     private async Task MakeGameAsync(string rom, string? image)
     {
         if ((image ?? await _services.PickGameSoftware()) is not { Length: > 0 } software)
@@ -554,7 +577,7 @@ public sealed partial class LocalTableRow : ObservableObject
             return;
         }
 
-        var (making, made, folder) = ($"Making {rom}.zip from the card image. This can take a few minutes…", $"{rom}.zip is made and is in the table's folder.", _table.Folder);
+        var (making, made, folder) = ($"Making {rom}.zip from \"{Path.GetFileName(software)}\". This can take a few minutes…", $"{rom}.zip is made and is in the table's folder.", _table.Folder);
         await InstallAsync(making, async (progress, say) =>
         {
             await _services.MakeGameFileAsync(software, rom, folder, progress, () => say.Report(making));

@@ -471,7 +471,7 @@ public sealed partial class GameDetail : ObservableObject
                 ? new FileRow(services, Game, rom + ".zip", null, pages[0], InstallKind.Rom, rom, pages.Skip(1))
                 : new FileRow(services, Game, rom + ".zip", null, null, InstallKind.Rom, rom)
                 {
-                    LinkText = VpxStudio.Core.Vpx.Vpmu.SoftwareOf(rom) is null ? "The table list has no download for this ROM." : "VPX Studio makes this file from the maker's SD card image.",
+                    LinkText = VpxStudio.Core.Vpx.Vpmu.UpdateFor(rom) is not null ? "VPX Studio makes this file from the maker's update." : VpxStudio.Core.Vpx.Vpmu.SoftwareOf(rom) is null ? "The table list has no download for this ROM." : "VPX Studio makes this file from the maker's SD card image.",
                 };
             _emulatorRoms[rom] = row;
             _roms.Files.Add(row);
@@ -526,7 +526,8 @@ public sealed partial class GameDetail : ObservableObject
         // it is already there; the ones asked for come first.
         foreach (var file in _roms.Files.Where(file => file.RomName is not null))
         {
-            file.Describe(emulator.Find(file.RomName!)?.Description ?? VpxStudio.Core.Vpx.Vpmu.SoftwareOf(file.RomName!)?.Summary);
+            file.Describe(emulator.Find(file.RomName!)?.Description ?? VpxStudio.Core.Vpx.Vpmu.SoftwareOf(file.RomName!)?.Summary
+                ?? (VpxStudio.Core.Vpx.Vpmu.UpdateFor(file.RomName!) is { } update ? $"Made from the maker's update {update.Label}." : null));
             file.IsWanted = wanted.Contains(file.RomName!);
             file.IsPresent = present.Contains(file.RomName!);
             file.Note = (file.IsWanted, file.IsPresent) switch

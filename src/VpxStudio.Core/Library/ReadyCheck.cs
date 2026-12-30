@@ -24,6 +24,9 @@ public enum ReadyIssue
     /// <summary>The table runs on VPMU, and its game file is missing or is something that VPMU can't use.</summary>
     GameFile,
 
+    /// <summary>VPMU runs the game in a program that this Linux doesn't have.</summary>
+    Sandbox,
+
     /// <summary>The machine takes no coins until it has been set up.</summary>
     NotSetUp,
 
@@ -68,6 +71,9 @@ public sealed record ReadyReport(IReadOnlyList<ReadyIssue> Issues)
     /// <summary>True when the file with the game's name is the machine's whole SD card, which a game file can be made from.</summary>
     public bool IsCardImage { get; init; }
 
+    /// <summary>The maker's update in the table's folder that the missing game file can be made from.</summary>
+    public string? UpdateFile { get; init; }
+
     /// <summary>How much of what it could give the machine's sound is at, in percent, when that is half or less.</summary>
     public int SoundAt { get; init; }
 
@@ -111,7 +117,7 @@ public static class ReadyCheck
         var (coins, silent) = (0, false);
         var builtIn = table.Emulator is null || table.Emulator.Equals(BuiltIn, StringComparison.OrdinalIgnoreCase);
         var (update, image) = (false, false);
-        string? verdict = null;
+        string? verdict = null, updateFile = null;
         if (Vpmu.Is(table.Emulator))
         {
             if (vpmu is null)
@@ -131,6 +137,19 @@ public static class ReadyCheck
                 // VPMU has looked into the file itself, which no check of names can match.
                 verdict = said;
                 issues.Add(ReadyIssue.GameFile);
+            }
+
+            try
+            {
+                updateFile = issues.Contains(ReadyIssue.GameFile) ? Vpmu.UpdateIn(table) : null;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+            }
+
+            if (table.RequiredRom is { } sandboxed && Vpmu.LacksSandbox(sandboxed))
+            {
+                issues.Add(ReadyIssue.Sandbox);
             }
         }
         else if (!builtIn && !HasEmulator(table.Emulator!))
@@ -214,7 +233,7 @@ public static class ReadyCheck
             issues.Add(ReadyIssue.SoftSoundSet);
         }
 
-        return new ReadyReport(issues) { GameFileVerdict = verdict, FailedFirstRun = failed, SoundAt = soft, IsUpdatePackage = update, IsCardImage = image, OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent, Hardware = FirmwareTips.FromRom(program, table) };
+        return new ReadyReport(issues) { GameFileVerdict = verdict, FailedFirstRun = failed, SoundAt = soft, IsUpdatePackage = update, IsCardImage = image, UpdateFile = updateFile, OtherRom = other, Fix = fix, Coins = coins > 1 ? coins : 0, Silent = silent, Hardware = FirmwareTips.FromRom(program, table) };
     }
 
     /// <summary>

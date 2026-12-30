@@ -689,6 +689,9 @@ public sealed class AppServices
     /// <summary>What is said of a ROM whose machine was set up along with it.</summary>
     internal const string SetUpToo = " This machine takes no coins until it has been set up, so VPX Studio did that too.";
 
+    /// <summary>What is said before a game file is made that VPMU downloads something for.</summary>
+    internal const string FetchesPlayer = " VPMU also downloads the player that the game runs on, unless it has it already. It is about 30 MB at most.";
+
     /// <summary>What is said of a game file whose machine had its own first setup saved along with it.</summary>
     internal const string OwnSetupToo = " A new machine opens its own setup and starts no game until that is saved, so VPX Studio saved it too.";
 

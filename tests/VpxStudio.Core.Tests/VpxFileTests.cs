@@ -32,6 +32,13 @@ public sealed class VpxFileTests : IDisposable
     }
 
     [Theory]
+    [InlineData("Set mCtl = CreateObject(\"VPMU.Controller\")\r\nmCtl.GameName = \"abc_123\"", "abc_123")]
+    [InlineData("Set mCtl = CreateObject(\"VPMU.Controller\")\r\nSet mDmd = CreateObject(\"FlexDMD.FlexDMD\")\r\nmDmd.GameName = \"score\"\r\n'mCtl.GameName = \"old_100\"\r\nmCtl.GameName = \"abc_123\"", "abc_123")]
+    [InlineData("Set mCtl = CreateObject(\"VPMU.Controller\")\r\nSet mDmd = CreateObject(\"FlexDMD.FlexDMD\")\r\nmDmd.GameName = \"score\"", null)]
+    [InlineData("'Set mDmd = CreateObject(\"VPMU.Controller\")\r\nSet mCtl = CreateObject(\"VPMU.Controller\")\r\nmDmd.GameName = \"score\"", null)]
+    public void AControllerMayHaveAnyName(string script, string? rom) => Assert.Equal(rom, VpxFile.RomIn(script));
+
+    [Theory]
     [InlineData("LoadVPM \"1\", \"de.vbs\", 3\nConst cGameName = \"abc_123\"", "abc_123")]
     [InlineData("LoadVPM \"1\", \"de.vbs\", 3\ncGameName=\"ABC\" ' the default", "abc")]
     [InlineData("LoadVPM \"1\", \"de.vbs\", 3\n'Const cGameName = \"old_1\"\n  ' Const cGameName = \"old_2\"\nConst cGameName = \"new_3\"", "new_3")]

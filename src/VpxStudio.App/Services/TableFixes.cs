@@ -37,6 +37,7 @@ public static class TableFixes
                 ReadyIssue.OldScript => "Remove the corrected script of an older version",
                 ReadyIssue.ScriptFix when report.Fix is not null => "Get the corrected script",
                 ReadyIssue.GameFile when report.IsCardImage => "Make the game file from the card image",
+                ReadyIssue.GameFile when report.UpdateFile is not null => "Make the game file from the maker's update",
                 _ => null,
             })).Where(fix => fix.What is not null).Select(fix => new PlannedFix(table, fix.Issue, fix.What!)));
         }
@@ -78,7 +79,7 @@ public static class TableFixes
                     await services.InstallScriptFix(table.TablePath, script).ConfigureAwait(false);
                     break;
                 case ReadyIssue.GameFile when table.RequiredRom is { } rom:
-                    await services.MakeGameFileAsync(Path.Combine(table.Folder, "pinmame", "roms", rom + ".zip"), rom, table.Folder).ConfigureAwait(false);
+                    await services.MakeGameFileAsync(services.Ready.GetValueOrDefault(table.TablePath)?.UpdateFile ?? Path.Combine(table.Folder, "pinmame", "roms", rom + ".zip"), rom, table.Folder).ConfigureAwait(false);
                     break;
                 default:
                     throw new InvalidOperationException("This can't be put right from here.");

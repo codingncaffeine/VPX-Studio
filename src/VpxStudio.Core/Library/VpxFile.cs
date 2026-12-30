@@ -36,6 +36,12 @@ public static partial class VpxFile
     [GeneratedRegex(@"(?:(?<=\bController)|(?<!\w))\.GameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
     private static partial Regex DirectAssignment();
 
+    [GeneratedRegex(@"\bSet\s+(?<name>\w+)\s*=\s*CreateObject\s*\(\s*""\w+\.Controller""\s*\)", RegexOptions.IgnoreCase)]
+    private static partial Regex ControllerName();
+
+    [GeneratedRegex(@"\b(?<name>\w+)\.GameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
+    private static partial Regex AnyAssignment();
+
     /// <summary>
     /// The ROM the table's script asks for, in lower case, or null when the table names none (a table with no
     /// ROM, or a script that works the name out some other way). The answer is remembered until the file changes.
@@ -164,18 +170,17 @@ public static partial class VpxFile
             return null;
         }
 
-        foreach (var pattern in new[] { NamedConstant(), DirectAssignment() })
-        {
-            foreach (Match match in pattern.Matches(script))
-            {
-                if (IsLive(script, match))
-                {
-                    return match.Groups["rom"].Value.ToLowerInvariant();
-                }
-            }
-        }
+        return RomNames(script).FirstOrDefault()?.Value.ToLowerInvariant();
+    }
 
-        return null;
+    /// <summary>The places where a script names its ROM, the surest first.</summary>
+    private static IEnumerable<Group> RomNames(string script)
+    {
+        // A script may call its controller anything. What it creates one as is its name.
+        var controllers = ControllerName().Matches(script).Where(match => IsLive(script, match)).Select(match => match.Groups["name"].Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return NamedConstant().Matches(script).Concat(DirectAssignment().Matches(script))
+            .Concat(AnyAssignment().Matches(script).Where(match => controllers.Contains(match.Groups["name"].Value)))
+            .Where(match => IsLive(script, match)).Select(match => match.Groups["rom"]);
     }
 
     /// <summary>A script that asks for another ROM wherever it names the one it asks for now, or null when it names none.</summary>
@@ -186,8 +191,7 @@ public static partial class VpxFile
             return null;
         }
 
-        var places = NamedConstant().Matches(script).Concat(DirectAssignment().Matches(script))
-            .Where(match => IsLive(script, match)).Select(match => match.Groups["rom"])
+        var places = RomNames(script).DistinctBy(name => name.Index)
             .Where(name => name.Value.Equals(now, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(name => name.Index).ToList();
         foreach (var place in places)

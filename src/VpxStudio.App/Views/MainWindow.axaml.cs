@@ -368,7 +368,7 @@ public partial class MainWindow : Window
             {
                 var picked = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
                 {
-                    Title = "Choose the machine's SD card image",
+                    Title = "Choose the maker's file for the machine",
                     AllowMultiple = false,
                 });
                 return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;

@@ -303,10 +303,10 @@ public sealed partial class Arrivals : ObservableObject
     {
         arrival.State = ArrivalState.Offered;
 
-        // A machine's SD card image is not installed as it is: the game file is made from it.
-        var card = arrival is { Kind: InstallKind.Rom, RomName: not null } && Vpmu.IsCardImageName(Path.GetFileNameWithoutExtension(arrival.File!));
+        // A machine's SD card image and a maker's update are not installed as they are: the game file is made from them.
+        var card = arrival is { Kind: InstallKind.Rom, RomName: not null } && (Vpmu.IsMakerUpdateName(arrival.File!) || Vpmu.IsCardImageName(Path.GetFileNameWithoutExtension(arrival.File!)));
         arrival.Text = card
-            ? $"\"{Path.GetFileName(arrival.File)}\" is in your Downloads folder. Make {arrival.RomName}.zip for {arrival.Game.Name} from it?"
+            ? $"\"{Path.GetFileName(arrival.File)}\" is in your Downloads folder. Make {arrival.RomName}.zip for {arrival.Game.Name} from it?" + (Vpmu.UpdateFor(arrival.RomName!)?.FetchesPlayer == true ? AppServices.FetchesPlayer : "")
             : $"\"{Path.GetFileName(arrival.File)}\" is in your Downloads folder. Install it as {A(arrival)} for {arrival.Game.Name}?";
         arrival.PrimaryText = card ? "Make it" : "Install it";
         arrival.Primary = () => InstallAsync(arrival);
@@ -349,7 +349,7 @@ public sealed partial class Arrivals : ObservableObject
         arrival.State = ArrivalState.Working;
         arrival.PrimaryText = null;
         arrival.SecondaryText = null;
-        if (arrival is { Kind: InstallKind.Rom, RomName: { } wanted } && await Task.Run(() => Vpmu.IsCardImage(file) && AsksForVpmu(arrival.Game, wanted)))
+        if (arrival is { Kind: InstallKind.Rom, RomName: { } wanted } && await Task.Run(() => Vpmu.CanMakeFrom(file) && AsksForVpmu(arrival.Game, wanted)))
         {
             await MakeGameFileAsync(arrival, file, wanted);
             return;

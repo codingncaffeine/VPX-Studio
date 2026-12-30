@@ -95,7 +95,12 @@ public sealed partial class FileRow : ObservableObject
         // page of game code has the update for a USB stick, which no game file can be made from.
         var cardImages = kind == InstallKind.Rom && romName is not null && VpxStudio.Core.Vpx.Vpmu.SoftwareOf(romName) is not null
             ? VpxStudio.Core.Vpx.Vpmu.CardImagesOf(game.Manufacturer) : null;
-        if (cardImages is not null)
+        var update = kind == InstallKind.Rom && romName is not null ? VpxStudio.Core.Vpx.Vpmu.UpdateFor(romName) : null;
+        if (update is not null)
+        {
+            places.Add(new OtherPlace("Open the maker's page of updates", new AsyncRelayCommand(() => OpenAndWaitAsync(update.Page))));
+        }
+        else if (cardImages is not null)
         {
             places.Add(new OtherPlace("Open the maker's page of SD card images", new AsyncRelayCommand(() => OpenAndWaitAsync(cardImages))));
         }

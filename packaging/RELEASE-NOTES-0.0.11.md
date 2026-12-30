@@ -14,12 +14,15 @@ Everything is self-contained: .NET ships inside. If you have version 0.0.7 or ne
 - You can record a table while you play it. Choose a key on the new Recording tab in Settings, press it during a game to start recording, and press it again to stop. A short message on the screen tells you when a recording starts and when it has been saved. You'll find the video in the folder you chose, named after the table.
 - Only the table and its sound are in the video. Notifications, other programs and achievement badges are left out, and games in HDR are converted so that the colors look right everywhere.
 - Many tables show the score twice, once on Visual Pinball's score panel and once on a display of their own. There is a new "Score display" page in a table's Preferences where you can choose which of the two you want to see.
+- VPX Studio can now make the game file for more of the newer tables that run on VPMU: the ones whose maker publishes the game as a single update file that isn't encrypted. The table's page tells you which update you need and opens the maker's download page. When the file arrives in your Downloads folder, VPX Studio offers to make the game file from it. It also works if you put the update in the table's own folder.
+- If the maker's update is encrypted, the table's page tells you so and explains what to do if you have the key.
 
 ## What's Fixed
 
 - VPX Studio could take a very long time to show your tables when it started, especially if you have a lot of them. Now they're on the screen right away, and it checks the folder for changes afterward.
 - After it made a game file from an SD card image, VPX Studio started setting up the machine on its own, but the table's page still showed the "Set up this table" button. Pressing it told you that a table was running when none was. The page now shows that the setup is in progress, and you can stop it there.
 - When VPX Studio is busy with something else, its messages now say what it's doing instead of telling you to close a table.
+- VPX Studio couldn't tell which game file some of these tables need, so it didn't notice when the file was missing.
 
 ## Known Limits
 

@@ -221,6 +221,56 @@ public sealed class VpmuTests : IDisposable
     }
 
     [Fact]
+    public void AMakersUpdateIsKnownByItsVersion()
+    {
+        Assert.True(Vpmu.UpdateFor("evildead_261030")!.Is("/downloads/2026.10.30.ed"));
+        Assert.True(Vpmu.UpdateFor("evildead_261030")!.Is("2026.10.30(1).ed"));
+        Assert.True(Vpmu.UpdateFor("scooby_260930")!.Is("v2026.09.30.14.scooby"));
+        Assert.True(Vpmu.UpdateFor("tcm_121")!.Is("tcm-1_21.pkg"));
+        Assert.False(Vpmu.UpdateFor("evildead_261030")!.Is("2026.07.15.ed"));
+        Assert.False(Vpmu.UpdateFor("looney_261016")!.Is("2026.11.24.looney"));
+        Assert.True(Vpmu.UpdateFor("looney_261016")!.FetchesPlayer);
+        Assert.Equal(!OperatingSystem.IsLinux(), Vpmu.UpdateFor("tcm_121")!.FetchesPlayer);
+        Assert.Null(Vpmu.UpdateFor("smpl_116"));
+        Assert.Null(Vpmu.UpdateFor("halloween_119"));
+        Assert.True(Vpmu.IsLocked("halloween_119"));
+        Assert.False(Vpmu.IsLocked("evildead_261030"));
+
+        Assert.True(Vpmu.IsMakerUpdateName("2026.07.15.ed"));
+        Assert.True(Vpmu.IsMakerUpdateName("2026.11.24.looney"));
+        Assert.False(Vpmu.IsMakerUpdateName("code_H78.pkg"));
+        Assert.False(Vpmu.IsMakerUpdateName("notes.ed"));
+    }
+
+    [Fact]
+    public async Task AnUpdateInTheTablesFolderIsFoundAndMadeIntoTheGameFile()
+    {
+        ReadyReport Look() => ReadyCheck.Look(null, Assert.Single(TableScanner.Scan(Path.Combine(_root, "Tables"))), RomCatalog.Empty, vpmu: new Version(1, 4, 6));
+        TableFile.Write(Path.Combine(Table, "Sample.vpx"), "Const cGameName = \"evildead_261030\"\r\nSet Controller = CreateObject(\"VPMU.Controller\")\r\n");
+        var roms = Directory.CreateDirectory(Path.GetDirectoryName(GameFile)!).FullName;
+        File.WriteAllText(Path.Combine(roms, "2026.07.15.ed"), "another version");
+        Assert.Contains(ReadyIssue.GameFile, Look().Issues);
+        Assert.Null(Look().UpdateFile);
+
+        var update = Path.Combine(roms, "2026.10.30.ed");
+        File.WriteAllText(update, "the update");
+        Assert.Equal(update, Look().UpdateFile);
+
+        Assert.False(OperatingSystem.IsLinux() && Vpmu.LacksSandbox("smpl_116", path: _root));
+        Assert.Equal(OperatingSystem.IsLinux(), Vpmu.LacksSandbox("evildead_261030", path: _root));
+        File.WriteAllText(Path.Combine(_root, "bwrap"), "");
+        Assert.False(Vpmu.LacksSandbox("evildead_261030", path: _root));
+
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The builder in this test is a shell script.");
+        Builder("evildead_261030");
+        var wrong = await Assert.ThrowsAsync<VpxInstallException>(() => Vpmu.MakeGameAsync(SettingsFile, Path.Combine(roms, "2026.07.15.ed"), "evildead_261030", Table, _ => Task.FromResult(true), Cancel));
+        Assert.Equal("This table needs the maker's update 2026.10.30.ed, and that file is another one.", wrong.Message);
+        await Vpmu.MakeGameAsync(SettingsFile, update, "evildead_261030", Table, _ => Task.FromResult(true), Cancel);
+        Assert.DoesNotContain(ReadyIssue.GameFile, Look().Issues);
+        Assert.Null(Look().UpdateFile);
+    }
+
+    [Fact]
     public void ATableForItSaysWhatIsMissing()
     {
         ReadyReport Look(Version? vpmu) => ReadyCheck.Look(null, Assert.Single(TableScanner.Scan(Path.Combine(_root, "Tables"))), RomCatalog.Empty, vpmu: vpmu);
