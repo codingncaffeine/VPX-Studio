@@ -99,10 +99,11 @@ public sealed partial record TableDisplays(IReadOnlyList<string> Own, bool HasPa
     /// </summary>
     public static string ScriptFor(IEnumerable<string> own)
     {
-        var script = new StringBuilder("Sub ").Append(Routine).Append("()\n  On Error Resume Next\n");
+        var script = new StringBuilder("Sub ").Append(Routine).Append("()\n  Dim part\n  On Error Resume Next\n");
         foreach (var name in own)
         {
-            script.Append("  [").Append(name).Append("].Visible = False\n");
+            // Visual Pinball's script engine on Linux doesn't take a dot after a name in brackets.
+            script.Append(PlainName().IsMatch(name) ? $"  {name}.Visible = False\n" : $"  Set part = [{name}]\n  part.Visible = False\n");
         }
 
         return script.Append("End Sub\n").ToString();
@@ -201,6 +202,10 @@ public sealed partial record TableDisplays(IReadOnlyList<string> Own, bool HasPa
         var at = item.AsSpan().IndexOf(begins);
         return at < 0 || at + 12 > item.Length ? null : BinaryPrimitives.ReadInt32LittleEndian(item.AsSpan(at + 8));
     }
+
+    /// <summary>A name that a script can use as it is.</summary>
+    [GeneratedRegex("^[A-Za-z][A-Za-z0-9_]*$", RegexOptions.CultureInvariant)]
+    private static partial Regex PlainName();
 
     /// <summary>A name that can stand between brackets in a script.</summary>
     [GeneratedRegex(@"^[\p{L}\p{N}_ .-]+$", RegexOptions.CultureInvariant)]

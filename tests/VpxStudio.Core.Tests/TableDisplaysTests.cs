@@ -107,7 +107,7 @@ public sealed class TableDisplaysTests : IDisposable
 
     [Fact]
     public void TheScriptNamesEveryPart() =>
-        Assert.Equal("Sub VpxStudioHide()\n  On Error Resume Next\n  [a0].Visible = False\n  [My DMD].Visible = False\nEnd Sub\n", TableDisplays.ScriptFor(["a0", "My DMD"]));
+        Assert.Equal("Sub VpxStudioHide()\n  Dim part\n  On Error Resume Next\n  a0.Visible = False\n  Set part = [My DMD]\n  part.Visible = False\nEnd Sub\n", TableDisplays.ScriptFor(["a0", "My DMD"]));
 
     private string? TableSetting(string section, string key) => VpxStudio.Core.Settings.VpxInstall.ReadSettingIn(TableSettings, section, key);
 }

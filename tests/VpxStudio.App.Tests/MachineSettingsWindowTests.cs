@@ -426,7 +426,7 @@ public sealed class MachineSettingsWindowTests
         // The game is started with the script, and with the plugin that runs it, although achievements during a game are off.
         var table = new VpxStudio.Core.Library.LocalTable(Path.Combine(rig.Tables, Folder, file), [], false, false);
         var script = rig.Services.PrepareDisplay(rig.Program!, table);
-        Assert.Contains("[DesktopDMD].Visible = False", File.ReadAllText(script!), StringComparison.Ordinal);
+        Assert.Contains("DesktopDMD.Visible = False", File.ReadAllText(script!), StringComparison.Ordinal);
         Assert.True(Directory.Exists(Path.Combine(Path.GetDirectoryName(rig.Program!)!, "plugins", "vpxstudio-live")));
 
         // An older Visual Pinball would not know what to do with it.
