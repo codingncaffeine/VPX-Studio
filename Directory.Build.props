@@ -13,7 +13,7 @@
 
   <PropertyGroup>
     <Product>VPX Studio</Product>
-    <VersionPrefix>0.0.10</VersionPrefix>
+    <VersionPrefix>0.0.11</VersionPrefix>
   </PropertyGroup>
 
   <!-- Central package versions: bump here and nowhere else. -->
