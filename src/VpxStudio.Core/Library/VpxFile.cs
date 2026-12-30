@@ -11,6 +11,9 @@ namespace VpxStudio.Core.Library;
 /// <param name="Saved">When the author last saved it.</param>
 public sealed record TableDetails(long Bytes, DateTime? Saved, string? Author, string? Released, string? Blurb, string? Description, string? Rules);
 
+/// <summary>What was found in a table's script, and the size and date of the files it was found in, which tell whether it still holds.</summary>
+internal sealed record ReadTable(string Path, long Length, DateTime Written, string? Beside, long BesideLength, DateTime BesideWritten, string? Rom, string? Emulator, string? HardwareScript, bool HasScript, string? Checksum, string? ScoreName);
+
 /// <summary>
 /// Reads what is needed from a table file without running anything: the table's script, and from it the
 /// name of the ROM the table asks for. A table file is a compound file (the format old Office documents
@@ -23,7 +26,7 @@ public static partial class VpxFile
     private const uint MaxRegular = 0xFFFFFFFA;
     private const int MaxScriptBytes = 32 * 1024 * 1024;
 
-    private static readonly ConcurrentDictionary<string, (long Length, DateTime Written, string? Beside, long BesideLength, DateTime BesideWritten, string? Rom, string? Emulator, string? HardwareScript, bool HasScript, string? Checksum, string? ScoreName)> Known = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, ReadTable> Known = new(StringComparer.Ordinal);
 
     /// <summary>The script names its ROM in a line like: Const cGameName = "abc_123"</summary>
     [GeneratedRegex(@"\bcGameName\s*=\s*""(?<rom>[A-Za-z0-9_\-]{2,32})""", RegexOptions.IgnoreCase)]
@@ -60,6 +63,18 @@ public static partial class VpxFile
     /// <summary>The checksum of the script inside the table's own file, or null when it cannot be read or a script beside the table is used.</summary>
     public static string? ScriptChecksum(string tablePath) => Describe(tablePath).Checksum;
 
+    /// <summary>What is known about these tables' scripts, to be kept until the next start.</summary>
+    internal static List<ReadTable> Remembered(IEnumerable<string> tablePaths) => tablePaths.Select(path => Known.GetValueOrDefault(path)).OfType<ReadTable>().ToList();
+
+    /// <summary>Takes back what was kept. Each table's file is still checked for changes, but only a changed one is opened.</summary>
+    internal static void Remember(IEnumerable<ReadTable> read)
+    {
+        foreach (var one in read.Where(one => one?.Path is not null))
+        {
+            Known.TryAdd(one.Path, one);
+        }
+    }
+
     private static (string? Rom, string? Emulator, string? HardwareScript, bool HasScript, string? Checksum, string? ScoreName) Describe(string tablePath)
     {
         try
@@ -87,7 +102,7 @@ public static partial class VpxFile
             var hardware = script is null ? null : HardwareScriptIn(script);
             var scores = script is null ? null : OwnScores.NameIn(script);
             var checksum = script is null || beside is not null ? null : TableScript.Checksum(Encoding.Latin1.GetBytes(script));
-            Known[tablePath] = (info.Length, info.LastWriteTimeUtc, beside, besideLength, besideWritten, rom, emulator, hardware, script is not null, checksum, scores);
+            Known[tablePath] = new ReadTable(tablePath, info.Length, info.LastWriteTimeUtc, beside, besideLength, besideWritten, rom, emulator, hardware, script is not null, checksum, scores);
             return (rom, emulator, hardware, script is not null, checksum, scores);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -333,14 +348,15 @@ public static partial class VpxFile
             next = BinaryPrimitives.ReadUInt32LittleEndian(more.AsSpan(sectorSize - 4));
         }
 
-        var fat = new uint[fatSectors.Count * (sectorSize / 4)];
-        for (var i = 0; i < fatSectors.Count; i++)
+        // A big table has thousands of these sectors, spread all over the file, and only a few matter here: each is
+        // read when it is first asked for.
+        var perSector = sectorSize / 4;
+        var fatLength = fatSectors.Count * perSector;
+        var fatRead = new byte[]?[fatSectors.Count];
+        uint After(uint sector)
         {
-            var sector = Sector(fatSectors[i]);
-            for (var j = 0; j < sectorSize / 4; j++)
-            {
-                fat[(i * (sectorSize / 4)) + j] = BinaryPrimitives.ReadUInt32LittleEndian(sector.AsSpan(j * 4));
-            }
+            var part = fatRead[sector / perSector] ??= Sector(fatSectors[(int)(sector / perSector)]);
+            return BinaryPrimitives.ReadUInt32LittleEndian(part.AsSpan((int)(sector % perSector) * 4));
         }
 
         byte[] Chain(uint start, long size)
@@ -353,9 +369,9 @@ public static partial class VpxFile
             var result = new byte[size];
             var written = 0L;
             var steps = 0;
-            for (var next = start; written < size; next = fat[next])
+            for (var next = start; written < size; next = After(next))
             {
-                if (next >= fat.Length || ++steps > fat.Length)
+                if (next >= fatLength || ++steps > fatLength)
                 {
                     throw new InvalidDataException();
                 }
@@ -372,9 +388,9 @@ public static partial class VpxFile
         // The directory: one 128-byte entry per storage and stream.
         var directory = new List<byte>();
         var directorySteps = 0;
-        for (var next = directoryStart; next <= MaxRegular; next = fat[next])
+        for (var next = directoryStart; next <= MaxRegular; next = After(next))
         {
-            if (next >= fat.Length || ++directorySteps > fat.Length)
+            if (next >= fatLength || ++directorySteps > fatLength)
             {
                 return null;
             }
@@ -432,9 +448,9 @@ public static partial class VpxFile
         var mini = Chain(container.Start, container.Size);
         var miniFat = new List<uint>();
         var miniFatSteps = 0;
-        for (var next = miniFatStart; next <= MaxRegular; next = fat[next])
+        for (var next = miniFatStart; next <= MaxRegular; next = After(next))
         {
-            if (next >= fat.Length || ++miniFatSteps > fat.Length)
+            if (next >= fatLength || ++miniFatSteps > fatLength)
             {
                 return null;
             }

@@ -24,6 +24,43 @@ public sealed class PlayWindowTests
     }
 
     [Fact]
+    public Task TheTablesFromLastTimeAreShownWhileTheFolderIsStillBeingRead() => Ui.Run(() =>
+    {
+        using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));
+        var third = rig.AddTable("third", "Sample Table 0003 (Eastwick 1973).vpx");
+        var window = rig.OpenMain();
+        string? Mine() => window.FindControl<ToggleButton>("MineToggle")!.Content as string;
+        Assert.True(Ui.PumpUntil(() => Mine() == "My tables (1)"));
+        window.Close();
+
+        // Another table arrives while the app is closed, and the drive is slow.
+        rig.AddTable("fifth", "Sample Table 0005 (Eastwick 1975).vpx");
+        using var slow = new ManualResetEventSlim();
+        window = rig.Reopen(services => services.ScanTables = (folder, matcher) =>
+        {
+            slow.Wait(TimeSpan.FromSeconds(20));
+            return LocalLibrary.Scan(folder, matcher);
+        });
+        Assert.True(Ui.PumpUntil(() => Mine() == "My tables (1)"), Mine());
+        Assert.False(window.FindControl<TextBlock>("LoadingText")!.IsVisible);
+
+        // The table can be played before the folder has been read.
+        var detail = OpenTable(window, 2);
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Count == 1));
+        Ui.Click(window, detail.Shown<Button>("launch").Single());
+        Assert.True(Ui.PumpUntil(() => rig.Played.Count == 1));
+        Assert.Equal([(rig.Program, third)], rig.Played);
+        Assert.False(slow.IsSet);
+
+        // Then the new one is found, and the game goes on.
+        slow.Set();
+        Assert.True(Ui.PumpUntil(() => Mine() == "My tables (2)"), Mine());
+        Assert.False(detail.Shown<Button>("launch").Single().IsEffectivelyEnabled);
+        rig.Playing.SetResult(0);
+        Assert.True(Ui.PumpUntil(() => detail.Shown<Button>("launch").Single().IsEffectivelyEnabled));
+    });
+
+    [Fact]
     public Task MyTablesShowsOnlyWhatIsInstalledAndTheLaunchButtonPlaysIt() => Ui.Run(() =>
     {
         using var rig = new Rig(_ => Task.FromResult(Rig.Catalog(30)));

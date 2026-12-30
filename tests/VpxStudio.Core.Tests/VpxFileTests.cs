@@ -126,4 +126,38 @@ public sealed class VpxFileTests : IDisposable
         Assert.True(matcher.Compare(tables[2], catalog.Find("g-comet2")!).RomAgrees);
         Assert.False(matcher.Compare(tables[2], catalog.Find("g-comet")!).RomAgrees);
     }
+
+    [Fact]
+    public void TheTablesAreRememberedAndOnlyAChangedOneIsReadAgain()
+    {
+        var folder = Path.Combine(_root, "Tables");
+        var (same, changed) = (Path.Combine(folder, "a", "Same.vpx"), Path.Combine(folder, "b", "Changed.vpx"));
+        TableFile.Write(same, TableFile.ScriptFor("abc_123"));
+        TableFile.Write(changed, TableFile.ScriptFor("abc_123"));
+        File.WriteAllText(Path.ChangeExtension(same, ".info"), """{ "VPX": { "RunCount": 3, "RunTime": 90 }, "User": { "Favorite": 1 } }""");
+        var memory = Path.Combine(_root, "tables.json");
+        var tables = TableScanner.Scan(folder);
+        LibraryMemory.Save(memory, folder, tables);
+
+        var back = LibraryMemory.Load(memory, folder)!;
+        Assert.Equal(tables.Select(table => table with { RomNames = [] }), back.Select(table => table with { RomNames = [] }));
+        Assert.Equal((3, true, "abc_123"), (back[0].Stats.Plays, back[0].IsFavorite, back[0].RequiredRom));
+        Assert.Null(LibraryMemory.Load(memory, Path.Combine(_root, "Other")));
+
+        // A table that was never read here, with nothing readable inside: what is said of it can only come from the memory.
+        var twin = Path.Combine(folder, "a", "Twin.vpx");
+        File.WriteAllBytes(twin, new byte[new FileInfo(same).Length]);
+        File.SetLastWriteTimeUtc(twin, File.GetLastWriteTimeUtc(same));
+        File.Delete(same);
+        File.WriteAllText(memory, File.ReadAllText(memory).Replace("Same.vpx", "Twin.vpx", StringComparison.Ordinal));
+        LibraryMemory.Load(memory, folder);
+        TableFile.Write(changed, TableFile.ScriptFor("another_1"));
+        Assert.Equal(["abc_123", "another_1"], TableScanner.Scan(folder).Select(table => table.RequiredRom));
+
+        // A drive that is unplugged does not wipe out what is known, and a damaged file is no answer.
+        LibraryMemory.Save(memory, Path.Combine(_root, "Gone"), []);
+        Assert.Equal(2, LibraryMemory.Load(memory, folder)!.Count);
+        File.WriteAllText(memory, "{ \"Folder\": ");
+        Assert.Null(LibraryMemory.Load(memory, folder));
+    }
 }

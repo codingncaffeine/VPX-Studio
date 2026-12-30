@@ -189,7 +189,7 @@
       </ScrollViewer>
 
       <!-- What the grid shows in place of tables. -->
-      <TextBlock x:Name="LoadingText" Text="Loading the table list…" IsVisible="{Binding IsLoading}"
+      <TextBlock x:Name="LoadingText" Text="{Binding LoadingText}" IsVisible="{Binding IsLoading}"
                  HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15"
                  Foreground="{DynamicResource TextSecondaryBrush}" />
       <StackPanel IsVisible="{Binding NothingFound}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">

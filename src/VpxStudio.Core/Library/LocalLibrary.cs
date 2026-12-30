@@ -55,15 +55,16 @@ public sealed class LocalLibrary
     /// <summary>Reads the Tables folder and matches every table in it. Touches the disk: call it from a worker.</summary>
     public static LocalLibrary Scan(string? tablesFolder, TableMatcher matcher)
     {
-        if (string.IsNullOrWhiteSpace(tablesFolder))
-        {
-            return Empty;
-        }
+        return string.IsNullOrWhiteSpace(tablesFolder) ? Empty : Of(TableScanner.Scan(tablesFolder), matcher);
+    }
 
+    /// <summary>Matches tables that are already known to their games, without touching the disk.</summary>
+    public static LocalLibrary Of(IEnumerable<LocalTable> found, TableMatcher matcher)
+    {
         var byGame = new Dictionary<string, List<LocalTable>>(StringComparer.Ordinal);
         var unmatched = new List<LocalTable>();
         var games = new Dictionary<string, CatalogGame>(StringComparer.Ordinal);
-        foreach (var table in TableScanner.Scan(tablesFolder))
+        foreach (var table in found)
         {
             if (matcher.GameOf(table) is { } game)
             {

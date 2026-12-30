@@ -49,11 +49,12 @@ internal sealed class Rig : IDisposable
     private readonly Func<CancellationToken, Task<GameCatalog>> _load;
 
     /// <summary>Closes the app and starts it again on the same settings and folders, as after a restart.</summary>
-    public MainWindow Reopen()
+    public MainWindow Reopen(Action<AppServices>? change = null)
     {
         Services.Arrivals.Stop();
         Settings = SettingsStore.Load(Path.Combine(_root, "config", "settings.json"));
         Services = Build();
+        change?.Invoke(Services);
         return OpenMain();
     }
 

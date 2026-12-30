@@ -315,6 +315,12 @@ public sealed class AppServices
     /// <summary>The program the ROM list was last read for, so it is read again only when the install changes.</summary>
     public string? RomsReadFor { get; set; }
 
+    /// <summary>Reads the Tables folder. It touches the disk: call it from a worker. Tests put a slow one here.</summary>
+    public Func<string?, TableMatcher, LocalLibrary> ScanTables { get; set; } = LocalLibrary.Scan;
+
+    /// <summary>Where the tables are kept between two starts, so that they can be shown before the folder has been read.</summary>
+    public string LibraryFile => Path.Combine(Path.GetDirectoryName(WorkFolder)!, "tables.json");
+
     /// <summary>Reads the Tables folder again and updates what the window shows. The main window's view model sets it.</summary>
     public Func<Task> RefreshLibrary { get; set; } = () => Task.CompletedTask;
 

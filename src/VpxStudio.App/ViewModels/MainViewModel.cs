@@ -373,6 +373,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsLoading { get; set; }
 
+    /// <summary>What the window is busy with while it has nothing to show yet.</summary>
+    [ObservableProperty]
+    public partial string LoadingText { get; set; } = "Loading the table list…";
+
     [ObservableProperty]
     public partial bool NothingFound { get; set; }
 
@@ -395,6 +399,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         IsLoading = true;
+        LoadingText = "Loading the table list…";
         Error = null;
         try
         {
@@ -426,6 +431,7 @@ public sealed partial class MainViewModel : ObservableObject
             YearChoices = _years;
             AuthorChoices = _services.Authors.All;
             RestoreChoices();
+            await ShowRememberedAsync();
             await RefreshLibraryAsync();
             _ = LoadScriptFixesAsync();
 
@@ -632,6 +638,31 @@ public sealed partial class MainViewModel : ObservableObject
 
     private static bool IsOriginal(string maker) => maker.Trim().Equals("Original", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Shows the tables as they were last time, so that nobody has to wait for the folder to be read. With nothing
+    /// remembered, the window says what it is doing.
+    /// </summary>
+    private async Task ShowRememberedAsync()
+    {
+        var folder = _services.Settings.Read(settings => settings.TablesFolder);
+        if (_services.Matcher is not { } matcher || string.IsNullOrWhiteSpace(folder))
+        {
+            return;
+        }
+
+        var library = await Task.Run(() => LibraryMemory.Load(_services.LibraryFile, folder) is { } tables ? LocalLibrary.Of(tables, matcher) : null);
+        if (library is null)
+        {
+            LoadingText = "Reading your tables. This can take a minute the first time…";
+            return;
+        }
+
+        await ShowTablesAsync(library);
+        IsLoading = false;
+    }
+
+    private int _libraryVersion;
+
     /// <summary>Reads the Tables folder again, on a worker, and updates the cards, the count and the selected game.</summary>
     public async Task RefreshLibraryAsync()
     {
@@ -642,6 +673,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var folder = _services.Settings.Read(settings => settings.TablesFolder);
         var program = _services.Settings.Read(settings => settings.VisualPinballPath);
+        var version = ++_libraryVersion;
         LocalLibrary library;
         try
         {
@@ -655,7 +687,9 @@ public sealed partial class MainViewModel : ObservableObject
                 }
 
                 _services.BackglassDisplay = _services.ReadBackglassDisplay();
-                return LocalLibrary.Scan(folder, matcher);
+                var read = _services.ScanTables(folder, matcher);
+                LibraryMemory.Save(_services.LibraryFile, folder, read.All);
+                return read;
             });
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -664,6 +698,21 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        // Something changed while the folder was being read, and it is being read again: that one will be right.
+        if (version != _libraryVersion)
+        {
+            return;
+        }
+
+        _services.Library = library;
+        _ = CheckReadyAsync(library, program);
+        _ = ReadCollectionAsync(library, program);
+        await ShowTablesAsync(library);
+        _services.Pictures.Look();
+    }
+
+    private async Task ShowTablesAsync(LocalLibrary library)
+    {
         _services.Library = library;
         var now = _services.Now();
         foreach (var card in _cards.Values)
@@ -671,9 +720,6 @@ public sealed partial class MainViewModel : ObservableObject
             ShowLibrary(card, library, now);
         }
 
-        _ = CheckReadyAsync(library, program);
-        _ = ReadCollectionAsync(library, program);
-        _services.Pictures.Look();
         UnmatchedText = library.Unmatched.Count switch
         {
             0 => null,
