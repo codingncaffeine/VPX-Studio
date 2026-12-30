@@ -8,8 +8,13 @@ namespace VpxStudio.Core.Tests;
 public sealed class RecordingTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("vpxstudio-test-").FullName;
+    private readonly string _log = Path.Combine(Path.GetTempPath(), $"vpxstudio-recording-{Guid.NewGuid():N}.log");
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    public void Dispose()
+    {
+        Directory.Delete(_folder, recursive: true);
+        File.Delete(_log);
+    }
 
     [Fact]
     public void OnlyTheGamesOwnSoundsAreRecorded()
@@ -48,7 +53,8 @@ public sealed class RecordingTests : IDisposable
     {
         Assert.SkipUnless(OperatingSystem.IsLinux() && VideoEncoder.Find("ffmpeg") is not null && VideoEncoder.Find("ffprobe") is not null, "Needs ffmpeg on Linux.");
         var news = new List<RecordingNews>();
-        using var recorder = GameRecorder.Open("/nowhere", new RecordingOptions(_folder, 67, 1080, RecordingQuality.High), "Night Shift", one => { lock (news) { news.Add(one); } })!;
+        using var recorder = GameRecorder.Open("/nowhere", new RecordingOptions(_folder, 67, 1080, RecordingQuality.High), "Night Shift", one => { lock (news) { news.Add(one); } }, _log)!;
+        Assert.False(recorder.IsConnected);
         using (var game = Connect(recorder))
         {
             Assert.Equal((0, 1080, 67), Order(game));
@@ -75,8 +81,21 @@ public sealed class RecordingTests : IDisposable
 
         await recorder.CompleteAsync();
         Assert.Equal([RecordingState.Failed, RecordingState.Started, RecordingState.Stopped, RecordingState.Saved], news.Select(one => one.State));
+        Assert.True(recorder.IsConnected);
+        Assert.Contains("The key was pressed. The picture can not be recorded.", File.ReadAllText(_log));
+        Assert.EndsWith("The table was closed.", File.ReadAllText(_log).TrimEnd());
         Assert.Equal(news[^1].Text, Assert.Single(Directory.GetFiles(_folder)));
         Assert.InRange(await Seconds(news[^1].Text!), 0.95, 1.5);
+    }
+
+    [Fact]
+    public async Task AGameThatNeverLoadedTheRecorderIsWrittenDown()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Linux only.");
+        using var recorder = GameRecorder.Open("/nowhere", new RecordingOptions(_folder, 67, 1080, RecordingQuality.High), "Night Shift", _ => { }, _log)!;
+        await recorder.CompleteAsync();
+        Assert.False(recorder.IsConnected);
+        Assert.EndsWith("Visual Pinball never loaded the recorder.", File.ReadAllText(_log).TrimEnd());
     }
 
     [Fact]

@@ -41,14 +41,21 @@ public sealed class GameRecorder : IDisposable
     private readonly List<Task> _saving = [];
     private Socket? _game;
     private GameVideo? _video;
+    private readonly string? _log;
     private bool _isWanted, _isTold, _nvenc;
     private long _asked;
     private int _processId;
     private byte[] _buffer = [];
 
-    private GameRecorder(string source, RecordingOptions options, string table, Action<RecordingNews> tell)
+    private GameRecorder(string source, RecordingOptions options, string table, Action<RecordingNews> tell, string? log)
     {
-        (_options, _table, _tell) = (options, table, tell);
+        (_options, _table, _log) = (options, table, log);
+        _tell = news =>
+        {
+            Note($"{news.State} {news.Text}");
+            tell(news);
+        };
+        Start();
 
         // A folder of the user's own, so that nobody else can connect.
         _folder = Directory.CreateTempSubdirectory("vpxstudio-").FullName;
@@ -67,6 +74,9 @@ public sealed class GameRecorder : IDisposable
         _following = Task.Factory.StartNew(Follow, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
+    /// <summary>True once Visual Pinball has loaded the library. Without that, the key does nothing.</summary>
+    public bool IsConnected { get; private set; }
+
     /// <summary>What Visual Pinball has to be started with.</summary>
     public IReadOnlyDictionary<string, string> Variables { get; }
 
@@ -76,11 +86,12 @@ public sealed class GameRecorder : IDisposable
 
     /// <summary>Gets ready to record a table that is about to be started. Null when that can't be done. Call it from a worker.</summary>
     /// <param name="tell">Told what happens, from any thread.</param>
-    public static GameRecorder? Open(string source, RecordingOptions options, string table, Action<RecordingNews> tell)
+    /// <param name="log">A file for what happened during the last game, for when nothing did.</param>
+    public static GameRecorder? Open(string source, RecordingOptions options, string table, Action<RecordingNews> tell, string? log = null)
     {
         try
         {
-            return new GameRecorder(source, options, table, tell);
+            return new GameRecorder(source, options, table, tell, log);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or SocketException or ArgumentException)
         {
@@ -115,6 +126,7 @@ public sealed class GameRecorder : IDisposable
         _listener.Dispose();
         await _following.ConfigureAwait(false);
         await Task.WhenAll(_saving).ConfigureAwait(false);
+        Note(IsConnected ? "The table was closed." : "The table was closed, and Visual Pinball never loaded the recorder.");
     }
 
     public void Dispose()
@@ -138,6 +150,8 @@ public sealed class GameRecorder : IDisposable
             _nvenc = VideoEncoder.HasNvenc();
             _game = _listener.Accept();
             _processId = ProcessOf(_game);
+            IsConnected = true;
+            Note($"Visual Pinball is ready to be recorded (process {_processId}). The key is {_options.Key}.");
             Order(isOn: false);
             var header = new byte[HeaderLength];
             while (Fill(header, HeaderLength))
@@ -183,6 +197,7 @@ public sealed class GameRecorder : IDisposable
 
     private void Turn(bool canRecord)
     {
+        Note($"The key was pressed. The picture can {(canRecord ? "" : "not ")}be recorded.");
         if (_isWanted)
         {
             Order(isOn: false);
@@ -190,7 +205,7 @@ public sealed class GameRecorder : IDisposable
         }
         else if (!canRecord)
         {
-            _tell(new RecordingNews(RecordingState.Failed, "Visual Pinball's picture can't be recorded with its display settings. HDR has to be off."));
+            _tell(new RecordingNews(RecordingState.Failed, "This game can't be recorded, because its picture is in a format VPX Studio doesn't know."));
         }
         else if (VideoEncoder.Find("ffmpeg") is null)
         {
@@ -305,6 +320,40 @@ public sealed class GameRecorder : IDisposable
         }
 
         return true;
+    }
+
+    private void Start()
+    {
+        try
+        {
+            if (_log is not null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_log)!);
+                File.WriteAllText(_log, "");
+                Note("The table is being started.");
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // A game is recorded without a log as well.
+        }
+    }
+
+    private void Note(string text)
+    {
+        try
+        {
+            if (_log is not null)
+            {
+                lock (_saving)
+                {
+                    File.AppendAllText(_log, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {text.Trim()}{Environment.NewLine}");
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     private static int ProcessOf(Socket game)

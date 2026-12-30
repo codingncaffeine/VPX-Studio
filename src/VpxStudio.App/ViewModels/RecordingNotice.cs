@@ -29,14 +29,14 @@ public sealed partial class RecordingNotice : ObservableObject
         IsRecording = news.State == RecordingState.Started;
         Text = news.State switch
         {
-            RecordingState.Started => "Recording",
+            RecordingState.Started => "Recording started",
             RecordingState.Stopped => "Recording stopped",
-            RecordingState.Saved => "Recording saved",
+            RecordingState.Saved => "Recording stopped and saved",
             _ => news.Text ?? "The recording failed.",
         };
         IsShowing = true;
         _timer.Stop();
-        _timer.Interval = TimeSpan.FromSeconds(news.State == RecordingState.Failed ? 8 : 3);
+        _timer.Interval = TimeSpan.FromSeconds(news.State == RecordingState.Failed ? 8 : 4);
         _timer.Start();
     }
 

@@ -60,7 +60,7 @@ typedef struct {
     DEVICE_FUNCTIONS(X)
 #undef X
     // The swapchain that is recorded: the largest one.
-    VkSwapchainKHR swapchain; VkFormat format; VkExtent2D extent; VkImage images[MAX_IMAGES]; uint32_t imageCount;
+    VkSwapchainKHR swapchain; int kind; VkFormat format; VkExtent2D extent; VkImage images[MAX_IMAGES]; uint32_t imageCount;
     VkSemaphore done[MAX_IMAGES];
     // What recording needs, made at its first frame.
     int ready, failed; uint32_t width, height, family;
@@ -198,7 +198,15 @@ static int MemoryFor(Device* d, VkMemoryRequirements need, VkMemoryPropertyFlags
 }
 
 static int IsSrgb(VkFormat f) { return f == VK_FORMAT_B8G8R8A8_SRGB || f == VK_FORMAT_R8G8B8A8_SRGB; }
-static int CanRecord(VkFormat f) { return IsSrgb(f) || f == VK_FORMAT_B8G8R8A8_UNORM || f == VK_FORMAT_R8G8B8A8_UNORM; }
+
+// What the numbers in a swapchain's images mean, as the shader counts it, or -1 for one that can't be recorded.
+static int KindOf(VkFormat f, VkColorSpaceKHR space)
+{
+    int isTen = f == VK_FORMAT_A2B10G10R10_UNORM_PACK32 || f == VK_FORMAT_A2R10G10B10_UNORM_PACK32;
+    if (space == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) return isTen || IsSrgb(f) || f == VK_FORMAT_B8G8R8A8_UNORM || f == VK_FORMAT_R8G8B8A8_UNORM ? 0 : -1;
+    if (space == VK_COLOR_SPACE_HDR10_ST2084_EXT) return isTen ? 1 : -1;
+    return space == VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT && f == VK_FORMAT_R16G16B16A16_SFLOAT ? 2 : -1;
+}
 
 // Waits until no slot is in use. Called with the lock held.
 static void Drain(void) { while (queuedCount > 0 || sending) pthread_cond_wait(&filled, &lock); }
@@ -244,7 +252,7 @@ static int Make(Device* d, uint32_t family)
         { 1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, NULL } };
     VkDescriptorSetLayoutCreateInfo setLayout = { VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO, NULL, 0, 2, bindings };
     TRY(d->CreateDescriptorSetLayout(d->device, &setLayout, NULL, &d->setLayout));
-    VkPushConstantRange push = { VK_SHADER_STAGE_COMPUTE_BIT, 0, 8 };
+    VkPushConstantRange push = { VK_SHADER_STAGE_COMPUTE_BIT, 0, 12 };
     VkPipelineLayoutCreateInfo layout = { VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, NULL, 0, 1, &d->setLayout, 1, &push };
     TRY(d->CreatePipelineLayout(d->device, &layout, NULL, &d->layout));
     VkShaderModuleCreateInfo code = { VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, NULL, 0, sizeof nv12, nv12 };
@@ -263,6 +271,7 @@ static int Make(Device* d, uint32_t family)
 
     // A copy of an sRGB swapchain stays sRGB so that the copy changes no value, and is read as plain numbers.
     VkFormat plain = VK_FORMAT_B8G8R8A8_UNORM, own = IsSrgb(d->format) ? VK_FORMAT_B8G8R8A8_SRGB : plain;
+    if (!IsSrgb(d->format) && d->format != VK_FORMAT_R8G8B8A8_UNORM) plain = own = d->format;
     for (int i = 0; i < SLOTS; i++) {
         Slot* s = &d->slots[i];
         VkMemoryRequirements need;
@@ -322,7 +331,7 @@ static int Write(Device* d, Slot* s, VkImage source)
         Turn(source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, 0, 0),
         Turn(s->image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT) };
     d->CmdPipelineBarrier(s->commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, NULL, 0, NULL, 2, second);
-    uint32_t size[] = { d->width, d->height };
+    uint32_t size[] = { d->width, d->height, (uint32_t)d->kind };
     d->CmdBindPipeline(s->commands, VK_PIPELINE_BIND_POINT_COMPUTE, d->pipeline);
     d->CmdBindDescriptorSets(s->commands, VK_PIPELINE_BIND_POINT_COMPUTE, d->layout, 0, 1, &s->set, 0, NULL);
     d->CmdPushConstants(s->commands, d->layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof size, size);
@@ -417,7 +426,7 @@ static VKAPI_ATTR VkResult VKAPI_CALL CreateSwapchainKHR(VkDevice device, const 
 {
     Device* d = DeviceOf(device);
     VkSwapchainCreateInfoKHR with = *info;
-    int can = CanRecord(info->imageFormat) && info->imageColorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
+    int kind = KindOf(info->imageFormat, info->imageColorSpace), can = kind >= 0;
     if (can) with.imageUsage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
     VkResult result = d->CreateSwapchainKHR(device, &with, a, swapchain);
     uint64_t size = (uint64_t)info->imageExtent.width * info->imageExtent.height;
@@ -428,7 +437,7 @@ static VKAPI_ATTR VkResult VKAPI_CALL CreateSwapchainKHR(VkDevice device, const 
     if (d->GetSwapchainImagesKHR(device, *swapchain, &count, d->images) != VK_SUCCESS) return result;
     VkSemaphoreCreateInfo semaphore = { .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
     for (uint32_t i = 0; i < count; i++) if (d->CreateSemaphore(device, &semaphore, NULL, &d->done[i]) != VK_SUCCESS) return result;
-    d->imageCount = count; d->format = info->imageFormat; d->extent = info->imageExtent; d->swapchain = *swapchain;
+    d->imageCount = count; d->format = info->imageFormat; d->kind = kind; d->extent = info->imageExtent; d->swapchain = *swapchain;
     canRecord = 1;
     return result;
 }

@@ -339,6 +339,9 @@ public sealed class AppServices
     /// <summary>Where recordings go.</summary>
     public string RecordingFolder => Settings.Read(settings => settings.RecordingFolder) ?? DefaultRecordingFolder;
 
+    /// <summary>What the recorder did during the last game.</summary>
+    public string RecordingLog => Path.Combine(Path.GetDirectoryName(WorkFolder)!, "logs", "recording.log");
+
     public static string DefaultRecordingFolder { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos) is { Length: > 0 } videos ? videos : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "VPX Studio");
 

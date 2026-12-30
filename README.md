@@ -82,7 +82,7 @@ On Linux, VPX Studio can record what you play. Open the Recording tab in Setting
 
 Only the table's picture and Visual Pinball's own sound are recorded, so notifications, other programs and achievement badges don't show up in the video. If you have an NVIDIA card, it does most of the work. Otherwise, the processor does.
 
-Recording needs `ffmpeg`, plus `pactl` and `parec` for the sound, which most distributions ship in a package called `pulseaudio-utils` or `libpulse`. Visual Pinball has to draw with Vulkan, which it normally does on Linux, and with HDR turned off.
+Recording needs `ffmpeg`, plus `pactl` and `parec` for the sound, which most distributions ship in a package called `pulseaudio-utils` or `libpulse`. Visual Pinball has to draw with Vulkan, which it normally does on Linux. If your screen shows the game in HDR, the video is converted to normal colors so that it looks right everywhere.
 
 ### Wheel view
 

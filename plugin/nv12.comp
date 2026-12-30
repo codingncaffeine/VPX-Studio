@@ -3,7 +3,35 @@
 layout(local_size_x = 16, local_size_y = 16) in;
 layout(binding = 0) uniform sampler2D picture;
 layout(binding = 1) writeonly buffer Planes { uint words[]; };
-layout(push_constant) uniform Size { uint width, height; };
+// kind: 0 for an ordinary picture, 1 for HDR10 (PQ, BT.2020), 2 for scRGB (linear, 1 is 80 nits).
+layout(push_constant) uniform Size { uint width, height, kind; };
+
+const float White = 203.0; // nits, the usual brightness of white in an HDR picture
+const float Peak = 1000.0 / White, Knee = 0.75;
+
+vec3 FromPq(vec3 e)
+{
+    vec3 p = pow(e, vec3(1.0 / 78.84375));
+    return 10000.0 / White * pow(max(p - 0.8359375, 0.0) / (18.8515625 - 18.6875 * p), vec3(1.0 / 0.1593017578125));
+}
+
+// Everything up to three quarters of white stays as it is, and what is brighter is fitted in above it without changing its color.
+vec3 Ordinary(vec3 c)
+{
+    if (kind == 0) return c;
+    if (kind == 1)
+        c = mat3(1.660491, -0.124550, -0.018151, -0.587641, 1.132900, -0.100579, -0.072850, -0.008349, 1.118730) * FromPq(c);
+    else
+        c *= 80.0 / White;
+    c = max(c, 0.0);
+    float most = max(c.r, max(c.g, c.b));
+    if (most > Knee)
+    {
+        float x = (min(most, Peak) - Knee) / (1.0 - Knee), end = (Peak - Knee) / (1.0 - Knee);
+        c *= (Knee + (1.0 - Knee) * x * (1.0 + x / (end * end)) / (1.0 + x)) / most;
+    }
+    return clamp(mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)), 0.0, 1.0);
+}
 
 uint Luma(vec3 c) { return uint(dot(c, vec3(0.2126, 0.7152, 0.0722)) * 219.0 + 16.5); }
 
@@ -13,7 +41,7 @@ void main()
     if (cell.x >= width / 4 || cell.y >= height / 2) return;
     ivec2 at = ivec2(cell.x * 4, cell.y * 2);
     vec3 c[8];
-    for (int i = 0; i < 8; i++) c[i] = texelFetch(picture, at + ivec2(i & 3, i >> 2), 0).rgb;
+    for (int i = 0; i < 8; i++) c[i] = Ordinary(texelFetch(picture, at + ivec2(i & 3, i >> 2), 0).rgb);
     uint row = width / 4;
     words[(cell.y * 2) * row + cell.x] = Luma(c[0]) | Luma(c[1]) << 8 | Luma(c[2]) << 16 | Luma(c[3]) << 24;
     words[(cell.y * 2 + 1) * row + cell.x] = Luma(c[4]) | Luma(c[5]) << 8 | Luma(c[6]) << 16 | Luma(c[7]) << 24;

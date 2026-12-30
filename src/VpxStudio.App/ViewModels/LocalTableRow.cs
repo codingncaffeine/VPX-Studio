@@ -827,7 +827,7 @@ public sealed partial class LocalTableRow : ObservableObject
         var folder = _services.RecordingFolder;
         _ = Task.Run(() => GameRecorder.Recover(folder));
         var options = _services.Settings.Read(settings => new RecordingOptions(folder, key, settings.RecordingLines, settings.RecordingQuality));
-        return GameRecorder.Open(source, options, _table.Name, tell);
+        return GameRecorder.Open(source, options, _table.Name, tell, _services.RecordingLog);
     }
 
     /// <summary>Shows what is unlocked while the table is played, until it is closed.</summary>
@@ -1000,6 +1000,10 @@ public sealed partial class LocalTableRow : ObservableObject
                 {
                     await recorder.CompleteAsync();
                     Avalonia.Threading.Dispatcher.UIThread.Post(_services.Recording.Clear);
+                    if (!recorder.IsConnected && played >= TimeSpan.FromSeconds(10))
+                    {
+                        recorded = new RecordingNews(RecordingState.Failed, "Your recording key had no effect in this game, because Visual Pinball didn't load the recorder.");
+                    }
                 }
 
                 return code;
