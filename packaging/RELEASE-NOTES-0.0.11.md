@@ -21,5 +21,5 @@ Everything is self-contained: .NET ships inside. If you have version 0.0.7 or ne
 
 ## Known Limits
 
-- Recording on Windows is new. It has been tested on Windows, but not yet with Visual Pinball itself. If something goes wrong, please open an issue and attach `recording.log` from the `%LOCALAPPDATA%\VPX Studio\logs` folder.
+- Recording on Windows is new. It has been tested on Windows, but not yet with Visual Pinball itself. If something goes wrong, please open an issue and attach `recording.log` from the `%LOCALAPPDATA%\VPX Studio\cache\logs` folder.
 - On Linux, recording needs `ffmpeg`, plus `pactl` and `parec` for the sound. On Windows, you don't have to install anything else.
