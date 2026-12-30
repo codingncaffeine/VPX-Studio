@@ -6,6 +6,7 @@ using VpxStudio.Core.Library;
 using VpxStudio.Core.Media;
 using VpxStudio.Core.Online;
 using VpxStudio.Core.Play;
+using VpxStudio.Core.Recording;
 using VpxStudio.Core.Settings;
 using VpxStudio.App.ViewModels;
 using VpxStudio.Core.Sites;
@@ -19,6 +20,7 @@ public enum SettingsTab
     Logins,
     VisualPinball,
     Achievements,
+    Recording,
     App,
 }
 
@@ -317,10 +319,22 @@ public sealed class AppServices
     public Func<Task> RefreshLibrary { get; set; } = () => Task.CompletedTask;
 
     /// <summary>Starts Visual Pinball on a table and waits for it to close. Tests put a stand-in here.</summary>
-    public Func<string, string, string?, Task<int>> PlayTable { get; set; } = (program, table, liveRequest) => TableLauncher.PlayAsync(program, table, liveRequest);
+    public Func<string, string, string?, IReadOnlyDictionary<string, string>?, Task<int>> PlayTable { get; set; } = (program, table, liveRequest, variables) => TableLauncher.PlayAsync(program, table, liveRequest, variables);
 
     /// <summary>The app's own copy of the plugin for Visual Pinball, or null when it came without one. Tests put one of their own here.</summary>
     public Func<string?> FindLivePlugin { get; set; } = () => LivePlugin.Source(AppContext.BaseDirectory);
+
+    /// <summary>The app's own copy of the library that hands over a game's picture, or null where games can't be recorded.</summary>
+    public Func<string?> FindRecorder { get; set; } = () => GameRecorder.Source(AppContext.BaseDirectory);
+
+    /// <summary>Tells the player that a recording has started or ended.</summary>
+    public RecordingNotice Recording { get; } = new();
+
+    /// <summary>Where recordings go.</summary>
+    public string RecordingFolder => Settings.Read(settings => settings.RecordingFolder) ?? DefaultRecordingFolder;
+
+    public static string DefaultRecordingFolder { get; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos) is { Length: > 0 } videos ? videos : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "VPX Studio");
 
     /// <summary>
     /// True when achievements can be shown while a table is played but the user has not been asked yet. It touches the

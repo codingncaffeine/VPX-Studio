@@ -11,7 +11,8 @@ public static class TableLauncher
     /// The program runs from its own folder, where it looks for its libraries and assets.
     /// </summary>
     /// <param name="liveRequest">The file that tells the plugin in Visual Pinball what to read, if anything.</param>
-    public static async Task<int> PlayAsync(string program, string tablePath, string? liveRequest = null, CancellationToken cancel = default)
+    /// <param name="variables">What else to start it with.</param>
+    public static async Task<int> PlayAsync(string program, string tablePath, string? liveRequest = null, IReadOnlyDictionary<string, string>? variables = null, CancellationToken cancel = default)
     {
         var start = new ProcessStartInfo(program)
         {
@@ -23,6 +24,11 @@ public static class TableLauncher
         if (liveRequest is not null)
         {
             start.Environment[Play.LiveFeed.Variable] = liveRequest;
+        }
+
+        foreach (var (name, value) in variables ?? new Dictionary<string, string>())
+        {
+            start.Environment[name] = value;
         }
 
         try

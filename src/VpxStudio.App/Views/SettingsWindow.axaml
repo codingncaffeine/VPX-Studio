@@ -166,6 +166,46 @@
       </ScrollViewer>
     </TabItem>
 
+    <TabItem x:Name="RecordingTab" Header="Recording" IsVisible="{Binding Recording.IsAvailable}">
+      <ScrollViewer>
+        <StackPanel Spacing="18" Margin="0,0,14,0" DataContext="{Binding Recording}" x:DataType="vm:RecordingSettingsViewModel">
+          <Border Classes="panel">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Record your games" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+              <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="Press this key while you play a table to start recording, and press it again to stop. Only the table's picture and Visual Pinball's own sound are recorded." />
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button x:Name="RecordingKeyButton" Classes="accent small" Content="{Binding KeyText}" Command="{Binding ListenCommand}" />
+                <Button x:Name="RecordingKeyRemove" Classes="link" Content="Remove" Command="{Binding RemoveCommand}" IsVisible="{Binding HasKey}" />
+              </StackPanel>
+              <TextBlock x:Name="RecordingKeyNote" Classes="status error" Text="{Binding KeyNote}" IsVisible="{Binding KeyNote, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" />
+              <TextBlock x:Name="RecordingToolsNote" Classes="status error" Text="{Binding ToolsNote}" IsVisible="{Binding ToolsNote, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Border Classes="panel">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Where recordings go" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+              <Grid ColumnDefinitions="*,8,Auto">
+                <TextBox Grid.Column="0" x:Name="RecordingFolderBox" Classes="field" Text="{Binding Folder}" PlaceholderText="{Binding DefaultFolder}" />
+                <Button Grid.Column="2" Classes="link" Content="Browse…" Command="{Binding BrowseCommand}" VerticalAlignment="Stretch" />
+              </Grid>
+            </StackPanel>
+          </Border>
+          <Border Classes="panel">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Picture" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+              <Grid ColumnDefinitions="Auto,12,Auto" RowDefinitions="Auto,8,Auto">
+                <TextBlock Text="Largest height" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <ComboBox Grid.Column="2" x:Name="RecordingSizeBox" ItemsSource="{Binding SizeChoices}" SelectedIndex="{Binding Size}" MinWidth="180" />
+                <TextBlock Grid.Row="2" Text="Quality" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <ComboBox Grid.Row="2" Grid.Column="2" x:Name="RecordingQualityBox" ItemsSource="{Binding QualityChoices}" SelectedIndex="{Binding Quality}" MinWidth="180" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
     <TabItem x:Name="AppTab" Header="VPX Studio">
       <ScrollViewer>
         <Border Classes="panel" Margin="0,0,14,0" VerticalAlignment="Top">

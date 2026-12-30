@@ -32,7 +32,7 @@ if ! grep -qa CompiledAvaloniaXaml "$PUB/vpxstudio.dll"; then
     exit 3
 fi
 
-[ -f "$PUB/vpx-plugin/plugin-vpxstudio-live.so" ] && [ -f "$PUB/vpx-plugin/plugin.cfg" ] || { echo "!! the plugin for Visual Pinball is missing from the publish output" >&2; exit 3; }
+[ -f "$PUB/vpx-plugin/plugin-vpxstudio-live.so" ] && [ -f "$PUB/vpx-plugin/plugin.cfg" ] && [ -f "$PUB/vpx-plugin/vpxstudio-record.so" ] && [ -f "$PUB/vpx-plugin/vpxstudio-record.json" ] || { echo "!! the plugin for Visual Pinball is missing from the publish output" >&2; exit 3; }
 
 cp packaging/README.txt "$PUB/README.txt"
 cp LICENSE "$PUB/LICENSE"
@@ -75,7 +75,7 @@ Priority: optional
 Architecture: amd64
 Installed-Size: $(du -sk "$DEB/usr" | cut -f1)
 Depends: libc6 (>= 2.34), libgcc-s1, libstdc++6, libssl3 | libssl3t64, libicu78 | libicu76 | libicu74 | libicu72 | libicu70, libfontconfig1, libfreetype6, libx11-6, libxi6, libxcursor1, libxext6, libxrandr2, libxrender1, libice6, libsm6, libegl1, libgl1, zlib1g
-Recommends: libsecret-tools, libglib2.0-bin
+Recommends: libsecret-tools, libglib2.0-bin, ffmpeg, pulseaudio-utils
 Maintainer: codingncaffeine <codingncaffeine@users.noreply.github.com>
 Homepage: https://github.com/codingncaffeine/VPX-Studio
 Description: Browse, install and play tables for Visual Pinball X

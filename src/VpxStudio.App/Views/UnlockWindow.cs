@@ -19,7 +19,7 @@ public sealed partial class UnlockWindow : Window
     private readonly bool _isLeft, _isBottom;
 
     /// <param name="place">A point on the screen the table is on, or null for the main screen.</param>
-    public UnlockWindow(UnlockQueue unlocks, ChaseBanner chase, PixelPoint? place, ScreenCorner corner = ScreenCorner.TopRight)
+    public UnlockWindow(UnlockQueue unlocks, ChaseBanner chase, PixelPoint? place, ScreenCorner corner = ScreenCorner.TopRight, RecordingNotice? recording = null)
     {
         _isLeft = corner is ScreenCorner.TopLeft or ScreenCorner.BottomLeft;
         _isBottom = corner is ScreenCorner.BottomLeft or ScreenCorner.BottomRight;
@@ -46,6 +46,11 @@ public sealed partial class UnlockWindow : Window
 
         // The badge stays in the corner when both are there.
         both.Children.Insert(_isBottom ? 0 : 1, new ChasePopup { DataContext = chase, HorizontalAlignment = side });
+
+        if (recording is not null)
+        {
+            both.Children.Insert(_isBottom ? both.Children.Count : 0, new RecordingPopup { DataContext = recording, HorizontalAlignment = side });
+        }
 
         // The badge is gone a moment before its window is, and a window of no size can't be drawn.
         Content = new Border

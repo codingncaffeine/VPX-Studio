@@ -27,7 +27,7 @@ public sealed class LastGameWindowTests
         Directory.CreateDirectory(Path.GetDirectoryName(memory)!);
         File.WriteAllBytes(memory, StandInMachine.Memory());
         var plays = new Queue<byte[]>(left);
-        rig.Services.PlayTable = (_, _, _) =>
+        rig.Services.PlayTable = (_, _, _, _) =>
         {
             File.WriteAllBytes(memory, plays.Dequeue());
             return Task.FromResult(0);
@@ -385,7 +385,7 @@ public sealed class LastGameWindowTests
         rig.Settings.Update(settings => settings.ShowLive = true);
         var closing = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         string? request = null;
-        rig.Services.PlayTable = (_, _, live) =>
+        rig.Services.PlayTable = (_, _, live, _) =>
         {
             Volatile.Write(ref request, live);
             return closing.Task;
@@ -473,7 +473,7 @@ public sealed class LastGameWindowTests
         rig.Settings.Update(settings => settings.ShowLive = true);
         var closing = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         string? request = null;
-        rig.Services.PlayTable = (_, _, live) =>
+        rig.Services.PlayTable = (_, _, live, _) =>
         {
             Volatile.Write(ref request, live);
             return closing.Task;
@@ -522,7 +522,7 @@ public sealed class LastGameWindowTests
         var pinmame = Path.Combine(Path.GetDirectoryName(table)!, "pinmame");
         var games = new Queue<int>([123456, 100000, 200000]);
         var count = 0;
-        rig.Services.PlayTable = (_, _, live) =>
+        rig.Services.PlayTable = (_, _, live, _) =>
         {
             // The app has made the folder that the emulator records into.
             Assert.NotNull(live);

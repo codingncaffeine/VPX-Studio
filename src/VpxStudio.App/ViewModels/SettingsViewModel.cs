@@ -156,6 +156,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             }
         });
         _ = CheckDownloadsAsync(DownloadsFolder, save: false);
+        Recording = new RecordingSettingsViewModel(services);
         Vpx = services.Vpx;
         Vpmu = new VpmuViewModel(services);
         _ = Vpmu.CheckAsync();
@@ -317,6 +318,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public AppUpdateViewModel Update => _services.Update;
 
     public VpmuViewModel Vpmu { get; }
+    public RecordingSettingsViewModel Recording { get; }
 
     /// <summary>Stops following installs. The window calls it when it closes.</summary>
     public void Detach() => Vpx.Installed -= OnVpxInstalled;

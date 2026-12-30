@@ -76,6 +76,14 @@ The Friends tab, next to your achievements, shows your friend code. Enter a frie
 
 The Leaderboard tab on a table's page shows the 50 best scores for that release of the table, for all time, this month or this week. You can narrow it to your friends, your country or your state. While you play, the banner that tells you when you're closing in on a score also covers your friends' scores and the top places on the leaderboard, as long as you're sending your own scores.
 
+### Record your games
+
+On Linux, VPX Studio can record what you play. Open the Recording tab in Settings and choose a key. While you play a table you started from VPX Studio, press that key to start recording and press it again to stop. The recording is saved as an MP4 file named after the table, in a folder you can change on the same tab.
+
+Only the table's picture and Visual Pinball's own sound are recorded, so notifications, other programs and achievement badges don't show up in the video. If you have an NVIDIA card, it does most of the work. Otherwise, the processor does.
+
+Recording needs `ffmpeg`, plus `pactl` and `parec` for the sound, which most distributions ship in a package called `pulseaudio-utils` or `libpulse`. Visual Pinball has to draw with Vulkan, which it normally does on Linux, and with HDR turned off.
+
 ### Wheel view
 
 The Wheel view button, or F11, puts your tables on a wheel that fills the whole screen, with a video of the chosen table playing in the center of the screen and its backglass beside it. A table without a video shows a large picture instead. It is meant for a TV, a cabinet or a controller. Turn the wheel with the arrow keys, the Shift keys, a mouse wheel, or a controller's D-pad, stick or triggers, and press Enter or the A button to play. When you close Visual Pinball, you are back at the wheel. On a screen that stands upright, the backglass sits above the playfield.
@@ -175,7 +183,7 @@ Downloads are on the [releases page](https://github.com/codingncaffeine/VPX-Stud
 
 ## Building
 
-You need the .NET 11 SDK.
+You need the .NET 11 SDK. On Linux, `tools/dev-build.sh` also needs `gcc` and the Vulkan headers, which are in `libvulkan-dev` on Debian and Ubuntu and in `vulkan-headers` on Arch and Fedora.
 
 ```
 dotnet build VpxStudio.slnx -c Release

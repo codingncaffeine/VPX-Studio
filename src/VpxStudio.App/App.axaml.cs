@@ -30,6 +30,8 @@ public class App : Application
                 }
             };
 
+            services.Recording.PropertyChanged += (_, _) => ShowUnlocks(services);
+
             // One line for whoever started the app from a terminal, and for the packaging checks.
             desktop.MainWindow.Opened += (_, _) => Console.WriteLine("Window open.");
             desktop.Exit += (_, _) =>
@@ -56,7 +58,7 @@ public class App : Application
     /// <summary>The window over the game is there only while it has something to show.</summary>
     private async void ShowUnlocks(AppServices services)
     {
-        bool IsNeeded() => services.Unlocks.IsShowing || services.Chase.IsShowing;
+        bool IsNeeded() => services.Unlocks.IsShowing || services.Chase.IsShowing || services.Recording.IsShowing;
         if (IsNeeded() && _unlocks is null && !_isOpening)
         {
             _isOpening = true;
@@ -64,7 +66,7 @@ public class App : Application
             _isOpening = false;
             if (IsNeeded())
             {
-                _unlocks = new UnlockWindow(services.Unlocks, services.Chase, UnlockWindow.PlaceOf(display), services.Settings.Read(settings => settings.UnlockCorner));
+                _unlocks = new UnlockWindow(services.Unlocks, services.Chase, UnlockWindow.PlaceOf(display), services.Settings.Read(settings => settings.UnlockCorner), services.Recording);
                 _unlocks.Show();
             }
         }

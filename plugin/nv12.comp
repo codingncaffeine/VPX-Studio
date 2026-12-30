@@ -1,0 +1,29 @@
+#version 450
+// One group element turns 4 x 2 pixels into NV12 (BT.709, limited range).
+layout(local_size_x = 16, local_size_y = 16) in;
+layout(binding = 0) uniform sampler2D picture;
+layout(binding = 1) writeonly buffer Planes { uint words[]; };
+layout(push_constant) uniform Size { uint width, height; };
+
+uint Luma(vec3 c) { return uint(dot(c, vec3(0.2126, 0.7152, 0.0722)) * 219.0 + 16.5); }
+
+void main()
+{
+    uvec2 cell = gl_GlobalInvocationID.xy;
+    if (cell.x >= width / 4 || cell.y >= height / 2) return;
+    ivec2 at = ivec2(cell.x * 4, cell.y * 2);
+    vec3 c[8];
+    for (int i = 0; i < 8; i++) c[i] = texelFetch(picture, at + ivec2(i & 3, i >> 2), 0).rgb;
+    uint row = width / 4;
+    words[(cell.y * 2) * row + cell.x] = Luma(c[0]) | Luma(c[1]) << 8 | Luma(c[2]) << 16 | Luma(c[3]) << 24;
+    words[(cell.y * 2 + 1) * row + cell.x] = Luma(c[4]) | Luma(c[5]) << 8 | Luma(c[6]) << 16 | Luma(c[7]) << 24;
+    uint uv = 0;
+    for (int i = 0; i < 2; i++)
+    {
+        vec3 m = (c[i * 2] + c[i * 2 + 1] + c[i * 2 + 4] + c[i * 2 + 5]) * 0.25;
+        float y = dot(m, vec3(0.2126, 0.7152, 0.0722));
+        uint u = uint((m.b - y) / 1.8556 * 224.0 + 128.5), v = uint((m.r - y) / 1.5748 * 224.0 + 128.5);
+        uv |= (u | v << 8) << (i * 16);
+    }
+    words[height * row + cell.y * row + cell.x] = uv;
+}

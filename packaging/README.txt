@@ -10,6 +10,7 @@ What it needs
     secret-tool (libsecret)   so the logins you save are kept in the desktop keyring. Without it they last
                               until the app closes.
     gio or kioclient          so a table you remove goes to the trash and can be brought back.
+  Recording your games needs ffmpeg, and pactl and parec (PulseAudio's tools) for the sound.
 
 What it talks to
   The public table list and its pictures, the Open Pinball Database, the VPX Media Database, github.com for

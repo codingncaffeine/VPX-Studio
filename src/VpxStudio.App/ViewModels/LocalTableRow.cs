@@ -6,6 +6,7 @@ using VpxStudio.Core.Catalog;
 using VpxStudio.Core.Library;
 using VpxStudio.Core.Online;
 using VpxStudio.Core.Play;
+using VpxStudio.Core.Recording;
 using VpxStudio.Core.Settings;
 using VpxStudio.Core.Vpx;
 
@@ -815,6 +816,20 @@ public sealed partial class LocalTableRow : ObservableObject
         }
     }
 
+    /// <summary>Gets ready to record the game, if the player has chosen a key for that.</summary>
+    private GameRecorder? OpenRecorder(Action<RecordingNews> tell)
+    {
+        if (_services.Settings.Read(settings => settings.RecordingKey) is not { } key || _services.FindRecorder() is not { } source)
+        {
+            return null;
+        }
+
+        var folder = _services.RecordingFolder;
+        _ = Task.Run(() => GameRecorder.Recover(folder));
+        var options = _services.Settings.Read(settings => new RecordingOptions(folder, key, settings.RecordingLines, settings.RecordingQuality));
+        return GameRecorder.Open(source, options, _table.Name, tell);
+    }
+
     /// <summary>Shows what is unlocked while the table is played, until it is closed.</summary>
     private async Task FollowAsync(Task playing, PlaySession session, LiveFeed? feed, CatalogGame? game, string? release)
     {
@@ -917,6 +932,7 @@ public sealed partial class LocalTableRow : ObservableObject
         LastGame = null;
         _services.Unlocks.Clear();
         var started = DateTime.UtcNow;
+        RecordingNews? recorded = null;
         try
         {
             var game = _services.Library.GameOf(_table.TablePath);
@@ -933,7 +949,12 @@ public sealed partial class LocalTableRow : ObservableObject
                 var controls = _services.FindControlsFile();
                 var aids = FairPlay.AidsOf(_table.TablePath, controls);
                 var ticket = _services.Outbox.BeginAsync(release);
-                var playing = _services.PlayTable(program!, _table.TablePath, feed?.RequestFile);
+                using var recorder = OpenRecorder(news =>
+                {
+                    recorded = news.State is RecordingState.Saved or RecordingState.Failed ? news : recorded;
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => _services.Recording.Show(news));
+                });
+                var playing = _services.PlayTable(program!, _table.TablePath, feed?.RequestFile, recorder?.Variables);
 
                 // The table's file is read while the table is played, so that nobody has to wait for it.
                 var reading = Task.Run(() => FairPlay.Read(_table.TablePath, controls));
@@ -975,13 +996,21 @@ public sealed partial class LocalTableRow : ObservableObject
                     // The game was played all the same; only its result is lost.
                 }
 
+                if (recorder is not null)
+                {
+                    await recorder.CompleteAsync();
+                    Avalonia.Threading.Dispatcher.UIThread.Post(_services.Recording.Clear);
+                }
+
                 return code;
             });
 
             // A program that is gone again within moments did not get as far as the table.
             var failed = exitCode != 0 && DateTime.UtcNow - started < TimeSpan.FromSeconds(5);
             IsError = failed;
-            Status = failed ? $"Visual Pinball closed right away (exit code {exitCode})." : null;
+            Status = failed ? $"Visual Pinball closed right away (exit code {exitCode})."
+                : recorded is { State: RecordingState.Saved, Text: { } file } ? $"Your recording is saved as {file}"
+                : recorded?.Text;
             LastGame = finished?.Result is null ? null : new PlayCard(finished);
             if (toSend is not null)
             {

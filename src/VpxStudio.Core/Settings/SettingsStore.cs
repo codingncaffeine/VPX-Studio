@@ -1,4 +1,5 @@
 using System.Text.Json;
+using VpxStudio.Core.Recording;
 
 namespace VpxStudio.Core.Settings;
 
@@ -46,6 +47,17 @@ public sealed class AppSettings
 
     /// <summary>Whether achievements are shown while a table is played, which takes a plugin in Visual Pinball. Null until the user has said.</summary>
     public bool? ShowLive { get; set; }
+
+    /// <summary>The key that starts and stops a recording, by the number it has on every USB keyboard. Null while the player has chosen none, and then nothing is recorded.</summary>
+    public int? RecordingKey { get; set; }
+
+    /// <summary>The folder recordings are saved to. Null for a folder of the app's own among the user's videos.</summary>
+    public string? RecordingFolder { get; set; }
+
+    /// <summary>The most lines the picture of a recording may have.</summary>
+    public int RecordingLines { get; set; } = 1440;
+
+    public RecordingQuality RecordingQuality { get; set; }
 
     /// <summary>Set while there is an online account on this computer. Its key is in the password store.</summary>
     public bool OnlineSignedIn { get; set; }

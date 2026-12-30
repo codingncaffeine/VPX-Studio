@@ -15,7 +15,9 @@ conflicts=('vpx-studio')
 depends=('fontconfig' 'freetype2' 'libglvnd' 'libx11' 'libxi' 'libxcursor' 'libxext' 'libxrandr' 'libxrender'
          'libice' 'libsm' 'icu' 'zlib' 'gcc-libs' 'openssl')
 optdepends=('libsecret: keep site logins in the desktop keyring'
-            'glib2: move removed tables to the trash')
+            'glib2: move removed tables to the trash'
+            'ffmpeg: record your games'
+            'libpulse: record the sound of your games')
 options=('!strip')   # a self-contained .NET bundle: stripping breaks it
 source=("$url/releases/download/v$pkgver/VPXStudio-$pkgver-linux-x64.tar.gz")
 sha256sums=('05052c5088706d2ac2a3bdafbb148cb054370d408e8f5c9e5e8f30ee7541b0a7')

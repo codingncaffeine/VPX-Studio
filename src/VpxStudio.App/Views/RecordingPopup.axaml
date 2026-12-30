@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VpxStudio.App.ViewModels"
+             x:Class="VpxStudio.App.Views.RecordingPopup"
+             x:DataType="vm:RecordingNotice"
+             IsVisible="{Binding IsShowing}">
+  <Border Background="#E6161618" CornerRadius="18" Padding="16,9" MaxWidth="460">
+    <Grid ColumnDefinitions="Auto,*">
+      <Ellipse Width="12" Height="12" Margin="0,0,10,0" Fill="#E5484D" IsVisible="{Binding IsRecording}" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="#FFFFFF" />
+    </Grid>
+  </Border>
+</UserControl>

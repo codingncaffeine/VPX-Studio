@@ -180,7 +180,7 @@ public sealed class FriendsWindowTests
         }
 
         var plays = new Queue<byte[]>(left);
-        rig.Services.PlayTable = (_, _, _) =>
+        rig.Services.PlayTable = (_, _, _, _) =>
         {
             File.WriteAllBytes(memory, plays.Dequeue());
             return Task.FromResult(0);

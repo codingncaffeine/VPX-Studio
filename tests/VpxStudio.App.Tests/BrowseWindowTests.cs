@@ -295,7 +295,7 @@ internal sealed class Rig : IDisposable
             ShownFolders.Add(folder);
             return Task.CompletedTask;
         };
-        Services.PlayTable = (program, table, _) =>
+        Services.PlayTable = (program, table, _, _) =>
         {
             lock (Played)
             {
