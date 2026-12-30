@@ -78,11 +78,13 @@ The Leaderboard tab on a table's page shows the 50 best scores for that release 
 
 ### Record your games
 
-On Linux, VPX Studio can record what you play. Open the Recording tab in Settings and choose a key. While you play a table you started from VPX Studio, press that key to start recording and press it again to stop. The recording is saved as an MP4 file named after the table, in a folder you can change on the same tab.
+VPX Studio can record what you play. Open the Recording tab in Settings and choose a key. While you play a table you started from VPX Studio, press that key to start recording and press it again to stop. The recording is saved as an MP4 file named after the table, in a folder you can change on the same tab.
 
-Only the table's picture and Visual Pinball's own sound are recorded, so notifications, other programs and achievement badges don't show up in the video. If you have an NVIDIA card, it does most of the work. Otherwise, the processor does.
+Only the table's picture and Visual Pinball's own sound are recorded, so notifications, other programs and achievement badges don't show up in the video. If your screen shows the game in HDR, the video is converted to normal colors so that it looks right everywhere.
 
-Recording needs `ffmpeg`, plus `pactl` and `parec` for the sound, which most distributions ship in a package called `pulseaudio-utils` or `libpulse`. Visual Pinball has to draw with Vulkan, which it normally does on Linux. If your screen shows the game in HDR, the video is converted to normal colors so that it looks right everywhere.
+On Windows, there is nothing else to install, and your graphics card does most of the work if it can. Windows 10 draws a yellow border around the game while it's being recorded, but the border isn't in the video. Recording the sound needs version 2004 of Windows 10 or anything newer.
+
+On Linux, recording needs `ffmpeg`, plus `pactl` and `parec` for the sound, which most distributions ship in a package called `pulseaudio-utils` or `libpulse`. Visual Pinball has to draw with Vulkan, which it normally does on Linux. If you have an NVIDIA card, it does most of the work. Otherwise, the processor does.
 
 ### Wheel view
 

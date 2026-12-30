@@ -817,7 +817,7 @@ public sealed partial class LocalTableRow : ObservableObject
     }
 
     /// <summary>Gets ready to record the game, if the player has chosen a key for that.</summary>
-    private GameRecorder? OpenRecorder(Action<RecordingNews> tell)
+    private GameRecorder? OpenRecorder(string program, Action<RecordingNews> tell)
     {
         if (_services.Settings.Read(settings => settings.RecordingKey) is not { } key || _services.FindRecorder() is not { } source)
         {
@@ -827,7 +827,7 @@ public sealed partial class LocalTableRow : ObservableObject
         var folder = _services.RecordingFolder;
         _ = Task.Run(() => GameRecorder.Recover(folder));
         var options = _services.Settings.Read(settings => new RecordingOptions(folder, key, settings.RecordingLines, settings.RecordingQuality));
-        return GameRecorder.Open(source, options, _table.Name, tell, _services.RecordingLog);
+        return GameRecorder.Open(source, program, options, _table.Name, tell, _services.RecordingLog);
     }
 
     /// <summary>Shows what is unlocked while the table is played, until it is closed.</summary>
@@ -949,7 +949,7 @@ public sealed partial class LocalTableRow : ObservableObject
                 var controls = _services.FindControlsFile();
                 var aids = FairPlay.AidsOf(_table.TablePath, controls);
                 var ticket = _services.Outbox.BeginAsync(release);
-                using var recorder = OpenRecorder(news =>
+                using var recorder = OpenRecorder(program!, news =>
                 {
                     recorded = news.State is RecordingState.Saved or RecordingState.Failed ? news : recorded;
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => _services.Recording.Show(news));
@@ -1010,7 +1010,7 @@ public sealed partial class LocalTableRow : ObservableObject
                     Avalonia.Threading.Dispatcher.UIThread.Post(_services.Recording.Clear);
                     if (!recorder.IsConnected && played >= TimeSpan.FromSeconds(10))
                     {
-                        recorded = new RecordingNews(RecordingState.Failed, "Your recording key had no effect in this game, because Visual Pinball didn't load the recorder.");
+                        recorded = new RecordingNews(RecordingState.Failed, $"Your recording key had no effect in this game, because {recorder.WhyNot}.");
                     }
                 }
 

@@ -60,7 +60,7 @@ public sealed class RecordingTests : IDisposable
     {
         Assert.SkipUnless(OperatingSystem.IsLinux() && VideoEncoder.Find("ffmpeg") is not null && VideoEncoder.Find("ffprobe") is not null, "Needs ffmpeg on Linux.");
         var news = new List<RecordingNews>();
-        using var recorder = GameRecorder.Open("/nowhere", new RecordingOptions(_folder, 67, 1080, RecordingQuality.High), "Night Shift", one => { lock (news) { news.Add(one); } }, _log)!;
+        using var recorder = GameRecorder.Open("/nowhere", "/nowhere/game", new RecordingOptions(_folder, 67, 1080, RecordingQuality.High), "Night Shift", one => { lock (news) { news.Add(one); } }, _log)!;
         Assert.False(recorder.IsConnected);
         using (var game = Connect(recorder))
         {
@@ -108,7 +108,7 @@ public sealed class RecordingTests : IDisposable
     public async Task AGameThatNeverLoadedTheRecorderIsWrittenDown()
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(), "Linux only.");
-        using var recorder = GameRecorder.Open("/nowhere", new RecordingOptions(_folder, 67, 1080, RecordingQuality.High), "Night Shift", _ => { }, _log)!;
+        using var recorder = GameRecorder.Open("/nowhere", "/nowhere/game", new RecordingOptions(_folder, 67, 1080, RecordingQuality.High), "Night Shift", _ => { }, _log)!;
         await recorder.CompleteAsync();
         Assert.False(recorder.IsConnected);
         Assert.EndsWith("Visual Pinball never loaded the recorder.", File.ReadAllText(_log).TrimEnd());
@@ -131,6 +131,54 @@ public sealed class RecordingTests : IDisposable
         var file = Assert.Single(Directory.GetFiles(_folder));
         Assert.Equal("Night Shift.mp4", Path.GetFileName(file));
         Assert.InRange(await Seconds(file), 0.9, 1.1);
+    }
+
+    /// <summary>With the recorder and tests/RecordedGame.c, which the CI builds: neither is part of a plain build.</summary>
+    [Fact]
+    public async Task OnWindowsAGameIsRecordedFromOutside()
+    {
+        var folder = Environment.GetEnvironmentVariable("VPXSTUDIO_RECORDER");
+        Assert.SkipUnless(OperatingSystem.IsWindows() && folder is not null, "Needs the recorder and a game on Windows.");
+        var videos = Environment.GetEnvironmentVariable("VPXSTUDIO_RECORDINGS") ?? _folder;
+        var program = Path.Combine(folder, "RecordedGame.exe");
+        var news = new List<RecordingNews>();
+        using var recorder = GameRecorder.Open(folder, program, new RecordingOptions(videos, 66, 1080, RecordingQuality.High), "Night Shift", one => { lock (news) { news.Add(one); } }, _log)!;
+        Assert.False(recorder.IsConnected);
+        using (var game = Process.Start(new ProcessStartInfo(program) { UseShellExecute = false })!)
+        {
+            await game.WaitForExitAsync(TestContext.Current.CancellationToken);
+        }
+
+        await recorder.CompleteAsync();
+        var log = File.ReadAllText(_log);
+        TestContext.Current.SendDiagnosticMessage(log);
+        File.WriteAllText(Path.Combine(videos, "log.txt"), log);
+        Assert.True(news.Select(one => one.State).SequenceEqual(
+            [RecordingState.Started, RecordingState.Stopped, RecordingState.Saved, RecordingState.Started, RecordingState.Stopped, RecordingState.Saved]), log);
+        Assert.Contains("The picture is 640 x 360", log, StringComparison.Ordinal);
+        Assert.InRange(SecondsOf(news[2].Text!), 4, 5.5);
+        Assert.InRange(SecondsOf(news[5].Text!), 2, 3.5);
+    }
+
+    [Fact]
+    public async Task ARecorderThatFindsNoGameEndsWithIt()
+    {
+        var folder = Environment.GetEnvironmentVariable("VPXSTUDIO_RECORDER");
+        Assert.SkipUnless(OperatingSystem.IsWindows() && folder is not null, "Needs the recorder on Windows.");
+        using var recorder = GameRecorder.Open(folder, "nowhere.exe", new RecordingOptions(_folder, 66, 1080, RecordingQuality.High), "Night Shift", _ => { }, _log)!;
+        await recorder.CompleteAsync();
+        Assert.False(recorder.IsConnected);
+        Assert.EndsWith("the game's window was never found.", File.ReadAllText(_log).TrimEnd());
+    }
+
+    /// <summary>The length in an MP4 file's own header.</summary>
+    private static double SecondsOf(string file)
+    {
+        var bytes = File.ReadAllBytes(file);
+        var at = bytes.AsSpan().LastIndexOf("mvhd"u8) + 4;
+        var isLong = bytes[at] == 1;
+        var scale = BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(at + (isLong ? 20 : 12)));
+        return (isLong ? BinaryPrimitives.ReadUInt64BigEndian(bytes.AsSpan(at + 24)) : BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(at + 16))) / (double)scale;
     }
 
     private static async Task Until(Func<bool> isSo)

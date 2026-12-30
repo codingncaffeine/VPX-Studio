@@ -330,7 +330,7 @@ public sealed class AppServices
     /// <summary>The app's own copy of the plugin for Visual Pinball, or null when it came without one. Tests put one of their own here.</summary>
     public Func<string?> FindLivePlugin { get; set; } = () => LivePlugin.Source(AppContext.BaseDirectory);
 
-    /// <summary>The app's own copy of the library that hands over a game's picture, or null where games can't be recorded.</summary>
+    /// <summary>The folder with the app's own copy of what records a game, or null where games can't be recorded.</summary>
     public Func<string?> FindRecorder { get; set; } = () => GameRecorder.Source(AppContext.BaseDirectory);
 
     /// <summary>Tells the player that a recording has started or ended.</summary>

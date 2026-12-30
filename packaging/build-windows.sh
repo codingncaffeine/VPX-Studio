@@ -5,7 +5,7 @@
 # obj/ folders under src/ like build-release.sh: never run it while a build or a test run is using this tree.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-command -v x86_64-w64-mingw32-gcc > /dev/null || { echo "build-windows: needs the MinGW-w64 gcc" >&2; exit 2; }
+command -v x86_64-w64-mingw32-g++ > /dev/null || { echo "build-windows: needs the MinGW-w64 gcc" >&2; exit 2; }
 command -v zip > /dev/null || { echo "build-windows: needs zip" >&2; exit 2; }
 
 VER=$(grep -oPm1 '(?<=<VersionPrefix>)[^<]+' Directory.Build.props)
@@ -28,7 +28,7 @@ if ! grep -qa CompiledAvaloniaXaml "$PUB/vpxstudio.dll"; then
     exit 3
 fi
 
-[ -f "$PUB/vpx-plugin/plugin-vpxstudio-live64.dll" ] && [ -f "$PUB/vpx-plugin/plugin.cfg" ] || { echo "!! the plugin for Visual Pinball is missing from the publish output" >&2; exit 3; }
+[ -f "$PUB/vpx-plugin/plugin-vpxstudio-live64.dll" ] && [ -f "$PUB/vpx-plugin/plugin.cfg" ] && [ -f "$PUB/vpx-plugin/vpxstudio-record.exe" ] || { echo "!! the plugin for Visual Pinball is missing from the publish output" >&2; exit 3; }
 
 cp packaging/README-windows.txt "$PUB/README.txt"
 cp LICENSE "$PUB/LICENSE"

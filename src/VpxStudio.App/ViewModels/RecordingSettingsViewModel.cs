@@ -148,7 +148,8 @@ public sealed partial class RecordingSettingsViewModel : ObservableObject
                 }
             }
 
-            return (others, VideoEncoder.Find("ffmpeg") is null ? "Recording needs ffmpeg, which isn't installed on this computer."
+            // Windows has everything of its own.
+            return (others, OperatingSystem.IsWindows() ? null : VideoEncoder.Find("ffmpeg") is null ? "Recording needs ffmpeg, which isn't installed on this computer."
                 : VideoEncoder.Find("parec") is null || VideoEncoder.Find("pactl") is null ? "Recordings will have no sound, because the PulseAudio tools (pactl and parec) aren't installed on this computer." : null);
         });
         if (check == _check)

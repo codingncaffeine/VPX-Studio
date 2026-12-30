@@ -45,8 +45,26 @@ jobs:
       - name: Build (warnings are errors)
         run: dotnet build VpxStudio.slnx -c Release
 
+      - name: The recorder and a game to record (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          plugin/build.sh windows
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -static -o plugin/out/RecordedGame.exe tests/RecordedGame.c -lwinmm -lgdi32
+          mkdir -p recordings
+          echo "VPXSTUDIO_RECORDER=$(cygpath -w "$PWD/plugin/out")" >> "$GITHUB_ENV"
+          echo "VPXSTUDIO_RECORDINGS=$(cygpath -w "$PWD/recordings")" >> "$GITHUB_ENV"
+
       - name: Tests
         run: dotnet test VpxStudio.slnx -c Release --no-build
+
+      - name: Keep what was recorded (Windows)
+        if: runner.os == 'Windows' && always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: recordings
+          path: recordings
+          retention-days: 3
 
       - name: The published app starts (Windows)
         if: runner.os == 'Windows'
@@ -68,7 +86,7 @@ jobs:
         run: |
           # The package list a runner starts with can be out of date: refresh it before installing from it.
           sudo apt-get update -qq
-          sudo apt-get install -y -q xvfb gcc-mingw-w64-x86-64 libvulkan-dev > /dev/null
+          sudo apt-get install -y -q xvfb g++-mingw-w64-x86-64 libvulkan-dev > /dev/null
           plugin/build.sh windows
           packaging/build-release.sh
           XVFB_OK=1 xvfb-run -a dbus-run-session -- packaging/smoke-test.sh packaging/out/VPXStudio-*-linux-x64.tar.gz
