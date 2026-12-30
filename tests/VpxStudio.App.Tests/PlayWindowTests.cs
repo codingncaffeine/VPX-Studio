@@ -42,7 +42,8 @@ public sealed class PlayWindowTests
             return LocalLibrary.Scan(folder, matcher);
         });
         Assert.True(Ui.PumpUntil(() => Mine() == "My tables (1)"), Mine());
-        Assert.False(window.FindControl<TextBlock>("LoadingText")!.IsVisible);
+        Assert.True(Ui.PumpUntil(() => !window.FindControl<TextBlock>("LoadingText")!.IsVisible));
+        Assert.False(slow.IsSet);
 
         // The table can be played before the folder has been read.
         var detail = OpenTable(window, 2);
